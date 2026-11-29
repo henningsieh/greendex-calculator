@@ -27,7 +27,10 @@ describe("Claim document presentation", () => {
       "bg-primary",
       "text-primary-foreground",
       "hover:bg-primary/80",
-      "transition-all",
+      "transition-[color,box-shadow,background-color,scale]",
+      "duration-150",
+      "ease-[var(--ease-out)]",
+      "motion-safe:pointer-fine:not-focus-visible:active:not-aria-[haspopup]:scale-[0.97]",
     );
     expect(button).not.toHaveClass(
       "rounded-full",
@@ -52,7 +55,10 @@ describe("Claim document presentation", () => {
       "bg-background",
       "shadow-xs",
       "hover:bg-accent",
-      "transition-all",
+      "transition-[color,box-shadow,background-color,scale]",
+      "duration-150",
+      "ease-[var(--ease-out)]",
+      "motion-safe:pointer-fine:not-focus-visible:active:not-aria-[haspopup]:scale-[0.97]",
     );
     expect(button).not.toHaveClass(
       "rounded-full",
