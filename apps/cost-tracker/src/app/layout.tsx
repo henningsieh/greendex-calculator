@@ -1,7 +1,7 @@
 import "@/lib/orpc/client.server";
 import { DEFAULT_LANGUAGE } from "@greendex/config/languages";
 import { NextIntlClientProvider } from "@greendex/i18n/client";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { cacheLife } from "next/cache";
 import { Inter, JetBrains_Mono } from "next/font/google";
 
@@ -27,6 +27,13 @@ async function getShellNow() {
   cacheLife("max");
   return new Date();
 }
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#edf2f8" },
+    { media: "(prefers-color-scheme: dark)", color: "#070a16" },
+  ],
+};
 
 export const metadata: Metadata = {
   applicationName: "Cost Tracker",
