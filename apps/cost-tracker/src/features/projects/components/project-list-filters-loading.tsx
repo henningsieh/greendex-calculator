@@ -52,7 +52,7 @@ export function ProjectListFiltersLoading() {
           <span className="sr-only">{t("dateRange")}</span>
           <span
             aria-hidden="true"
-            className="inline-block h-3 w-40 animate-pulse bg-muted"
+            className="inline-block h-3 w-40 bg-muted motion-safe:animate-pulse"
             data-testid="loading-skeleton"
           />
         </summary>

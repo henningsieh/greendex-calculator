@@ -109,7 +109,7 @@ export function NoOrganizationAccess() {
             >
               {pending && (
                 <LoaderCircleIcon
-                  className="animate-spin"
+                  className="motion-safe:animate-spin"
                   data-icon="inline-start"
                 />
               )}

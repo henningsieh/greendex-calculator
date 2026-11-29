@@ -373,6 +373,33 @@
   }
 }
 
+/* Reduced-motion safety net: overlays, panels, and indicators appear
+   instantly — fully visible and interactive, no entrance animation.
+   Unlayered on purpose: beats the layered utilities that set these
+   animations. Movement below snaps via the calm-zone 0.01ms precedent. */
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="tooltip-content"],
+  [data-slot="dialog-overlay"],
+  [data-slot="dialog-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"],
+  [data-slot="popover-content"],
+  [data-slot="select-content"],
+  [data-slot="combobox-content"] {
+    animation: none;
+  }
+  [data-slot="sheet-overlay"],
+  [data-slot="sheet-content"],
+  [data-slot="tabs-indicator"],
+  [data-slot="toast"],
+  [data-slot="sidebar-gap"],
+  [data-slot="sidebar-container"],
+  [data-slot="sidebar-rail"],
+  [data-slot="sidebar-group-label"] {
+    transition-duration: 0.01ms;
+  }
+}
+
 /* Maia radius scale (shadcn base-maia, 1:1) + fonts. One --radius base and
    one font trio in :root; every theme inherits both, no per-theme pins.
    These keys must NOT live in @theme inline (inlined values can't vary). */

@@ -48,7 +48,10 @@ export function SignOutButton({
         variant={variant}
       >
         {pending ? (
-          <LoaderCircleIcon className="animate-spin" data-icon="inline-start" />
+          <LoaderCircleIcon
+            className="motion-safe:animate-spin"
+            data-icon="inline-start"
+          />
         ) : (
           <LogOutIcon data-icon="inline-start" />
         )}

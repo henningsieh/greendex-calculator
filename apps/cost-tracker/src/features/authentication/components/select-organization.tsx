@@ -89,7 +89,7 @@ export function SelectOrganization({
                   {pendingId === organization.id && (
                     <LoaderCircleIcon
                       aria-hidden="true"
-                      className="animate-spin"
+                      className="motion-safe:animate-spin"
                       data-icon="inline-start"
                     />
                   )}

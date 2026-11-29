@@ -328,7 +328,10 @@ function SubmitButton({ isSignIn }: { isSignIn: boolean }) {
   return (
     <Button data-testid="auth-submit" disabled={pending} type="submit">
       {pending && (
-        <LoaderCircleIcon className="animate-spin" data-icon="inline-start" />
+        <LoaderCircleIcon
+          className="motion-safe:animate-spin"
+          data-icon="inline-start"
+        />
       )}
       {label}
       {!pending && <ArrowRightIcon data-icon="inline-end" />}

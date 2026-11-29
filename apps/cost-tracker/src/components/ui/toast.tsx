@@ -153,7 +153,7 @@ function ToastIcon({ type }: { type: string | undefined }) {
     info: <InfoIcon aria-hidden="true" />,
     warning: <TriangleAlertIcon aria-hidden="true" />,
     error: <OctagonXIcon aria-hidden="true" className="text-destructive" />,
-    loading: <Loader2Icon aria-hidden="true" className="animate-spin" />,
+    loading: <Loader2Icon aria-hidden="true" className="motion-safe:animate-spin" />,
   }[type ?? ""];
 
   return icon ? (
