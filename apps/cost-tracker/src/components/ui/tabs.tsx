@@ -65,7 +65,7 @@ function TabsIndicator({
     <TabsPrimitive.Indicator
       data-slot="tabs-indicator"
       className={cn(
-        "absolute -bottom-px left-(--active-tab-left) h-0.5 w-(--active-tab-width) bg-brand transition-[left,width]",
+        "absolute -bottom-px left-(--active-tab-left) h-0.5 w-(--active-tab-width) bg-brand transition-[left,width] duration-200 ease-[var(--ease-out)]",
         className
       )}
       {...props}

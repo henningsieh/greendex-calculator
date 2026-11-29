@@ -562,10 +562,10 @@
   display: none;
 }
 ::view-transition-new(.vt-nav-forward) {
-  animation: var(--vt-duration-route) ease-out both vt-route-in-right;
+  animation: var(--vt-duration-route) var(--ease-out) both vt-route-in-right;
 }
 ::view-transition-new(.vt-nav-back) {
-  animation: var(--vt-duration-route) ease-out both vt-route-in-left;
+  animation: var(--vt-duration-route) var(--ease-out) both vt-route-in-left;
 }
 
 /* Persistent chrome: named, pinned, layered above page content. */

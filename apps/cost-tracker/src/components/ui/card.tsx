@@ -11,7 +11,7 @@ import { cn } from "cn"
    Cells carrying data-disabled (pending/disabled buttons inside) and
    .calm zones are exempt — data-attribute, never :has(). */
 const emberHover =
-  "relative fine-hover:not-data-[disabled]:-translate-y-0.5 fine-hover:not-data-[disabled]:border-primary-border motion-reduce:fine-hover:translate-y-0 transition-[translate,scale,background-color,border-color,box-shadow] duration-220 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none fine-hover:not-data-[disabled]:shadow-[var(--primary-glow)]";
+  "relative fine-hover:not-data-[disabled]:-translate-y-0.5 fine-hover:not-data-[disabled]:border-primary-border motion-reduce:fine-hover:translate-y-0 transition-[translate,scale,background-color,border-color,box-shadow] duration-220 ease-[var(--ease-out)] motion-reduce:transition-none fine-hover:not-data-[disabled]:shadow-[var(--primary-glow)]";
 const emberActive =
   "border border-primary-border bg-[image:var(--ember-active-wash)]";
 
