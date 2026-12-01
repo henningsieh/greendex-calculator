@@ -2,8 +2,6 @@ import { getTranslations } from "@greendex/i18n/server";
 
 import { ProtectedPageLayout } from "@/components/protected-page-layout";
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
-import { RouteTransition } from "@/components/view-transition-boundaries";
-import { ProtectedRouteHeader } from "@/features/breadcrumbs/components/protected-route-header";
 import { ClaimReview } from "@/features/claims/components/claim-review";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import { isPresentationRefusal } from "@/lib/orpc/presentation-refusal";
@@ -81,26 +79,20 @@ export default async function ClaimReviewPage({
   ]);
 
   return (
-    <RouteTransition>
-      <ProtectedPageLayout
-        header={
-          <ProtectedRouteHeader
-            page="claimReview"
-            context={
-              review
-                ? { projectId: review.projectId, relationship: "hosted" }
-                : undefined
-            }
-            description={<ReviewContext details={review} />}
-          />
-        }
-      >
-        <HydrateClient client={client}>
-          <ProjectDataErrorBoundary resource="Claim review">
-            <ClaimReview partnershipId={partnershipId} />
-          </ProjectDataErrorBoundary>
-        </HydrateClient>
-      </ProtectedPageLayout>
-    </RouteTransition>
+    <ProtectedPageLayout
+      header={{
+        page: "claimReview",
+        context: review
+          ? { projectId: review.projectId, relationship: "hosted" }
+          : undefined,
+        description: <ReviewContext details={review} />,
+      }}
+    >
+      <HydrateClient client={client}>
+        <ProjectDataErrorBoundary resource="Claim review">
+          <ClaimReview partnershipId={partnershipId} />
+        </ProjectDataErrorBoundary>
+      </HydrateClient>
+    </ProtectedPageLayout>
   );
 }

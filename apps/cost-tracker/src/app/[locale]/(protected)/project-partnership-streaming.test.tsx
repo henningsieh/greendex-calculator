@@ -914,7 +914,7 @@ it("does not load project options for viewers without assignment permission", as
   ).not.toContainEqual(["organization-options"]);
 });
 
-it("starts both optional selection queries before either resolves and streams the shell", async () => {
+it("starts both selection queries before resolving the ready header", async () => {
   mocks.permissions.mockResolvedValue(true);
   let resolveOptions!: () => void;
   const pending = new Promise<void>((resolve) => {
@@ -932,12 +932,9 @@ it("starts both optional selection queries before either resolves and streams th
   });
   const destination = new PassThrough();
   let html = "";
-  const shell = new Promise<void>((resolve) => {
-    destination.setEncoding("utf8");
-    destination.on("data", (chunk: string) => {
-      html += chunk;
-      if (html.includes("Loading selection options")) resolve();
-    });
+  destination.setEncoding("utf8");
+  destination.on("data", (chunk: string) => {
+    html += chunk;
   });
   const complete = new Promise<void>((resolve) => destination.on("end", resolve));
   const errors: unknown[] = [];
@@ -953,9 +950,8 @@ it("starts both optional selection queries before either resolves and streams th
     },
   );
   try {
-    await shell;
     await started;
-    expect(html).toContain("Partners");
+    expect(html).not.toContain("Partners");
     expect(html).not.toContain("Resolved selection options");
     expect(mocks.query.mock.calls.map(([options]) => options.queryKey)).toEqual(
       expect.arrayContaining([["hosted-options"], ["organization-options"]]),
@@ -1142,4 +1138,58 @@ it.each([
   ["Participants", LocalizedHostedParticipantsPageMetadata],
 ])("preserves %s metadata", (title, localized) => {
   expect(localized).toEqual({ title });
+});
+
+it("streams the ready Host heading while the report is pending", async () => {
+  let resolveReport!: (value: undefined) => void;
+  const report = new Promise<undefined>((resolve) => {
+    resolveReport = resolve;
+  });
+  mocks.query
+    .mockResolvedValueOnce({
+      id: "project-9",
+      relationship: "hosted",
+      name: "Workshop",
+      archived: false,
+    })
+    .mockReturnValueOnce(report);
+  const page = await LocalizedHostedParticipantsPage({
+    params: Promise.resolve({ id: "project-9" }),
+  });
+  const destination = new PassThrough();
+  let html = "";
+  const shell = new Promise<void>((resolve) => {
+    destination.setEncoding("utf8");
+    destination.on("data", (chunk: string) => {
+      html += chunk;
+      if (html.includes("Loading Participants")) resolve();
+    });
+  });
+  const complete = new Promise<void>((resolve) => destination.on("end", resolve));
+  const errors: unknown[] = [];
+  const { pipe } = renderToPipeableStream(
+    <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="UTC">
+      {page}
+    </NextIntlClientProvider>,
+    {
+      onShellReady: () => pipe(destination),
+      onError: (error) => {
+        errors.push(error);
+      },
+    },
+  );
+  try {
+    await shell;
+    expect(html).toContain(">Participants</h1>");
+    expect(html).toContain('data-testid="protected-page-header"');
+    expect(html.split('data-testid="protected-page-body"')[0]).not.toContain(
+      'data-slot="skeleton"',
+    );
+    expect(html).not.toContain("Resolved Hosted report");
+  } finally {
+    resolveReport(undefined);
+    await complete;
+  }
+  expect(errors).toEqual([]);
+  expect(html).toContain("Resolved Hosted report");
 });

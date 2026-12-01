@@ -1,4 +1,3 @@
-import { RouteTransition } from "@/components/view-transition-boundaries";
 import { ProjectWorkspaceSection } from "@/features/projects/components/project-workspace-section";
 import { hasOrganizationMembership } from "@/lib/session";
 
@@ -10,10 +9,8 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   if (!(await hasOrganizationMembership())) return null;
 
   return (
-    <RouteTransition>
-      <div>
-        <ProjectWorkspaceSection params={params} />
-      </div>
-    </RouteTransition>
+    <div>
+      <ProjectWorkspaceSection params={params} />
+    </div>
   );
 }

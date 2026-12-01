@@ -203,6 +203,142 @@ function endsInPipe(node) {
 export default {
   meta: { name: "greendex-domain" },
   rules: {
+    "protected-page-composition": {
+      meta: {
+        type: "problem",
+        messages: {
+          owner:
+            "Compose protected pages through ProtectedPageLayout, not the header or transition directly.",
+          header: "Keep Suspense and header loaders out of the ready header.",
+          dom: "Place the protected page frame before native DOM ancestors.",
+          outer:
+            "Put loading boundaries inside the protected page body, not around the page frame.",
+        },
+      },
+      create(context) {
+        const matchesModule = (binding, suffix) => {
+          const source = binding?.parent?.source?.value;
+          return suffix === "react"
+            ? source === suffix
+            : source?.endsWith(suffix);
+        };
+        function imported(node, name, moduleSuffix) {
+          if (node?.type === "JSXMemberExpression") {
+            if (
+              node.property.name !== name ||
+              node.object.type !== "JSXIdentifier"
+            )
+              return false;
+            const binding = importedBinding(context, node.object);
+            return (
+              (binding?.node?.type === "ImportNamespaceSpecifier" ||
+                (moduleSuffix === "react" &&
+                  binding?.node?.type === "ImportDefaultSpecifier")) &&
+              matchesModule(binding, moduleSuffix)
+            );
+          }
+          if (node?.type !== "JSXIdentifier") return false;
+          const binding = importedBinding(context, node);
+          return (
+            importedName(binding ?? {}) === name &&
+            matchesModule(binding, moduleSuffix)
+          );
+        }
+        const isFrame = (name) =>
+          imported(name, "ProtectedPageLayout", "/protected-page-layout") ||
+          imported(name, "ProtectedPageFrame", "/protected-page-layout");
+        const isSuspense = (name) => imported(name, "Suspense", "react");
+        const filename = context.filename ?? context.getFilename?.() ?? "";
+        const loadingFile = /(?:loading|skeleton)[^/]*\.[cm]?[jt]sx?$/iu.test(
+          filename,
+        );
+        return {
+          JSXOpeningElement(node) {
+            if (
+              imported(
+                node.name,
+                "ProtectedRouteHeader",
+                "/protected-route-header",
+              ) ||
+              imported(
+                node.name,
+                "RouteTransition",
+                "/view-transition-boundaries",
+              )
+            )
+              context.report({ node, messageId: "owner" });
+
+            if (isFrame(node.name)) {
+              for (
+                let parent = node.parent?.parent;
+                parent;
+                parent = parent.parent
+              ) {
+                if (
+                  parent.type === "JSXElement" &&
+                  parent.openingElement.name.type === "JSXIdentifier" &&
+                  /^[a-z]/u.test(parent.openingElement.name.name) &&
+                  !(
+                    loadingFile &&
+                    imported(
+                      node.name,
+                      "ProtectedPageFrame",
+                      "/protected-page-layout",
+                    )
+                  )
+                ) {
+                  context.report({ node, messageId: "dom" });
+                  break;
+                }
+                if (
+                  parent.type === "JSXElement" &&
+                  isSuspense(parent.openingElement.name)
+                ) {
+                  context.report({ node, messageId: "outer" });
+                  break;
+                }
+                if (/Function|ArrowFunction/u.test(parent.type)) break;
+              }
+            }
+            if (
+              !isSuspense(node.name) &&
+              !imported(
+                node.name,
+                "ProtectedPageHeaderLoading",
+                "/loading-skeletons",
+              ) &&
+              !imported(node.name, "Skeleton", "/ui/skeleton")
+            )
+              return;
+            for (let parent = node.parent; parent; parent = parent.parent) {
+              if (
+                parent.type === "JSXAttribute" &&
+                parent.name.name === "header"
+              ) {
+                const frame = parent.parent;
+                if (frame?.type !== "JSXOpeningElement" || !isFrame(frame.name))
+                  continue;
+                if (
+                  !(
+                    loadingFile &&
+                    !isSuspense(node.name) &&
+                    imported(
+                      frame.name,
+                      "ProtectedPageFrame",
+                      "/protected-page-layout",
+                    )
+                  )
+                ) {
+                  context.report({ node, messageId: "header" });
+                }
+                break;
+              }
+              if (/Function|ArrowFunction/u.test(parent.type)) break;
+            }
+          },
+        };
+      },
+    },
     "validation-schema-location": {
       meta: {
         type: "suggestion",

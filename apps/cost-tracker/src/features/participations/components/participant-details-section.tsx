@@ -2,8 +2,8 @@ import { getTranslations } from "@greendex/i18n/server";
 
 import { ProtectedPageLayout } from "@/components/protected-page-layout";
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
-import { ProtectedRouteHeader } from "@/features/breadcrumbs/components/protected-route-header";
 import { partnershipNavigation } from "@/features/breadcrumbs/partnership-navigation";
+import { ParticipantDetailsBodySkeleton } from "@/features/participations/components/loading-skeletons";
 import { ParticipantDetails } from "@/features/participations/components/participant-details";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import { getSession } from "@/lib/session";
@@ -37,23 +37,20 @@ export async function ParticipantDetailsSection({
 
   return (
     <ProtectedPageLayout
-      header={
-        <ProtectedRouteHeader
-          page="participation"
-          context={
-            data
-              ? partnershipNavigation(
-                  data.projectId,
-                  partnershipId,
-                  data.correctionContext,
-                  session?.session.activeOrganizationId,
-                )
-              : undefined
-          }
-          description={description}
-          title={data?.participation.displayName}
-        />
-      }
+      header={{
+        page: "participation",
+        context: data
+          ? partnershipNavigation(
+              data.projectId,
+              partnershipId,
+              data.correctionContext,
+              session?.session.activeOrganizationId,
+            )
+          : undefined,
+        description,
+        title: data?.participation.displayName,
+      }}
+      bodyFallback={<ParticipantDetailsBodySkeleton />}
     >
       <HydrateClient client={queryClient}>
         <ProjectDataErrorBoundary resource="Participant details">

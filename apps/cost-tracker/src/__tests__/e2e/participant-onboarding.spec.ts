@@ -952,7 +952,14 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
         ?.status,
     ).toBe("pending");
     await p.reload();
-    await p.getByTestId("participation-tab-invitations").click();
+    const invitationTab = p
+      .getByRole("tablist")
+      .getByRole("tab")
+      .and(p.getByTestId("participation-tab-invitations"));
+    await expect(invitationTab).toHaveCount(1);
+    await expect(invitationTab).toBeVisible();
+    await expect(invitationTab).toBeEnabled();
+    await invitationTab.click();
     await expect(
       p
         .getByTestId(`registration-link-${id}`)

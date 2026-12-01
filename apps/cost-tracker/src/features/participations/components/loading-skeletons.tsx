@@ -7,7 +7,7 @@ import {
   LoadingRegion,
   ProtectedPageHeaderLoading,
 } from "@/components/loading-skeletons";
-import { ProtectedPageLayout } from "@/components/protected-page-layout";
+import { ProtectedPageFrame } from "@/components/protected-page-layout";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function PartnershipParticipantsSkeleton() {
@@ -23,17 +23,23 @@ export function PartnershipParticipantsSkeleton() {
   );
 }
 
-export function ParticipantDetailsSkeleton() {
+export function ParticipantDetailsBodySkeleton() {
   const t = useTranslations("participations.loading");
   return (
     <LoadingRegion label={t("details")}>
-      <ProtectedPageLayout header={<ProtectedPageHeaderLoading />}>
-        <div className="flex flex-col gap-6">
-          <CardLoading rows={2} />
-          <CardLoading rows={1} />
-        </div>
-      </ProtectedPageLayout>
+      <div className="flex flex-col gap-6">
+        <CardLoading rows={2} />
+        <CardLoading rows={1} />
+      </div>
     </LoadingRegion>
+  );
+}
+
+export function ParticipantDetailsSkeleton() {
+  return (
+    <ProtectedPageFrame header={<ProtectedPageHeaderLoading />}>
+      <ParticipantDetailsBodySkeleton />
+    </ProtectedPageFrame>
   );
 }
 

@@ -6,7 +6,7 @@ import {
   LoadingRegion,
   ProtectedPageHeaderLoading,
 } from "@/components/loading-skeletons";
-import { ProtectedPageLayout } from "@/components/protected-page-layout";
+import { ProtectedPageFrame } from "@/components/protected-page-layout";
 import { ClaimReviewQueueLoadingContent } from "@/features/claims/components/claim-review-queue-loading";
 
 /**
@@ -17,9 +17,9 @@ export function ClaimReviewQueuePageLoading() {
   const t = useTranslations("claims.loading");
   return (
     <LoadingRegion label={t("submitted")}>
-      <ProtectedPageLayout header={<ProtectedPageHeaderLoading />}>
+      <ProtectedPageFrame header={<ProtectedPageHeaderLoading />}>
         <ClaimReviewQueueLoadingContent />
-      </ProtectedPageLayout>
+      </ProtectedPageFrame>
     </LoadingRegion>
   );
 }

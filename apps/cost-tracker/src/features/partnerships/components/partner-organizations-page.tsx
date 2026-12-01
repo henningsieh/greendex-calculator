@@ -5,13 +5,10 @@ import { Suspense } from "react";
 
 import { ProtectedPageLayout } from "@/components/protected-page-layout";
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
-import { RouteTransition } from "@/components/view-transition-boundaries";
-import { ProtectedRouteHeader } from "@/features/breadcrumbs/components/protected-route-header";
 import { PartnerGuideDialog } from "@/features/partnerships/components/partner-guide-dialog";
 import { PartnerOrganizationsTabs } from "@/features/partnerships/components/partner-organizations-tabs";
 import { PartnershipActionsSection } from "@/features/partnerships/components/partnership-actions-section";
 import { ProjectPartnershipsSkeleton } from "@/features/partnerships/components/partnership-loading-states";
-import { ProjectOptionsLoading } from "@/features/partnerships/components/project-options-loading";
 import { ProjectPartnershipSection } from "@/features/partnerships/components/project-partnership-section";
 import { SetupLinkList } from "@/features/partnerships/components/setup-link";
 import { hasCostTrackerPermissions } from "@/lib/orpc/middleware";
@@ -36,46 +33,39 @@ export default async function PartnerOrganizationsPage() {
     if (isPresentationRefusal(error)) return false;
     throw error;
   });
+  const actions = canCreateProjectPartnership
+    ? await PartnershipActionsSection()
+    : null;
   return (
-    <RouteTransition>
-      <div>
-        <ProjectDataErrorBoundary resource="Project Partnerships">
-          {/* The header's right side carries the page's most important
+    <ProjectDataErrorBoundary resource="Project Partnerships">
+      {/* The header's right side carries the page's most important
             actions: the Invite menu (primary) stacked over the guide
             (ghost), so both stay visible without scrolling past the tabs. */}
-          <ProtectedPageLayout
-            header={
-              <ProtectedRouteHeader
-                page="partners"
-                title={t("title")}
-                description={t("description")}
-                rightButton={
-                  <div className="flex flex-col items-stretch gap-2">
-                    {canCreateProjectPartnership ? (
-                      <Suspense fallback={<ProjectOptionsLoading />}>
-                        <PartnershipActionsSection />
-                      </Suspense>
-                    ) : null}
-                    <PartnerGuideDialog />
-                  </div>
-                }
+      <ProtectedPageLayout
+        header={{
+          page: "partners",
+          title: t("title"),
+          description: t("description"),
+          rightButton: (
+            <div className="flex flex-col items-stretch gap-2">
+              {actions}
+              <PartnerGuideDialog />
+            </div>
+          ),
+        }}
+      >
+        <PartnerOrganizationsTabs
+          showInvitations={canCreateProjectPartnership}
+          partnerships={
+            <Suspense fallback={<ProjectPartnershipsSkeleton />}>
+              <ProjectPartnershipSection
+                canAssign={canCreateProjectPartnership}
               />
-            }
-          >
-            <PartnerOrganizationsTabs
-              showInvitations={canCreateProjectPartnership}
-              partnerships={
-                <Suspense fallback={<ProjectPartnershipsSkeleton />}>
-                  <ProjectPartnershipSection
-                    canAssign={canCreateProjectPartnership}
-                  />
-                </Suspense>
-              }
-              invitations={canCreateProjectPartnership && <SetupLinkList />}
-            />
-          </ProtectedPageLayout>
-        </ProjectDataErrorBoundary>
-      </div>
-    </RouteTransition>
+            </Suspense>
+          }
+          invitations={canCreateProjectPartnership && <SetupLinkList />}
+        />
+      </ProtectedPageLayout>
+    </ProjectDataErrorBoundary>
   );
 }

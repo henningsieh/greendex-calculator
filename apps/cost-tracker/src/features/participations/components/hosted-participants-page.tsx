@@ -1,10 +1,7 @@
 import { getTranslations } from "@greendex/i18n/server";
 import { headers } from "next/headers";
-import { Suspense } from "react";
 
 import { ProtectedPageLayout } from "@/components/protected-page-layout";
-import { RouteTransition } from "@/components/view-transition-boundaries";
-import { ProtectedRouteHeader } from "@/features/breadcrumbs/components/protected-route-header";
 import { HostedParticipantsSection } from "@/features/participations/components/hosted-participants-section";
 import { HostedParticipantsSkeleton } from "@/features/participations/components/loading-skeletons";
 import { PartnershipActionsSection } from "@/features/partnerships/components/partnership-actions-section";
@@ -49,29 +46,22 @@ export default async function HostedParticipantsPage({
   const t = await getTranslations("participations.app");
 
   return (
-    <RouteTransition>
-      <ProtectedPageLayout
-        header={
-          <ProtectedRouteHeader
-            page="participants"
-            context={
-              hostedProject
-                ? { projectId: hostedProject.id, relationship: "hosted" }
-                : undefined
-            }
-            description={t("reportDescription")}
-            rightButton={action}
-          />
-        }
-      >
-        <Suspense fallback={<HostedParticipantsSkeleton />}>
-          <HostedParticipantsSection
-            projectId={id}
-            project={hostedProject}
-            canManagePartnerships={Boolean(canManage)}
-          />
-        </Suspense>
-      </ProtectedPageLayout>
-    </RouteTransition>
+    <ProtectedPageLayout
+      header={{
+        page: "participants",
+        context: hostedProject
+          ? { projectId: hostedProject.id, relationship: "hosted" }
+          : undefined,
+        description: t("reportDescription"),
+        rightButton: action,
+      }}
+      bodyFallback={<HostedParticipantsSkeleton />}
+    >
+      <HostedParticipantsSection
+        projectId={id}
+        project={hostedProject}
+        canManagePartnerships={Boolean(canManage)}
+      />
+    </ProtectedPageLayout>
   );
 }

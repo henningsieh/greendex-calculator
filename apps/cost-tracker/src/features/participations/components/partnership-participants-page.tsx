@@ -1,9 +1,7 @@
 import { PROJECT_PARTICIPATION_CREATE } from "@greendex/auth/project-authorization";
 import { getTranslations } from "@greendex/i18n/server";
 import { headers } from "next/headers";
-import { Suspense } from "react";
 
-import { RouteTransition } from "@/components/view-transition-boundaries";
 import { PartnershipParticipantsSkeleton } from "@/features/participations/components/loading-skeletons";
 import { ParticipantCoordinationFrame } from "@/features/participations/components/participant-coordination-frame";
 import { PartnershipParticipantsSection } from "@/features/participations/components/partnership-participants-section";
@@ -61,35 +59,32 @@ export default async function PartnershipParticipantsPage({
       : false;
 
   return (
-    <RouteTransition>
-      <ParticipantCoordinationFrame
-        context={
-          partnerProject
-            ? {
-                projectId: partnerProject.id,
-                partnershipId,
-                relationship: "partner",
-              }
-            : undefined
-        }
-        description={t("coordinateDescription")}
-        action={
-          canCreate && partnerProject && organizationId && session?.user.id
-            ? {
-                userId: session.user.id,
-                organizationId,
-                archived: partnerProject.archived,
-              }
-            : undefined
-        }
-      >
-        <Suspense fallback={<PartnershipParticipantsSkeleton />}>
-          <PartnershipParticipantsSection
-            partnershipId={partnershipId}
-            project={partnerProject}
-          />
-        </Suspense>
-      </ParticipantCoordinationFrame>
-    </RouteTransition>
+    <ParticipantCoordinationFrame
+      context={
+        partnerProject
+          ? {
+              projectId: partnerProject.id,
+              partnershipId,
+              relationship: "partner",
+            }
+          : undefined
+      }
+      description={t("coordinateDescription")}
+      action={
+        canCreate && partnerProject && organizationId && session?.user.id
+          ? {
+              userId: session.user.id,
+              organizationId,
+              archived: partnerProject.archived,
+            }
+          : undefined
+      }
+      bodyFallback={<PartnershipParticipantsSkeleton />}
+    >
+      <PartnershipParticipantsSection
+        partnershipId={partnershipId}
+        project={partnerProject}
+      />
+    </ParticipantCoordinationFrame>
   );
 }

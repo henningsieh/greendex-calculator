@@ -7,14 +7,14 @@ import {
   ProtectedPageHeaderLoading,
   LoadingRegion,
 } from "@/components/loading-skeletons";
-import { ProtectedPageLayout } from "@/components/protected-page-layout";
+import { ProtectedPageFrame } from "@/components/protected-page-layout";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function PartnerOrganizationsSkeleton() {
   const t = useTranslations("partnerships.loading");
   return (
     <LoadingRegion label={t("partnerOrganizations")}>
-      <ProtectedPageLayout header={<ProtectedPageHeaderLoading />}>
+      <ProtectedPageFrame header={<ProtectedPageHeaderLoading />}>
         <div className="grid gap-px rounded-2xl border p-px sm:grid-cols-2">
           {Array.from({ length: 4 }, (_, index) => (
             <div className="flex flex-col gap-5 p-6" key={index}>
@@ -24,7 +24,7 @@ export function PartnerOrganizationsSkeleton() {
             </div>
           ))}
         </div>
-      </ProtectedPageLayout>
+      </ProtectedPageFrame>
     </LoadingRegion>
   );
 }
