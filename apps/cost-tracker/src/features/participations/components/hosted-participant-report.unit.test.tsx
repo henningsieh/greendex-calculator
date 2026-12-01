@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { Suspense } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -23,6 +22,14 @@ vi.mock("@/lib/orpc/orpc", () => ({
   },
 }));
 
+vi.mock("@/features/partnerships/components/partnership-actions", () => ({
+  PartnershipShortcutLinks: ({ projectId }: { projectId: string }) => (
+    <button data-testid="shortcuts" data-project-id={projectId}>
+      Set up partner
+    </button>
+  ),
+}));
+
 import { HostedParticipantReport } from "@/features/participations/components/hosted-participant-report";
 
 const participant = (name: string, agreement: "completed" | "pending") => ({
@@ -33,14 +40,28 @@ const participant = (name: string, agreement: "completed" | "pending") => ({
   agreement,
 });
 
-function renderReport() {
+function renderReport(canManage = false, archived = false) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   render(
     <QueryClientProvider client={queryClient}>
       <Suspense fallback={<p>Loading report</p>}>
-        <HostedParticipantReport projectId="project-1" />
+        <HostedParticipantReport
+          projectId="project-1"
+          canManagePartnerships={canManage}
+          project={{
+            name: "Summer project",
+            location: "Paris",
+            country: "FR",
+            startDate: new Date("2026-06-01T00:00:00Z"),
+            endDate: new Date("2026-06-10T00:00:00Z"),
+            archived,
+            partnerOrganizations: (
+              mocks.report.organizations as { name: string }[]
+            ).map((org) => ({ organizationName: org.name })),
+          }}
+        />
       </Suspense>
     </QueryClientProvider>,
   );
@@ -68,27 +89,31 @@ beforeEach(() => {
 });
 
 describe("Hosting Participant view", { timeout: 20_000 }, () => {
-  it("groups totals by Partner Organization and hides Participants until expanded", async () => {
+  it("shows grouped Participants and counts without controls", async () => {
     renderReport();
-
-    const report = await screen.findByTestId(
-      "hosted-participant-report",
-      {},
-      {
-        timeout: 10_000,
-      },
-    );
-    expect(report).toHaveAttribute("data-agreement-published", "true");
+    const report = await screen.findByTestId("hosted-participant-report");
     expect(
-      within(report).queryByTestId("unpublished-agreement"),
-    ).not.toBeInTheDocument();
+      within(report).getAllByRole("heading", { level: 2 })[0],
+    ).toHaveAttribute("data-project-name", "Summer project");
+    expect(report.querySelector('[data-country="FR"]')).toHaveAttribute(
+      "data-place",
+      "Paris",
+    );
+    expect(report.querySelector("[data-partner-name]")).toHaveAttribute(
+      "data-partner-name",
+      "Alpha Mobility",
+    );
+    expect(within(report).getByTestId("project-active-status")).toBeVisible();
+    expect(report).toHaveAttribute("data-agreement-published", "true");
+    const metrics = within(
+      within(report).getByTestId("project-metrics"),
+    ).getAllByRole("definition");
+    expect(metrics[0]).toHaveAttribute("data-metric-value", "2");
+    expect(metrics[1]).toHaveAttribute("data-metric-value", "1");
     const organization = within(report).getByTestId(
       "report-organization-org-alpha",
     );
-    expect(organization.querySelector("[data-country]")).toHaveAttribute(
-      "data-country",
-      "FR",
-    );
+    expect(organization.querySelector('[data-country="FR"]')).toBeVisible();
     expect(
       organization.querySelector("[data-participant-count]"),
     ).toHaveAttribute("data-participant-count", "2");
@@ -100,60 +125,14 @@ describe("Hosting Participant view", { timeout: 20_000 }, () => {
       "data-pending-count",
       "1",
     );
-    expect(within(organization).queryByRole("list")).not.toBeInTheDocument();
-
-    const toggle = within(organization).getByTestId("toggle-report-participants");
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(toggle).toHaveAttribute("aria-controls", "participants-org-alpha");
-    await userEvent.click(toggle);
-
-    const expandedToggle = await screen.findByTestId(
-      "toggle-report-participants",
-    );
-    expect(expandedToggle).toHaveAttribute("aria-expanded", "true");
-    expect(within(organization).getByRole("list")).toHaveAttribute(
-      "id",
-      "participants-org-alpha",
-    );
     expect(within(organization).getAllByRole("listitem")).toHaveLength(2);
-    const completed = within(organization).getByTestId(
-      "report-participant-participation-Zoe",
-    );
-    const pending = within(organization).getByTestId(
-      "report-participant-participation-Amy",
-    );
-    expect(completed.querySelector("[data-agreement-status]")).toHaveAttribute(
-      "data-agreement-status",
-      "completed",
-    );
-    expect(pending.querySelector("[data-agreement-status]")).toHaveAttribute(
-      "data-agreement-status",
-      "pending",
-    );
-
-    await userEvent.click(expandedToggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(within(organization).queryByRole("list")).not.toBeInTheDocument();
-  });
-
-  it("offers no Participant control beyond expanding", async () => {
-    renderReport();
-
-    const report = await screen.findByTestId(
-      "hosted-participant-report",
-      {},
-      {
-        timeout: 10_000,
-      },
-    );
-    await userEvent.click(
-      within(report).getByTestId("toggle-report-participants"),
-    );
-
-    expect(within(report).getAllByRole("button")).toHaveLength(1);
     expect(
-      within(report).getByTestId("toggle-report-participants"),
-    ).toHaveAttribute("aria-expanded", "true");
+      within(organization).getByTestId("report-participant-participation-Zoe"),
+    ).toBeVisible();
+    expect(
+      within(organization).getByTestId("report-participant-participation-Amy"),
+    ).toBeVisible();
+    expect(within(report).queryAllByRole("button")).toHaveLength(0);
     expect(within(report).queryAllByRole("link")).toHaveLength(0);
   });
 
@@ -166,9 +145,58 @@ describe("Hosting Participant view", { timeout: 20_000 }, () => {
     renderReport();
 
     const report = await screen.findByTestId("hosted-participant-report");
-    expect(report.querySelector('[data-slot="empty"]')).toBeInTheDocument();
+    const notice = within(report).getByTestId("report-empty");
+    expect(notice).toBeVisible();
+    expect(
+      within(report).queryByTestId("report-organization-empty"),
+    ).not.toBeInTheDocument();
+    expect(notice.querySelector('[data-slot="card"]')).not.toBeInTheDocument();
     expect(within(report).queryAllByRole("button")).toHaveLength(0);
-    expect(within(report).queryAllByRole("listitem")).toHaveLength(0);
+  });
+
+  it.each([
+    { canManage: true, archived: false, visible: true },
+    { canManage: false, archived: false, visible: false },
+    { canManage: true, archived: true, visible: false },
+  ])(
+    "gates empty-state setup shortcuts",
+    async ({ canManage, archived, visible }) => {
+      mocks.report = {
+        projectId: "project-1",
+        agreement: { versionId: "fixture-v1", published: true },
+        organizations: [],
+      };
+      renderReport(canManage, archived);
+      const empty = await screen.findByTestId("report-empty");
+      if (visible)
+        expect(within(empty).getByTestId("shortcuts")).toHaveAttribute(
+          "data-project-id",
+          "project-1",
+        );
+      else
+        expect(within(empty).queryByTestId("shortcuts")).not.toBeInTheDocument();
+    },
+  );
+
+  it("shows an empty card for a partner with no participants", async () => {
+    mocks.report = {
+      projectId: "project-1",
+      agreement: { versionId: "fixture-v1", published: true },
+      organizations: [
+        {
+          id: "empty",
+          name: "Empty partner",
+          country: "FR",
+          participantCount: 0,
+          completedCount: 0,
+          pendingCount: 0,
+          participants: [],
+        },
+      ],
+    };
+    renderReport();
+    const group = await screen.findByTestId("report-organization-empty");
+    expect(within(group).getByTestId("report-group-empty")).toBeVisible();
   });
 
   it("flags an unpublished required agreement without hiding joined Participants", async () => {
@@ -184,7 +212,7 @@ describe("Hosting Participant view", { timeout: 20_000 }, () => {
       within(report).getByTestId("unpublished-agreement"),
     ).toBeInTheDocument();
     expect(
-      within(report).getByTestId("toggle-report-participants"),
-    ).toBeEnabled();
+      within(report).getByTestId("report-participant-participation-Zoe"),
+    ).toBeVisible();
   });
 });

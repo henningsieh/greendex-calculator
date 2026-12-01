@@ -5,7 +5,9 @@ import { db } from "@greendex/database";
 import {
   member,
   partnerCoordinatorAssignmentsTable as assignments,
+  projectPartnerOrganizationsTable as partnerships,
   projectParticipantsTable as participants,
+  projectsTable as projects,
   duplicateReviewTasksTable as reviewTasks,
 } from "@greendex/database/schema";
 import { createRouterClient } from "@orpc/server";
@@ -219,6 +221,87 @@ afterEach(async () => {
 });
 
 describe("assignment-scoped participation coordination", () => {
+  it("counts only the manager's exact Partnership and omits the count from Claim", async () => {
+    const [seed] = await db
+      .select()
+      .from(projects)
+      .where(eq(projects.id, project));
+    if (!seed) throw new Error("Participation Project seed required");
+    const [fixture] = await db
+      .insert(projects)
+      .values({ ...seed, id: crypto.randomUUID() })
+      .returning();
+    if (!fixture) throw new Error("Owned Project fixture required");
+    try {
+      const [ownFixture, foreignFixture] = await db
+        .insert(partnerships)
+        .values([
+          { projectId: fixture.id, organizationId: partner },
+          { projectId: fixture.id, organizationId: other },
+        ])
+        .returning();
+      if (!ownFixture || !foreignFixture)
+        throw new Error("Partnership fixtures required");
+      await db
+        .insert(assignments)
+        .values({ partnershipId: foreignFixture.id, userId: coordinator });
+      actor = SEED_IDS.user.participationOwner;
+      expect(
+        (
+          await client.participations.listPartnership({
+            partnershipId: ownFixture.id,
+          })
+        ).organizerCount,
+      ).toBe(0);
+      await client.assignments.assign({
+        partnershipId: ownFixture.id,
+        userId: candidate,
+      });
+      expect(
+        (
+          await client.participations.listPartnership({
+            partnershipId: ownFixture.id,
+          })
+        ).organizerCount,
+      ).toBe(1);
+      expect(
+        await client.participations.listForClaim({
+          partnershipId: ownFixture.id,
+        }),
+      ).not.toHaveProperty("organizerCount");
+      await expect(
+        client.participations.listPartnership({
+          partnershipId: foreignFixture.id,
+        }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      actor = candidate;
+      expect(
+        (
+          await client.participations.listPartnership({
+            partnershipId: ownFixture.id,
+          })
+        ).organizerCount,
+      ).toBeNull();
+      actor = SEED_IDS.user.participationOwner;
+      await client.assignments.remove({
+        partnershipId: ownFixture.id,
+        userId: candidate,
+      });
+      expect(
+        (
+          await client.participations.listPartnership({
+            partnershipId: ownFixture.id,
+          })
+        ).organizerCount,
+      ).toBe(0);
+      activeOrg = host;
+      await expect(
+        client.participations.listPartnership({ partnershipId: ownFixture.id }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    } finally {
+      await db.delete(projects).where(eq(projects.id, fixture.id));
+    }
+  });
   it("searches only currently onboarded Host users by ID, email, or profile name without disclosing email", async () => {
     const query = (search: string, partnershipId = own) =>
       client.participations.searchOnboarded({ partnershipId, search });

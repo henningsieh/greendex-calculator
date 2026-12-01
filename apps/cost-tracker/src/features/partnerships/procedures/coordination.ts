@@ -67,7 +67,7 @@ export async function requirePartnerCoordination(
     hasOrganizationRole(membership.role, ORGANIZATION_ROLES.OrganizationOwner) ||
     hasOrganizationRole(membership.role, ORGANIZATION_ROLES.OrganizationAdmin)
   )
-    return scope;
+    return { ...scope, organizationManager: true };
   if (
     !hasOrganizationRole(membership.role, ORGANIZATION_ROLES.ProjectCoordinator)
   )
@@ -83,7 +83,7 @@ export async function requirePartnerCoordination(
         ),
       )
       .limit(1);
-    if (assignment) return scope;
+    if (assignment) return { ...scope, organizationManager: false };
   } else {
     await requireHostCoordination(
       scope.projectId,
@@ -91,7 +91,7 @@ export async function requirePartnerCoordination(
       activeOrganizationId,
       errors,
     );
-    return scope;
+    return { ...scope, organizationManager: false };
   }
   throw situation.partnerCoordinationRequired();
 }

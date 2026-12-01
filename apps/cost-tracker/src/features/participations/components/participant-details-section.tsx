@@ -1,5 +1,6 @@
 import { getTranslations } from "@greendex/i18n/server";
 
+import { ProtectedPageLayout } from "@/components/protected-page-layout";
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
 import { ProtectedRouteHeader } from "@/features/breadcrumbs/components/protected-route-header";
 import { partnershipNavigation } from "@/features/breadcrumbs/partnership-navigation";
@@ -35,22 +36,25 @@ export async function ParticipantDetailsSection({
   ]);
 
   return (
-    <>
-      <ProtectedRouteHeader
-        page="participation"
-        context={
-          data
-            ? partnershipNavigation(
-                data.projectId,
-                partnershipId,
-                data.correctionContext,
-                session?.session.activeOrganizationId,
-              )
-            : undefined
-        }
-        description={description}
-        title={data?.participation.displayName}
-      />
+    <ProtectedPageLayout
+      header={
+        <ProtectedRouteHeader
+          page="participation"
+          context={
+            data
+              ? partnershipNavigation(
+                  data.projectId,
+                  partnershipId,
+                  data.correctionContext,
+                  session?.session.activeOrganizationId,
+                )
+              : undefined
+          }
+          description={description}
+          title={data?.participation.displayName}
+        />
+      }
+    >
       <HydrateClient client={queryClient}>
         <ProjectDataErrorBoundary resource="Participant details">
           <ParticipantDetails
@@ -59,6 +63,6 @@ export async function ParticipantDetailsSection({
           />
         </ProjectDataErrorBoundary>
       </HydrateClient>
-    </>
+    </ProtectedPageLayout>
   );
 }

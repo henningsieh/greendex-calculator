@@ -1,6 +1,9 @@
 {
   "participations": {
     "report": {
+      "participants": "Participants",
+      "partners": "Partenaires",
+      "email": "E-mail",
       "agreementVersion": "Version de l’accord",
       "agreementUnpublished": "n’est pas publiée, donc aucun participant n’est considéré comme ayant terminé.",
       "empty": "Ce projet n’a pas encore de partenaires.",
@@ -27,14 +30,14 @@
       "task": "Tâche de révision",
       "existingParticipation": "Participation au projet existante :",
       "assignedUser": "Utilisateur enregistré assigné :",
-      "assignToMe": "M’attribuer la tâche de révision",
+      "assignToMe": "M’attribuer",
       "decision": "Décision de la tâche de révision",
-      "resolve": "Résoudre la tâche de révision",
+      "resolve": "Résoudre",
       "decisionLabel": "Décision :",
       "tasksLabel": "Tâches de révision",
       "loading": "Chargement des tâches de révision…",
       "loadError": "Impossible de charger les tâches de révision",
-      "retry": "Réessayer les tâches de révision",
+      "retry": "Réessayer",
       "empty": "Aucune tâche de révision n’est enregistrée pour ce partenariat de projet.",
       "update": "Mise à jour de la tâche de révision",
       "assignedFeedback": "Vérification des doublons qui vous est attribuée.",
@@ -53,14 +56,14 @@
     "groupOrganizer": {
       "loadingUsers": "Chargement des utilisateurs enregistrés…",
       "unavailable": "Gestion des responsables de groupe indisponible",
-      "retryUsers": "Réessayer les utilisateurs enregistrés",
+      "retryUsers": "Réessayer",
       "description": "Les propriétaires et gestionnaires de l’organisation peuvent désigner ou révoquer un responsable de groupe.",
       "registeredUserLabel": "Utilisateur enregistré pour la désignation d’un responsable de groupe",
       "selectUser": "Sélectionnez un utilisateur enregistré",
       "noEligible": "Aucun utilisateur enregistré éligible dans cette organisation.",
-      "assign": "Désigner un responsable de groupe",
+      "assign": "Attribuer",
       "update": "Mise à jour du responsable de groupe",
-      "revoke": "Révoquer la désignation de responsable de groupe",
+      "revoke": "Révoquer",
       "assigned": "Responsable de groupe affecté à ce partenariat de projet.",
       "revoked": "Affectation du responsable de groupe révoquée. Les rôles des membres restent inchangés."
     },
@@ -95,9 +98,21 @@
       "empty": "Aucun participant n’a encore rejoint ce partenariat.",
       "joined": "Rejoint",
       "country": "Pays",
-      "detailsFor": "Détails de la participation",
+      "detailsFor": "Détails",
       "count": "{count, plural, one {# participation} other {# participations}} dans {project}",
-      "removeFor": "Supprimer la participation au projet de {name}"
+      "removeFor": "Supprimer la participation au projet de {name}",
+      "search": "Rechercher nom ou e-mail",
+      "agreement": "Accord",
+      "agreementStatus": {
+        "all": "Tous",
+        "current": "À jour",
+        "outdated": "Périmé",
+        "missing": "Manquant",
+        "unavailable": "Indisponible",
+        "unknown": "Inconnu"
+      },
+      "agreementUnknown": "Impossible de charger le statut de l’accord.",
+      "noMatches": "Aucun participant correspondant."
     },
     "page": {
       "label": "Participations au projet",
@@ -112,16 +127,18 @@
       "invitationsTitle": "Invitations de participants et liens d’inscription",
       "invitationsDescription": "Les invitations liées à l’e-mail parviennent à une seule adresse, et seul ce compte vérifié peut les utiliser.",
       "inviteeEmail": "E-mail de la personne invitée",
-      "sendInvitation": "Envoyer l’invitation de participant",
-      "createLink": "Créer un lien d’inscription de participant",
+      "sendInvitation": "Inviter",
+      "createLink": "Créer un lien",
       "newLink": "Nouveau lien d’inscription (à copier maintenant)",
       "adding": "Ajout…",
-      "add": "Ajouter une participation",
+      "add": "Ajouter",
       "hideOrganizers": "Masquer la gestion des responsables de groupe",
       "manageOrganizers": "Gérer les responsables de groupe",
       "hideReviews": "Masquer les vérifications des doublons",
       "showReviews": "Afficher les vérifications des doublons",
-      "searchBy": "nom, courriel ou identifiant"
+      "searchBy": "nom, courriel ou identifiant",
+      "hosting": "Organisation d’accueil",
+      "partner": "Organisation partenaire"
     },
     "details": {
       "countryFor": "Pays pour",
@@ -140,6 +157,7 @@
       "projects": "Projets"
     },
     "app": {
+      "archiveReadOnly": "Ce projet est archivé et en lecture seule jusqu’à sa réouverture par le personnel autorisé.",
       "reportDescription": "Participants à l’échelle du projet, par organisation.",
       "coordinateDescription": "Participations de ce partenariat.",
       "participantDetailsDescription": "Consultez cette participation au projet et corrigez les données que vous êtes autorisé à modifier."
@@ -188,18 +206,18 @@
       "revokeOrganizer": {
         "title": "Révoquer l’affectation d’Organisateur de Groupe ?",
         "description": "Révoquer l’affectation d’Organisateur de Groupe de {user} ? Les rôles d’adhésion à l’Organisation ne changeront pas.",
-        "execute": "Révoquer l’affectation"
+        "execute": "Révoquer"
       },
       "removeParticipation": {
         "title": "Supprimer la Participation au Projet ?",
         "description": "Supprimer la Participation au Projet de {participant} ? Cette suppression est irréversible.",
-        "execute": "Supprimer la Participation au Projet"
+        "execute": "Retirer"
       }
     },
     "surface": {
       "addPerson": "Ajouter une personne",
-      "addRegistered": "Ajouter une personne inscrite …",
-      "inviteEmail": "Inviter par e-mail …",
+      "addRegistered": "Ajouter",
+      "inviteEmail": "Inviter",
       "copy": "Copier",
       "remove": "Retirer",
       "tabs": {

@@ -38,6 +38,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/session", () => ({
   hasOrganizationMembership: mocks.membership,
   getSession: vi.fn().mockResolvedValue(null),
+  requireActiveOrganization: vi
+    .fn()
+    .mockResolvedValue({ organization: { name: "Host Organization" } }),
   requireSession: mocks.requireSession,
 }));
 vi.mock("@/features/organizations/access", () => ({
@@ -119,13 +122,30 @@ vi.mock("@/features/claims/components/claim-review-queue", () => ({
   ClaimReviewQueue: () => <p>Resolved Claim queue</p>,
 }));
 vi.mock("@/features/participations/components/participant-coordination", () => ({
-  ParticipantCoordination: () => <p>Resolved Participations</p>,
+  ParticipantCoordination: ({ project }: { project?: { location: string } }) => (
+    <p>Resolved Participations {project?.location}</p>
+  ),
 }));
 vi.mock("@/features/participations/components/participant-details", () => ({
   ParticipantDetails: () => <p>Resolved Participant details</p>,
 }));
 vi.mock("@/features/participations/components/hosted-participant-report", () => ({
-  HostedParticipantReport: () => <p>Resolved Hosted report</p>,
+  HostedParticipantReport: ({
+    project,
+  }: {
+    project?: {
+      name: string;
+      location: string;
+      country: string;
+      archived: boolean;
+    };
+  }) => (
+    <div>
+      {project && <h2>{project.name}</h2>}
+      Resolved Hosted report {project?.name} {project?.location}{" "}
+      {project?.country} {project?.archived ? "archived" : "active"}
+    </div>
+  ),
 }));
 vi.mock("@/features/partnerships/components/partnership-actions", () => ({
   PartnershipActions: () => <p>Resolved selection options</p>,
@@ -160,6 +180,8 @@ import LocalizedHostedParticipantsPage, {
   metadata as LocalizedHostedParticipantsPageMetadata,
 } from "@/app/[locale]/(protected)/projects/[id]/participants/page";
 import ParticipantPage from "@/app/[locale]/(setup)/participant/page";
+import { HostedParticipantsSection } from "@/features/participations/components/hosted-participants-section";
+import { PartnershipParticipantsSection } from "@/features/participations/components/partnership-participants-section";
 import { PartnershipActionsSection } from "@/features/partnerships/components/partnership-actions-section";
 
 const routes = [
@@ -272,6 +294,118 @@ it.each([
     );
   },
 );
+
+it("streams the Hosted report with authorized Project context", async () => {
+  mocks.query
+    .mockResolvedValueOnce({ projectId: "project-9" })
+    .mockResolvedValueOnce({
+      id: "project-9",
+      relationship: "hosted",
+      name: "Workshop",
+      country: "FR",
+      location: "Paris",
+      archived: true,
+    });
+  const destination = new PassThrough();
+  let html = "";
+  destination.setEncoding("utf8");
+  destination.on("data", (chunk: string) => {
+    html += chunk;
+  });
+  const complete = new Promise<void>((resolve) => destination.on("end", resolve));
+  const errors: unknown[] = [];
+  const { pipe } = renderToPipeableStream(
+    <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="UTC">
+      <LocalizedHostedParticipantsPage
+        params={Promise.resolve({ id: "project-9" })}
+      />
+    </NextIntlClientProvider>,
+    {
+      onShellReady: () => pipe(destination),
+      onError: (error) => {
+        errors.push(error);
+      },
+    },
+  );
+  await complete;
+  expect(errors).toEqual([]);
+  expect(html).toContain("Workshop");
+  expect(html).toContain("Paris");
+  expect(html).toContain("FR");
+  expect(html).toContain("Resolved Hosted report");
+  expect(html).toContain("archived");
+});
+
+it("keeps one page heading when the initial Hosted report fails and recovers", async () => {
+  mocks.query
+    .mockRejectedValueOnce(new Error("temporary failure"))
+    .mockResolvedValueOnce({
+      id: "project-9",
+      relationship: "hosted",
+      name: "Workshop",
+      country: "FR",
+      location: "Paris",
+      archived: false,
+    });
+  const section = await HostedParticipantsSection({
+    params: Promise.resolve({ id: "project-9" }),
+  });
+  const destination = new PassThrough();
+  let html = "";
+  destination.setEncoding("utf8");
+  destination.on("data", (chunk: string) => {
+    html += chunk;
+  });
+  const complete = new Promise<void>((resolve) => destination.on("end", resolve));
+  const errors: unknown[] = [];
+  const { pipe } = renderToPipeableStream(
+    <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="UTC">
+      {section}
+    </NextIntlClientProvider>,
+    {
+      onShellReady: () => pipe(destination),
+      onError: (error) => {
+        errors.push(error);
+      },
+    },
+  );
+  await complete;
+  expect(errors).toEqual([]);
+  expect(html.match(/<h1\b/g)).toHaveLength(1);
+  expect(html).toContain(">Workshop</h2>");
+});
+
+it("keeps Partnership coordination available when optional project metadata fails", async () => {
+  mocks.query
+    .mockResolvedValueOnce({ projectId: "project-9", entryContext: {} })
+    .mockRejectedValueOnce(new Error("temporary failure"));
+  const section = await PartnershipParticipantsSection({
+    params: Promise.resolve({ partnershipId: "partner-9" }),
+  });
+  const destination = new PassThrough();
+  let html = "";
+  destination.setEncoding("utf8");
+  destination.on("data", (chunk: string) => {
+    html += chunk;
+  });
+  const complete = new Promise<void>((resolve) => destination.on("end", resolve));
+  const errors: unknown[] = [];
+  const { pipe } = renderToPipeableStream(
+    <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="UTC">
+      {section}
+    </NextIntlClientProvider>,
+    {
+      onShellReady: () => pipe(destination),
+      onError: (error) => {
+        errors.push(error);
+      },
+    },
+  );
+  await complete;
+  expect(errors).toEqual([]);
+  expect(html).toContain("Resolved Participations");
+  expect(mocks.query.mock.calls[1][0].input).toEqual({ projectId: "project-9" });
+});
 
 it("prefetches the authorized Claim review snapshot", async () => {
   mocks.query.mockResolvedValue({

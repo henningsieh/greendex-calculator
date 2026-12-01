@@ -1,6 +1,7 @@
 import { getTranslations } from "@greendex/i18n/server";
 import { Suspense } from "react";
 
+import { ProtectedPageLayout } from "@/components/protected-page-layout";
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
 import { RouteTransition } from "@/components/view-transition-boundaries";
 import { ProtectedRouteHeader } from "@/features/breadcrumbs/components/protected-route-header";
@@ -55,16 +56,19 @@ export default async function ClaimReviewQueuePage(
 
   return (
     <RouteTransition>
-      <div className="min-w-0">
-        <ProtectedRouteHeader
-          description={t("description")}
-          page="claims"
-          title={t("title")}
-        />
+      <ProtectedPageLayout
+        header={
+          <ProtectedRouteHeader
+            description={t("description")}
+            page="claims"
+            title={t("title")}
+          />
+        }
+      >
         <Suspense fallback={<ClaimReviewQueueLoading />}>
           <ClaimReviewQueueSection searchParams={searchParams} />
         </Suspense>
-      </div>
+      </ProtectedPageLayout>
     </RouteTransition>
   );
 }

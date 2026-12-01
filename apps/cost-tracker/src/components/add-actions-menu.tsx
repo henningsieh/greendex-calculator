@@ -15,6 +15,7 @@ export function AddActionsMenu({
   label,
   items,
   small = false,
+  compact = false,
   testId,
   disabled = false,
 }: {
@@ -26,6 +27,7 @@ export function AddActionsMenu({
     testId?: string;
   }[];
   small?: boolean;
+  compact?: boolean;
   testId?: string;
   disabled?: boolean;
 }) {
@@ -34,8 +36,14 @@ export function AddActionsMenu({
       <DropdownMenuTrigger
         render={
           <Button
+            className={
+              compact
+                ? // eslint-disable-next-line shadcn/no-restyle -- Keep the compact trigger and its focus ring inside narrow cards.
+                  "max-[400px]:h-auto max-[400px]:min-h-9 max-[400px]:max-w-full max-[400px]:py-2 max-[400px]:whitespace-normal"
+                : undefined
+            }
             data-testid={testId}
-            size={small ? "xs" : "default"}
+            size={small ? "xs" : compact ? "sm" : "default"}
             type="button"
             variant={small ? "outline" : "default"}
             disabled={disabled}

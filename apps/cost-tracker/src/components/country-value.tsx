@@ -7,18 +7,15 @@ import { useMemo } from "react";
 import { CountryFlag } from "@/components/country-flag";
 import { getEUCountryLabel } from "@/components/eu-country-names";
 
-/**
- * One read-only country presentation for lists and detail rows: the flag tile
- * followed by the country name in the active locale. The stored ISO code stays
- * the domain value; only this boundary localizes it, so a list cell and its
- * card field always agree. A code outside the supported set renders nothing,
- * matching the flag tile rather than showing a broken presentation.
- */
 export function CountryValue({
   code,
+  place,
+  fallback = null,
 }: {
-  code: string;
-}): React.JSX.Element | null {
+  code: string | null | undefined;
+  place?: string | null;
+  fallback?: React.ReactNode;
+}): React.ReactNode {
   const locale = useLocale();
   const countryCode = EU_COUNTRY_CODES.find((candidate) => candidate === code);
   const euCountryLabel = useMemo(
@@ -26,15 +23,17 @@ export function CountryValue({
     [countryCode, locale],
   );
 
-  if (!countryCode || !euCountryLabel) return null;
+  const location = [place?.trim(), euCountryLabel].filter(Boolean).join(", ");
+  if (!location) return fallback;
 
   return (
     <span
       className="inline-flex min-w-0 items-center gap-1.5 align-middle"
       data-country={countryCode}
+      data-place={place?.trim() || undefined}
     >
-      <CountryFlag code={countryCode} />
-      <span className="min-w-0">{euCountryLabel}</span>
+      {countryCode && <CountryFlag code={countryCode} />}
+      <span className="min-w-0 wrap-anywhere">{location}</span>
     </span>
   );
 }

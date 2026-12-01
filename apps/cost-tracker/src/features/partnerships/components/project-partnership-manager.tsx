@@ -127,7 +127,7 @@ export function ProjectPartnershipManager({
   }, [partnerships, deferredFilter]);
 
   return (
-    <section aria-label={t("manager.current")} className="mt-10 space-y-4">
+    <section aria-label={t("manager.current")} className="space-y-4">
       {dialog}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>

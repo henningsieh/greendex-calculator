@@ -422,7 +422,7 @@ export function ClaimReviewQueue() {
   return (
     <section
       aria-label={t("label")}
-      className="mt-6 flex min-w-0 flex-col gap-4"
+      className="flex min-w-0 flex-col gap-4"
       data-hydrated={isHydrated ? "true" : undefined}
       data-testid="review-queue"
     >

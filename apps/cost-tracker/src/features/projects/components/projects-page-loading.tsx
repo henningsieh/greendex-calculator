@@ -6,6 +6,7 @@ import {
   LoadingRegion,
   ProtectedPageHeaderLoading,
 } from "@/components/loading-skeletons";
+import { ProtectedPageLayout } from "@/components/protected-page-layout";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProjectListLoadingContent } from "@/features/projects/components/project-list-loading";
 
@@ -17,12 +18,17 @@ export function ProjectsPageLoading() {
   const t = useTranslations("projects.loading");
   return (
     <LoadingRegion label={t("projects")}>
-      <ProtectedPageHeaderLoading
-        rightButton={
-          <Skeleton className="h-10 w-40" data-testid="loading-skeleton" />
+      <ProtectedPageLayout
+        header={
+          <ProtectedPageHeaderLoading
+            rightButton={
+              <Skeleton className="h-10 w-40" data-testid="loading-skeleton" />
+            }
+          />
         }
-      />
-      <ProjectListLoadingContent />
+      >
+        <ProjectListLoadingContent />
+      </ProtectedPageLayout>
     </LoadingRegion>
   );
 }

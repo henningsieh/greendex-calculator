@@ -1,6 +1,9 @@
 {
   "participations": {
     "report": {
+      "participants": "Participants",
+      "partners": "Partners",
+      "email": "Email",
       "agreementVersion": "Agreement version",
       "agreementUnpublished": "is not published, so no Participant counts as completed.",
       "empty": "This project has no partners yet.",
@@ -27,14 +30,14 @@
       "task": "Duplicate check",
       "existingParticipation": "Existing Project Participation:",
       "assignedUser": "Assigned Registered User:",
-      "assignToMe": "Assign Duplicate check to me",
+      "assignToMe": "Assign to me",
       "decision": "Duplicate check decision",
-      "resolve": "Resolve Duplicate check",
+      "resolve": "Resolve",
       "decisionLabel": "Decision:",
       "tasksLabel": "Duplicate checks",
       "loading": "Loading Duplicate checks…",
       "loadError": "Unable to load Duplicate checks",
-      "retry": "Retry Duplicate checks",
+      "retry": "Retry",
       "empty": "No Duplicate checks are recorded for this Project Partnership.",
       "update": "Duplicate check update",
       "assignedFeedback": "Duplicate check assigned to you.",
@@ -53,14 +56,14 @@
     "groupOrganizer": {
       "loadingUsers": "Loading Registered Users…",
       "unavailable": "Group Organizer management unavailable",
-      "retryUsers": "Retry Registered Users",
+      "retryUsers": "Retry",
       "description": "Organization Owners and Organization Admins may assign or revoke a Group Organizer.",
       "registeredUserLabel": "Registered User for Group Organizer assignment",
       "selectUser": "Select a Registered User",
       "noEligible": "No eligible Registered Users in this Organization.",
-      "assign": "Assign Group Organizer",
+      "assign": "Assign",
       "update": "Group Organizer update",
-      "revoke": "Revoke Group Organizer assignment",
+      "revoke": "Revoke",
       "assigned": "Group Organizer assigned to this Project Partnership.",
       "revoked": "Group Organizer assignment revoked. Organization Membership roles are unchanged."
     },
@@ -95,9 +98,21 @@
       "empty": "No Participants have joined this Partnership yet.",
       "joined": "Joined",
       "country": "Country",
-      "detailsFor": "Participation details",
+      "detailsFor": "Details",
       "count": "{count, plural, one {# Participation} other {# Participations}} in {project}",
-      "removeFor": "Remove Project Participation for {name}"
+      "removeFor": "Remove Project Participation for {name}",
+      "search": "Search name or email",
+      "agreement": "Agreement",
+      "agreementStatus": {
+        "all": "All",
+        "current": "Current",
+        "outdated": "Outdated",
+        "missing": "Missing",
+        "unavailable": "Unavailable",
+        "unknown": "Unknown"
+      },
+      "agreementUnknown": "Agreement status could not be loaded.",
+      "noMatches": "No matching participants."
     },
     "page": {
       "label": "Project Participations",
@@ -112,16 +127,18 @@
       "invitationsTitle": "Participant Invitations and Registration Links",
       "invitationsDescription": "Email-bound invitations reach one address and only that verified account can redeem them.",
       "inviteeEmail": "Invitee email",
-      "sendInvitation": "Send Participant Invitation",
-      "createLink": "Create Participant Registration Link",
+      "sendInvitation": "Invite",
+      "createLink": "Create link",
       "newLink": "New registration link (copy now)",
       "adding": "Adding…",
-      "add": "Add Participation",
+      "add": "Add",
       "hideOrganizers": "Hide Group Organizer management",
       "manageOrganizers": "Manage Group Organizers",
       "hideReviews": "Hide duplicate checks",
       "showReviews": "Show duplicate checks",
-      "searchBy": "name, email or ID"
+      "searchBy": "name, email or ID",
+      "hosting": "Hosting Organization",
+      "partner": "Partner Organization"
     },
     "details": {
       "countryFor": "Country for",
@@ -140,6 +157,7 @@
       "projects": "Projects"
     },
     "app": {
+      "archiveReadOnly": "This project is archived and read-only until authorized hosting staff reopen it.",
       "reportDescription": "Project-wide Participants by Organization.",
       "coordinateDescription": "Participations for this Partnership.",
       "participantDetailsDescription": "Read this Project Participation and correct the data you are permitted to correct."
@@ -188,18 +206,18 @@
       "revokeOrganizer": {
         "title": "Revoke Group Organizer assignment?",
         "description": "Revoke the Group Organizer assignment for {user}? Organization Membership roles will not change.",
-        "execute": "Revoke assignment"
+        "execute": "Revoke"
       },
       "removeParticipation": {
         "title": "Remove Project Participation?",
         "description": "Remove the Project Participation for {participant}? This removal cannot be undone.",
-        "execute": "Remove Project Participation"
+        "execute": "Remove"
       }
     },
     "surface": {
       "addPerson": "Add person",
-      "addRegistered": "Add registered person …",
-      "inviteEmail": "Invite by email …",
+      "addRegistered": "Add",
+      "inviteEmail": "Invite",
       "copy": "Copy",
       "remove": "Remove",
       "tabs": {

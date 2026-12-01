@@ -26,6 +26,16 @@ export async function PartnershipParticipantsSection({
       }),
     )
     .catch(swallowPrefetchError);
+  const project = data
+    ? await queryClient
+        .query(
+          orpcQuery.projects.get.queryOptions({
+            input: { projectId: data.projectId },
+            meta: { costTrackerORPC: true },
+          }),
+        )
+        .catch(swallowPrefetchError)
+    : undefined;
 
   const t = getTranslations("participations.app");
   const [description, session] = await Promise.all([
@@ -40,6 +50,16 @@ export async function PartnershipParticipantsSection({
           <ParticipantCoordination
             partnershipId={partnershipId}
             description={description}
+            project={
+              project
+                ? {
+                    country: project.country,
+                    location: project.location,
+                    startDate: project.startDate,
+                    endDate: project.endDate,
+                  }
+                : undefined
+            }
             context={
               data
                 ? partnershipNavigation(

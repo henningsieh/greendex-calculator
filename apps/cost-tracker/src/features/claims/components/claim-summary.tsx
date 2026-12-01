@@ -3,6 +3,7 @@
 import { useFormatter, useTranslations } from "@greendex/i18n/client";
 import { useDateFormat } from "@greendex/i18n/datetime/client";
 
+import { CountryValue } from "@/components/country-value";
 import {
   Card,
   CardContent,
@@ -90,7 +91,7 @@ export function ClaimSummary({
               {project.name}
             </p>
             <CardDescription className="mt-1">
-              {[project.location, project.country].filter(Boolean).join(", ")}
+              <CountryValue code={project.country} place={project.location} />
             </CardDescription>
           </div>
           <ClaimStatusBadge status={status} />

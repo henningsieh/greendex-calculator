@@ -1,6 +1,9 @@
 {
   "participations": {
     "report": {
+      "participants": "Participantes",
+      "partners": "Socios",
+      "email": "Correo electrónico",
       "agreementVersion": "Versión del acuerdo",
       "agreementUnpublished": "no está publicado, así que ninguna persona participante cuenta como completada.",
       "empty": "Este proyecto aún no tiene organizaciones socias.",
@@ -27,14 +30,14 @@
       "task": "Tarea de revisión",
       "existingParticipation": "Participación de proyecto existente:",
       "assignedUser": "Usuario registrado asignado:",
-      "assignToMe": "Asignarme la tarea de revisión",
+      "assignToMe": "Asignarme",
       "decision": "Decisión sobre la tarea de revisión",
-      "resolve": "Resolver tarea de revisión",
+      "resolve": "Resolver",
       "decisionLabel": "Decisión:",
       "tasksLabel": "Tareas de revisión",
       "loading": "Cargando tareas de revisión…",
       "loadError": "No se pueden cargar las tareas de revisión",
-      "retry": "Reintentar tareas de revisión",
+      "retry": "Reintentar",
       "empty": "No hay tareas de revisión registradas para esta colaboración de proyecto.",
       "update": "Actualización de la tarea de revisión",
       "assignedFeedback": "Comprobación de duplicados asignada a ti.",
@@ -53,14 +56,14 @@
     "groupOrganizer": {
       "loadingUsers": "Cargando usuarios registrados…",
       "unavailable": "Gestión de personas organizadoras de grupo no disponible",
-      "retryUsers": "Reintentar usuarios registrados",
+      "retryUsers": "Reintentar",
       "description": "Las personas responsables y administradoras de la organización pueden asignar o revocar a una persona organizadora de grupo.",
       "registeredUserLabel": "Usuario registrado para la asignación de persona organizadora de grupo",
       "selectUser": "Selecciona un usuario registrado",
       "noEligible": "No hay usuarios registrados elegibles en esta organización.",
-      "assign": "Asignar persona organizadora de grupo",
+      "assign": "Asignar",
       "update": "Actualización de persona organizadora de grupo",
-      "revoke": "Revocar asignación de persona organizadora de grupo",
+      "revoke": "Revocar",
       "assigned": "Organizador de grupo asignado a esta asociación del proyecto.",
       "revoked": "Asignación de organizador de grupo revocada. Los roles de membresía no cambian."
     },
@@ -68,7 +71,7 @@
       "title": "Invitaciones de participante vinculadas al correo electrónico",
       "description": "Solo la dirección de correo electrónico invitada puede canjear cada invitación. Los enlaces reenviados no conceden ningún acceso.",
       "empty": "No hay invitaciones registradas para esta colaboración.",
-      "reissue": "Volver a invitar",
+      "reissue": "Reinvitar",
       "close": "Cerrar",
       "statusHint": "El estado de la invitación no muestra el progreso del perfil ni del acuerdo.",
       "pending": "Invitación pendiente",
@@ -95,9 +98,21 @@
       "empty": "Todavía no se ha unido ninguna persona participante a esta colaboración.",
       "joined": "Unido",
       "country": "País",
-      "detailsFor": "Detalles de la participación",
+      "detailsFor": "Detalles",
       "count": "{count, plural, one {# participación} other {# participaciones}} en {project}",
-      "removeFor": "Eliminar la participación de proyecto de {name}"
+      "removeFor": "Eliminar la participación de proyecto de {name}",
+      "search": "Buscar nombre o correo",
+      "agreement": "Acuerdo",
+      "agreementStatus": {
+        "all": "Todos",
+        "current": "Actual",
+        "outdated": "Desactualizado",
+        "missing": "Falta",
+        "unavailable": "No disponible",
+        "unknown": "Desconocido"
+      },
+      "agreementUnknown": "No se pudo cargar el estado del acuerdo.",
+      "noMatches": "No hay participantes coincidentes."
     },
     "page": {
       "label": "Participaciones de proyecto",
@@ -112,16 +127,18 @@
       "invitationsTitle": "Invitaciones de participante y enlaces de registro",
       "invitationsDescription": "Las invitaciones vinculadas al correo electrónico llegan a una única dirección, y solo esa cuenta verificada puede canjearlas.",
       "inviteeEmail": "Correo electrónico de la persona invitada",
-      "sendInvitation": "Enviar invitación de participante",
-      "createLink": "Crear enlace de registro de participante",
+      "sendInvitation": "Invitar",
+      "createLink": "Crear enlace",
       "newLink": "Nuevo enlace de registro (cópialo ahora)",
       "adding": "Añadiendo…",
-      "add": "Añadir participación",
+      "add": "Añadir",
       "hideOrganizers": "Ocultar gestión de personas organizadoras de grupo",
       "manageOrganizers": "Gestionar personas organizadoras de grupo",
       "hideReviews": "Ocultar comprobaciones de duplicados",
       "showReviews": "Mostrar comprobaciones de duplicados",
-      "searchBy": "nombre, correo o ID"
+      "searchBy": "nombre, correo o ID",
+      "hosting": "Organización anfitriona",
+      "partner": "Organización asociada"
     },
     "details": {
       "countryFor": "País de",
@@ -140,6 +157,7 @@
       "projects": "Proyectos"
     },
     "app": {
+      "archiveReadOnly": "Este proyecto está archivado y es de solo lectura hasta que el personal de la organización anfitriona autorizado lo reabra.",
       "reportDescription": "Participantes de todo el proyecto por organización.",
       "coordinateDescription": "Participaciones de esta colaboración.",
       "participantDetailsDescription": "Consulta esta participación de proyecto y corrige los datos que tienes permiso para corregir."
@@ -188,18 +206,18 @@
       "revokeOrganizer": {
         "title": "¿Revocar la asignación de persona organizadora de grupo?",
         "description": "¿Revocar la asignación de persona organizadora de grupo a {user}? Los roles de pertenencia a la organización no cambiarán.",
-        "execute": "Revocar asignación"
+        "execute": "Revocar"
       },
       "removeParticipation": {
         "title": "¿Eliminar la participación de proyecto?",
         "description": "¿Eliminar la participación de proyecto de {participant}? Esta acción no se puede deshacer.",
-        "execute": "Eliminar participación de proyecto"
+        "execute": "Eliminar"
       }
     },
     "surface": {
       "addPerson": "Añadir persona",
-      "addRegistered": "Añadir persona registrada …",
-      "inviteEmail": "Invitar por correo …",
+      "addRegistered": "Añadir",
+      "inviteEmail": "Invitar",
       "copy": "Copiar",
       "remove": "Eliminar",
       "tabs": {

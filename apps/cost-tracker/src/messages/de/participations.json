@@ -1,6 +1,9 @@
 {
   "participations": {
     "report": {
+      "participants": "Teilnehmende",
+      "partners": "Partner",
+      "email": "E-Mail",
       "agreementVersion": "Agreement-Version",
       "agreementUnpublished": "ist nicht veröffentlicht, daher zählt keine teilnehmende Person als abgeschlossen.",
       "empty": "Dieses Projekt hat noch keine Partner.",
@@ -29,7 +32,7 @@
       "assignedUser": "Zugewiesene registrierte Person:",
       "assignToMe": "Mir zuweisen",
       "decision": "Entscheidung",
-      "resolve": "Abschließen",
+      "resolve": "Entscheiden",
       "decisionLabel": "Entscheidung:",
       "tasksLabel": "Dublettenprüfung",
       "loading": "Dublettenprüfung wird geladen…",
@@ -53,14 +56,14 @@
     "groupOrganizer": {
       "loadingUsers": "Registrierte Personen werden geladen…",
       "unavailable": "Group-Organizer-Verwaltung nicht verfügbar",
-      "retryUsers": "Registrierte Personen erneut laden",
+      "retryUsers": "Erneut versuchen",
       "description": "Organization Owners und Organization Admins können Group Organizer zuweisen oder entziehen.",
       "registeredUserLabel": "Registrierte Person für Group-Organizer-Zuweisung",
       "selectUser": "Registrierte Person auswählen",
       "noEligible": "Keine geeigneten registrierten Personen in dieser Organisation.",
-      "assign": "Group Organizer zuweisen",
+      "assign": "Zuweisen",
       "update": "Group-Organizer-Aktualisierung",
-      "revoke": "Zuweisung als Gruppenorganisator widerrufen",
+      "revoke": "Entziehen",
       "assigned": "Gruppenorganisation für diese Projektpartnerschaft zugewiesen.",
       "revoked": "Gruppenorganisation entzogen. Die Rollen der Organisationsmitgliedschaft bleiben unverändert."
     },
@@ -95,9 +98,21 @@
       "empty": "Noch keine Teilnehmenden sind dieser Partnerschaft beigetreten.",
       "joined": "Beigetreten",
       "country": "Land",
-      "detailsFor": "Teilnahmedetails",
+      "detailsFor": "Details",
       "count": "{count, plural, one {# Teilnahme} other {# Teilnahmen}} in {project}",
-      "removeFor": "Projektteilnahme von {name} entfernen"
+      "removeFor": "Projektteilnahme von {name} entfernen",
+      "search": "Name oder E-Mail suchen",
+      "agreement": "Vereinbarung",
+      "agreementStatus": {
+        "all": "Alle",
+        "current": "Aktuell",
+        "outdated": "Veraltet",
+        "missing": "Fehlt",
+        "unavailable": "Nicht verfügbar",
+        "unknown": "Unbekannt"
+      },
+      "agreementUnknown": "Der Status der Vereinbarung konnte nicht geladen werden.",
+      "noMatches": "Keine passenden Teilnehmenden."
     },
     "page": {
       "label": "Teilnahmen",
@@ -112,16 +127,18 @@
       "invitationsTitle": "Teilnehmendeneinladungen und Registrierungslinks",
       "invitationsDescription": "E-Mail-gebundene Einladungen erreichen eine Adresse; nur dieses verifizierte Konto kann sie einlösen.",
       "inviteeEmail": "E-Mail der eingeladenen Person",
-      "sendInvitation": "Teilnehmendeneinladung senden",
-      "createLink": "Teilnehmenden-Registrierungslink erstellen",
+      "sendInvitation": "Einladen",
+      "createLink": "Link erstellen",
       "newLink": "Neuer Registrierungslink (jetzt kopieren)",
       "adding": "Wird hinzugefügt…",
-      "add": "Projektteilnahme hinzufügen",
+      "add": "Hinzufügen",
       "hideOrganizers": "Gruppenorganisator-Verwaltung ausblenden",
       "manageOrganizers": "Gruppenorganisatoren verwalten",
       "hideReviews": "Dublettenprüfungen ausblenden",
       "showReviews": "Dublettenprüfungen anzeigen",
-      "searchBy": "Name, E-Mail oder ID"
+      "searchBy": "Name, E-Mail oder ID",
+      "hosting": "Gastgebende Organisation",
+      "partner": "Partnerorganisation"
     },
     "details": {
       "countryFor": "Land für",
@@ -140,6 +157,7 @@
       "projects": "Projekte"
     },
     "app": {
+      "archiveReadOnly": "Dieses Projekt ist archiviert und schreibgeschützt, bis berechtigte Mitarbeitende der veranstaltenden Organisation es wieder öffnen.",
       "reportDescription": "Projektweite Teilnehmende nach Organisation.",
       "coordinateDescription": "Teilnahmen für diese Partnerschaft.",
       "participantDetailsDescription": "Lies diese Teilnahme und korrigiere die Daten, die du korrigieren darfst."
@@ -188,18 +206,18 @@
       "revokeOrganizer": {
         "title": "Gruppenorganisator-Zuweisung widerrufen?",
         "description": "Die Gruppenorganisator-Zuweisung für {user} widerrufen? Die Rollen der Organisationsmitgliedschaft bleiben unverändert.",
-        "execute": "Zuweisung widerrufen"
+        "execute": "Entziehen"
       },
       "removeParticipation": {
         "title": "Projektteilnahme entfernen?",
         "description": "Die Projektteilnahme von {participant} entfernen? Dies kann nicht rückgängig gemacht werden.",
-        "execute": "Projektteilnahme entfernen"
+        "execute": "Entfernen"
       }
     },
     "surface": {
       "addPerson": "Person hinzufügen",
-      "addRegistered": "Registrierte Person hinzufügen …",
-      "inviteEmail": "Per E-Mail einladen …",
+      "addRegistered": "Hinzufügen",
+      "inviteEmail": "Einladen",
       "copy": "Kopieren",
       "remove": "Entfernen",
       "tabs": {

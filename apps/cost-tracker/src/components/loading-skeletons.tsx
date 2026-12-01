@@ -91,17 +91,3 @@ export function CardLoading({
     </Card>
   );
 }
-
-/** Navigation fallback adds the header absent from an inner section fallback. */
-export function ProjectDataPageLoading({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-8">
-      <ProtectedPageHeaderLoading />
-      {children}
-    </div>
-  );
-}

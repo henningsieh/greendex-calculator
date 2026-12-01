@@ -14,11 +14,9 @@ export default async function ParticipantDetailsPage({
 
   return (
     <RouteTransition>
-      <div className="space-y-8">
-        <Suspense fallback={<ParticipantDetailsSkeleton />}>
-          <ParticipantDetailsSection params={params} />
-        </Suspense>
-      </div>
+      <Suspense fallback={<ParticipantDetailsSkeleton />}>
+        <ParticipantDetailsSection params={params} />
+      </Suspense>
     </RouteTransition>
   );
 }

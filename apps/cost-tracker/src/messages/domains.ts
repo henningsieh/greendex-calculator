@@ -20,6 +20,10 @@ export const messageBundleRoutes = [
   ["features/user-settings/", "settings"],
   ["features/claims/", "claims"],
   ["features/organizations/", "organizations"],
+  [
+    "features/participations/components/participation-project-header.tsx",
+    "projects",
+  ],
   ["features/participations/", "participations"],
   ["features/partnerships/", "partnerships"],
   ["features/projects/", "projects"],

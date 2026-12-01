@@ -3,22 +3,17 @@
 import { useTranslations } from "@greendex/i18n/client";
 import { useDateFormat } from "@greendex/i18n/datetime/client";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { CalendarDaysIcon, MapPinIcon, Users2Icon } from "lucide-react";
+import { CalendarDaysIcon, MapPinIcon } from "lucide-react";
 import { Suspense, useRef, useSyncExternalStore } from "react";
 
 import { partnershipClaimPath } from "@/app/paths";
 import { ButtonLink } from "@/components/button-link";
-import { CountryFlag } from "@/components/country-flag";
+import { CountryValue } from "@/components/country-value";
 import { EntityIcon } from "@/components/entity-icon";
 import { OrgAvatar } from "@/components/org-avatar";
+import { ProtectedPageLayout } from "@/components/protected-page-layout";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-} from "@/components/ui/empty";
 import { ParticipantsLink } from "@/features/breadcrumbs/components/participants-link";
 import { ProtectedRouteHeader } from "@/features/breadcrumbs/components/protected-route-header";
 import { useParticipationLabel } from "@/features/breadcrumbs/use-participation-label";
@@ -29,11 +24,9 @@ import {
 } from "@/features/claims/claim-lifecycle";
 import { ClaimReviewLink } from "@/features/claims/components/claim-review-link";
 import { ClaimStatusBadge } from "@/features/claims/components/claim-status-badge";
-import {
-  PartnershipActions,
-  PartnershipShortcutLinks,
-} from "@/features/partnerships/components/partnership-actions";
+import { PartnershipActions } from "@/features/partnerships/components/partnership-actions";
 import { ProjectOptionsLoading } from "@/features/partnerships/components/project-options-loading";
+import { AssignedPartnersEmpty } from "@/features/projects/components/assigned-partners-empty";
 import { ProjectLifecycleActions } from "@/features/projects/components/project-lifecycle-actions";
 import { ProjectMetrics } from "@/features/projects/components/project-metrics";
 import { ProjectMetricsLoading } from "@/features/projects/components/project-metrics-loading";
@@ -107,27 +100,10 @@ function AssignedPartnersCard({
       </CardHeader>
       <CardContent>
         {partners.length === 0 ? (
-          <Empty data-testid="assigned-partnerships-empty" variant="outlined">
-            <EmptyMedia variant="icon">
-              <Users2Icon
-                aria-hidden="true"
-                className="size-7 text-muted-foreground"
-              />
-            </EmptyMedia>
-            <EmptyHeader>
-              <EmptyDescription>
-                {t("noPartners")}{" "}
-                {showDialogs && !archived ? (
-                  <Suspense fallback={null}>
-                    <span data-testid="partnership-shortcut-intro">
-                      {t("noPartnersActionIntro")}{" "}
-                    </span>
-                    <PartnershipShortcutLinks projectId={projectId} />
-                  </Suspense>
-                ) : null}
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <AssignedPartnersEmpty
+            projectId={projectId}
+            canManage={showDialogs && !archived}
+          />
         ) : (
           <ul className="divide-y divide-border border-t">
             {partners.map((partner) => (
@@ -299,7 +275,7 @@ export function ProjectWorkspace({
 
   return (
     <div
-      className="flex min-w-0 flex-col gap-6"
+      className="min-w-0"
       data-hydrated={isHydrated ? "true" : undefined}
       data-archived={project.archived}
       data-project-id={project.id}
@@ -308,142 +284,155 @@ export function ProjectWorkspace({
       ref={workspace}
       tabIndex={-1}
     >
-      <ProtectedRouteHeader
-        page="project"
-        context={{ projectId: project.id, relationship: project.relationship }}
-        title={project.name}
-        rightButton={
-          <div className="flex flex-wrap items-center gap-3">
-            {project.relationship === "hosted" ? (
-              <ProjectStatusBadge
-                status={projectStatus(
-                  project.archived,
-                  project.partnerOrganizations.map(
-                    ({ claimStatus }) => claimStatus,
-                  ),
+      <ProtectedPageLayout
+        header={
+          <ProtectedRouteHeader
+            page="project"
+            context={{
+              projectId: project.id,
+              relationship: project.relationship,
+            }}
+            title={project.name}
+            rightButton={
+              <div className="flex flex-wrap items-center gap-3">
+                {project.relationship === "hosted" ? (
+                  <ProjectStatusBadge
+                    status={projectStatus(
+                      project.archived,
+                      project.partnerOrganizations.map(
+                        ({ claimStatus }) => claimStatus,
+                      ),
+                    )}
+                  />
+                ) : (
+                  <ProjectArchiveBadge
+                    status={project.archived ? "archived" : "active"}
+                  />
                 )}
+                <ProjectLifecycleActions
+                  focusAfterArchive={workspace}
+                  projectId={project.id}
+                />
+              </div>
+            }
+          />
+        }
+      >
+        <div className="flex min-w-0 flex-col gap-6">
+          <section
+            data-testid="project-facts"
+            aria-label={t("details")}
+            className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3"
+          >
+            <dl className="flex min-w-0 flex-1 basis-full flex-wrap gap-x-8 gap-y-3 sm:basis-0">
+              <div className="relative min-w-0 pl-6">
+                <dt className="text-xs text-muted-foreground">
+                  <CalendarDaysIcon
+                    aria-hidden="true"
+                    className="absolute top-0 left-0 size-4 text-muted-foreground"
+                  />
+                  {t("schedule")}
+                </dt>
+                <dd className="text-sm font-medium tabular-nums">
+                  {dateFormat.range(
+                    project.startDate,
+                    project.endDate,
+                    "date.long",
+                  )}
+                </dd>
+              </div>
+              <div className="relative min-w-0 pl-6">
+                <dt className="text-xs text-muted-foreground">
+                  <MapPinIcon
+                    aria-hidden="true"
+                    className="absolute top-0 left-0 size-4 text-muted-foreground"
+                  />
+                  {t("location")}
+                </dt>
+                <dd className="flex items-center gap-2 text-sm font-medium">
+                  <CountryValue code={project.country} place={project.location} />
+                </dd>
+              </div>
+            </dl>
+            {project.relationship === "hosted" ? (
+              <ParticipantsLink
+                projectId={project.id}
+                className="max-w-full whitespace-normal"
               />
             ) : (
-              <ProjectArchiveBadge
-                status={project.archived ? "archived" : "active"}
+              <ParticipantsLink
+                partnershipId={project.partnership.id}
+                className="max-w-full whitespace-normal"
               />
             )}
-            <ProjectLifecycleActions
-              focusAfterArchive={workspace}
+          </section>
+
+          {statsReady ? (
+            <ProjectMetrics
+              columns={isHosted ? "three" : "two"}
+              aria-label={t("details")}
+            >
+              {project.relationship === "hosted" && (
+                <>
+                  <ProjectMetric
+                    label={t("claimsInReview")}
+                    value={openClaims}
+                    detail={t("claimsInReviewDetail")}
+                    testId="stat-open-claims"
+                  />
+                  <ProjectMetric
+                    label={t("statPartners")}
+                    value={project.partnerOrganizations.length}
+                    detail={t("statPartnersDetail")}
+                    testId="stat-partners"
+                  />
+                </>
+              )}
+              <ProjectMetric
+                label={participantLabel}
+                value={project.participantCount}
+                detail={t("statParticipantsDetail")}
+                testId="stat-participants"
+              />
+              {!isHosted && (
+                <ProjectMetric
+                  label={
+                    daysLeft >= 0
+                      ? t("daysLeft", { count: daysLeft })
+                      : t("ended")
+                  }
+                  value={daysLeft >= 0 ? daysLeft : "–"}
+                  detail={t("daysUntil", {
+                    date: dateFormat.format(project.endDate, "date.medium"),
+                  })}
+                  testId="stat-days-left"
+                />
+              )}
+            </ProjectMetrics>
+          ) : (
+            <ProjectMetricsLoading
+              columns={isHosted ? "three" : "two"}
+              label={t("details")}
+              testId="stats-loading"
+            />
+          )}
+
+          {project.relationship === "hosted" ? (
+            <AssignedPartnersCard
+              archived={project.archived}
+              partners={project.partnerOrganizations}
               projectId={project.id}
+              showDialogs={canManagePartnerships && isHosted}
             />
-          </div>
-        }
-      />
-      <section
-        data-testid="project-facts"
-        aria-label={t("details")}
-        className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3"
-      >
-        <dl className="flex min-w-0 flex-1 basis-full flex-wrap gap-x-8 gap-y-3 sm:basis-0">
-          <div className="relative min-w-0 pl-6">
-            <dt className="text-xs text-muted-foreground">
-              <CalendarDaysIcon
-                aria-hidden="true"
-                className="absolute top-0 left-0 size-4 text-muted-foreground"
-              />
-              {t("schedule")}
-            </dt>
-            <dd className="text-sm font-medium tabular-nums">
-              {dateFormat.range(project.startDate, project.endDate, "date.long")}
-            </dd>
-          </div>
-          <div className="relative min-w-0 pl-6">
-            <dt className="text-xs text-muted-foreground">
-              <MapPinIcon
-                aria-hidden="true"
-                className="absolute top-0 left-0 size-4 text-muted-foreground"
-              />
-              {t("location")}
-            </dt>
-            <dd className="flex items-center gap-2 text-sm font-medium">
-              <CountryFlag code={project.country} />
-              <span className="wrap-anywhere">
-                {[project.location, project.country].filter(Boolean).join(", ")}
-              </span>
-            </dd>
-          </div>
-        </dl>
-        {project.relationship === "hosted" ? (
-          <ParticipantsLink
-            projectId={project.id}
-            className="max-w-full whitespace-normal"
-          />
-        ) : (
-          <ParticipantsLink
-            partnershipId={project.partnership.id}
-            className="max-w-full whitespace-normal"
-          />
-        )}
-      </section>
-
-      {statsReady ? (
-        <ProjectMetrics
-          columns={isHosted ? "three" : "two"}
-          aria-label={t("details")}
-        >
-          {project.relationship === "hosted" && (
-            <>
-              <ProjectMetric
-                label={t("claimsInReview")}
-                value={openClaims}
-                detail={t("claimsInReviewDetail")}
-                testId="stat-open-claims"
-              />
-              <ProjectMetric
-                label={t("statPartners")}
-                value={project.partnerOrganizations.length}
-                detail={t("statPartnersDetail")}
-                testId="stat-partners"
-              />
-            </>
-          )}
-          <ProjectMetric
-            label={participantLabel}
-            value={project.participantCount}
-            detail={t("statParticipantsDetail")}
-            testId="stat-participants"
-          />
-          {!isHosted && (
-            <ProjectMetric
-              label={
-                daysLeft >= 0 ? t("daysLeft", { count: daysLeft }) : t("ended")
-              }
-              value={daysLeft >= 0 ? daysLeft : "–"}
-              detail={t("daysUntil", {
-                date: dateFormat.format(project.endDate, "date.medium"),
-              })}
-              testId="stat-days-left"
+          ) : (
+            <PartnerProjectCard
+              hostingId={project.hostingOrganization.id}
+              hostingName={project.hostingOrganization.name}
+              partnership={project.partnership}
             />
           )}
-        </ProjectMetrics>
-      ) : (
-        <ProjectMetricsLoading
-          columns={isHosted ? "three" : "two"}
-          label={t("details")}
-          testId="stats-loading"
-        />
-      )}
-
-      {project.relationship === "hosted" ? (
-        <AssignedPartnersCard
-          archived={project.archived}
-          partners={project.partnerOrganizations}
-          projectId={project.id}
-          showDialogs={canManagePartnerships && isHosted}
-        />
-      ) : (
-        <PartnerProjectCard
-          hostingId={project.hostingOrganization.id}
-          hostingName={project.hostingOrganization.name}
-          partnership={project.partnership}
-        />
-      )}
+        </div>
+      </ProtectedPageLayout>
     </div>
   );
 }

@@ -1,22 +1,22 @@
 "use client";
 
 import { useTranslations } from "@greendex/i18n/client";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { participationPath } from "@/app/paths";
 import { useConfirmDialog } from "@/components/confirm-dialog";
+import { CountryValue } from "@/components/country-value";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+  ParticipantCard,
+  ParticipantGrid,
+} from "@/features/participations/components/participant-card";
 import { Link } from "@/lib/i18n/routing";
+import { orpcQuery } from "@/lib/orpc/orpc";
 import type { Outputs } from "@/lib/orpc/router";
-import { viewTransitionType } from "@/lib/view-transitions";
 
 export function JoinedParticipants({
   data,
@@ -40,103 +40,177 @@ export function JoinedParticipants({
 }) {
   const t = useTranslations("participations");
   const { confirm, dialog } = useConfirmDialog();
+  const [search, setSearch] = useState("");
+  const [agreement, setAgreement] = useState("all");
+  const showFilters = data.participations.length > 6;
+  const progress = useQuery(
+    orpcQuery.participations.listOnboardingProgress.queryOptions({
+      input: { partnershipId },
+      enabled: showFilters && entryAccess.permitted,
+      retry: false,
+      meta: { costTrackerORPC: true },
+    }),
+  );
+  const agreementByParticipation = new Map(
+    (progress.data ?? []).flatMap((row) =>
+      row.participationId ? [[row.participationId, row.agreement] as const] : [],
+    ),
+  );
+  const term = search.trim().toLocaleLowerCase();
+  const visible = data.participations.filter((participant) => {
+    if (!showFilters) return true;
+    const matchesSearch = [participant.displayName, participant.email].some(
+      (value) => value?.toLocaleLowerCase().includes(term),
+    );
+    const status = agreementByParticipation.get(participant.id) ?? "unknown";
+    return matchesSearch && (agreement === "all" || agreement === status);
+  });
   return (
-    <Card data-testid="joined-participants">
+    <section data-testid="joined-participants" className="space-y-4">
       {dialog}
-      <CardHeader>
-        <CardTitle>{t("joined.title")}</CardTitle>
-        {data.participations.length > 0 && (
-          <CardDescription>
-            {t("joined.count", {
-              count: data.participations.length,
-              project: data.projectName,
-            })}
-          </CardDescription>
-        )}
-      </CardHeader>
-      <CardContent>
+      <h2 className="text-lg font-semibold">{t("joined.title")}</h2>
+      {data.participations.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {t("joined.count", {
+            count: data.participations.length,
+            project: data.projectName,
+          })}
+        </p>
+      )}
+      {showFilters && (
+        <div className="flex flex-wrap gap-3">
+          <label className="grid gap-1 text-sm">
+            {t("joined.search")}
+            <input
+              className="h-9 rounded-md border bg-background px-3"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </label>
+          <label className="grid gap-1 text-sm">
+            {t("joined.agreement")}
+            <select
+              className="h-9 rounded-md border bg-background px-3"
+              value={agreement}
+              onChange={(event) => setAgreement(event.target.value)}
+            >
+              {(
+                [
+                  "all",
+                  "current",
+                  "outdated",
+                  "missing",
+                  "unavailable",
+                  "unknown",
+                ] as const
+              ).map((status) => (
+                <option key={status} value={status}>
+                  {t(`joined.agreementStatus.${status}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {(progress.isError || !entryAccess.permitted) && (
+            <p
+              data-testid="agreement-progress-unavailable"
+              className="text-sm text-muted-foreground"
+            >
+              {t("joined.agreementUnknown")}
+            </p>
+          )}
+        </div>
+      )}
+      <ParticipantGrid label={t("joined.title")}>
         {data.participations.length === 0 ? (
-          <Empty data-testid="joined-participants-empty">
-            <EmptyHeader>
-              <EmptyTitle>{t("joined.empty")}</EmptyTitle>
-            </EmptyHeader>
-          </Empty>
+          <li data-testid="joined-participants-empty">
+            <Card size="sm">
+              <CardContent>{t("joined.empty")}</CardContent>
+            </Card>
+          </li>
+        ) : visible.length === 0 ? (
+          <li>
+            <Card size="sm">
+              <CardContent>{t("joined.noMatches")}</CardContent>
+            </Card>
+          </li>
         ) : (
-          <ul className="divide-y">
-            {data.participations.map((participant) => (
-              <li
-                className="min-w-0 space-y-3 py-4 wrap-anywhere"
-                data-testid={`joined-participant-${participant.id}`}
-                key={participant.id}
+          visible.map((participant) => {
+            const details = (
+              <Link
+                key="details"
+                className={buttonVariants({ variant: "outline" })}
+                aria-label={`${t("joined.detailsFor")} ${participant.displayName}`}
+                href={participationPath(partnershipId, participant.id)}
+                data-testid={`participant-details-${participant.id}`}
               >
-                <div className="flex flex-wrap items-center gap-3">
-                  <strong id={`participation-name-${participant.id}`}>
-                    {participant.displayName}
-                  </strong>
-                  <Badge variant="secondary" data-participation-state="joined">
-                    {t("joined.joined")}
-                  </Badge>
-                </div>
-                {participant.email && (
-                  <p className="text-sm text-muted-foreground">
-                    {participant.email}
-                  </p>
-                )}
-                <p className="flex flex-wrap items-center gap-3 text-sm">
-                  <span>{t("joined.country")}</span>
-                  <Badge variant="secondary">
-                    {participant.country ?? t("details.notSet")}
-                  </Badge>
-                </p>
-                {/* Editing belongs on the details page, never in a list row (ADR-0016). */}
-                <Link
-                  className={buttonVariants({ variant: "link" })}
-                  aria-describedby={`participation-name-${participant.id}`}
-                  href={participationPath(partnershipId, participant.id)}
-                  data-testid={`participant-details-${participant.id}`}
-                  transitionTypes={[viewTransitionType.forward]}
-                >
-                  {t("joined.detailsFor")}
-                </Link>
-                {entryAccess.permitted && (
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    disabled={removeParticipation.isPending}
-                    aria-describedby={`participation-name-${participant.id}`}
-                    data-testid={`remove-participation-${participant.id}`}
-                    onClick={async () => {
-                      if (
-                        await confirm({
-                          title: t("confirmations.removeParticipation.title"),
-                          description: t(
-                            "confirmations.removeParticipation.description",
-                            {
-                              participant: participant.displayName,
-                            },
-                          ),
-                          confirmText: t(
-                            "confirmations.removeParticipation.execute",
-                          ),
-                          isDestructive: true,
-                        })
-                      ) {
-                        setFeedback(undefined);
-                        removeParticipation.mutate(participant.id);
-                      }
-                    }}
-                  >
-                    {removeParticipation.isPending &&
-                    removeParticipation.variables === participant.id
-                      ? t("confirmations.pending")
-                      : t("surface.remove")}
-                  </Button>
-                )}
+                {t("joined.detailsFor")}
+              </Link>
+            );
+            const remove = (
+              <Button
+                key="remove"
+                type="button"
+                variant="destructive"
+                disabled={removeParticipation.isPending}
+                aria-label={`${t("surface.remove")} ${participant.displayName}`}
+                data-testid={`remove-participation-${participant.id}`}
+                onClick={async () => {
+                  if (
+                    await confirm({
+                      title: t("confirmations.removeParticipation.title"),
+                      description: t(
+                        "confirmations.removeParticipation.description",
+                        { participant: participant.displayName },
+                      ),
+                      confirmText: t("confirmations.removeParticipation.execute"),
+                      isDestructive: true,
+                    })
+                  ) {
+                    setFeedback(undefined);
+                    removeParticipation.mutate(participant.id);
+                  }
+                }}
+              >
+                {removeParticipation.isPending &&
+                removeParticipation.variables === participant.id
+                  ? t("confirmations.pending")
+                  : t("surface.remove")}
+              </Button>
+            );
+            return (
+              <li
+                key={participant.id}
+                data-testid={`joined-participant-${participant.id}`}
+              >
+                <ParticipantCard
+                  name={participant.displayName}
+                  status={
+                    <Badge variant="secondary" data-participation-state="joined">
+                      {t("joined.joined")}
+                    </Badge>
+                  }
+                  fields={[
+                    {
+                      label: t("report.email"),
+                      value: participant.email ?? t("report.noEmail"),
+                    },
+                    {
+                      label: t("joined.country"),
+                      value: (
+                        <CountryValue
+                          code={participant.country}
+                          fallback={t("details.notSet")}
+                        />
+                      ),
+                    },
+                  ]}
+                  actions={entryAccess.permitted ? [details, remove] : [details]}
+                />
               </li>
-            ))}
-          </ul>
+            );
+          })
         )}
-      </CardContent>
-    </Card>
+      </ParticipantGrid>
+    </section>
   );
 }

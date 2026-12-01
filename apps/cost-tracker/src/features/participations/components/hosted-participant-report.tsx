@@ -1,30 +1,43 @@
 "use client";
 
 import { useTranslations } from "@greendex/i18n/client";
+import { useDateFormat } from "@greendex/i18n/datetime/client";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
-import { useState } from "react";
 
-import { EntityIcon } from "@/components/entity-icon";
+import { CountryValue } from "@/components/country-value";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Card, CardContent } from "@/components/ui/card";
 import { useParticipationLabel } from "@/features/breadcrumbs/use-participation-label";
+import {
+  ParticipantCard,
+  ParticipantGrid,
+} from "@/features/participations/components/participant-card";
+import { ParticipationHeader } from "@/features/participations/components/participation-header";
+import { ParticipationProjectHeader } from "@/features/participations/components/participation-project-header";
+import { AssignedPartnersEmpty } from "@/features/projects/components/assigned-partners-empty";
+import { ProjectArchiveBadge } from "@/features/projects/components/project-status-badge";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import type { Outputs } from "@/lib/orpc/router";
 
-type ParticipantReport = Outputs["participations"]["listHostedReport"];
-type PartnerOrganizationGroup = ParticipantReport["organizations"][number];
+type PartnerOrganizationGroup =
+  Outputs["participations"]["listHostedReport"]["organizations"][number];
 
-/**
- * Read-only Hosting Participant view of this Project's Participants, grouped by the
- * Partner Organization each represents (ADR-0016). It offers expanding and
- * navigating only: no editing, invitation or removal control exists here, and
- * the Partner workspace keeps its own controls unchanged.
- */
-export function HostedParticipantReport({ projectId }: { projectId: string }) {
-  const t = useTranslations("participations.report");
+type HostedProject = Pick<
+  Extract<Outputs["projects"]["get"], { relationship: "hosted" }>,
+  "name" | "location" | "country" | "startDate" | "endDate" | "archived"
+> & { partnerOrganizations: readonly { organizationName: string }[] };
+
+export function HostedParticipantReport({
+  projectId,
+  project,
+  canManagePartnerships = false,
+}: {
+  projectId: string;
+  project?: HostedProject;
+  canManagePartnerships?: boolean;
+}) {
+  const t = useTranslations("participations");
+  const dateFormat = useDateFormat();
   const label = useParticipationLabel("participants");
   const { data } = useSuspenseQuery(
     orpcQuery.participations.listHostedReport.queryOptions({
@@ -32,6 +45,14 @@ export function HostedParticipantReport({ projectId }: { projectId: string }) {
       meta: { costTrackerORPC: true },
     }),
   );
+  const total = data.organizations.reduce(
+    (sum, group) => sum + group.participantCount,
+    0,
+  );
+  const metrics = [
+    { label: t("report.participants"), value: total },
+    { label: t("report.partners"), value: data.organizations.length },
+  ];
 
   return (
     <section
@@ -40,21 +61,59 @@ export function HostedParticipantReport({ projectId }: { projectId: string }) {
       className="space-y-6"
       data-agreement-published={data.agreement.published}
     >
+      {project ? (
+        <>
+          <ParticipationProjectHeader
+            name={project.name}
+            organizations={[
+              {
+                label: t("page.partner"),
+                names: project.partnerOrganizations.map(
+                  (partner) => partner.organizationName,
+                ),
+                kind: "partner",
+                empty: t("report.notSet"),
+              },
+            ]}
+            location={
+              <CountryValue code={project.country} place={project.location} />
+            }
+            period={dateFormat.range(
+              project.startDate,
+              project.endDate,
+              "date.long",
+            )}
+            status={
+              <ProjectArchiveBadge
+                status={project.archived ? "archived" : "active"}
+              />
+            }
+            metrics={metrics}
+          />
+          {project.archived && (
+            <p className="text-sm text-muted-foreground">
+              {t("app.archiveReadOnly")}
+            </p>
+          )}
+        </>
+      ) : (
+        <ParticipationHeader metrics={metrics} />
+      )}
       {!data.agreement.published && (
         <p
           className="text-sm text-muted-foreground"
           data-testid="unpublished-agreement"
         >
-          {t("agreementVersion")} {data.agreement.versionId}{" "}
-          {t("agreementUnpublished")}
+          {t("report.agreementVersion")} {data.agreement.versionId}{" "}
+          {t("report.agreementUnpublished")}
         </p>
       )}
       {data.organizations.length === 0 ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>{t("empty")}</EmptyTitle>
-          </EmptyHeader>
-        </Empty>
+        <AssignedPartnersEmpty
+          projectId={projectId}
+          canManage={canManagePartnerships && !!project && !project.archived}
+          testId="report-empty"
+        />
       ) : (
         data.organizations.map((group) => (
           <PartnerOrganizationParticipants group={group} key={group.id} />
@@ -69,72 +128,51 @@ function PartnerOrganizationParticipants({
 }: {
   group: PartnerOrganizationGroup;
 }) {
-  const t = useTranslations("participations.report");
-  const [expanded, setExpanded] = useState(false);
-  const participantsId = `participants-${group.id}`;
-
+  const t = useTranslations("participations");
+  const headingId = `organization-${group.id}`;
   return (
-    <Card data-testid={`report-organization-${group.id}`}>
-      <CardHeader className="flex flex-wrap items-center justify-between gap-3">
-        <CardTitle>
-          <span className="flex items-center gap-2">
-            <EntityIcon
-              entity="partner"
-              className="size-5 text-muted-foreground"
-            />
+    <section
+      data-testid={`report-organization-${group.id}`}
+      aria-labelledby={headingId}
+      className="space-y-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 id={headingId} className="text-lg font-semibold wrap-anywhere">
             {group.name}
-          </span>
-        </CardTitle>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge
-            variant="secondary"
-            data-country={group.country}
-          >{`${t("country")} ${group.country}`}</Badge>
-          <Badge data-participant-count={group.participantCount}>
-            {t("participantCount", { count: group.participantCount })}
-          </Badge>
-          <Badge
-            variant="secondary"
-            data-completed-count={group.completedCount}
-          >{`${group.completedCount} ${t("completed")}`}</Badge>
-          <Badge
-            variant="secondary"
-            data-pending-count={group.pendingCount}
-          >{`${group.pendingCount} ${t("pending")}`}</Badge>
+          </h2>
+          <div className="text-sm text-muted-foreground">
+            <CountryValue code={group.country} fallback={t("report.notSet")} />
+          </div>
         </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {group.participantCount === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("emptyGroup")}</p>
+        <div className="flex flex-wrap gap-2">
+          <Badge data-participant-count={group.participantCount}>
+            {t("report.participantCount", { count: group.participantCount })}
+          </Badge>
+          <Badge variant="secondary" data-completed-count={group.completedCount}>
+            {group.completedCount} {t("report.completed")}
+          </Badge>
+          <Badge variant="secondary" data-pending-count={group.pendingCount}>
+            {group.pendingCount} {t("report.pending")}
+          </Badge>
+        </div>
+      </div>
+      <ParticipantGrid label={group.name}>
+        {group.participants.length === 0 ? (
+          <li data-testid="report-group-empty">
+            <Card size="sm">
+              <CardContent>{t("report.emptyGroup")}</CardContent>
+            </Card>
+          </li>
         ) : (
-          <Button
-            data-testid="toggle-report-participants"
-            aria-controls={participantsId}
-            aria-expanded={expanded}
-            onClick={() => setExpanded((open) => !open)}
-            type="button"
-            variant="outline"
-          >
-            {expanded ? (
-              <ChevronDownIcon aria-hidden="true" />
-            ) : (
-              <ChevronRightIcon aria-hidden="true" />
-            )}
-            {expanded
-              ? t("hideParticipants", { count: group.participantCount })
-              : t("showParticipants", { count: group.participantCount })}
-          </Button>
-        )}
-        {expanded && (
-          <ul className="divide-y" id={participantsId}>
-            {group.participants.map((participant) => (
-              <li
-                className="space-y-2 py-4"
-                data-testid={`report-participant-${participant.id}`}
-                key={participant.id}
-              >
-                <div className="flex flex-wrap items-center gap-3">
-                  <strong>{participant.displayName}</strong>
+          group.participants.map((participant) => (
+            <li
+              key={participant.id}
+              data-testid={`report-participant-${participant.id}`}
+            >
+              <ParticipantCard
+                name={participant.displayName}
+                status={
                   <Badge
                     data-agreement-status={participant.agreement}
                     variant={
@@ -144,24 +182,30 @@ function PartnerOrganizationParticipants({
                     }
                   >
                     {participant.agreement === "completed"
-                      ? t("agreementCompleted")
-                      : t("agreementPending")}
+                      ? t("report.agreementCompleted")
+                      : t("report.agreementPending")}
                   </Badge>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  {participant.email ?? t("noEmail")}
-                </p>
-                <p className="flex flex-wrap items-center gap-3 text-sm">
-                  <span>{t("countryHeader")}</span>
-                  <Badge variant="secondary">
-                    {participant.country ?? t("notSet")}
-                  </Badge>
-                </p>
-              </li>
-            ))}
-          </ul>
+                }
+                fields={[
+                  {
+                    label: t("report.email"),
+                    value: participant.email ?? t("report.noEmail"),
+                  },
+                  {
+                    label: t("report.countryHeader"),
+                    value: (
+                      <CountryValue
+                        code={participant.country}
+                        fallback={t("report.notSet")}
+                      />
+                    ),
+                  },
+                ]}
+              />
+            </li>
+          ))
         )}
-      </CardContent>
-    </Card>
+      </ParticipantGrid>
+    </section>
   );
 }

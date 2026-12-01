@@ -6,7 +6,7 @@ import { useQueryStates } from "nuqs";
 import { Suspense, useEffect, useRef, useSyncExternalStore } from "react";
 
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
-import { SectionTabsRow, SectionTabsWrapper } from "@/components/section-tabs";
+import { SectionTabsRow } from "@/components/section-tabs";
 import {
   Empty,
   EmptyDescription,
@@ -64,7 +64,6 @@ export function ProjectList({
         }
         variant="outlined"
         aria-label={t("label")}
-        className="mt-10"
       >
         <EmptyHeader>
           <EmptyTitle>{t("emptyTitle")}</EmptyTitle>
@@ -234,25 +233,23 @@ function ResolvedProjectList({
       data-hydrated={isHydrated ? "true" : undefined}
       data-testid="project-list"
     >
-      <SectionTabsWrapper>
-        <SectionTabsRow>
-          <ProjectScopeTabs
-            scope={scope}
-            availableScopes={availableScopes}
-            updateListState={updateListState}
-          />
-          <Suspense
-            fallback={
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-                <Skeleton className="h-5 w-32" />
-                <Skeleton className="h-5 w-36" />
-              </div>
-            }
-          >
-            <ProjectListMetrics scope={scope} state={state} />
-          </Suspense>
-        </SectionTabsRow>
-      </SectionTabsWrapper>
+      <SectionTabsRow>
+        <ProjectScopeTabs
+          scope={scope}
+          availableScopes={availableScopes}
+          updateListState={updateListState}
+        />
+        <Suspense
+          fallback={
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-5 w-36" />
+            </div>
+          }
+        >
+          <ProjectListMetrics scope={scope} state={state} />
+        </Suspense>
+      </SectionTabsRow>
       <ProjectListFilters
         onSearchChange={updateSearchDraft}
         searchDraft={searchDraft}

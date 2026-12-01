@@ -13,6 +13,7 @@ import {
 import { useState } from "react";
 
 import { ArchivedActionExplanation } from "@/components/archived-action-explanation";
+import { CountryValue } from "@/components/country-value";
 import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
 import { EUCountrySelector } from "@/components/eu-country-selector";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -179,7 +180,7 @@ export function ParticipantDetails({
           <p className="flex flex-wrap items-center gap-3 text-sm">
             <span>{t("country")}</span>
             <Badge variant="secondary">
-              {participation.country ?? t("notSet")}
+              <CountryValue code={participation.country} fallback={t("notSet")} />
             </Badge>
           </p>
         </CardContent>

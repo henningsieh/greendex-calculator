@@ -2,6 +2,7 @@ import { getTranslations } from "@greendex/i18n/server";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 
+import { ProtectedPageLayout } from "@/components/protected-page-layout";
 import { RouteTransition } from "@/components/view-transition-boundaries";
 import { ProtectedRouteHeader } from "@/features/breadcrumbs/components/protected-route-header";
 import { CreateProjectDialog } from "@/features/projects/components/create-project-dialog";
@@ -34,16 +35,20 @@ export default async function ProjectsPage(
   return (
     <RouteTransition>
       <div className="min-w-0">
-        <ProtectedRouteHeader
-          page="projects"
-          title={t("title")}
-          description={t("description")}
-          rightButton={canCreate ? <CreateProjectDialog /> : undefined}
-        />
-
-        <Suspense fallback={<ProjectListLoading />}>
-          <ProjectListSection searchParams={searchParams} />
-        </Suspense>
+        <ProtectedPageLayout
+          header={
+            <ProtectedRouteHeader
+              page="projects"
+              title={t("title")}
+              description={t("description")}
+              rightButton={canCreate ? <CreateProjectDialog /> : undefined}
+            />
+          }
+        >
+          <Suspense fallback={<ProjectListLoading />}>
+            <ProjectListSection searchParams={searchParams} />
+          </Suspense>
+        </ProtectedPageLayout>
       </div>
     </RouteTransition>
   );

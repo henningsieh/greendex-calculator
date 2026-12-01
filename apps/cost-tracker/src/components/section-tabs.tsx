@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
  * tabs are pixel-perfect across pages.
  *
  * Style and position are locked here, not at call sites:
- * - `SectionTabsWrapper` owns the `mt-10` distance from the page header.
+ * - `SectionTabsWrapper` provides `mt-10` for nested section tabs.
  * - `SectionTabsRow` owns the trailing-accessory row
  *   (`flex flex-wrap items-center justify-between gap-x-6 gap-y-3`).
  * - `SectionTabsList` / `SectionTabsTrigger` hard-code `variant="line"`
@@ -45,8 +45,15 @@ type SectionTabsListProps = Omit<
   "className" | "variant"
 >;
 
+/* oxlint-disable shadcn/no-restyle -- The shared section family owns wrapping and the row-local active indicator. */
 export function SectionTabsList(props: SectionTabsListProps) {
-  return <TabsList variant="line" {...props} />;
+  return (
+    <TabsList
+      variant="line"
+      className="flex w-full min-w-0 flex-wrap justify-start gap-x-6 group-data-horizontal/tabs:h-auto *:data-[slot=tabs-indicator]:hidden"
+      {...props}
+    />
+  );
 }
 
 type SectionTabsTriggerProps = Omit<
@@ -55,8 +62,15 @@ type SectionTabsTriggerProps = Omit<
 >;
 
 export function SectionTabsTrigger(props: SectionTabsTriggerProps) {
-  return <TabsTrigger variant="line" {...props} />;
+  return (
+    <TabsTrigger
+      variant="line"
+      className="h-auto max-w-full flex-none px-0 text-left wrap-break-word whitespace-normal after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-brand after:opacity-0 data-active:after:opacity-100"
+      {...props}
+    />
+  );
 }
+/* oxlint-enable shadcn/no-restyle */
 
 export function SectionTabsContent(props: ComponentProps<typeof TabsContent>) {
   return <TabsContent {...props} />;

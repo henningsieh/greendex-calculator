@@ -1,6 +1,9 @@
 {
   "participations": {
     "report": {
+      "participants": "Partecipanti",
+      "partners": "Partner",
+      "email": "Email",
       "agreementVersion": "Versione dell’accordo",
       "agreementUnpublished": "non è pubblicato, quindi nessun partecipante risulta completato.",
       "empty": "Questo progetto non ha ancora partner.",
@@ -27,14 +30,14 @@
       "task": "Attività di verifica",
       "existingParticipation": "Partecipazione al progetto esistente:",
       "assignedUser": "Utente registrato assegnato:",
-      "assignToMe": "Assegna a me l’attività di verifica",
+      "assignToMe": "Assegnami",
       "decision": "Decisione sull’attività di verifica",
-      "resolve": "Risolvi attività di verifica",
+      "resolve": "Risolvi",
       "decisionLabel": "Decisione:",
       "tasksLabel": "Attività di verifica",
       "loading": "Caricamento delle attività di verifica…",
       "loadError": "Impossibile caricare le attività di verifica",
-      "retry": "Riprova attività di verifica",
+      "retry": "Riprova",
       "empty": "Nessuna attività di verifica registrata per questo partenariato di progetto.",
       "update": "Aggiornamento dell’attività di verifica",
       "assignedFeedback": "Verifica dei duplicati assegnata a te.",
@@ -53,14 +56,14 @@
     "groupOrganizer": {
       "loadingUsers": "Caricamento degli utenti registrati…",
       "unavailable": "Gestione dell’organizzatore del gruppo non disponibile",
-      "retryUsers": "Riprova utenti registrati",
+      "retryUsers": "Riprova",
       "description": "I responsabili e gli amministratori dell’organizzazione possono assegnare o revocare un organizzatore del gruppo.",
       "registeredUserLabel": "Utente registrato per l’assegnazione dell’organizzatore del gruppo",
       "selectUser": "Seleziona un utente registrato",
       "noEligible": "Nessun utente registrato idoneo in questa organizzazione.",
-      "assign": "Assegna organizzatore del gruppo",
+      "assign": "Assegna",
       "update": "Aggiornamento dell’organizzatore del gruppo",
-      "revoke": "Revoca assegnazione organizzatore del gruppo",
+      "revoke": "Revoca",
       "assigned": "Organizzatore del gruppo assegnato a questo partenariato di progetto.",
       "revoked": "Assegnazione dell’organizzatore del gruppo revocata. I ruoli dei membri restano invariati."
     },
@@ -68,7 +71,7 @@
       "title": "Inviti dei partecipanti legati all’email",
       "description": "Solo l’indirizzo email invitato può utilizzare ciascun invito. I link inoltrati non concedono alcun accesso.",
       "empty": "Nessun invito registrato per questo partenariato.",
-      "reissue": "Invita di nuovo",
+      "reissue": "Reinvita",
       "close": "Chiudi",
       "statusHint": "Lo stato dell’invito non mostra l’avanzamento del profilo o dell’accordo.",
       "pending": "Invito in attesa",
@@ -95,9 +98,21 @@
       "empty": "Nessun partecipante ha ancora aderito a questo partenariato.",
       "joined": "Aderito",
       "country": "Paese",
-      "detailsFor": "Dettagli della partecipazione",
+      "detailsFor": "Dettagli",
       "count": "{count, plural, one {# partecipazione} other {# partecipazioni}} in {project}",
-      "removeFor": "Rimuovi partecipazione al progetto di {name}"
+      "removeFor": "Rimuovi partecipazione al progetto di {name}",
+      "search": "Cerca nome o email",
+      "agreement": "Accordo",
+      "agreementStatus": {
+        "all": "Tutti",
+        "current": "Attuale",
+        "outdated": "Non aggiornato",
+        "missing": "Mancante",
+        "unavailable": "Non disponibile",
+        "unknown": "Sconosciuto"
+      },
+      "agreementUnknown": "Impossibile caricare lo stato dell’accordo.",
+      "noMatches": "Nessun partecipante corrispondente."
     },
     "page": {
       "label": "Partecipazioni al progetto",
@@ -112,16 +127,18 @@
       "invitationsTitle": "Inviti dei partecipanti e link di registrazione",
       "invitationsDescription": "Gli inviti legati all’email raggiungono un solo indirizzo e solo quell’account verificato può utilizzarli.",
       "inviteeEmail": "Email dell’invitato",
-      "sendInvitation": "Invia invito al partecipante",
-      "createLink": "Crea link di registrazione del partecipante",
+      "sendInvitation": "Invita",
+      "createLink": "Crea link",
       "newLink": "Nuovo link di registrazione (copia adesso)",
       "adding": "Aggiunta…",
-      "add": "Aggiungi partecipazione",
+      "add": "Aggiungi",
       "hideOrganizers": "Nascondi gestione degli organizzatori del gruppo",
       "manageOrganizers": "Gestisci organizzatori del gruppo",
       "hideReviews": "Nascondi verifiche dei duplicati",
       "showReviews": "Mostra verifiche dei duplicati",
-      "searchBy": "nome, email o ID"
+      "searchBy": "nome, email o ID",
+      "hosting": "Organizzazione ospitante",
+      "partner": "Organizzazione partner"
     },
     "details": {
       "countryFor": "Paese per",
@@ -140,6 +157,7 @@
       "projects": "Progetti"
     },
     "app": {
+      "archiveReadOnly": "Questo progetto è archiviato e di sola lettura finché il personale autorizzato dell’organizzazione ospitante non lo riapre.",
       "reportDescription": "Partecipanti dell’intero progetto per organizzazione.",
       "coordinateDescription": "Partecipazioni per questo partenariato.",
       "participantDetailsDescription": "Leggi questa partecipazione al progetto e correggi i dati che sei autorizzato a modificare."
@@ -188,18 +206,18 @@
       "revokeOrganizer": {
         "title": "Revocare l’assegnazione dell’organizzatore del gruppo?",
         "description": "Revocare l’assegnazione dell’organizzatore del gruppo per {user}? I ruoli di appartenenza all’organizzazione non cambieranno.",
-        "execute": "Revoca assegnazione"
+        "execute": "Revoca"
       },
       "removeParticipation": {
         "title": "Rimuovere la partecipazione al progetto?",
         "description": "Rimuovere la partecipazione al progetto di {participant}? Questa rimozione non può essere annullata.",
-        "execute": "Rimuovi partecipazione al progetto"
+        "execute": "Rimuovi"
       }
     },
     "surface": {
       "addPerson": "Aggiungi persona",
-      "addRegistered": "Aggiungi persona registrata …",
-      "inviteEmail": "Invita via email …",
+      "addRegistered": "Aggiungi",
+      "inviteEmail": "Invita",
       "copy": "Copia",
       "remove": "Rimuovi",
       "tabs": {

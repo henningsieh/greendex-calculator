@@ -4,13 +4,6 @@ import { useTranslations } from "@greendex/i18n/client";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import type { Outputs } from "@/lib/orpc/router";
 
 /** The list and mutations are scoped by the server's Partnership authorization, not client filtering. */
@@ -29,12 +22,16 @@ export function ParticipantInvitations({
 }) {
   const t = useTranslations("participations");
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("invitations.title")}</CardTitle>
-        <CardDescription>{t("invitations.description")}</CardDescription>
-      </CardHeader>
-      <CardContent>
+    <section aria-labelledby="invitations-heading" className="space-y-4">
+      <div className="space-y-1">
+        <h2 id="invitations-heading" className="text-lg font-semibold">
+          {t("invitations.title")}
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {t("invitations.description")}
+        </p>
+      </div>
+      <div>
         {data.invitations.length === 0 ? (
           <p>{t("invitations.empty")}</p>
         ) : (
@@ -104,8 +101,8 @@ export function ParticipantInvitations({
         {entryDenial && (
           <p className="mt-2 text-sm text-muted-foreground">{entryDenial}</p>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
@@ -128,12 +125,14 @@ export function ParticipantRegistrationLinks({
 }) {
   const t = useTranslations("participations");
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("links.title")}</CardTitle>
-        <CardDescription>{t("links.description")}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <section aria-labelledby="registration-links-heading" className="space-y-4">
+      <div className="space-y-1">
+        <h2 id="registration-links-heading" className="text-lg font-semibold">
+          {t("links.title")}
+        </h2>
+        <p className="text-sm text-muted-foreground">{t("links.description")}</p>
+      </div>
+      <div className="space-y-4">
         {children}
         {data.registrationLinks.length === 0 ? (
           <p>{t("links.empty")}</p>
@@ -186,7 +185,7 @@ export function ParticipantRegistrationLinks({
         {entryDenial && (
           <p className="mt-4 text-sm text-muted-foreground">{entryDenial}</p>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

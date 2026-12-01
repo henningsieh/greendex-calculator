@@ -1,3 +1,4 @@
+import { ProtectedPageLayout } from "@/components/protected-page-layout";
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
 import { RouteTransition } from "@/components/view-transition-boundaries";
 import { ProtectedRouteHeader } from "@/features/breadcrumbs/components/protected-route-header";
@@ -52,26 +53,29 @@ export default async function ClaimPage({
   ]);
   return (
     <RouteTransition>
-      <div className="space-y-8">
-        <ProtectedRouteHeader
-          page="claim"
-          context={
-            navigationData
-              ? partnershipNavigation(
-                  navigationData.projectId,
-                  partnershipId,
-                  navigationData.entryContext,
-                  session?.session.activeOrganizationId,
-                )
-              : undefined
-          }
-        />
+      <ProtectedPageLayout
+        header={
+          <ProtectedRouteHeader
+            page="claim"
+            context={
+              navigationData
+                ? partnershipNavigation(
+                    navigationData.projectId,
+                    partnershipId,
+                    navigationData.entryContext,
+                    session?.session.activeOrganizationId,
+                  )
+                : undefined
+            }
+          />
+        }
+      >
         <HydrateClient client={client}>
           <ProjectDataErrorBoundary resource="Claim workspace">
             <ClaimWorkspace partnershipId={partnershipId} />
           </ProjectDataErrorBoundary>
         </HydrateClient>
-      </div>
+      </ProtectedPageLayout>
     </RouteTransition>
   );
 }

@@ -1,6 +1,9 @@
 {
   "participations": {
     "report": {
+      "participants": "Deelnemers",
+      "partners": "Partners",
+      "email": "E-mail",
       "agreementVersion": "Versie van de overeenkomst",
       "agreementUnpublished": "is niet gepubliceerd, dus geen enkele deelnemer telt als voltooid.",
       "empty": "Dit project heeft nog geen partners.",
@@ -27,14 +30,14 @@
       "task": "Beoordelingstaak",
       "existingParticipation": "Bestaande projectdeelname:",
       "assignedUser": "Toegewezen geregistreerde gebruiker:",
-      "assignToMe": "Beoordelingstaak aan mij toewijzen",
+      "assignToMe": "Aan mij toewijzen",
       "decision": "Besluit over beoordelingstaak",
-      "resolve": "Beoordelingstaak afhandelen",
+      "resolve": "Oplossen",
       "decisionLabel": "Besluit:",
       "tasksLabel": "Beoordelingstaken",
       "loading": "Beoordelingstaken laden…",
       "loadError": "Beoordelingstaken kunnen niet worden geladen",
-      "retry": "Beoordelingstaken opnieuw proberen",
+      "retry": "Opnieuw proberen",
       "empty": "Er zijn geen beoordelingstaken vastgelegd voor deze projectpartnerschap.",
       "update": "Update beoordelingstaak",
       "assignedFeedback": "Controle op duplicaten aan jou toegewezen.",
@@ -53,14 +56,14 @@
     "groupOrganizer": {
       "loadingUsers": "Geregistreerde gebruikers laden…",
       "unavailable": "Beheer van groepsorganisatoren is niet beschikbaar",
-      "retryUsers": "Geregistreerde gebruikers opnieuw proberen",
+      "retryUsers": "Opnieuw proberen",
       "description": "Eigenaren en beheerders van de organisatie kunnen een groepsorganisator toewijzen of intrekken.",
       "registeredUserLabel": "Geregistreerde gebruiker voor toewijzing als groepsorganisator",
       "selectUser": "Selecteer een geregistreerde gebruiker",
       "noEligible": "Geen in aanmerking komende geregistreerde gebruikers in deze organisatie.",
-      "assign": "Groepsorganisator toewijzen",
+      "assign": "Toewijzen",
       "update": "Update groepsorganisator",
-      "revoke": "Toewijzing als groepsorganisator intrekken",
+      "revoke": "Intrekken",
       "assigned": "Groepsorganisator toegewezen aan dit projectpartnerschap.",
       "revoked": "Toewijzing van groepsorganisator ingetrokken. Lidmaatschapsrollen blijven ongewijzigd."
     },
@@ -95,9 +98,21 @@
       "empty": "Er zijn nog geen deelnemers aan dit partnerschap toegetreden.",
       "joined": "Toegetreden",
       "country": "Land",
-      "detailsFor": "Deelnamedetails",
+      "detailsFor": "Details",
       "count": "{count, plural, one {# deelname} other {# deelnames}} in {project}",
-      "removeFor": "Projectdeelname van {name} verwijderen"
+      "removeFor": "Projectdeelname van {name} verwijderen",
+      "search": "Zoek naam of e-mail",
+      "agreement": "Overeenkomst",
+      "agreementStatus": {
+        "all": "Alle",
+        "current": "Actueel",
+        "outdated": "Verouderd",
+        "missing": "Ontbreekt",
+        "unavailable": "Niet beschikbaar",
+        "unknown": "Onbekend"
+      },
+      "agreementUnknown": "De status van de overeenkomst kon niet worden geladen.",
+      "noMatches": "Geen deelnemers gevonden."
     },
     "page": {
       "label": "Projectdeelnames",
@@ -112,16 +127,18 @@
       "invitationsTitle": "Deelnemersuitnodigingen en registratielinks",
       "invitationsDescription": "Aan e-mail gebonden uitnodigingen bereiken één adres, en alleen dat geverifieerde account kan ze gebruiken.",
       "inviteeEmail": "E-mailadres van uitgenodigde",
-      "sendInvitation": "Deelnemersuitnodiging versturen",
-      "createLink": "Deelnemersregistratielink aanmaken",
+      "sendInvitation": "Uitnodigen",
+      "createLink": "Link maken",
       "newLink": "Nieuwe registratielink (kopieer nu)",
       "adding": "Toevoegen…",
-      "add": "Deelname toevoegen",
+      "add": "Toevoegen",
       "hideOrganizers": "Beheer van groepsorganisatoren verbergen",
       "manageOrganizers": "Groepsorganisatoren beheren",
       "hideReviews": "Controles op duplicaten verbergen",
       "showReviews": "Controles op duplicaten tonen",
-      "searchBy": "naam, e-mail of ID"
+      "searchBy": "naam, e-mail of ID",
+      "hosting": "Gastorganisatie",
+      "partner": "Partnerorganisatie"
     },
     "details": {
       "countryFor": "Land voor",
@@ -140,6 +157,7 @@
       "projects": "Projecten"
     },
     "app": {
+      "archiveReadOnly": "Dit project is gearchiveerd en alleen-lezen totdat bevoegd hostingpersoneel het heropent.",
       "reportDescription": "Deelnemers per organisatie voor het hele project.",
       "coordinateDescription": "Deelnames voor dit partnerschap.",
       "participantDetailsDescription": "Bekijk deze projectdeelname en corrigeer de gegevens die je mag corrigeren."
@@ -188,18 +206,18 @@
       "revokeOrganizer": {
         "title": "Toewijzing als groepsorganisator intrekken?",
         "description": "De toewijzing als groepsorganisator van {user} intrekken? De rollen van het organisatielidmaatschap veranderen niet.",
-        "execute": "Toewijzing intrekken"
+        "execute": "Intrekken"
       },
       "removeParticipation": {
         "title": "Projectdeelname verwijderen?",
         "description": "De projectdeelname van {participant} verwijderen? Dit kan niet ongedaan worden gemaakt.",
-        "execute": "Projectdeelname verwijderen"
+        "execute": "Verwijderen"
       }
     },
     "surface": {
       "addPerson": "Persoon toevoegen",
-      "addRegistered": "Geregistreerde persoon toevoegen …",
-      "inviteEmail": "Uitnodigen per e-mail …",
+      "addRegistered": "Toevoegen",
+      "inviteEmail": "Uitnodigen",
       "copy": "Kopiëren",
       "remove": "Verwijderen",
       "tabs": {

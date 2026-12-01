@@ -3,6 +3,7 @@ import { getTranslations } from "@greendex/i18n/server";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 
+import { ProtectedPageLayout } from "@/components/protected-page-layout";
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
 import { RouteTransition } from "@/components/view-transition-boundaries";
 import { ProtectedRouteHeader } from "@/features/breadcrumbs/components/protected-route-header";
@@ -42,33 +43,37 @@ export default async function PartnerOrganizationsPage() {
           {/* The header's right side carries the page's most important
             actions: the Invite menu (primary) stacked over the guide
             (ghost), so both stay visible without scrolling past the tabs. */}
-          <ProtectedRouteHeader
-            page="partners"
-            title={t("title")}
-            description={t("description")}
-            rightButton={
-              <div className="flex flex-col items-stretch gap-2">
-                {canCreateProjectPartnership ? (
-                  <Suspense fallback={<ProjectOptionsLoading />}>
-                    <PartnershipActionsSection />
-                  </Suspense>
-                ) : null}
-                <PartnerGuideDialog />
-              </div>
+          <ProtectedPageLayout
+            header={
+              <ProtectedRouteHeader
+                page="partners"
+                title={t("title")}
+                description={t("description")}
+                rightButton={
+                  <div className="flex flex-col items-stretch gap-2">
+                    {canCreateProjectPartnership ? (
+                      <Suspense fallback={<ProjectOptionsLoading />}>
+                        <PartnershipActionsSection />
+                      </Suspense>
+                    ) : null}
+                    <PartnerGuideDialog />
+                  </div>
+                }
+              />
             }
-          />
-
-          <PartnerOrganizationsTabs
-            showInvitations={canCreateProjectPartnership}
-            partnerships={
-              <Suspense fallback={<ProjectPartnershipsSkeleton />}>
-                <ProjectPartnershipSection
-                  canAssign={canCreateProjectPartnership}
-                />
-              </Suspense>
-            }
-            invitations={canCreateProjectPartnership && <SetupLinkList />}
-          />
+          >
+            <PartnerOrganizationsTabs
+              showInvitations={canCreateProjectPartnership}
+              partnerships={
+                <Suspense fallback={<ProjectPartnershipsSkeleton />}>
+                  <ProjectPartnershipSection
+                    canAssign={canCreateProjectPartnership}
+                  />
+                </Suspense>
+              }
+              invitations={canCreateProjectPartnership && <SetupLinkList />}
+            />
+          </ProtectedPageLayout>
         </ProjectDataErrorBoundary>
       </div>
     </RouteTransition>

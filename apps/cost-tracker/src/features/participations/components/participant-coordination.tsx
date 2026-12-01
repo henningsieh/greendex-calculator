@@ -1,9 +1,11 @@
 "use client";
 
 import { useTranslations } from "@greendex/i18n/client";
+import { useDateFormat } from "@greendex/i18n/datetime/client";
 import { ORPCError } from "@orpc/client";
 import {
   useMutation,
+  useQuery,
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
@@ -12,8 +14,10 @@ import { useState } from "react";
 
 import { AddActionsMenu } from "@/components/add-actions-menu";
 import { ArchivedActionExplanation } from "@/components/archived-action-explanation";
+import { CountryValue } from "@/components/country-value";
 import { EntityCombobox } from "@/components/entity-combobox";
 import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
+import { ProtectedPageLayout } from "@/components/protected-page-layout";
 import {
   SectionTabs,
   SectionTabsContent,
@@ -22,6 +26,7 @@ import {
   SectionTabsWrapper,
 } from "@/components/section-tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -43,9 +48,12 @@ import {
   ParticipantRegistrationLinks,
 } from "@/features/participations/components/participant-invitation-sections";
 import { ReviewTasks } from "@/features/participations/components/participant-review-tasks";
+import { ParticipationProjectHeader } from "@/features/participations/components/participation-project-header";
 import { PartnerCoordinatorControls } from "@/features/participations/components/partner-coordinator-controls";
+import { ProjectArchiveBadge } from "@/features/projects/components/project-status-badge";
 import { getSafeErrorSituation } from "@/lib/orpc/error-contract";
 import { orpc, orpcQuery } from "@/lib/orpc/orpc";
+import type { Outputs } from "@/lib/orpc/router";
 
 /** Copy for a refused Participation creation; the decision itself stays server-side. */
 function createFeedback(
@@ -90,16 +98,156 @@ function archivedExplanation(archived: boolean, permitted: boolean) {
   return archived && permitted ? <ArchivedActionExplanation /> : null;
 }
 
+function invitationDeliveryFeedback(
+  delivery: "sent" | "failed" | "already-issued",
+  t: ReturnType<typeof useTranslations<"participations">>,
+) {
+  return delivery === "sent"
+    ? {
+        title: t("feedback.invitationSent"),
+        description: t("feedback.deliverySucceeded"),
+      }
+    : delivery === "already-issued"
+      ? {
+          title: t("feedback.invitationIssued"),
+          description: t("feedback.reissueToResend"),
+        }
+      : {
+          title: t("feedback.deliveryFailed"),
+          description: t("feedback.deliveryFailedDescription"),
+        };
+}
+
+function ParticipationTabTriggers({
+  counts,
+}: {
+  counts: Record<
+    "participations" | "invitations" | "organizers" | "duplicates",
+    number | null | undefined
+  >;
+}) {
+  const t = useTranslations("participations");
+  const tabs = [
+    "participations",
+    "invitations",
+    "organizers",
+    "duplicates",
+  ] as const;
+  return (
+    <SectionTabsList aria-label={t("page.label")}>
+      {tabs.map((item) => (
+        <SectionTabsTrigger
+          key={item}
+          value={item}
+          data-testid={`participation-tab-${item}`}
+        >
+          {t(`surface.tabs.${item}`)}
+          {counts[item] != null && (
+            <Badge variant="secondary" data-count={counts[item]}>
+              {counts[item]}
+            </Badge>
+          )}
+        </SectionTabsTrigger>
+      ))}
+    </SectionTabsList>
+  );
+}
+
+function RegisteredParticipantDialog({
+  open,
+  onClose,
+  onSubmit,
+  userId,
+  onUserIdChange,
+  search,
+  archived,
+  pending,
+  feedback,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSubmit: () => void;
+  userId: string;
+  onUserIdChange: (value: string) => void;
+  search: React.ComponentProps<typeof EntityCombobox>["search"];
+  archived: boolean;
+  pending: boolean;
+  feedback:
+    | { title: string; description: React.ReactNode; outcome?: string }
+    | undefined;
+}) {
+  const t = useTranslations("participations");
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("surface.addRegistered")}</DialogTitle>
+          <DialogDescription>{t("page.addUserDescription")}</DialogDescription>
+        </DialogHeader>
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSubmit();
+          }}
+        >
+          <div className="space-y-2" data-testid="participation-user-picker">
+            <span className="text-sm font-medium">
+              {t("page.registeredUser")}
+            </span>
+            <EntityCombobox
+              label={t("page.registeredUserLabel")}
+              value={userId}
+              onChange={onUserIdChange}
+              search={search}
+              searchBy={t("page.searchBy")}
+              disabled={archived || pending}
+            />
+          </div>
+          <Button
+            data-testid="participation-add"
+            disabled={pending || !userId || archived}
+            type="submit"
+          >
+            {pending ? t("page.adding") : t("page.add")}
+          </Button>
+        </form>
+        {feedback && (
+          <Alert
+            data-feedback-outcome={
+              "outcome" in feedback ? feedback.outcome : undefined
+            }
+          >
+            <AlertTitle>{feedback.title}</AlertTitle>
+            <AlertDescription>{feedback.description}</AlertDescription>
+          </Alert>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function ParticipantCoordination({
   partnershipId,
   context,
   description,
+  project,
 }: {
   partnershipId: string;
   context?: ProjectNavigationContext;
   description?: string;
+  project?: Pick<
+    Outputs["projects"]["get"],
+    "country" | "location" | "startDate" | "endDate"
+  >;
 }) {
   const t = useTranslations("participations");
+  const dateFormat = useDateFormat();
   const queryClient = useQueryClient();
   const { data } = useSuspenseQuery(
     orpcQuery.participations.listPartnership.queryOptions({
@@ -115,7 +263,15 @@ export function ParticipantCoordination({
   const entryDenial = participantEntryDenialMessage(entryAccess);
   const [tab, setTab] = useState("participations");
   const [dialog, setDialog] = useState<"registered" | "invite" | null>(null);
-  const reviewsOpen = tab === "duplicates";
+  const reviews = useQuery(
+    orpcQuery.duplicateReviews.list.queryOptions({
+      input: { partnershipId },
+      meta: { costTrackerORPC: true },
+      retry: false,
+      retryOnMount: false,
+      staleTime: 30_000,
+    }),
+  );
   const [createdLink, setCreatedLink] = useState<{
     partnershipId: string;
     id: string;
@@ -138,12 +294,16 @@ export function ParticipantCoordination({
         input: { partnershipId },
       }),
     });
-    if (reviewsOpen)
-      await queryClient.invalidateQueries({
-        queryKey: orpcQuery.duplicateReviews.list.queryKey({
-          input: { partnershipId },
-        }),
-      });
+    await queryClient.invalidateQueries({
+      queryKey: orpcQuery.duplicateReviews.list.queryKey({
+        input: { partnershipId },
+      }),
+    });
+    await queryClient.invalidateQueries({
+      queryKey: orpcQuery.participations.listOnboardingProgress.queryKey({
+        input: { partnershipId },
+      }),
+    });
   };
   const entryError = (error: unknown) =>
     setEntryFeedback({
@@ -151,22 +311,7 @@ export function ParticipantCoordination({
       description: <ErrorPresentation error={error} />,
     });
   const deliveryFeedback = (delivery: "sent" | "failed" | "already-issued") => {
-    setEntryFeedback(
-      delivery === "sent"
-        ? {
-            title: t("feedback.invitationSent"),
-            description: t("feedback.deliverySucceeded"),
-          }
-        : delivery === "already-issued"
-          ? {
-              title: t("feedback.invitationIssued"),
-              description: t("feedback.reissueToResend"),
-            }
-          : {
-              title: t("feedback.deliveryFailed"),
-              description: t("feedback.deliveryFailedDescription"),
-            },
-    );
+    setEntryFeedback(invitationDeliveryFeedback(delivery, t));
   };
   const issueInvitation = useMutation({
     mutationFn: () =>
@@ -284,12 +429,12 @@ export function ParticipantCoordination({
     },
   });
 
-  const tabs = [
-    "participations",
-    "invitations",
-    "organizers",
-    "duplicates",
-  ] as const;
+  const counts = {
+    participations: data.participations.length,
+    invitations: data.invitations.length + data.registrationLinks.length,
+    organizers: data.organizerCount,
+    duplicates: reviews.data?.length,
+  };
   return (
     <section
       data-testid="project-participations"
@@ -297,87 +442,87 @@ export function ParticipantCoordination({
       aria-label={t("page.label")}
       data-entry-denial={entryAccess.permitted ? undefined : entryAccess.reason}
     >
-      <ProtectedRouteHeader
-        page="participations"
-        context={context}
-        description={description}
-        rightButton={
-          entryAccess.permitted ? (
-            <AddActionsMenu
-              label={t("surface.addPerson")}
-              testId="participation-actions-menu"
-              disabled={data.projectArchived}
-              items={[
-                {
-                  label: t("surface.addRegistered"),
-                  testId: "add-registered-person",
-                  icon: <LinkIcon aria-hidden="true" />,
-                  onSelect: () => setDialog("registered"),
-                },
-                {
-                  label: t("surface.inviteEmail"),
-                  testId: "invite-person-email",
-                  icon: <MailPlusIcon aria-hidden="true" />,
-                  onSelect: () => setDialog("invite"),
-                },
-              ]}
-            />
-          ) : undefined
+      <ProtectedPageLayout
+        header={
+          <ProtectedRouteHeader
+            page="participations"
+            context={context}
+            description={description}
+            rightButton={
+              entryAccess.permitted ? (
+                <AddActionsMenu
+                  compact
+                  label={t("surface.addPerson")}
+                  testId="participation-actions-menu"
+                  disabled={data.projectArchived}
+                  items={[
+                    {
+                      label: t("surface.addRegistered"),
+                      testId: "add-registered-person",
+                      icon: <LinkIcon aria-hidden="true" />,
+                      onSelect: () => setDialog("registered"),
+                    },
+                    {
+                      label: t("surface.inviteEmail"),
+                      testId: "invite-person-email",
+                      icon: <MailPlusIcon aria-hidden="true" />,
+                      onSelect: () => setDialog("invite"),
+                    },
+                  ]}
+                />
+              ) : undefined
+            }
+          />
         }
-      />
-      {archivedExplanation(data.projectArchived, entryAccess.permitted)}
-      <Dialog
-        open={dialog === "registered"}
-        onOpenChange={(open) => {
-          if (!open) setDialog(null);
-        }}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("surface.addRegistered")}</DialogTitle>
-            <DialogDescription>{t("page.addUserDescription")}</DialogDescription>
-          </DialogHeader>
-          <form
-            className="space-y-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setFeedback(undefined);
-              create.mutate();
-            }}
-          >
-            <div className="space-y-2" data-testid="participation-user-picker">
-              <span className="text-sm font-medium">
-                {t("page.registeredUser")}
-              </span>
-              <EntityCombobox
-                label={t("page.registeredUserLabel")}
-                value={userId}
-                onChange={setUserId}
-                search={searchOnboarded}
-                searchBy={t("page.searchBy")}
-                disabled={data.projectArchived || create.isPending}
+        <div className="space-y-4">
+          <ParticipationProjectHeader
+            name={data.projectName}
+            organizations={[
+              {
+                label: t("page.hosting"),
+                names: [data.organizationNames.host],
+                kind: "host",
+              },
+            ]}
+            location={
+              project && (
+                <CountryValue code={project.country} place={project.location} />
+              )
+            }
+            period={
+              project &&
+              dateFormat.range(project.startDate, project.endDate, "date.long")
+            }
+            status={
+              <ProjectArchiveBadge
+                status={data.projectArchived ? "archived" : "active"}
               />
+            }
+            metrics={[]}
+          />
+          {data.projectArchived && (
+            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <span>{t("app.archiveReadOnly")}</span>
+              {archivedExplanation(data.projectArchived, entryAccess.permitted)}
             </div>
-            <Button
-              data-testid="participation-add"
-              disabled={create.isPending || !userId || data.projectArchived}
-              type="submit"
-            >
-              {create.isPending ? t("page.adding") : t("page.add")}
-            </Button>
-          </form>
-          {feedback && (
-            <Alert
-              data-feedback-outcome={
-                "outcome" in feedback ? feedback.outcome : undefined
-              }
-            >
-              <AlertTitle>{feedback.title}</AlertTitle>
-              <AlertDescription>{feedback.description}</AlertDescription>
-            </Alert>
           )}
-        </DialogContent>
-      </Dialog>
+        </div>
+      </ProtectedPageLayout>
+      <RegisteredParticipantDialog
+        open={dialog === "registered"}
+        onClose={() => setDialog(null)}
+        onSubmit={() => {
+          setFeedback(undefined);
+          create.mutate();
+        }}
+        userId={userId}
+        onUserIdChange={setUserId}
+        search={searchOnboarded}
+        archived={data.projectArchived}
+        pending={create.isPending}
+        feedback={feedback}
+      />
       <Dialog
         open={dialog === "invite"}
         onOpenChange={(open) => {
@@ -436,19 +581,7 @@ export function ParticipantCoordination({
             if (value) setTab(value);
           }}
         >
-          <div className="overflow-x-auto">
-            <SectionTabsList aria-label={t("page.label")}>
-              {tabs.map((item) => (
-                <SectionTabsTrigger
-                  key={item}
-                  value={item}
-                  data-testid={`participation-tab-${item}`}
-                >
-                  {t(`surface.tabs.${item}`)}
-                </SectionTabsTrigger>
-              ))}
-            </SectionTabsList>
-          </div>
+          <ParticipationTabTriggers counts={counts} />
           <SectionTabsContent value="participations">
             {feedback && dialog === null && (
               <Alert
@@ -485,8 +618,8 @@ export function ParticipantCoordination({
                   <AlertDescription>{entryFeedback.description}</AlertDescription>
                 </Alert>
               )}
-              <div className="space-y-4">
-                <fieldset disabled={data.projectArchived}>
+              <div className="space-y-8 divide-y divide-border">
+                <fieldset className="pb-8" disabled={data.projectArchived}>
                   <ParticipantInvitations
                     data={data}
                     entryAccess={entryAccess}
@@ -563,14 +696,16 @@ export function ParticipantCoordination({
             </div>
           </SectionTabsContent>
           <SectionTabsContent value="organizers">
-            {entryAccess.permitted ? (
+            {entryAccess.permitted && data.organizerCount != null ? (
               <PartnerCoordinatorControls
                 key={String(data.projectArchived)}
                 partnershipId={partnershipId}
                 archived={data.projectArchived}
               />
             ) : (
-              <p>{entryDenial}</p>
+              <p data-testid="group-organizer-unavailable">
+                {entryDenial ?? t("groupOrganizer.unavailable")}
+              </p>
             )}
           </SectionTabsContent>
           <SectionTabsContent value="duplicates">
