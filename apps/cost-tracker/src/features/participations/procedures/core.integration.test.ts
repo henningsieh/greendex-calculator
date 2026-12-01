@@ -360,7 +360,7 @@ describe("assignment-scoped participation coordination", () => {
       client.participations.create({ partnershipId: own, userId: candidate }),
     ).rejects.toMatchObject({
       code: "CONFLICT",
-      message: expect.stringMatching(/merge review/i),
+      message: expect.stringMatching(/duplicate check/i),
     });
     await expect(
       client.participations.create({ partnershipId: foreign, userId: candidate }),
@@ -383,6 +383,20 @@ describe("assignment-scoped participation coordination", () => {
       await client.participations.listHosted({ projectId: project }),
     ).toHaveLength(1);
     await expect(
+      client.participations.listPartnership({ partnershipId: own }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      client.participations.get({ partnershipId: own, id: created.id }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    const claimPeople = await client.participations.listForClaim({
+      partnershipId: own,
+    });
+    expect(claimPeople.participations).toEqual([
+      expect.objectContaining({ id: created.id }),
+    ]);
+    expect(claimPeople).not.toHaveProperty("invitations");
+    expect(claimPeople).not.toHaveProperty("registrationLinks");
+    await expect(
       client.participations.remove({ partnershipId: own, id: created.id }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
     activeOrg = partner;
@@ -394,7 +408,7 @@ describe("assignment-scoped participation coordination", () => {
     ).toEqual([]);
   });
 
-  it("rejects a normalized email collision with merge review", async () => {
+  it("rejects a normalized email collision with a duplicate check", async () => {
     useScenario("email");
     const placeholder = {
       id: SEED_IDS.participation.participationsParticipation0,
@@ -404,7 +418,7 @@ describe("assignment-scoped participation coordination", () => {
         client.participations.create({ partnershipId: own, userId: candidate }),
       ).rejects.toMatchObject({
         code: "CONFLICT",
-        message: expect.stringMatching(/merge review/i),
+        message: expect.stringMatching(/duplicate check/i),
       });
       expect(await client.duplicateReviews.list({ partnershipId: own })).toEqual([
         expect.objectContaining({
@@ -432,7 +446,7 @@ describe("assignment-scoped participation coordination", () => {
         }),
       ).rejects.toMatchObject({
         code: "CONFLICT",
-        message: expect.stringMatching(/merge review/i),
+        message: expect.stringMatching(/duplicate check/i),
       });
       expect(await client.duplicateReviews.list({ partnershipId: own })).toEqual([
         expect.objectContaining({
@@ -739,13 +753,32 @@ describe("read-only Hosting Participant view", () => {
     });
   });
 
-  it("reports no Organization group for a Project without Participations", async () => {
+  it("reports zero counts for each Partnership without Participations", async () => {
     expect(
       await client.participations.listHostedReport({ projectId: emptyProject }),
     ).toEqual({
       projectId: emptyProject,
       agreement: { versionId: version.id, published: true },
-      organizations: [],
+      organizations: [
+        {
+          id: other,
+          name: "Other",
+          country: "IT",
+          participantCount: 0,
+          completedCount: 0,
+          pendingCount: 0,
+          participants: [],
+        },
+        {
+          id: partner,
+          name: "Partner",
+          country: "FR",
+          participantCount: 0,
+          completedCount: 0,
+          pendingCount: 0,
+          participants: [],
+        },
+      ],
     });
   });
 

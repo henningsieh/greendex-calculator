@@ -39,10 +39,20 @@ export type HostedParticipantGroup = {
  * invented here, so the report never implies a pre-join funnel.
  */
 export function groupHostedParticipants(
+  organizations: Pick<HostedParticipantGroup, "id" | "name" | "country">[],
   rows: HostedParticipantRow[],
   acceptsCurrentVersion: (userId: string) => boolean,
 ): HostedParticipantGroup[] {
   const groups = new Map<string, HostedParticipantGroup>();
+  for (const organization of organizations) {
+    groups.set(organization.id, {
+      ...organization,
+      participantCount: 0,
+      completedCount: 0,
+      pendingCount: 0,
+      participants: [],
+    });
+  }
   for (const row of rows) {
     const group = groups.get(row.organizationId) ?? {
       id: row.organizationId,

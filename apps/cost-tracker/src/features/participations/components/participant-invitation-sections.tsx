@@ -41,19 +41,32 @@ export function ParticipantInvitations({
           <ul className="divide-y">
             {data.invitations.map((invitation) => (
               <li
-                className="flex flex-wrap items-center gap-3 py-3"
+                className="flex min-w-0 flex-wrap items-center gap-3 py-3"
                 key={invitation.invitationId}
                 data-testid={`participant-invitation-${invitation.invitationId}`}
                 data-invitation-status={invitation.status}
               >
-                <span>{invitation.email}</span>
-                <Badge variant="secondary">
-                  {invitation.status === "pending"
-                    ? t("invitations.pending")
-                    : t("invitations.status", { status: invitation.status })}
+                <span
+                  id={`invitation-${invitation.invitationId}`}
+                  className="min-w-0 wrap-anywhere"
+                >
+                  {invitation.email}
+                </span>
+                <Badge
+                  variant="secondary"
+                  role="status"
+                  aria-labelledby={`invitation-status-${invitation.invitationId}`}
+                  id={`invitation-status-${invitation.invitationId}`}
+                >
+                  {invitation.status === "pending" ||
+                  invitation.status === "accepted" ||
+                  invitation.status === "revoked"
+                    ? t(`invitations.statuses.${invitation.status}`)
+                    : t("invitations.statuses.unknown")}
                 </Badge>
                 {entryAccess.permitted && invitation.status === "pending" && (
                   <Button
+                    aria-describedby={`invitation-${invitation.invitationId}`}
                     data-testid="reissue-participant-invitation"
                     type="button"
                     variant="outline"
@@ -62,11 +75,12 @@ export function ParticipantInvitations({
                     }
                     onClick={() => reissueInvitation.mutate(invitation.email)}
                   >
-                    {t("invitations.reissue")} {invitation.email}
+                    {t("invitations.reissue")}
                   </Button>
                 )}
                 {entryAccess.permitted && invitation.status === "pending" && (
                   <Button
+                    aria-describedby={`invitation-${invitation.invitationId}`}
                     data-testid={`close-participant-invitation-${invitation.invitationId}`}
                     type="button"
                     variant="outline"
@@ -77,7 +91,7 @@ export function ParticipantInvitations({
                       closeInvitation.mutate(invitation.invitationId)
                     }
                   >
-                    {t("invitations.close")} {invitation.email}
+                    {t("invitations.close")}
                   </Button>
                 )}
               </li>
@@ -102,6 +116,7 @@ export function ParticipantRegistrationLinks({
   reopenLink,
   entryDenial,
   setEntryFeedback,
+  children,
 }: {
   data: Pick<Outputs["participations"]["listPartnership"], "registrationLinks">;
   entryAccess: { permitted: boolean };
@@ -109,6 +124,7 @@ export function ParticipantRegistrationLinks({
   reopenLink: { isPending: boolean; mutate: (id: string) => void };
   entryDenial: string | undefined;
   setEntryFeedback: (value: undefined) => void;
+  children?: React.ReactNode;
 }) {
   const t = useTranslations("participations");
   return (
@@ -117,7 +133,8 @@ export function ParticipantRegistrationLinks({
         <CardTitle>{t("links.title")}</CardTitle>
         <CardDescription>{t("links.description")}</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-4">
+        {children}
         {data.registrationLinks.length === 0 ? (
           <p>{t("links.empty")}</p>
         ) : (
@@ -127,9 +144,9 @@ export function ParticipantRegistrationLinks({
                 data-link-open={String(link.enabled)}
                 data-testid={`registration-link-${link.id}`}
                 key={link.id}
-                className="flex flex-wrap items-center gap-3 py-3"
+                className="flex min-w-0 flex-wrap items-center gap-3 py-3"
               >
-                <span>
+                <span id={`link-${link.id}`} className="min-w-0 wrap-anywhere">
                   {t("links.link")} {link.id}
                 </span>
                 <Badge variant="secondary">
@@ -137,17 +154,19 @@ export function ParticipantRegistrationLinks({
                 </Badge>
                 {entryAccess.permitted && link.enabled && (
                   <Button
+                    aria-describedby={`link-${link.id}`}
                     data-testid="close-registration-link"
                     type="button"
                     variant="outline"
                     disabled={closeLink.isPending || reopenLink.isPending}
                     onClick={() => closeLink.mutate(link.id)}
                   >
-                    {t("links.close")} {link.id}
+                    {t("links.close")}
                   </Button>
                 )}
                 {entryAccess.permitted && !link.enabled && (
                   <Button
+                    aria-describedby={`link-${link.id}`}
                     data-testid="reopen-registration-link"
                     type="button"
                     variant="outline"
@@ -157,7 +176,7 @@ export function ParticipantRegistrationLinks({
                       reopenLink.mutate(link.id);
                     }}
                   >
-                    {t("links.reopen")} {link.id}
+                    {t("links.reopen")}
                   </Button>
                 )}
               </li>

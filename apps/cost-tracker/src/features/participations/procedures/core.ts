@@ -10,6 +10,7 @@ import {
   participantEntryTokensTable as entryTokens,
   participantJourneysTable as journeys,
   participantProfilesTable as profiles,
+  projectPartnerOrganizationsTable as partnerships,
   projectParticipantsTable as participants,
   projectsTable as projects,
   user,
@@ -40,7 +41,10 @@ import { ProjectPartnershipIdSchema } from "@/features/partnerships/validation-s
 import { requireHostCoordination } from "@/features/projects/procedures/coordination";
 import { ProjectDetailInputSchema } from "@/features/projects/validation-schemas";
 import { UserIdSchema } from "@/features/user-settings/validation-schemas";
-import { createSituationErrors } from "@/lib/orpc/errors";
+import {
+  createSituationErrors,
+  type ScopeErrorConstructors,
+} from "@/lib/orpc/errors";
 import { authorized } from "@/lib/orpc/middleware";
 
 const participation = z.object({
@@ -111,19 +115,160 @@ function postgresCode(error: unknown): string | undefined {
   if ("cause" in error) return postgresCode(error.cause);
 }
 
+const partnershipPeople = z.object({
+  projectId: z.string(),
+  projectName: z.string(),
+  projectArchived: z.boolean(),
+  organizationNames: z.object({ host: z.string(), partner: z.string() }),
+  participations: z.array(participation),
+  entryContext: scopeContext,
+});
+
+async function requireParticipationWorkspace(
+  partnershipId: string,
+  userId: string,
+  activeOrganizationId: string | null | undefined,
+  errors: ScopeErrorConstructors,
+) {
+  const scope = await requirePartnerCoordination(
+    partnershipId,
+    userId,
+    activeOrganizationId,
+    errors,
+  );
+  if (scope.partnerId !== activeOrganizationId)
+    throw createSituationErrors(errors).partnerCoordinationRequired();
+  return scope;
+}
+
+async function readPartnershipPeople(
+  scope: Awaited<ReturnType<typeof requirePartnerCoordination>>,
+  partnershipId: string,
+  userId: string,
+) {
+  const [rows, [project], organizations, assignedCoordinator] = await Promise.all(
+    [
+      db
+        .select(selected)
+        .from(participants)
+        .where(
+          and(
+            eq(participants.projectId, scope.projectId),
+            eq(participants.representedOrganizationId, scope.partnerId),
+            isNull(participants.mergedIntoParticipantId),
+          ),
+        ),
+      db
+        .select({ name: projects.name })
+        .from(projects)
+        .where(eq(projects.id, scope.projectId))
+        .limit(1),
+      db
+        .select({ id: organization.id, name: organization.name })
+        .from(organization)
+        .where(inArray(organization.id, [scope.hostId, scope.partnerId])),
+      isPartnerCoordinatorAssigned(userId, partnershipId),
+    ],
+  );
+  return {
+    projectId: scope.projectId,
+    projectName: project?.name ?? "",
+    projectArchived: scope.projectArchived,
+    organizationNames: {
+      host: organizations.find((item) => item.id === scope.hostId)?.name ?? "",
+      partner:
+        organizations.find((item) => item.id === scope.partnerId)?.name ?? "",
+    },
+    participations: rows,
+    entryContext: {
+      userId,
+      partnerOrganizationId: scope.partnerId,
+      hostOrganizationId: scope.hostId,
+      assignedCoordinator,
+    },
+  };
+}
+
 export function createParticipationProcedures(
   currentAgreement: () => ParticipantAgreementVersion = () =>
     CURRENT_PARTICIPANT_AGREEMENT_VERSION,
 ) {
+  const workspaceAccess = authorized
+    .input(scopeInput.extend({ id: ProjectParticipationIdSchema.optional() }))
+    .output(z.object({ allowed: z.boolean() }))
+    .meta(
+      openapi({
+        tags: ["Participations"],
+        summary: "Check participation workspace access",
+      }),
+    )
+    .handler(async ({ input, context, errors }) => {
+      const [partnership] = await db
+        .select({
+          projectId: partnerships.projectId,
+          partnerId: partnerships.organizationId,
+        })
+        .from(partnerships)
+        .where(eq(partnerships.id, input.partnershipId))
+        .limit(1);
+      if (!partnership) throw createSituationErrors(errors).partnershipNotFound();
+      if (input.id) {
+        const [row] = await db
+          .select({ id: participants.id })
+          .from(participants)
+          .where(
+            and(
+              eq(participants.id, input.id),
+              eq(participants.projectId, partnership.projectId),
+              eq(participants.representedOrganizationId, partnership.partnerId),
+              isNull(participants.mergedIntoParticipantId),
+            ),
+          )
+          .limit(1);
+        if (!row) throw createSituationErrors(errors).participationNotFound();
+      }
+      try {
+        await requireParticipationWorkspace(
+          input.partnershipId,
+          context.user.id,
+          context.session.activeOrganizationId,
+          errors,
+        );
+      } catch (error) {
+        if (
+          error instanceof Error &&
+          "code" in error &&
+          error.code === "NOT_FOUND"
+        )
+          throw createSituationErrors(errors).partnerCoordinationRequired();
+        throw error;
+      }
+      return { allowed: true };
+    });
+
+  const listForClaim = authorized
+    .input(scopeInput)
+    .output(partnershipPeople)
+    .meta(
+      openapi({
+        tags: ["Participations"],
+        summary: "List participating people for a Claim",
+      }),
+    )
+    .handler(async ({ input, context, errors }) => {
+      const scope = await requirePartnerCoordination(
+        input.partnershipId,
+        context.user.id,
+        context.session.activeOrganizationId,
+        errors,
+      );
+      return readPartnershipPeople(scope, input.partnershipId, context.user.id);
+    });
+
   const listPartnership = authorized
     .input(scopeInput)
     .output(
-      z.object({
-        projectId: z.string(),
-        projectName: z.string(),
-        projectArchived: z.boolean(),
-        organizationNames: z.object({ host: z.string(), partner: z.string() }),
-        participations: z.array(participation),
+      partnershipPeople.extend({
         invitations: z.array(
           z.object({
             invitationId: z.string(),
@@ -134,7 +279,6 @@ export function createParticipationProcedures(
         registrationLinks: z.array(
           z.object({ id: z.string(), enabled: z.boolean() }),
         ),
-        entryContext: scopeContext,
       }),
     )
     .meta(
@@ -145,23 +289,14 @@ export function createParticipationProcedures(
       }),
     )
     .handler(async ({ input, context, errors }) => {
-      const scope = await requirePartnerCoordination(
+      const scope = await requireParticipationWorkspace(
         input.partnershipId,
         context.user.id,
         context.session.activeOrganizationId,
         errors,
       );
-      const [rows, issued, project, organizations] = await Promise.all([
-        db
-          .select(selected)
-          .from(participants)
-          .where(
-            and(
-              eq(participants.projectId, scope.projectId),
-              eq(participants.representedOrganizationId, scope.partnerId),
-              isNull(participants.mergedIntoParticipantId),
-            ),
-          ),
+      const [people, issued] = await Promise.all([
+        readPartnershipPeople(scope, input.partnershipId, context.user.id),
         db
           .select({
             id: entryTokens.id,
@@ -170,65 +305,18 @@ export function createParticipationProcedures(
           })
           .from(entryTokens)
           .where(eq(entryTokens.partnershipId, input.partnershipId)),
-        db
-          .select({ name: projects.name })
-          .from(projects)
-          .where(eq(projects.id, scope.projectId))
-          .limit(1)
-          .then((found) => found[0]),
-        db
-          .select({ id: organization.id, name: organization.name })
-          .from(organization)
-          .where(inArray(organization.id, [scope.hostId, scope.partnerId])),
       ]);
-      // One token table, two flavours: a bound email is an invitation,
-      // a null email is a shareable link (pending means open).
-      const invitations = issued.flatMap((token) =>
-        token.email === null
-          ? []
-          : [
-              {
-                invitationId: token.id,
-                email: token.email,
-                status: token.status,
-              },
-            ],
-      );
-      const registrationLinks = issued.flatMap((token) =>
-        token.email === null
-          ? [{ id: token.id, enabled: token.status === "pending" }]
-          : [],
-      );
       return {
-        projectId: scope.projectId,
-        projectName: project?.name ?? "",
-        projectArchived: scope.projectArchived,
-        organizationNames: {
-          host:
-            organizations.find((item) => item.id === scope.hostId)?.name ?? "",
-          partner:
-            organizations.find((item) => item.id === scope.partnerId)?.name ?? "",
-        },
-        participations: rows,
-        invitations,
-        registrationLinks,
-        entryContext: {
-          userId: context.user.id,
-          partnerOrganizationId: scope.partnerId,
-          hostOrganizationId: scope.hostId,
-          assignedCoordinator: await isPartnerCoordinatorAssigned(
-            context.user.id,
-            input.partnershipId,
-          ),
-        },
+        ...people,
+        invitations: issued.flatMap(({ id, email, status }) =>
+          email === null ? [] : [{ invitationId: id, email, status }],
+        ),
+        registrationLinks: issued.flatMap(({ id, email, status }) =>
+          email === null ? [{ id, enabled: status === "pending" }] : [],
+        ),
       };
     });
 
-  /**
-   * The one Participant details read (ADR-0016). Both coordination sides may read
-   * it; the correction decision travels beside the data so the browser renders
-   * edit controls only when the shared policy permits it for the active scope.
-   */
   const get = authorized
     .input(rowInput)
     .output(
@@ -247,7 +335,7 @@ export function createParticipationProcedures(
       }),
     )
     .handler(async ({ input, context, errors }) => {
-      const scope = await requirePartnerCoordination(
+      const scope = await requireParticipationWorkspace(
         input.partnershipId,
         context.user.id,
         context.session.activeOrganizationId,
@@ -654,6 +742,41 @@ export function createParticipationProcedures(
       }
     });
 
+  const hostedReportAccess = authorized
+    .input(ProjectDetailInputSchema)
+    .output(z.object({ allowed: z.boolean() }))
+    .meta(
+      openapi({
+        tags: ["Participations"],
+        summary: "Check hosted participant report access",
+      }),
+    )
+    .handler(async ({ input, context, errors }) => {
+      const [project] = await db
+        .select({ id: projects.id })
+        .from(projects)
+        .where(eq(projects.id, input.projectId))
+        .limit(1);
+      if (!project) throw createSituationErrors(errors).projectNotFound();
+      try {
+        await requireHostCoordination(
+          input.projectId,
+          context.user.id,
+          context.session.activeOrganizationId,
+          errors,
+        );
+      } catch (error) {
+        if (
+          error instanceof Error &&
+          "code" in error &&
+          error.code === "NOT_FOUND"
+        )
+          throw createSituationErrors(errors).hostCoordinationRequired();
+        throw error;
+      }
+      return { allowed: true };
+    });
+
   const listHosted = authorized
     .input(ProjectDetailInputSchema)
     .output(z.array(participation))
@@ -704,30 +827,47 @@ export function createParticipationProcedures(
         errors,
       );
       const agreement = currentAgreement();
-      const rows: HostedParticipantRow[] = await db
-        .select({
-          participationId: participants.id,
-          organizationId: participants.representedOrganizationId,
-          organizationName: organization.name,
-          organizationCountry: organization.country,
-          displayName: participants.displayName,
-          email: participants.email,
-          accountEmail: user.email,
-          country: participants.country,
-          userId: participants.userId,
-        })
-        .from(participants)
-        .innerJoin(
-          organization,
-          eq(organization.id, participants.representedOrganizationId),
-        )
-        .leftJoin(user, eq(user.id, participants.userId))
-        .where(
-          and(
-            eq(participants.projectId, input.projectId),
-            isNull(participants.mergedIntoParticipantId),
+      const [organizations, rows]: [
+        Pick<typeof organization.$inferSelect, "id" | "name" | "country">[],
+        HostedParticipantRow[],
+      ] = await Promise.all([
+        db
+          .select({
+            id: organization.id,
+            name: organization.name,
+            country: organization.country,
+          })
+          .from(partnerships)
+          .innerJoin(
+            organization,
+            eq(organization.id, partnerships.organizationId),
+          )
+          .where(eq(partnerships.projectId, input.projectId)),
+        db
+          .select({
+            participationId: participants.id,
+            organizationId: participants.representedOrganizationId,
+            organizationName: organization.name,
+            organizationCountry: organization.country,
+            displayName: participants.displayName,
+            email: participants.email,
+            accountEmail: user.email,
+            country: participants.country,
+            userId: participants.userId,
+          })
+          .from(participants)
+          .innerJoin(
+            organization,
+            eq(organization.id, participants.representedOrganizationId),
+          )
+          .leftJoin(user, eq(user.id, participants.userId))
+          .where(
+            and(
+              eq(participants.projectId, input.projectId),
+              isNull(participants.mergedIntoParticipantId),
+            ),
           ),
-        );
+      ]);
       const userIds = [
         ...new Set(rows.flatMap((row) => (row.userId ? [row.userId] : []))),
       ];
@@ -749,7 +889,7 @@ export function createParticipationProcedures(
       return {
         projectId: input.projectId,
         agreement: { versionId: agreement.id, published },
-        organizations: groupHostedParticipants(rows, (userId) =>
+        organizations: groupHostedParticipants(organizations, rows, (userId) =>
           acceptsCurrentVersion.has(userId),
         ),
       };
@@ -812,12 +952,16 @@ export function createParticipationProcedures(
     searchOnboarded,
     get,
     listPartnership,
+    listForClaim,
     listHosted,
     listHostedReport,
     listMine,
     update,
     remove,
+    pageAccess: { workspaceAccess, hostedReportAccess },
   };
 }
 
-export const participations = createParticipationProcedures();
+const { pageAccess, ...publicParticipations } = createParticipationProcedures();
+export const participationPageAccess = pageAccess;
+export const participations = publicParticipations;

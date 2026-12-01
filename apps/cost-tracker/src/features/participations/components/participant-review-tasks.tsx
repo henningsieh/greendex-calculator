@@ -14,10 +14,10 @@ import type { Outputs } from "@/lib/orpc/router";
 
 type ReviewTask = Outputs["duplicateReviews"]["list"][number];
 type ReviewDecision = NonNullable<ReviewTask["decision"]>;
-const reviewDecisions: { value: ReviewDecision; label: string }[] = [
-  { value: "same_person", label: "Same person" },
-  { value: "distinct_persons", label: "Distinct persons" },
-  { value: "dismiss", label: "Dismiss" },
+const reviewDecisions: ReviewDecision[] = [
+  "same_person",
+  "distinct_persons",
+  "dismiss",
 ];
 
 function ReviewTaskControls({
@@ -42,7 +42,7 @@ function ReviewTaskControls({
         id: task.id,
       }),
     onSuccess: async () => {
-      onFeedback("Review Task assigned to you.");
+      onFeedback(t("review.assignedFeedback"));
       await refresh();
     },
     onError,
@@ -56,9 +56,7 @@ function ReviewTaskControls({
         survivorParticipationId: task.existingParticipationId,
       }),
     onSuccess: async () => {
-      onFeedback(
-        "Review Task resolved. The existing Project Participation is retained; no merge was performed.",
-      );
+      onFeedback(t("review.resolvedFeedback"));
       await refresh();
     },
     onError,
@@ -73,7 +71,7 @@ function ReviewTaskControls({
         {t("review.registeredUser")} {task.candidateEmail}
       </p>
       <Badge variant="secondary">
-        {t("review.task")} {task.status}
+        {t("review.task")} {t(`review.status.${task.status}`)}
       </Badge>
       <p className="text-sm">
         {t("review.existingParticipation")} {task.existingParticipationId}
@@ -107,14 +105,14 @@ function ReviewTaskControls({
               value={decision}
               onChange={(event) => {
                 const selected = reviewDecisions.find(
-                  (entry) => entry.value === event.target.value,
+                  (entry) => entry === event.target.value,
                 );
-                if (selected) setDecision(selected.value);
+                if (selected) setDecision(selected);
               }}
             >
               {reviewDecisions.map((entry) => (
-                <option key={entry.value} value={entry.value}>
-                  {entry.label}
+                <option key={entry} value={entry}>
+                  {t(`review.decisions.${entry}`)}
                 </option>
               ))}
             </select>
@@ -131,8 +129,7 @@ function ReviewTaskControls({
       )}
       {task.decision && (
         <p>
-          {t("review.decisionLabel")}{" "}
-          {reviewDecisions.find((entry) => entry.value === task.decision)?.label}
+          {t("review.decisionLabel")} {t(`review.decisions.${task.decision}`)}
         </p>
       )}
     </li>

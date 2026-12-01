@@ -29,6 +29,7 @@ export async function requirePartnerCoordination(
   actorId: string,
   activeOrganizationId: string | null | undefined,
   errors: Denial,
+  distinguishMissing = false,
 ) {
   const situation = createSituationErrors(errors);
   if (!activeOrganizationId) throw situation.selectOrganization();
@@ -43,12 +44,14 @@ export async function requirePartnerCoordination(
     .innerJoin(projects, eq(projects.id, partnerships.projectId))
     .where(eq(partnerships.id, partnershipId))
     .limit(1);
+  if (!scope) throw situation.partnershipNotFound();
   if (
-    !scope ||
-    (activeOrganizationId !== scope.partnerId &&
-      activeOrganizationId !== scope.hostId)
+    activeOrganizationId !== scope.partnerId &&
+    activeOrganizationId !== scope.hostId
   )
-    throw situation.partnershipNotFound();
+    throw distinguishMissing
+      ? situation.accessDenied()
+      : situation.partnershipNotFound();
   const [membership] = await db
     .select({ role: member.role })
     .from(member)

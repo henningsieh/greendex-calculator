@@ -3,7 +3,8 @@
     "report": {
       "agreementVersion": "Version de l’accord",
       "agreementUnpublished": "n’est pas publiée, donc aucun participant n’est considéré comme ayant terminé.",
-      "empty": "Personne n’a encore rejoint ce projet.",
+      "empty": "Ce projet n’a pas encore de partenaires.",
+      "emptyGroup": "Aucun participant pour le moment.",
       "country": "Pays :",
       "completed": "terminée",
       "pending": "en attente",
@@ -35,7 +36,19 @@
       "loadError": "Impossible de charger les tâches de révision",
       "retry": "Réessayer les tâches de révision",
       "empty": "Aucune tâche de révision n’est enregistrée pour ce partenariat de projet.",
-      "update": "Mise à jour de la tâche de révision"
+      "update": "Mise à jour de la tâche de révision",
+      "assignedFeedback": "Vérification des doublons qui vous est attribuée.",
+      "resolvedFeedback": "Vérification des doublons résolue. La participation existante est conservée ; aucune fusion n’a été effectuée.",
+      "status": {
+        "open": "Ouverte",
+        "assigned": "Attribuée",
+        "resolved": "Résolue"
+      },
+      "decisions": {
+        "same_person": "Même personne",
+        "distinct_persons": "Personnes distinctes",
+        "dismiss": "Rejeter"
+      }
     },
     "groupOrganizer": {
       "loadingUsers": "Chargement des utilisateurs enregistrés…",
@@ -47,25 +60,33 @@
       "noEligible": "Aucun utilisateur enregistré éligible dans cette organisation.",
       "assign": "Désigner un responsable de groupe",
       "update": "Mise à jour du responsable de groupe",
-      "revoke": "Révoquer la désignation de responsable de groupe"
+      "revoke": "Révoquer la désignation de responsable de groupe",
+      "assigned": "Responsable de groupe affecté à ce partenariat de projet.",
+      "revoked": "Affectation du responsable de groupe révoquée. Les rôles des membres restent inchangés."
     },
     "invitations": {
       "title": "Invitations de participants liées à l’e-mail",
       "description": "Seule l’adresse e-mail invitée peut utiliser chaque invitation. Les liens transférés n’accordent aucun droit.",
       "empty": "Aucune invitation n’est enregistrée pour ce partenariat.",
-      "reissue": "Renvoyer l’invitation pour",
-      "close": "Clôturer l’invitation pour",
+      "reissue": "Réinviter",
+      "close": "Fermer",
       "statusHint": "Le statut de l’invitation n’indique pas l’avancement du profil ni de l’accord.",
       "pending": "Invitation en attente",
-      "status": "Invitation : {status}"
+      "status": "Invitation : {status}",
+      "statuses": {
+        "pending": "Invitation en attente",
+        "accepted": "Invitation acceptée",
+        "revoked": "Invitation fermée",
+        "unknown": "Statut d’invitation inconnu"
+      }
     },
     "links": {
       "title": "Liens d’inscription de participants partageables",
       "description": "Toute personne disposant d’un lien peut l’utiliser avec son propre compte. Clôturez un lien dès qu’il n’est plus nécessaire.",
       "empty": "Aucun lien d’inscription n’est enregistré pour ce partenariat.",
       "link": "Lien",
-      "close": "Fermer le lien d’inscription",
-      "reopen": "Rouvrir le lien d’inscription",
+      "close": "Fermer",
+      "reopen": "Rouvrir",
       "open": "Ouvert",
       "closed": "Fermé"
     },
@@ -86,7 +107,7 @@
       "registeredUser": "Utilisateur enregistré",
       "registeredUserLabel": "Utilisateur enregistré",
       "groupOrganizers": "Responsables de groupe",
-      "reviewTasks": "Tâches de révision",
+      "reviewTasks": "Vérifications des doublons",
       "reviewTasksDescription": "Examinez les identités en double des utilisateurs enregistrés. La résolution conserve la participation au projet existante.",
       "invitationsTitle": "Invitations de participants et liens d’inscription",
       "invitationsDescription": "Les invitations liées à l’e-mail parviennent à une seule adresse, et seul ce compte vérifié peut les utiliser.",
@@ -98,8 +119,9 @@
       "add": "Ajouter une participation",
       "hideOrganizers": "Masquer la gestion des responsables de groupe",
       "manageOrganizers": "Gérer les responsables de groupe",
-      "hideReviews": "Masquer les tâches de vérification",
-      "showReviews": "Afficher les tâches de vérification"
+      "hideReviews": "Masquer les vérifications des doublons",
+      "showReviews": "Afficher les vérifications des doublons",
+      "searchBy": "nom, courriel ou identifiant"
     },
     "details": {
       "countryFor": "Pays pour",
@@ -173,6 +195,47 @@
         "description": "Supprimer la Participation au Projet de {participant} ? Cette suppression est irréversible.",
         "execute": "Supprimer la Participation au Projet"
       }
+    },
+    "surface": {
+      "addPerson": "Ajouter une personne",
+      "addRegistered": "Ajouter une personne inscrite …",
+      "inviteEmail": "Inviter par e-mail …",
+      "copy": "Copier",
+      "remove": "Retirer",
+      "tabs": {
+        "participations": "Participations",
+        "invitations": "Invitations et liens",
+        "organizers": "Group Organizers",
+        "duplicates": "Vérification des doublons"
+      },
+      "copied": "Copié",
+      "copyFailed": "Copie impossible",
+      "copyManually": "Sélectionnez et copiez le lien manuellement."
+    },
+    "feedback": {
+      "duplicate": "Vérification des doublons",
+      "accessDenied": "Accès refusé",
+      "createFailed": "Impossible d’ajouter la participation",
+      "removeFailed": "Impossible de retirer la participation au projet",
+      "entryUnavailable": "Point d’accès indisponible",
+      "invitationSent": "Invitation envoyée",
+      "deliverySucceeded": "Le courriel a été envoyé.",
+      "invitationIssued": "Invitation déjà émise",
+      "reissueToResend": "Aucun nouveau courriel n’a été envoyé. Émettez à nouveau l’invitation pour le renvoyer.",
+      "deliveryFailed": "Échec de l’envoi du courriel",
+      "deliveryFailedDescription": "L’invitation a été créée, mais le courriel n’a pas été envoyé. Émettez-la à nouveau pour réessayer.",
+      "linkCreated": "Lien d’inscription créé",
+      "copyLinkNow": "Copiez-le maintenant. Le secret ne peut pas être récupéré après avoir quitté cette page.",
+      "invitationClosed": "Invitation fermée",
+      "invitationClosedDescription": "L’invitation ne peut plus être utilisée.",
+      "linkClosed": "Lien d’inscription fermé",
+      "linkClosedDescription": "Le lien ne peut plus être utilisé.",
+      "linkReopened": "Lien d’inscription rouvert",
+      "linkReopenedDescription": "Le lien existant peut à nouveau être utilisé.",
+      "reopenRefused": "Impossible de rouvrir le lien d’inscription",
+      "participationRemoved": "Participation au projet retirée",
+      "listRefreshed": "La liste a été actualisée.",
+      "participationAdded": "Participation ajoutée"
     }
   }
 }

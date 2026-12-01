@@ -16,6 +16,7 @@ import {
 } from "@/features/partnerships/components/partnership-loading-states";
 import { ProjectWorkspaceLoading } from "@/features/projects/components/project-workspace-loading";
 import { ProjectsPageLoading } from "@/features/projects/components/projects-page-loading";
+import messages from "@/messages/en-GB";
 
 describe("Cost Tracker Project loading states", () => {
   it("mirrors the Claims queue page shell in one loading region", () => {
@@ -55,7 +56,11 @@ const workspaceLoadingStates = [
     ParticipantDetailsSkeleton,
     "Loading Participation details",
   ],
-  ["Hosted Participations", HostedParticipantsSkeleton, "Loading Participations"],
+  [
+    "Hosted Participations",
+    HostedParticipantsSkeleton,
+    messages.participations.loading.report,
+  ],
   [
     "Project Partnerships",
     ProjectPartnershipsSkeleton,

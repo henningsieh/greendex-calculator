@@ -52,7 +52,7 @@ export function PartnerCoordinatorControls({
         userId: targetUserId,
       }),
     onSuccess: async () => {
-      setFeedback("Group Organizer assigned to this Project Partnership.");
+      setFeedback(t("groupOrganizer.assigned"));
       await refresh();
     },
     onError,
@@ -64,9 +64,7 @@ export function PartnerCoordinatorControls({
         userId: targetUserId,
       }),
     onSuccess: async () => {
-      setFeedback(
-        "Group Organizer assignment revoked for this Project Partnership. Organization Membership roles are unchanged.",
-      );
+      setFeedback(t("groupOrganizer.revoked"));
       await refresh();
     },
     onError,

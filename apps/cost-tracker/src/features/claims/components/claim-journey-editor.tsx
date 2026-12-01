@@ -27,7 +27,7 @@ import { orpc } from "@/lib/orpc/orpc";
 import type { Outputs } from "@/lib/orpc/router";
 
 type Participation =
-  Outputs["participations"]["listPartnership"]["participations"][number];
+  Outputs["participations"]["listForClaim"]["participations"][number];
 
 function JourneyCorrection({
   partnershipId,

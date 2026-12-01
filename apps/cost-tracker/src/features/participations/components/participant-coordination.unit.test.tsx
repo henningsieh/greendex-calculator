@@ -8,6 +8,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
 import { createQueryClient } from "@/lib/tanstack-react-query/client";
+import deMessages from "@/messages/de/participations.json" with { type: "json" };
+import participationMessages from "@/messages/en-GB/participations.json" with { type: "json" };
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
@@ -156,9 +158,10 @@ vi.mock("@/components/ui/popover", async () => {
 
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
 import { ParticipantCoordination } from "@/features/participations/components/participant-coordination";
+import { ParticipantInvitations } from "@/features/participations/components/participant-invitation-sections";
 import { orpcQuery } from "@/lib/orpc/orpc";
 
-async function renderCoordination() {
+async function renderCoordination(locale: "en-GB" | "de" = "en-GB") {
   const client = createQueryClient();
   await client.query(
     orpcQuery.participations.listPartnership.queryOptions({
@@ -170,6 +173,7 @@ async function renderCoordination() {
     <QueryClientProvider client={client}>
       <ParticipantCoordination partnershipId="own-partnership" />
     </QueryClientProvider>,
+    { locale },
   );
   return client;
 }
@@ -178,6 +182,12 @@ async function selectRegisteredUser(
   user: ReturnType<typeof userEvent.setup>,
   id: string,
 ) {
+  await user.click(screen.getByTestId("participation-actions-menu"));
+  await user.click(
+    await screen.findByRole("menuitem", {
+      name: participationMessages.participations.surface.addRegistered,
+    }),
+  );
   await user.click(screen.getByTestId("entity-combobox-trigger"));
   await user.type(screen.getByTestId("entity-search"), id);
   await waitFor(() =>
@@ -280,14 +290,69 @@ describe("ParticipantCoordination", () => {
     mocks.setRegistrationLinkOpen.mockReset().mockResolvedValue({ open: false });
   });
 
+  it("shows ordered tabs, both add dialogs and copies a new link", async () => {
+    const user = userEvent.setup();
+    await renderCoordination();
+    expect(screen.getAllByRole("tab")).toEqual(
+      (
+        ["participations", "invitations", "organizers", "duplicates"] as const
+      ).map((key) =>
+        screen.getByRole("tab", {
+          name: participationMessages.participations.surface.tabs[key],
+        }),
+      ),
+    );
+    expect(
+      screen.getByRole("tab", {
+        name: participationMessages.participations.surface.tabs.participations,
+      }),
+    ).toHaveAttribute("aria-selected", "true");
+    await user.click(screen.getByTestId("participation-actions-menu"));
+    await user.click(
+      await screen.findByRole("menuitem", {
+        name: participationMessages.participations.surface.addRegistered,
+      }),
+    );
+    expect(
+      screen.getByRole("dialog", {
+        name: participationMessages.participations.surface.addRegistered,
+      }),
+    ).toBeVisible();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByTestId("participation-actions-menu"));
+    await user.click(
+      await screen.findByRole("menuitem", {
+        name: participationMessages.participations.surface.inviteEmail,
+      }),
+    );
+    expect(screen.getByTestId("participant-invitation-email")).toBeVisible();
+    await user.keyboard("{Escape}");
+    await user.click(
+      screen.getByRole("tab", {
+        name: participationMessages.participations.surface.tabs.invitations,
+      }),
+    );
+    await user.click(screen.getByTestId("create-registration-link"));
+    const link = await screen.findByTestId("new-registration-link");
+    await user.click(
+      screen.getByRole("button", {
+        name: participationMessages.participations.surface.copy,
+      }),
+    );
+    expect(await navigator.clipboard.readText()).toBe(
+      (link as HTMLInputElement).value,
+    );
+  });
+
   it("keeps archived Participation actions disabled and explains why via keyboard", async () => {
     const data = await mocks.list();
     mocks.list.mockResolvedValue({ ...data, projectArchived: true });
     const user = userEvent.setup();
     await renderCoordination();
-    expect(screen.getByTestId("participation-add")).toBeDisabled();
-    expect(screen.getByTestId("send-participant-invitation")).toBeDisabled();
+    expect(screen.getByTestId("participation-actions-menu")).toBeDisabled();
+    await user.click(screen.getByTestId("participation-tab-invitations"));
     expect(screen.getByTestId("create-registration-link")).toBeDisabled();
+    await user.click(screen.getByTestId("participation-tab-participations"));
     expect(screen.getByTestId("remove-participation-person-1")).toBeDisabled();
     const trigger = screen.getByTestId("archive-explanation-trigger");
     trigger.focus();
@@ -304,10 +369,10 @@ describe("ParticipantCoordination", () => {
     mocks.reviews.mockRejectedValueOnce(new Error("unavailable"));
     const user = userEvent.setup();
     await renderCoordination();
-    await user.click(screen.getByTestId("manage-group-organizers"));
+    await user.click(screen.getByTestId("participation-tab-organizers"));
     await user.click(await screen.findByTestId("registered-users-retry"));
     expect(await screen.findByTestId("revoke-group-organizer")).toBeDisabled();
-    await user.click(screen.getByTestId("review-tasks-toggle"));
+    await user.click(screen.getByTestId("participation-tab-duplicates"));
     await user.click(await screen.findByTestId("review-tasks-retry"));
     expect(await screen.findByTestId("review-task-assign")).toBeDisabled();
   });
@@ -315,6 +380,7 @@ describe("ParticipantCoordination", () => {
   it("keeps a newly created registration link readable after archive", async () => {
     const user = userEvent.setup();
     const client = await renderCoordination();
+    await user.click(screen.getByTestId("participation-tab-invitations"));
     await user.click(screen.getByTestId("create-registration-link"));
     expect(await screen.findByTestId("new-registration-link")).toBeEnabled();
     const data = await mocks.list();
@@ -359,7 +425,7 @@ describe("ParticipantCoordination", () => {
     mocks.revoke.mockImplementation(() => new Promise(() => {}));
     const user = userEvent.setup();
     await renderCoordination();
-    await user.click(screen.getByTestId("manage-group-organizers"));
+    await user.click(screen.getByTestId("participation-tab-organizers"));
     await user.selectOptions(await screen.findByRole("combobox"), "organizer-1");
     const trigger = screen.getByTestId("revoke-group-organizer");
     await user.click(trigger);
@@ -380,7 +446,7 @@ describe("ParticipantCoordination", () => {
   it("dismisses an open organizer confirmation when the Project is archived", async () => {
     const user = userEvent.setup();
     const client = await renderCoordination();
-    await user.click(screen.getByTestId("manage-group-organizers"));
+    await user.click(screen.getByTestId("participation-tab-organizers"));
     await user.selectOptions(await screen.findByRole("combobox"), "organizer-1");
     await user.click(screen.getByTestId("revoke-group-organizer"));
     expect(screen.getByRole("dialog")).toBeVisible();
@@ -433,6 +499,7 @@ describe("ParticipantCoordination", () => {
     expect(
       participant.querySelector('[data-participation-state="joined"]'),
     ).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId("participation-tab-invitations"));
     expect(screen.getByTestId("participant-invitation-invite-1")).toHaveAttribute(
       "data-invitation-status",
       "pending",
@@ -499,7 +566,7 @@ describe("ParticipantCoordination", () => {
     {
       error: new ORPCError("BAD_REQUEST", {
         message:
-          "Identity already participates in this Project; request merge review.",
+          "This identity already participates in this Project. Request a duplicate check.",
       }),
       outcome: "create-failed",
     },
@@ -532,6 +599,7 @@ describe("ParticipantCoordination", () => {
   it("shows non-editable Claim feedback for a validated registration reopening denial", async () => {
     const user = userEvent.setup();
     await renderCoordination();
+    await user.click(screen.getByTestId("participation-tab-invitations"));
     const closeButton = within(
       screen.getByTestId("registration-link-link-1"),
     ).getByTestId("close-registration-link");
@@ -619,6 +687,12 @@ describe("ParticipantCoordination", () => {
     });
     const user = userEvent.setup();
     await renderCoordination();
+    await user.click(screen.getByTestId("participation-actions-menu"));
+    await user.click(
+      await screen.findByRole("menuitem", {
+        name: participationMessages.participations.surface.inviteEmail,
+      }),
+    );
     await user.type(
       screen.getByTestId("participant-invitation-email"),
       "new@example.org",
@@ -634,6 +708,8 @@ describe("ParticipantCoordination", () => {
       "data-invitation-delivery",
       "already-issued",
     );
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByTestId("participation-tab-invitations"));
     await user.click(
       within(screen.getByTestId("participant-invitation-invite-1")).getByTestId(
         "reissue-participant-invitation",
@@ -656,6 +732,7 @@ describe("ParticipantCoordination", () => {
   it("shows a new secret URL only on creation and closes listed entry points", async () => {
     const user = userEvent.setup();
     await renderCoordination();
+    await user.click(screen.getByTestId("participation-tab-invitations"));
     await user.click(screen.getByTestId("create-registration-link"));
     expect(mocks.createRegistrationLink).toHaveBeenCalledWith({
       partnershipId: "own-partnership",
@@ -687,6 +764,7 @@ describe("ParticipantCoordination", () => {
   it("keeps the previous link URL when creation fails", async () => {
     const user = userEvent.setup();
     await renderCoordination();
+    await user.click(screen.getByTestId("participation-tab-invitations"));
     await user.click(screen.getByTestId("create-registration-link"));
     expect(
       ((await screen.findByTestId("new-registration-link")) as HTMLInputElement)
@@ -711,7 +789,7 @@ describe("ParticipantCoordination", () => {
     await renderCoordination();
     expect(
       screen.getByTestId("participant-details-person-1").getAttribute("href"),
-    ).toBe("/en-GB/partnerships/own-partnership/participants/person-1");
+    ).toBe("/en-GB/partnerships/own-partnership/participations/person-1");
     // ADR-0016: editing lives on the details page, never in a list row.
     expect(screen.queryByTestId("participant-country-person-1")).toBeNull();
     expect(screen.queryByTestId("save-participant-country-person-1")).toBeNull();
@@ -720,13 +798,13 @@ describe("ParticipantCoordination", () => {
 
   it("retains Partner mutation controls when the shared scope gate permits", async () => {
     await renderCoordination();
-    for (const name of [
-      "Add Participation",
-      "Remove Project Participation for Own Person",
-      "Manage Group Organizers",
-    ])
-      expect(screen.getByRole("button", { name })).toBeTruthy();
-    await userEvent.click(screen.getByTestId("review-tasks-toggle"));
+    expect(screen.getByTestId("participation-actions-menu")).toBeEnabled();
+    expect(
+      screen.getByRole("button", {
+        name: participationMessages.participations.surface.remove,
+      }),
+    ).toBeEnabled();
+    await userEvent.click(screen.getByTestId("participation-tab-duplicates"));
     const tasks = await screen.findByTestId("review-tasks");
     const openRow = tasks.querySelector('li[data-task-status="open"]');
     expect(openRow).not.toBeNull();
@@ -738,6 +816,84 @@ describe("ParticipantCoordination", () => {
     expect(
       within(assignedRow as HTMLElement).getByTestId("review-task-resolve"),
     ).toBeTruthy();
+  });
+
+  it("shows translated invitation and duplicate statuses and decisions", async () => {
+    await renderCoordination("de");
+    await userEvent.click(screen.getByTestId("participation-tab-invitations"));
+    expect(screen.getByTestId("participant-invitation-invite-1")).toHaveAttribute(
+      "data-invitation-status",
+      "pending",
+    );
+    expect(
+      within(screen.getByTestId("participant-invitation-invite-1")).getByRole(
+        "status",
+        { name: deMessages.participations.invitations.statuses.pending },
+      ),
+    ).toBeVisible();
+    await userEvent.click(screen.getByTestId("participation-tab-duplicates"));
+    const tasks = await screen.findByTestId("review-tasks");
+    expect(tasks.querySelector('li[data-task-status="open"]')).toBeVisible();
+    expect(tasks.querySelector('li[data-task-status="assigned"]')).toBeVisible();
+    expect(
+      within(tasks).getByRole("option", {
+        name: deMessages.participations.review.decisions.same_person,
+      }),
+    ).toBeVisible();
+    expect(
+      within(tasks).getByRole("option", {
+        name: deMessages.participations.review.decisions.distinct_persons,
+      }),
+    ).toBeVisible();
+  });
+
+  it("renders known invitation statuses and hides unknown raw values", () => {
+    render(
+      <ParticipantInvitations
+        data={{
+          invitations: ["pending", "accepted", "revoked", "unexpected"].map(
+            (status) => ({
+              invitationId: status,
+              email: `${status}@example.org`,
+              status,
+            }),
+          ),
+        }}
+        entryAccess={{ permitted: false }}
+        reissueInvitation={{ isPending: false, mutate: vi.fn() }}
+        closeInvitation={{ isPending: false, mutate: vi.fn() }}
+        entryDenial={undefined}
+      />,
+      { locale: "de" },
+    );
+    expect(screen.getByTestId("participant-invitation-pending")).toHaveAttribute(
+      "data-invitation-status",
+      "pending",
+    );
+    expect(screen.getByTestId("participant-invitation-accepted")).toHaveAttribute(
+      "data-invitation-status",
+      "accepted",
+    );
+    expect(screen.getByTestId("participant-invitation-revoked")).toHaveAttribute(
+      "data-invitation-status",
+      "revoked",
+    );
+    expect(
+      screen.getByTestId("participant-invitation-unexpected"),
+    ).toHaveAttribute("data-invitation-status", "unexpected");
+    for (const [id, label] of Object.entries({
+      pending: deMessages.participations.invitations.statuses.pending,
+      accepted: deMessages.participations.invitations.statuses.accepted,
+      revoked: deMessages.participations.invitations.statuses.revoked,
+      unexpected: deMessages.participations.invitations.statuses.unknown,
+    })) {
+      expect(
+        within(screen.getByTestId(`participant-invitation-${id}`)).getByRole(
+          "status",
+          { name: label },
+        ),
+      ).toBeVisible();
+    }
   });
 
   it.each([
@@ -766,7 +922,8 @@ describe("ParticipantCoordination", () => {
         "Reopen registration link link-1",
       ])
         expect(screen.queryByRole("button", { name })).toBeNull();
-      // Oversight of the existing entries stays available.
+      expect(screen.getByTestId("participant-details-person-1")).toBeTruthy();
+      await userEvent.click(screen.getByTestId("participation-tab-invitations"));
       expect(
         screen.getByTestId("participant-invitation-invite-1"),
       ).toHaveAttribute("data-invitation-status", "pending");
@@ -774,8 +931,7 @@ describe("ParticipantCoordination", () => {
         "data-link-open",
         "true",
       );
-      expect(screen.getByTestId("participant-details-person-1")).toBeTruthy();
-      await userEvent.click(screen.getByTestId("review-tasks-toggle"));
+      await userEvent.click(screen.getByTestId("participation-tab-duplicates"));
       const reviews = await screen.findByTestId("review-tasks");
       await waitFor(() =>
         expect(within(reviews).getAllByRole("listitem")).toHaveLength(2),
@@ -824,7 +980,7 @@ describe("ParticipantCoordination", () => {
       "Manage Group Organizers",
     ])
       expect(screen.queryByRole("button", { name })).toBeNull();
-    await userEvent.click(screen.getByTestId("review-tasks-toggle"));
+    await userEvent.click(screen.getByTestId("participation-tab-duplicates"));
     const reviews = await screen.findByTestId("review-tasks");
     await waitFor(() =>
       expect(within(reviews).getAllByRole("listitem")).toHaveLength(2),
@@ -853,6 +1009,7 @@ describe("ParticipantCoordination", () => {
       registrationLinks: [],
     });
     await renderCoordination();
+    await userEvent.click(screen.getByTestId("participation-tab-invitations"));
     expect(screen.getByTestId("participant-invitation-invite-1")).toHaveAttribute(
       "data-invitation-status",
       "pending",
@@ -881,6 +1038,9 @@ describe("ParticipantCoordination", () => {
     });
     browserSession.activeOrganizationId = null;
     await renderCoordination();
+    await userEvent.click(
+      screen.getAllByTestId("participation-tab-invitations").at(-1)!,
+    );
     expect(
       screen.getAllByTestId("project-participations").at(-1),
     ).toHaveAttribute("data-entry-denial", "MISSING_ACTIVE_ORGANIZATION");

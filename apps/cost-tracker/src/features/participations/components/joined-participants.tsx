@@ -65,7 +65,7 @@ export function JoinedParticipants({
           <ul className="divide-y">
             {data.participations.map((participant) => (
               <li
-                className="space-y-3 py-4"
+                className="min-w-0 space-y-3 py-4 wrap-anywhere"
                 data-testid={`joined-participant-${participant.id}`}
                 key={participant.id}
               >
@@ -103,6 +103,7 @@ export function JoinedParticipants({
                     type="button"
                     variant="destructive"
                     disabled={removeParticipation.isPending}
+                    aria-describedby={`participation-name-${participant.id}`}
                     data-testid={`remove-participation-${participant.id}`}
                     onClick={async () => {
                       if (
@@ -128,9 +129,7 @@ export function JoinedParticipants({
                     {removeParticipation.isPending &&
                     removeParticipation.variables === participant.id
                       ? t("confirmations.pending")
-                      : t("joined.removeFor", {
-                          name: participant.displayName,
-                        })}
+                      : t("surface.remove")}
                   </Button>
                 )}
               </li>

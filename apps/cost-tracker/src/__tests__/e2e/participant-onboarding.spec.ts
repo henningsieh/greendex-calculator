@@ -34,6 +34,7 @@ import { and, count, eq, inArray } from "drizzle-orm";
 // Case 15 reopens in-browser; a setup-seeded non-editable Claim proves visible refusal.
 // Case 203 assigns/revokes Group Organizer scope in-browser without changing roles.
 // UI GAP (14): reissue is visible, but cannot be clicked against real SMTP.
+import shellMessages from "@/messages/de/shell.json" with { type: "json" };
 import participationMessages from "@/messages/en-GB/participations.json" with { type: "json" };
 
 import {
@@ -102,7 +103,7 @@ const contexts: BrowserContext[] = [];
 let sharedLink: string;
 let otherLink: string;
 let baseline: Awaited<ReturnType<typeof counts>>;
-const participantsURL = `/partnerships/${ids.partnership}/participants`;
+const participantsURL = `/partnerships/${ids.partnership}/participations`;
 
 async function counts() {
   const actorIds = Object.values(actors).map((actor) => actor.id);
@@ -217,7 +218,9 @@ async function openPartnerParticipants(page: Page, projectName: string) {
     )
     .filter({ visible: true })
     .click();
-  await page.locator('a[href*="/partnerships/"][href$="/participants"]').click();
+  await page
+    .locator('a[href*="/partnerships/"][href$="/participations"]')
+    .click();
   await expect(page.getByTestId("project-participations")).toBeVisible();
   // Text-free: the section above is already proven visible; the invitation
   // form interactions below prove the content (no heading-copy assertion).
@@ -496,6 +499,155 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
     ).toHaveLength(0);
   });
 
+  test("protected page refusals return 403 inside the localized shell", async ({
+    browser,
+    baseURL,
+  }) => {
+    const p = await pageFor(browser, "P", baseURL!);
+    const report = `/de/projects/${ids.main}/participants`;
+    const response = await p.goto(report);
+    expect(response?.status()).toBe(403);
+    expect(new URL(p.url()).pathname).toBe(report);
+    await expect(p.getByTestId("sidebar-nav-projects")).toBeVisible();
+    await expect(
+      p
+        .getByRole("main")
+        .getByRole("alert", { name: shellMessages.shell.forbidden.title }),
+    ).toBeVisible();
+    await expect(p.getByTestId("hosted-participant-report")).toHaveCount(0);
+
+    const h = await pageFor(browser, "H", baseURL!);
+    const allowed = await h.goto(report);
+    expect(allowed?.status()).toBe(200);
+    await expect(h.getByTestId("hosted-participant-report")).toBeVisible();
+    for (const id of [ids.partner, ids.foreign]) {
+      const group = h.getByTestId(`report-organization-${id}`);
+      await expect(group.locator('[data-participant-count="0"]')).toBeVisible();
+      await expect(group.locator('[data-completed-count="0"]')).toBeVisible();
+      await expect(group.locator('[data-pending-count="0"]')).toBeVisible();
+      await expect(group.getByRole("link")).toHaveCount(0);
+    }
+    expect((await h.goto(`/de${participantsURL}`))?.status()).toBe(403);
+    expect(
+      (
+        await h.goto(`/de/partnerships/${ids.partnership}/participants`)
+      )?.status(),
+    ).toBe(404);
+  });
+
+  test("an unassigned coordinator receives a Claim denial in the shell", async ({
+    browser,
+    baseURL,
+  }) => {
+    const page = await pageFor(browser, "C", baseURL!);
+    const path = `/de/partnerships/${ids.partnership}/claim`;
+    expect((await page.goto(path))?.status()).toBe(403);
+    expect(new URL(page.url()).pathname).toBe(path);
+    await expect(page.getByTestId("sidebar-nav-projects")).toBeVisible();
+    await expect(
+      page
+        .getByRole("main")
+        .getByRole("alert", { name: shellMessages.shell.forbidden.title }),
+    ).toBeVisible();
+  });
+
+  test("switching active Organization changes workspace access", async ({
+    browser,
+    baseURL,
+  }) => {
+    const membershipId = randomUUID();
+    await db.insert(member).values({
+      id: membershipId,
+      userId: actors.P.id,
+      organizationId: ids.host,
+      role: ORGANIZATION_ROLES.OrganizationOwner,
+      createdAt: new Date(),
+    });
+    try {
+      const page = await pageFor(browser, "P", baseURL!);
+      const select = (organizationId: string) =>
+        page.request.post("/api/auth/organization/set-active", {
+          headers: { Origin: baseURL! },
+          data: { organizationId },
+        });
+      expect((await select(ids.partner)).ok()).toBe(true);
+      expect((await page.goto(participantsURL))?.status()).toBe(200);
+      expect((await select(ids.host)).ok()).toBe(true);
+      expect((await page.goto(participantsURL))?.status()).toBe(403);
+      expect((await select(ids.partner)).ok()).toBe(true);
+      expect((await page.goto(participantsURL))?.status()).toBe(200);
+    } finally {
+      await db.delete(member).where(eq(member.id, membershipId));
+    }
+  });
+
+  test("a rendered Partner link falls back to a denied document after switching Organization", async ({
+    browser,
+    baseURL,
+  }) => {
+    const membershipId = randomUUID();
+    await db.insert(member).values({
+      id: membershipId,
+      userId: actors.P.id,
+      organizationId: ids.host,
+      role: ORGANIZATION_ROLES.OrganizationOwner,
+      createdAt: new Date(),
+    });
+    try {
+      const page = await pageFor(browser, "P", baseURL!);
+      const select = (organizationId: string) =>
+        page.request.post("/api/auth/organization/set-active", {
+          headers: { Origin: baseURL! },
+          data: { organizationId },
+        });
+      expect((await select(ids.partner)).ok()).toBe(true);
+      await page.goto(`/de/projects/${ids.main}`);
+      const target = `/de${participantsURL}`;
+      const link = page.locator(`a[href="${target}"]`).filter({ visible: true });
+      await expect(link).toBeVisible();
+      expect((await select(ids.host)).ok()).toBe(true);
+
+      let documentNavigations = 0;
+      let documentStatus: number | undefined;
+      let documentRedirected = false;
+      page.on("request", (request) => {
+        if (
+          request.isNavigationRequest() &&
+          request.resourceType() === "document"
+        )
+          documentNavigations++;
+      });
+      page.on("response", (response) => {
+        const request = response.request();
+        if (
+          request.isNavigationRequest() &&
+          request.resourceType() === "document"
+        ) {
+          documentStatus = response.status();
+          documentRedirected = request.redirectedFrom() !== null;
+        }
+      });
+      await link.click();
+      await expect.poll(() => new URL(page.url()).pathname).toBe(target);
+      await expect(page.getByTestId("sidebar-nav-projects")).toBeVisible();
+      await expect(
+        page
+          .getByRole("main")
+          .getByRole("alert", { name: shellMessages.shell.forbidden.title }),
+      ).toBeVisible();
+      await expect(page.getByTestId("project-participations")).toHaveCount(0);
+      await expect(page.getByTestId("participation-add")).toHaveCount(0);
+      await expect(page.getByTestId("project-workspace")).toHaveCount(0);
+      await expect(page).not.toHaveTitle(new RegExp(names.main));
+      await expect(page.locator('nav[data-slot="breadcrumb"]')).toHaveCount(0);
+      expect(documentNavigations).toBe(1);
+      expect(documentStatus).toBe(403);
+      expect(documentRedirected).toBe(false);
+    } finally {
+      await db.delete(member).where(eq(member.id, membershipId));
+    }
+  });
+
   test("G2 T saves a profile and sees the development draft without joining", async ({
     browser,
     baseURL,
@@ -533,7 +685,12 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
   }) => {
     const p = await pageFor(browser, "P", baseURL!);
     await openPartnerParticipants(p, names.main);
+    await p.getByTestId("participation-actions-menu").click();
+    await p.getByTestId("invite-person-email").click();
     await expect(p.getByTestId("send-participant-invitation")).toBeVisible();
+    await p.keyboard.press("Escape");
+    await expect(p.getByTestId("send-participant-invitation")).toBeHidden();
+    await p.getByTestId("participation-tab-invitations").click();
     await expect(
       p
         .getByTestId(`participant-invitation-${ids.oldInvitation}`)
@@ -555,6 +712,7 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
       issuedByUserId: actors.P.id,
     });
     await p.reload();
+    await p.getByTestId("participation-tab-invitations").click();
     // Text-free: the Reissue control below proves the revoked state (no toast copy).
     await expect(
       p
@@ -583,12 +741,87 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
     browser,
     baseURL,
   }) => {
+    const longInvitationId = randomUUID();
+    const longEmail = `${"a".repeat(60)}@example.invalid`;
+    await db.insert(entryTokens).values({
+      id: longInvitationId,
+      partnershipId: ids.partnership,
+      projectId: ids.main,
+      email: longEmail,
+      secretHash: createHash("sha256").update(randomUUID()).digest("hex"),
+      status: "pending",
+      expiresAt: new Date(Date.now() + 3_600_000),
+      issuedByUserId: actors.P.id,
+    });
     const p = await pageFor(browser, "P", baseURL!);
+    await p.setViewportSize({ width: 320, height: 800 });
     await openPartnerParticipants(p, names.main);
+    const tabs = p.getByRole("tab");
+    await expect(tabs).toHaveCount(4);
+    for (const [index, key] of (
+      ["participations", "invitations", "organizers", "duplicates"] as const
+    ).entries()) {
+      await expect(tabs.nth(index)).toHaveAttribute(
+        "data-testid",
+        `participation-tab-${key}`,
+      );
+      await expect(
+        p.getByRole("tab", {
+          name: participationMessages.participations.surface.tabs[key],
+        }),
+      ).toBeVisible();
+    }
+    await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+    await p.getByTestId("participation-actions-menu").click();
+    await p
+      .getByRole("menuitem", {
+        name: participationMessages.participations.surface.addRegistered,
+      })
+      .click();
+    await expect(
+      p.getByRole("dialog", {
+        name: participationMessages.participations.surface.addRegistered,
+      }),
+    ).toBeVisible();
+    await p.keyboard.press("Escape");
+    await p.getByTestId("participation-actions-menu").click();
+    await p
+      .getByRole("menuitem", {
+        name: participationMessages.participations.surface.inviteEmail,
+      })
+      .click();
+    await expect(p.getByTestId("participant-invitation-email")).toBeVisible();
+    await p.keyboard.press("Escape");
+    await p.getByTestId("participation-tab-invitations").click();
+    const longRow = p.getByTestId(`participant-invitation-${longInvitationId}`);
+    await expect(
+      longRow.getByTestId("reissue-participant-invitation"),
+    ).toHaveAccessibleDescription(longEmail);
+    await expect(
+      longRow.getByRole("button", {
+        name: participationMessages.participations.invitations.reissue,
+      }),
+    ).toBeVisible();
+    expect(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    await p.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await p.getByTestId("participation-tab-invitations").click();
     await p.getByTestId("create-registration-link").click();
     // Text-free: the created link input carries a value (functional proof).
     await expect(p.locator("#new-participant-link")).not.toBeEmpty();
     sharedLink = await p.locator("#new-participant-link").inputValue();
+    await p
+      .getByRole("button", {
+        name: participationMessages.participations.surface.copy,
+        exact: true,
+      })
+      .click();
+    expect(
+      (await p.evaluate(() => navigator.clipboard.readText())) === sharedLink,
+    ).toBe(true);
     const id = new URL(sharedLink).pathname.split("/").at(-1)!;
     await p
       .getByTestId(`registration-link-${id}`)
@@ -630,6 +863,7 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
         ?.status,
     ).toBe("pending");
     await p.reload();
+    await p.getByTestId("participation-tab-invitations").click();
     await expect(
       p
         .getByTestId(`registration-link-${id}`)
@@ -644,8 +878,9 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
     const p = await pageFor(browser, "P", baseURL!);
     // Isolate control coverage from the intermittently stuck Project-detail → desk
     // navigation seam; the existing journey tests still exercise that navigation.
-    await p.goto(`/partnerships/${ids.otherPartnership}/participants`);
+    await p.goto(`/partnerships/${ids.otherPartnership}/participations`);
     await expect(p.getByTestId("project-participations")).toBeVisible();
+    await p.getByTestId("participation-tab-invitations").click();
     await p.getByTestId("create-registration-link").click();
     // Text-free: the created link input carries a value (functional proof).
     await expect(p.locator("#new-participant-link")).not.toBeEmpty();
@@ -716,6 +951,17 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
     browser,
     baseURL,
   }) => {
+    const h = await pageFor(browser, "H", baseURL!);
+    await h.goto(`/projects/${ids.main}/participants`);
+    const group = h.getByTestId(`report-organization-${ids.partner}`);
+    await expect(group.locator('[data-participant-count="3"]')).toBeVisible();
+    await group.getByTestId("toggle-report-participants").click();
+    await expect(group.getByRole("listitem")).toHaveCount(3);
+    await expect(
+      h
+        .getByTestId(`report-organization-${ids.foreign}`)
+        .locator('[data-participant-count="0"]'),
+    ).toBeVisible();
     for (const actor of ["T", "U"] as const) {
       const page = await pageFor(browser, actor, baseURL!);
       await page.goto("/participant");
@@ -734,6 +980,23 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
     await expect(
       joined.locator('li[data-testid^="joined-participant-"]'),
     ).toHaveCount(3);
+    const details = joined
+      .locator('a[data-testid^="participant-details-"]')
+      .first();
+    const detailHref = await details.getAttribute("href");
+    expect(detailHref).toMatch(
+      new RegExp(`/partnerships/${ids.partnership}/participations/[^/]+$`),
+    );
+    await details.click();
+    await expect(
+      p.locator(`nav[aria-label="breadcrumb"] a[href$="${participantsURL}"]`),
+    ).toBeVisible();
+    expect((await h.goto(detailHref!))?.status()).toBe(403);
+    expect(
+      (
+        await h.goto(detailHref!.replace("/participations/", "/participants/"))
+      )?.status(),
+    ).toBe(404);
     const f = await pageFor(browser, "F", baseURL!);
     await openPartnerParticipants(f, names.main);
     // Text-free: empty-state hook proves F sees nobody (denied scope).
@@ -756,6 +1019,7 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
     test.setTimeout(120_000); // Three independent actor flows and the Organization Invitation handshake.
     const f = await pageFor(browser, "F", baseURL!);
     await openPartnerParticipants(f, names.main);
+    await f.getByTestId("participation-tab-invitations").click();
     await f.getByTestId("create-registration-link").click();
     // Text-free: the created link input carries a value (functional proof).
     await expect(f.locator("#new-participant-link")).not.toBeEmpty();
@@ -795,6 +1059,7 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
     // Separate Project's shareable link: P creates it in the browser, T joins it.
     const p = await pageFor(browser, "P", baseURL!);
     await openPartnerParticipants(p, names.other);
+    await p.getByTestId("participation-tab-invitations").click();
     await p.getByTestId("create-registration-link").click();
     // Text-free: the created link input carries a value (functional proof).
     await expect(p.locator("#new-participant-link")).not.toBeEmpty();
@@ -828,16 +1093,19 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
     test.setTimeout(120_000); // Owner action plus independent coordinator access checks.
     const p = await pageFor(browser, "P", baseURL!);
     await p.goto(participantsURL);
-    await p.getByTestId("manage-group-organizers").click();
+    await p.getByTestId("participation-tab-organizers").click();
     const target = p.locator('select[id^="group-organizer-"]');
     await expect(target).toBeVisible();
     await target.selectOption(actors.C.id);
     const c = await pageFor(browser, "C", baseURL!);
-    await c.goto("/organization/team");
-    await expect(c.getByTestId("data-error-fallback")).toBeVisible({
-      timeout: 90_000,
-    });
-    await expect(c.getByTestId("retry-project-data")).toBeVisible();
+    const teamPath = "/de/organization/team";
+    expect((await c.goto(teamPath))?.status()).toBe(403);
+    expect(new URL(c.url()).pathname).toBe(teamPath);
+    await expect(
+      c.getByRole("main").getByRole("alert", {
+        name: shellMessages.shell.forbidden.title,
+      }),
+    ).toBeVisible();
     await expect(c.getByTestId("staff-members")).toHaveCount(0);
     await expect(
       c.locator('[data-slot="sidebar-group"][data-navigation-section]:visible'),
@@ -880,11 +1148,11 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
       .locator(`a[href$="/projects/${ids.main}"]`)
       .filter({ visible: true })
       .click();
-    await c.locator('a[href*="/partnerships/"][href$="/participants"]').click();
+    await c.locator('a[href*="/partnerships/"][href$="/participations"]').click();
     await expect(c.getByTestId("project-participations")).toBeVisible();
     // Text-free: membership proven by assertJoined DB proof in this flow (no email copy).
     // (Joined-card presence already proven by the section assertion above.)
-    await c.getByTestId("manage-group-organizers").click();
+    await c.getByTestId("participation-tab-organizers").click();
     await expect(
       c.locator('[role="alert"]:not(#__next-route-announcer__)'),
     ).toBeVisible();
@@ -914,10 +1182,16 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
     // Text-free: empty-state hook instead of visible copy.
     await expect(c.locator('[data-testid="projects-empty"]')).toBeVisible();
     await expect(c.locator(`a[href$="/projects/${ids.main}"]`)).toHaveCount(0);
-    await c.goto(participantsURL);
+    const partnershipPath = `/de${participantsURL}`;
+    expect((await c.goto(partnershipPath))?.status()).toBe(403);
+    expect(new URL(c.url()).pathname).toBe(partnershipPath);
+    await expect(c.getByTestId("sidebar-nav-projects")).toBeVisible();
     await expect(
-      c.locator('[role="alert"]:not(#__next-route-announcer__)'),
-    ).toBeVisible({ timeout: 90_000 });
-    // Text-free: the scope-denied alert above proves no participant data leaks.
+      c.getByRole("main").getByRole("alert", {
+        name: shellMessages.shell.forbidden.title,
+      }),
+    ).toBeVisible();
+    await expect(c.getByTestId("project-participations")).toHaveCount(0);
+    await expect(c.getByTestId("participation-add")).toHaveCount(0);
   });
 });

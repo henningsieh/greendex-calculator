@@ -23,7 +23,7 @@ export default async function ClaimPage({
   const input = { partnershipId };
   const options = { input, meta: { costTrackerORPC: true } } as const;
   const people = client.query(
-    orpcQuery.participations.listPartnership.queryOptions(options),
+    orpcQuery.participations.listForClaim.queryOptions(options),
   );
   const prefetch = Promise.all(
     [

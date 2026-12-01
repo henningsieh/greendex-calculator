@@ -104,23 +104,27 @@ function PartnerOrganizationParticipants({
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        <Button
-          data-testid="toggle-report-participants"
-          aria-controls={participantsId}
-          aria-expanded={expanded}
-          onClick={() => setExpanded((open) => !open)}
-          type="button"
-          variant="outline"
-        >
-          {expanded ? (
-            <ChevronDownIcon aria-hidden="true" />
-          ) : (
-            <ChevronRightIcon aria-hidden="true" />
-          )}
-          {expanded
-            ? t("hideParticipants", { count: group.participantCount })
-            : t("showParticipants", { count: group.participantCount })}
-        </Button>
+        {group.participantCount === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("emptyGroup")}</p>
+        ) : (
+          <Button
+            data-testid="toggle-report-participants"
+            aria-controls={participantsId}
+            aria-expanded={expanded}
+            onClick={() => setExpanded((open) => !open)}
+            type="button"
+            variant="outline"
+          >
+            {expanded ? (
+              <ChevronDownIcon aria-hidden="true" />
+            ) : (
+              <ChevronRightIcon aria-hidden="true" />
+            )}
+            {expanded
+              ? t("hideParticipants", { count: group.participantCount })
+              : t("showParticipants", { count: group.participantCount })}
+          </Button>
+        )}
         {expanded && (
           <ul className="divide-y" id={participantsId}>
             {group.participants.map((participant) => (

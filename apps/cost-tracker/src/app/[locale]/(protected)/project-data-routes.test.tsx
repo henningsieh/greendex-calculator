@@ -177,7 +177,7 @@ vi.mock("@/lib/tanstack-react-query/hydration", () => ({
 }));
 
 import PartnerOrganizationsPage from "@/app/[locale]/(protected)/partner-organizations/page";
-import PartnershipParticipantsPage from "@/app/[locale]/(protected)/partnerships/[partnershipId]/participants/page";
+import PartnershipParticipantsPage from "@/app/[locale]/(protected)/partnerships/[partnershipId]/participations/page";
 import ProjectPage from "@/app/[locale]/(protected)/projects/[id]/page";
 import HostedParticipantsPage from "@/app/[locale]/(protected)/projects/[id]/participants/page";
 import ProjectsPage from "@/app/[locale]/(protected)/projects/page";

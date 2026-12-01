@@ -69,6 +69,7 @@ vi.mock("@/lib/orpc/orpc", () => {
       participations: {
         get: { queryOptions },
         listPartnership: { queryOptions },
+        listForClaim: { queryOptions },
         listHostedReport: { queryOptions },
       },
       journeys: { list: { queryOptions } },
@@ -150,10 +151,10 @@ import LocalizedClaimReviewPage, {
 } from "@/app/[locale]/(protected)/partnerships/[partnershipId]/claim/review/page";
 import LocalizedParticipantDetailsPage, {
   metadata as LocalizedParticipantDetailsPageMetadata,
-} from "@/app/[locale]/(protected)/partnerships/[partnershipId]/participants/[participationId]/page";
+} from "@/app/[locale]/(protected)/partnerships/[partnershipId]/participations/[participationId]/page";
 import LocalizedPartnershipParticipantsPage, {
   metadata as LocalizedPartnershipParticipantsPageMetadata,
-} from "@/app/[locale]/(protected)/partnerships/[partnershipId]/participants/page";
+} from "@/app/[locale]/(protected)/partnerships/[partnershipId]/participations/page";
 import LocalizedProjectPage from "@/app/[locale]/(protected)/projects/[id]/page";
 import LocalizedHostedParticipantsPage, {
   metadata as LocalizedHostedParticipantsPageMetadata,
@@ -187,7 +188,7 @@ const routes = [
     staticHeader: false,
   },
   {
-    path: "/[locale]/partnerships/[partnershipId]/participants",
+    path: "/[locale]/partnerships/[partnershipId]/participations",
     Page: LocalizedPartnershipParticipantsPage,
     heading: "Participations",
     label: "Loading Participations",
@@ -195,7 +196,7 @@ const routes = [
     staticHeader: false,
   },
   {
-    path: "/[locale]/partnerships/[partnershipId]/participants/[participationId]",
+    path: "/[locale]/partnerships/[partnershipId]/participations/[participationId]",
     Page: LocalizedParticipantDetailsPage,
     heading: "Participation",
     label: "Loading Participation details",

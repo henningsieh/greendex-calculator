@@ -3,7 +3,8 @@
     "report": {
       "agreementVersion": "Versión del acuerdo",
       "agreementUnpublished": "no está publicado, así que ninguna persona participante cuenta como completada.",
-      "empty": "Todavía no hay participantes en este proyecto.",
+      "empty": "Este proyecto aún no tiene organizaciones socias.",
+      "emptyGroup": "Todavía no hay participantes.",
       "country": "País:",
       "completed": "completadas",
       "pending": "pendientes",
@@ -35,7 +36,19 @@
       "loadError": "No se pueden cargar las tareas de revisión",
       "retry": "Reintentar tareas de revisión",
       "empty": "No hay tareas de revisión registradas para esta colaboración de proyecto.",
-      "update": "Actualización de la tarea de revisión"
+      "update": "Actualización de la tarea de revisión",
+      "assignedFeedback": "Comprobación de duplicados asignada a ti.",
+      "resolvedFeedback": "Comprobación de duplicados resuelta. Se conserva la participación existente; no se ha fusionado nada.",
+      "status": {
+        "open": "Abierta",
+        "assigned": "Asignada",
+        "resolved": "Resuelta"
+      },
+      "decisions": {
+        "same_person": "Misma persona",
+        "distinct_persons": "Personas distintas",
+        "dismiss": "Descartar"
+      }
     },
     "groupOrganizer": {
       "loadingUsers": "Cargando usuarios registrados…",
@@ -47,25 +60,33 @@
       "noEligible": "No hay usuarios registrados elegibles en esta organización.",
       "assign": "Asignar persona organizadora de grupo",
       "update": "Actualización de persona organizadora de grupo",
-      "revoke": "Revocar asignación de persona organizadora de grupo"
+      "revoke": "Revocar asignación de persona organizadora de grupo",
+      "assigned": "Organizador de grupo asignado a esta asociación del proyecto.",
+      "revoked": "Asignación de organizador de grupo revocada. Los roles de membresía no cambian."
     },
     "invitations": {
       "title": "Invitaciones de participante vinculadas al correo electrónico",
       "description": "Solo la dirección de correo electrónico invitada puede canjear cada invitación. Los enlaces reenviados no conceden ningún acceso.",
       "empty": "No hay invitaciones registradas para esta colaboración.",
-      "reissue": "Reemitir invitación para",
-      "close": "Cerrar invitación para",
+      "reissue": "Volver a invitar",
+      "close": "Cerrar",
       "statusHint": "El estado de la invitación no muestra el progreso del perfil ni del acuerdo.",
       "pending": "Invitación pendiente",
-      "status": "Invitación {status}"
+      "status": "Invitación {status}",
+      "statuses": {
+        "pending": "Invitación pendiente",
+        "accepted": "Invitación aceptada",
+        "revoked": "Invitación cerrada",
+        "unknown": "Estado de invitación desconocido"
+      }
     },
     "links": {
       "title": "Enlaces de registro de participante para compartir",
       "description": "Cualquier persona que tenga el enlace puede canjearlo con su propia cuenta. Cierra un enlace cuando ya no sea necesario.",
       "empty": "No hay enlaces de registro registrados para esta colaboración.",
       "link": "Enlace",
-      "close": "Cerrar enlace de registro",
-      "reopen": "Reabrir enlace de registro",
+      "close": "Cerrar",
+      "reopen": "Reabrir",
       "open": "Abierto",
       "closed": "Cerrado"
     },
@@ -86,7 +107,7 @@
       "registeredUser": "Usuario registrado",
       "registeredUserLabel": "Usuario registrado",
       "groupOrganizers": "Personas organizadoras de grupo",
-      "reviewTasks": "Tareas de revisión",
+      "reviewTasks": "Comprobaciones de duplicados",
       "reviewTasksDescription": "Revisa las identidades duplicadas de usuarios registrados. La resolución conserva la participación de proyecto existente.",
       "invitationsTitle": "Invitaciones de participante y enlaces de registro",
       "invitationsDescription": "Las invitaciones vinculadas al correo electrónico llegan a una única dirección, y solo esa cuenta verificada puede canjearlas.",
@@ -98,8 +119,9 @@
       "add": "Añadir participación",
       "hideOrganizers": "Ocultar gestión de personas organizadoras de grupo",
       "manageOrganizers": "Gestionar personas organizadoras de grupo",
-      "hideReviews": "Ocultar tareas de revisión",
-      "showReviews": "Mostrar tareas de revisión"
+      "hideReviews": "Ocultar comprobaciones de duplicados",
+      "showReviews": "Mostrar comprobaciones de duplicados",
+      "searchBy": "nombre, correo o ID"
     },
     "details": {
       "countryFor": "País de",
@@ -173,6 +195,47 @@
         "description": "¿Eliminar la participación de proyecto de {participant}? Esta acción no se puede deshacer.",
         "execute": "Eliminar participación de proyecto"
       }
+    },
+    "surface": {
+      "addPerson": "Añadir persona",
+      "addRegistered": "Añadir persona registrada …",
+      "inviteEmail": "Invitar por correo …",
+      "copy": "Copiar",
+      "remove": "Eliminar",
+      "tabs": {
+        "participations": "Participaciones",
+        "invitations": "Invitaciones y enlaces",
+        "organizers": "Group Organizers",
+        "duplicates": "Comprobación de duplicados"
+      },
+      "copied": "Copiado",
+      "copyFailed": "No se pudo copiar",
+      "copyManually": "Selecciona y copia el enlace manualmente."
+    },
+    "feedback": {
+      "duplicate": "Comprobación de duplicados",
+      "accessDenied": "Acceso denegado",
+      "createFailed": "No se pudo añadir la participación",
+      "removeFailed": "No se pudo eliminar la participación en el proyecto",
+      "entryUnavailable": "Punto de acceso no disponible",
+      "invitationSent": "Invitación enviada",
+      "deliverySucceeded": "El correo se ha enviado.",
+      "invitationIssued": "Invitación ya emitida",
+      "reissueToResend": "No se ha enviado otro correo. Emítela de nuevo para reenviarlo.",
+      "deliveryFailed": "Error al enviar el correo",
+      "deliveryFailedDescription": "Se creó la invitación, pero no se envió el correo. Emítela de nuevo para reintentar.",
+      "linkCreated": "Enlace de registro creado",
+      "copyLinkNow": "Cópialo ahora. La clave secreta no se puede recuperar al salir de esta página.",
+      "invitationClosed": "Invitación cerrada",
+      "invitationClosedDescription": "La invitación ya no se puede usar.",
+      "linkClosed": "Enlace de registro cerrado",
+      "linkClosedDescription": "El enlace ya no se puede usar.",
+      "linkReopened": "Enlace de registro reabierto",
+      "linkReopenedDescription": "El enlace existente se puede volver a usar.",
+      "reopenRefused": "No se puede reabrir el enlace de registro",
+      "participationRemoved": "Participación en el proyecto eliminada",
+      "listRefreshed": "La lista se ha actualizado.",
+      "participationAdded": "Participación añadida"
     }
   }
 }

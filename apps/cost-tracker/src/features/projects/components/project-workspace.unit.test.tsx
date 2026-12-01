@@ -152,10 +152,10 @@ describe("Project workspace", () => {
       ),
     ).toHaveAttribute("href", "/en-GB/projects/project-1/participants");
     expect(
-      within(partnerships[0]!).getByTestId(
+      within(partnerships[0]!).queryByTestId(
         "partnership-participations-partnership-1",
       ),
-    ).toHaveAttribute("href", "/en-GB/partnerships/partnership-1/participants");
+    ).not.toBeInTheDocument();
     expect(screen.queryByTestId("open-claim-workspace")).not.toBeInTheDocument();
   });
 
@@ -578,7 +578,7 @@ describe("Project workspace", () => {
       within(screen.getByTestId("project-facts"))
         .getByTestId("coordinate-participants")
         .getAttribute("href"),
-    ).toBe("/en-GB/partnerships/partnership-1/participants");
+    ).toBe("/en-GB/partnerships/partnership-1/participations");
     expect(screen.getByTestId("open-claim-workspace").getAttribute("href")).toBe(
       "/en-GB/partnerships/partnership-1/claim",
     );

@@ -42,6 +42,54 @@ function isExpectedORPCError(error: unknown): boolean {
   return error instanceof ORPCError;
 }
 
+type AccessArguments = Pick<
+  Parameters<Parameters<typeof authorized.use>[0]>[0],
+  "context" | "errors"
+>;
+
+async function requirePartnershipListScope({ context, errors }: AccessArguments) {
+  const activeOrganizationId = context.session.activeOrganizationId;
+  if (!activeOrganizationId) {
+    throw createSituationErrors(errors).selectOrganization();
+  }
+  // Same checks as the UI gate: Organization-wide readers see hosted
+  // Partnerships; assigned coordinators see exactly their assignments.
+  const canRead = await hasCostTrackerPermissions(context.headers, {
+    project: ["read"],
+    projectPartnership: ["read"],
+  });
+  const assignedIds = canRead
+    ? []
+    : await assignedPartnershipIds(context.user.id, activeOrganizationId);
+  if (!canRead && assignedIds.length === 0) {
+    throw createSituationErrors(errors).accessDenied();
+  }
+  return { activeOrganizationId, assignedIds };
+}
+
+export const partnershipListPageAccess = authorized.handler(async (args) => {
+  await requirePartnershipListScope(args);
+  return { allowed: true as const };
+});
+
+export const partnershipPageAccess = authorized
+  .input(PartnershipScopeInputSchema.extend({ review: z.boolean() }))
+  .meta(
+    openapi({ tags: ["Partnerships"], summary: "Check partnership page access" }),
+  )
+  .handler(async ({ context, errors, input }) => {
+    const scope = await requirePartnerCoordination(
+      input.partnershipId,
+      context.user.id,
+      context.session.activeOrganizationId,
+      errors,
+      true,
+    );
+    if (input.review && scope.hostId !== context.session.activeOrganizationId)
+      throw createSituationErrors(errors).accessDenied();
+    return { allowed: true as const };
+  });
+
 export const listPartnerships = authorized
   .output(z.array(ListedProjectPartnershipSchema))
   .meta(
@@ -51,22 +99,11 @@ export const listPartnerships = authorized
     }),
   )
   .handler(async ({ context, errors }) => {
-    const activeOrganizationId = context.session.activeOrganizationId;
-    if (!activeOrganizationId) {
-      throw createSituationErrors(errors).selectOrganization();
-    }
-    // Same checks as the UI gate: Organization-wide readers see hosted
-    // Partnerships; assigned coordinators see exactly their assignments.
-    const canRead = await hasCostTrackerPermissions(context.headers, {
-      project: ["read"],
-      projectPartnership: ["read"],
-    });
-    const assignedIds = canRead
-      ? []
-      : await assignedPartnershipIds(context.user.id, activeOrganizationId);
-    if (!canRead && assignedIds.length === 0) {
-      throw createSituationErrors(errors).accessDenied();
-    }
+    const { activeOrganizationId, assignedIds } =
+      await requirePartnershipListScope({
+        context,
+        errors,
+      });
     await enforceListingLimit(
       { userId: context.user.id, organizationId: activeOrganizationId },
       errors,

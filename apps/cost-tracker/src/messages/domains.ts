@@ -30,11 +30,12 @@ export const messageBundleRoutes = [
   ["components/", "shell"],
   ["app/(protected)/projects/[id]/participants/", "participations"],
   [
-    "app/(protected)/partnerships/[partnershipId]/participants/",
+    "app/(protected)/partnerships/[partnershipId]/participations/",
     "participations",
   ],
   ["app/(protected)/partnerships/[partnershipId]/claim/", "claims"],
   ["app/(protected)/claims/", "claims"],
+  ["app/(protected)/access-denied/page.tsx", "shell"],
   // The shell owns the header breadcrumb slots and their copy.
   ["app/(protected)/@breadcrumb/", "shell"],
   ["app/(protected)/partnerships/[partnershipId]/", "partnerships"],

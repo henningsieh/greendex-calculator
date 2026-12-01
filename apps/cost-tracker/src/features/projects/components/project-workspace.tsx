@@ -154,11 +154,6 @@ function AssignedPartnersCard({
                 </div>
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
                   <ClaimStatusBadge status={partner.claimStatus} />
-                  <ParticipantsLink
-                    partnershipId={partner.id}
-                    describedBy={`project-partner-${partner.id}`}
-                    testId={`partnership-participations-${partner.id}`}
-                  />
                   {/* The review page hangs under this Hosted Project, so
                       the row is its way in: the global queue also lists
                       every submitted Claim, this links one Partnership.

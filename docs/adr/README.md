@@ -29,7 +29,7 @@ Superseding is preferred over editing. If you find an accepted ADR that is now w
 | [0013](0013-grant-participant-membership-through-a-server-authorized-add-member-call.md) | Grant Participant Membership Through a Server-Authorized Add Member Call            | accepted       |               |
 | [0014](0014-declare-permissions-once-and-evaluate-them-on-the-server.md)                 | Share Permission and Business Rules Between Client and Server                       | accepted       |               |
 | [0015](0015-model-membership-and-participation-as-separate-relations.md)                 | Model Membership and Participation as Two Separate Relations                        | accepted       |               |
-| [0016](0016-split-participant-surfaces-by-scope-and-edit-only-on-a-details-page.md)      | Split the Participant Surfaces by Scope, and Edit Only on a Details Page            | accepted       |               |
+| [0016](0016-split-participant-surfaces-by-scope-and-edit-only-on-a-details-page.md)      | Split the Participant Surfaces by Scope, and Edit Only on a Details Page            | superseded in part by 0031 |               |
 | [0017](0017-own-the-claim-lifecycle-once.md)                                             | Own the Claim Lifecycle Once: One Lock Order, Shared Capabilities                    | accepted       |               |
 | [0018](0018-derive-refusal-construction-from-the-error-catalog.md)                       | Derive Refusal Construction From the Error Catalog                                  | accepted       |               |
 | [0019](0019-require-organization-country-and-synchronize-role-values.md)                  | Require Organization Country and Synchronize Role Values                            | accepted       | 0012, in part; 0004, spelling only |
@@ -44,6 +44,7 @@ Superseding is preferred over editing. If you find an accepted ADR that is now w
 | [0028](0028-scope-project-lifecycle-permissions-by-application.md) | Scope Project lifecycle permissions by application | accepted | 0020 and 0027, lifecycle permission wiring only |
 | [0029](0029-one-status-facet-for-cost-tracker-project-lists.md) | One Status facet for Cost Tracker Project lists | accepted | |
 | [0030](0030-reserve-upload-quota-before-storage-and-refund-confirmed-failures.md) | Reserve upload quota before storage and refund only confirmed failures | accepted | |
+| [0031](0031-restrict-participation-workspaces-to-partners.md) | Restrict Participation workspaces to Partner Organizations | accepted | 0016, surface access and routing only |
 
 [ADR-0023](0023-keep-known-email-participant-entry-app-owned.md) supersedes ADR-0005's known-email delivery mechanism only, affirming ADR-0013's app-owned Participant Invitations and #263's test governance. All other ADR-0005 requirements remain accepted.
 
