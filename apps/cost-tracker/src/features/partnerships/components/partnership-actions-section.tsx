@@ -11,7 +11,9 @@ import {
   swallowPrefetchError,
 } from "@/lib/tanstack-react-query/hydration";
 
-export async function PartnershipActionsSection() {
+export async function PartnershipActionsSection({
+  projectId,
+}: { projectId?: string } = {}) {
   const t = await getTranslations("partnerships.partnerOrganizations.page");
   const session = await requireSession();
   const queryClient = getQueryClient();
@@ -38,7 +40,7 @@ export async function PartnershipActionsSection() {
         key={session.session.activeOrganizationId}
         resource={t("title")}
       >
-        <PartnershipActions />
+        <PartnershipActions projectId={projectId} />
       </ProjectDataErrorBoundary>
     </HydrateClient>
   );

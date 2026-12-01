@@ -51,6 +51,13 @@ vi.mock("@/features/partnerships/components/partnership-actions", () => ({
     </button>
   ),
 }));
+vi.mock("@/features/partnerships/components/partnership-actions-section", () => ({
+  PartnershipActionsSection: async ({ projectId }: { projectId: string }) => (
+    <button data-testid="host-partnership-actions" data-project-id={projectId}>
+      Add Partner
+    </button>
+  ),
+}));
 vi.mock("@/features/partnerships/components/partner-network-guide", () => ({
   PartnerNetworkGuide: () => <p data-testid="partner-network-guide" />,
 }));

@@ -39,7 +39,18 @@ const mocks = vi.hoisted(() => ({
   permissions: vi.fn().mockResolvedValue(false),
   session: vi.fn().mockResolvedValue(null),
   ready: vi.fn().mockReturnValue(null),
+  realActions: false,
 }));
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-query")>()),
+  useSuspenseQueries: () => [{ data: [] }, { data: [] }],
+}));
+vi.mock(
+  "@/features/partnerships/components/project-partnership-assigner",
+  () => ({
+    AssignOrganizationDialog: () => null,
+  }),
+);
 vi.mock("@/lib/session", () => ({
   hasOrganizationMembership: mocks.membership,
   getSession: mocks.session,
@@ -152,9 +163,24 @@ vi.mock("@/features/participations/components/hosted-participant-report", () => 
     </div>
   ),
 }));
-vi.mock("@/features/partnerships/components/partnership-actions", () => ({
-  PartnershipActions: () => <p>Resolved selection options</p>,
-}));
+vi.mock(
+  "@/features/partnerships/components/partnership-actions",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/features/partnerships/components/partnership-actions")
+      >();
+    return {
+      ...actual,
+      PartnershipActions: (props: { projectId?: string }) =>
+        mocks.realActions ? (
+          <actual.PartnershipActions {...props} />
+        ) : (
+          <p>Resolved selection options</p>
+        ),
+    };
+  },
+);
 vi.mock("@/features/partnerships/components/project-partnership-manager", () => ({
   ProjectPartnershipManager: () => <p>Resolved Partnerships</p>,
 }));
@@ -260,6 +286,7 @@ beforeEach(() => {
   mocks.session.mockResolvedValue(null);
   mocks.ready.mockReturnValue(null);
   mocks.listHostedOptions.mockResolvedValue([]);
+  mocks.realActions = false;
 });
 
 it.each([
@@ -433,6 +460,62 @@ it("streams the real Host header while the report remains pending", async () => 
   }
   expect(errors).toEqual([]);
   expect(html).toContain("Resolved Hosted report");
+});
+
+it("streams the authorized Host action before the deferred report", async () => {
+  mocks.realActions = true;
+  mocks.permissions.mockResolvedValue(true);
+  let resolveReport!: (value: unknown) => void;
+  let calls = 0;
+  mocks.query.mockImplementation((options) => {
+    if (options.queryKey) return Promise.resolve([]);
+    if (calls++ === 0)
+      return Promise.resolve({
+        id: "project-9",
+        relationship: "hosted",
+        name: "Workshop",
+        archived: false,
+      });
+    return new Promise((resolve) => {
+      resolveReport = resolve;
+    });
+  });
+  const destination = new PassThrough();
+  let html = "";
+  const shell = new Promise<void>((resolve) => {
+    destination.setEncoding("utf8");
+    destination.on("data", (chunk: string) => {
+      html += chunk;
+      if (html.includes(messages.participations.loading.report)) resolve();
+    });
+  });
+  const complete = new Promise<void>((resolve) => destination.on("end", resolve));
+  const errors: unknown[] = [];
+  const { pipe } = renderToPipeableStream(
+    <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="UTC">
+      <LocalizedHostedParticipantsPage
+        params={Promise.resolve({ id: "project-9" })}
+      />
+    </NextIntlClientProvider>,
+    {
+      onShellReady: () => pipe(destination),
+      onError: (error) => {
+        errors.push(error);
+      },
+    },
+  );
+  try {
+    await shell;
+    expect(html).toContain('data-testid="partnership-actions-menu"');
+    expect(html).not.toContain("Resolved Hosted report");
+    expect(
+      mocks.query.mock.calls.map(([options]) => options.queryKey).filter(Boolean),
+    ).toEqual([["hosted-options"], ["organization-options"]]);
+  } finally {
+    resolveReport({ projectId: "project-9" });
+    await complete;
+  }
+  expect(errors).toEqual([]);
 });
 
 it("streams the real Participations heading while the list is pending", async () => {

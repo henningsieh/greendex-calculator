@@ -135,11 +135,12 @@ export function JoinedParticipants({
           </li>
         ) : (
           visible.map((participant) => {
+            const titleId = `participant-title-${participant.id}`;
             const details = (
               <Link
                 key="details"
                 className={buttonVariants({ variant: "outline" })}
-                aria-label={`${t("joined.detailsFor")} ${participant.displayName}`}
+                aria-describedby={titleId}
                 href={participationPath(partnershipId, participant.id)}
                 data-testid={`participant-details-${participant.id}`}
               >
@@ -152,7 +153,7 @@ export function JoinedParticipants({
                 type="button"
                 variant="destructive"
                 disabled={removeParticipation.isPending}
-                aria-label={`${t("surface.remove")} ${participant.displayName}`}
+                aria-describedby={titleId}
                 data-testid={`remove-participation-${participant.id}`}
                 onClick={async () => {
                   if (
@@ -184,6 +185,7 @@ export function JoinedParticipants({
               >
                 <ParticipantCard
                   name={participant.displayName}
+                  titleId={titleId}
                   status={
                     <Badge variant="secondary" data-participation-state="joined">
                       {t("joined.joined")}

@@ -20,6 +20,9 @@ const privateInvariantThrows: Record<string, string[]> = {
     'new Error("Invalid denial renderer origin")',
     'new Error("Denial renderer failed")',
   ],
+  "features/participations/components/participant-coordination-frame.tsx": [
+    'new Error("ParticipantCoordinationFrame is required")',
+  ],
   "features/projects/procedures/list.ts": [
     'new Error("Expected at least one SQL condition.")',
     'new Error("Expected at least one SQL condition.")',

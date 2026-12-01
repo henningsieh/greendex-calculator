@@ -569,6 +569,61 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
     ).toBe(404);
   });
 
+  test("Host assignment refreshes the report without navigation", async ({
+    browser,
+    baseURL,
+  }) => {
+    const projectId = randomUUID();
+    const now = new Date();
+    await db.insert(projects).values({
+      id: projectId,
+      name: `CT ${suffix} refresh`,
+      organizationId: ids.host,
+      startDate: now,
+      endDate: now,
+      location: "Berlin",
+      country: "DE",
+    });
+    try {
+      const page = await pageFor(browser, "H", baseURL!);
+      await page.goto(`/projects/${projectId}/participants`);
+      const report = page.getByTestId("hosted-participant-report");
+      await expect(report.getByTestId("report-empty")).toBeVisible();
+      await page.evaluate(() => {
+        (window as Window & { reportMarker?: boolean }).reportMarker = true;
+      });
+      await page.getByTestId("partnership-actions-menu").click();
+      await page.getByTestId("assign-organization").click();
+      const dialog = page.getByTestId("organization-assignment");
+      await dialog
+        .getByTestId("partner-organization-picker")
+        .getByTestId("entity-combobox-trigger")
+        .click();
+      const popup = page.locator('[data-slot="popover-content"][data-open]');
+      await popup.getByTestId("entity-search").fill(ids.partner);
+      await popup
+        .locator(`[role="option"][data-entity-id="${ids.partner}"]`)
+        .click();
+      await dialog.getByTestId("assign-partnership").click();
+      await expect(dialog).toHaveCount(0);
+      await expect(
+        report.getByTestId(`report-organization-${ids.partner}`),
+      ).toBeVisible();
+      await expect(
+        report.locator(`[data-partner-name="${names.partner}"]`),
+      ).toBeVisible();
+      await expect(report.getByTestId("report-empty")).toHaveCount(0);
+      expect(
+        await page.evaluate(
+          () => (window as Window & { reportMarker?: boolean }).reportMarker,
+        ),
+      ).toBe(true);
+    } finally {
+      await db.delete(partnerships).where(eq(partnerships.projectId, projectId));
+      await db.delete(projects).where(eq(projects.id, projectId));
+    }
+  });
+
   test("an unassigned coordinator receives a Claim denial in the shell", async ({
     browser,
     baseURL,
@@ -1024,6 +1079,21 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
     await expect(h.getByRole("tablist")).toHaveCount(0);
     await expect(group.locator('[data-participant-count="3"]')).toBeVisible();
     await expect(group.getByRole("listitem")).toHaveCount(3);
+    const pendingId = randomUUID();
+    await db.insert(participants).values({
+      id: pendingId,
+      projectId: ids.main,
+      representedOrganizationId: ids.partner,
+      displayName: `CT ${suffix} pending`,
+    });
+    try {
+      await h.reload();
+      await expect(group.locator('[data-completed-count="3"]')).toBeVisible();
+      await expect(group.locator('[data-pending-count="1"]')).toBeVisible();
+    } finally {
+      await db.delete(participants).where(eq(participants.id, pendingId));
+    }
+    await h.reload();
     for (const card of await group.getByRole("listitem").all()) {
       await expect(card.getByRole("button")).toHaveCount(0);
       await expect(card.getByRole("link")).toHaveCount(0);
@@ -1089,6 +1159,20 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
         (await card.getByRole("link").count()) +
           (await card.getByRole("button").count()),
       ).toBeLessThanOrEqual(2);
+      const title = card.getByRole("heading", { level: 3 });
+      const titleId = await title.getAttribute("id");
+      expect(titleId).toBeTruthy();
+      await expect(card.getByRole("link")).toHaveAccessibleName(
+        participationMessages.participations.joined.detailsFor,
+      );
+      await expect(card.getByRole("button")).toHaveAccessibleName(
+        participationMessages.participations.surface.remove,
+      );
+      for (const action of await card.locator("a, button").all()) {
+        await expect(action).toHaveAttribute("aria-describedby", titleId!);
+        await expect(action).toHaveAccessibleDescription(/.+/);
+        expect(await action.getAttribute("aria-label")).toBeNull();
+      }
     }
     const cards = joined.getByRole("listitem");
     for (const [width, columns] of [

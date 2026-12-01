@@ -7,8 +7,10 @@ export function ParticipantCard({
   status,
   fields,
   actions,
+  titleId,
 }: {
   name: string;
+  titleId?: string;
   status: ReactNode;
   fields: { label: string; value: ReactNode }[];
   actions?: [ReactNode] | [ReactNode, ReactNode];
@@ -22,7 +24,7 @@ export function ParticipantCard({
       className="h-full gap-0 pb-3 focus-within:border-primary-border"
     >
       <CardHeader className="flex flex-wrap items-start justify-between gap-2 px-4">
-        <CardTitle as="h3" className="min-w-0 wrap-anywhere">
+        <CardTitle id={titleId} as="h3" className="min-w-0 wrap-anywhere">
           {name}
         </CardTitle>
         {status}

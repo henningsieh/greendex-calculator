@@ -2,7 +2,7 @@
 
 import { useTranslations } from "@greendex/i18n/client";
 import { useDateFormat } from "@greendex/i18n/datetime/client";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 
 import { CountryValue } from "@/components/country-value";
 import { Badge } from "@/components/ui/badge";
@@ -45,6 +45,15 @@ export function HostedParticipantReport({
       meta: { costTrackerORPC: true },
     }),
   );
+  const { data: currentProject } = useQuery({
+    ...orpcQuery.projects.get.queryOptions({
+      input: { projectId },
+      meta: { costTrackerORPC: true },
+    }),
+    enabled: Boolean(project),
+  });
+  const displayedProject =
+    currentProject?.relationship === "hosted" ? currentProject : project;
   const total = data.organizations.reduce(
     (sum, group) => sum + group.participantCount,
     0,
@@ -61,14 +70,14 @@ export function HostedParticipantReport({
       className="space-y-6"
       data-agreement-published={data.agreement.published}
     >
-      {project ? (
+      {displayedProject ? (
         <>
           <ParticipationProjectHeader
-            name={project.name}
+            name={displayedProject.name}
             organizations={[
               {
                 label: t("page.partner"),
-                names: project.partnerOrganizations.map(
+                names: displayedProject.partnerOrganizations.map(
                   (partner) => partner.organizationName,
                 ),
                 kind: "partner",
@@ -76,21 +85,24 @@ export function HostedParticipantReport({
               },
             ]}
             location={
-              <CountryValue code={project.country} place={project.location} />
+              <CountryValue
+                code={displayedProject.country}
+                place={displayedProject.location}
+              />
             }
             period={dateFormat.range(
-              project.startDate,
-              project.endDate,
+              displayedProject.startDate,
+              displayedProject.endDate,
               "date.long",
             )}
             status={
               <ProjectArchiveBadge
-                status={project.archived ? "archived" : "active"}
+                status={displayedProject.archived ? "archived" : "active"}
               />
             }
             metrics={metrics}
           />
-          {project.archived && (
+          {displayedProject.archived && (
             <p className="text-sm text-muted-foreground">
               {t("app.archiveReadOnly")}
             </p>
@@ -111,7 +123,11 @@ export function HostedParticipantReport({
       {data.organizations.length === 0 ? (
         <AssignedPartnersEmpty
           projectId={projectId}
-          canManage={canManagePartnerships && !!project && !project.archived}
+          canManage={
+            canManagePartnerships &&
+            !!displayedProject &&
+            !displayedProject.archived
+          }
           testId="report-empty"
         />
       ) : (

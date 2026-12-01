@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { Suspense } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,6 +11,15 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/orpc/orpc", () => ({
   orpcQuery: {
+    projects: {
+      get: {
+        queryOptions: ({ input }: { input: { projectId: string } }) => ({
+          queryKey: ["project", input.projectId],
+          queryFn: async () => undefined,
+          staleTime: Infinity,
+        }),
+      },
+    },
     participations: {
       listHostedReport: {
         queryOptions: ({ input }: { input: { projectId: string } }) => ({
@@ -65,6 +74,7 @@ function renderReport(canManage = false, archived = false) {
       </Suspense>
     </QueryClientProvider>,
   );
+  return queryClient;
 }
 
 beforeEach(() => {
@@ -89,6 +99,33 @@ beforeEach(() => {
 });
 
 describe("Hosting Participant view", { timeout: 20_000 }, () => {
+  it("updates project names and report groups from their separate live queries", async () => {
+    const client = renderReport();
+    const report = await screen.findByTestId("hosted-participant-report");
+    act(() => {
+      client.setQueryData(["project", "project-1"], {
+        relationship: "hosted",
+        name: "Summer project",
+        location: "Paris",
+        country: "FR",
+        startDate: new Date("2026-06-01T00:00:00Z"),
+        endDate: new Date("2026-06-10T00:00:00Z"),
+        archived: false,
+        partnerOrganizations: [{ organizationName: "Assigned partner" }],
+      });
+      client.setQueryData(["participants-report", "project-1"], {
+        ...mocks.report,
+        organizations: [],
+      });
+    });
+    expect(await within(report).findByTestId("report-empty")).toBeVisible();
+    expect(
+      report.querySelector('[data-partner-name="Assigned partner"]'),
+    ).toBeVisible();
+    expect(
+      report.querySelector('[data-partner-name="Alpha Mobility"]'),
+    ).toBeNull();
+  });
   it("shows grouped Participants and counts without controls", async () => {
     renderReport();
     const report = await screen.findByTestId("hosted-participant-report");

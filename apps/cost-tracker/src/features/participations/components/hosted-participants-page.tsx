@@ -7,8 +7,7 @@ import { RouteTransition } from "@/components/view-transition-boundaries";
 import { ProtectedRouteHeader } from "@/features/breadcrumbs/components/protected-route-header";
 import { HostedParticipantsSection } from "@/features/participations/components/hosted-participants-section";
 import { HostedParticipantsSkeleton } from "@/features/participations/components/loading-skeletons";
-import { PartnershipActions } from "@/features/partnerships/components/partnership-actions";
-import { ProjectOptionsLoading } from "@/features/partnerships/components/project-options-loading";
+import { PartnershipActionsSection } from "@/features/partnerships/components/partnership-actions-section";
 import { hasCostTrackerPermissions } from "@/lib/orpc/middleware";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import { hasOrganizationMembership } from "@/lib/session";
@@ -44,6 +43,9 @@ export default async function HostedParticipantsPage({
           )
           .catch(() => false)
       : false;
+  const action = canManage
+    ? await PartnershipActionsSection({ projectId: id })
+    : undefined;
   const t = await getTranslations("participations.app");
 
   return (
@@ -58,13 +60,7 @@ export default async function HostedParticipantsPage({
                 : undefined
             }
             description={t("reportDescription")}
-            rightButton={
-              canManage ? (
-                <Suspense fallback={<ProjectOptionsLoading />}>
-                  <PartnershipActions projectId={id} />
-                </Suspense>
-              ) : undefined
-            }
+            rightButton={action}
           />
         }
       >

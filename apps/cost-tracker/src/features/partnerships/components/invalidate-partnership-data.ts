@@ -9,6 +9,9 @@ import { orpcQuery } from "@/lib/orpc/orpc";
 export async function invalidatePartnershipProjectData(queryClient: QueryClient) {
   await Promise.all([
     queryClient.invalidateQueries({
+      queryKey: orpcQuery.participations.listHostedReport.key({ type: "query" }),
+    }),
+    queryClient.invalidateQueries({
       queryKey: orpcQuery.projectPartnerships.list.queryKey(),
     }),
     queryClient.invalidateQueries({
