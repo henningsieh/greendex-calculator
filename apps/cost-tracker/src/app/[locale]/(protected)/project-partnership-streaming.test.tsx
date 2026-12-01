@@ -13,6 +13,9 @@ vi.mock("@greendex/i18n/server", async () => ({
   getTranslations: (await import("@/__tests__/i18n")).getTranslations,
 }));
 
+vi.mock("@/features/organizations/organization-switch", () => ({
+  useReadyOrganizationContext: mocks.ready,
+}));
 vi.mock("@/lib/orpc/client.server", () => ({}));
 vi.mock("@/lib/i18n/routing", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
@@ -34,10 +37,12 @@ const mocks = vi.hoisted(() => ({
     .mockResolvedValue({ session: { activeOrganizationId: null } }),
   canViewPartnerNetwork: vi.fn().mockResolvedValue(true),
   permissions: vi.fn().mockResolvedValue(false),
+  session: vi.fn().mockResolvedValue(null),
+  ready: vi.fn().mockReturnValue(null),
 }));
 vi.mock("@/lib/session", () => ({
   hasOrganizationMembership: mocks.membership,
-  getSession: vi.fn().mockResolvedValue(null),
+  getSession: mocks.session,
   requireActiveOrganization: vi
     .fn()
     .mockResolvedValue({ organization: { name: "Host Organization" } }),
@@ -180,8 +185,6 @@ import LocalizedHostedParticipantsPage, {
   metadata as LocalizedHostedParticipantsPageMetadata,
 } from "@/app/[locale]/(protected)/projects/[id]/participants/page";
 import ParticipantPage from "@/app/[locale]/(setup)/participant/page";
-import { HostedParticipantsSection } from "@/features/participations/components/hosted-participants-section";
-import { PartnershipParticipantsSection } from "@/features/participations/components/partnership-participants-section";
 import { PartnershipActionsSection } from "@/features/partnerships/components/partnership-actions-section";
 
 const routes = [
@@ -254,6 +257,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.membership.mockResolvedValue(true);
   mocks.permissions.mockResolvedValue(false);
+  mocks.session.mockResolvedValue(null);
+  mocks.ready.mockReturnValue(null);
   mocks.listHostedOptions.mockResolvedValue([]);
 });
 
@@ -297,7 +302,6 @@ it.each([
 
 it("streams the Hosted report with authorized Project context", async () => {
   mocks.query
-    .mockResolvedValueOnce({ projectId: "project-9" })
     .mockResolvedValueOnce({
       id: "project-9",
       relationship: "hosted",
@@ -305,7 +309,8 @@ it("streams the Hosted report with authorized Project context", async () => {
       country: "FR",
       location: "Paris",
       archived: true,
-    });
+    })
+    .mockResolvedValueOnce({ projectId: "project-9" });
   const destination = new PassThrough();
   let html = "";
   destination.setEncoding("utf8");
@@ -338,7 +343,6 @@ it("streams the Hosted report with authorized Project context", async () => {
 
 it("keeps one page heading when the initial Hosted report fails and recovers", async () => {
   mocks.query
-    .mockRejectedValueOnce(new Error("temporary failure"))
     .mockResolvedValueOnce({
       id: "project-9",
       relationship: "hosted",
@@ -346,10 +350,8 @@ it("keeps one page heading when the initial Hosted report fails and recovers", a
       country: "FR",
       location: "Paris",
       archived: false,
-    });
-  const section = await HostedParticipantsSection({
-    params: Promise.resolve({ id: "project-9" }),
-  });
+    })
+    .mockRejectedValueOnce(new Error("temporary failure"));
   const destination = new PassThrough();
   let html = "";
   destination.setEncoding("utf8");
@@ -360,7 +362,9 @@ it("keeps one page heading when the initial Hosted report fails and recovers", a
   const errors: unknown[] = [];
   const { pipe } = renderToPipeableStream(
     <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="UTC">
-      {section}
+      <LocalizedHostedParticipantsPage
+        params={Promise.resolve({ id: "project-9" })}
+      />
     </NextIntlClientProvider>,
     {
       onShellReady: () => pipe(destination),
@@ -375,24 +379,40 @@ it("keeps one page heading when the initial Hosted report fails and recovers", a
   expect(html).toContain(">Workshop</h2>");
 });
 
-it("keeps Partnership coordination available when optional project metadata fails", async () => {
+it("streams the real Host header while the report remains pending", async () => {
+  let resolveReport!: (value: unknown) => void;
   mocks.query
-    .mockResolvedValueOnce({ projectId: "project-9", entryContext: {} })
-    .mockRejectedValueOnce(new Error("temporary failure"));
-  const section = await PartnershipParticipantsSection({
-    params: Promise.resolve({ partnershipId: "partner-9" }),
-  });
+    .mockResolvedValueOnce({
+      id: "project-9",
+      relationship: "hosted",
+      name: "Workshop",
+      archived: true,
+    })
+    .mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveReport = resolve;
+      }),
+    );
   const destination = new PassThrough();
   let html = "";
-  destination.setEncoding("utf8");
-  destination.on("data", (chunk: string) => {
-    html += chunk;
+  const shell = new Promise<void>((resolve) => {
+    destination.setEncoding("utf8");
+    destination.on("data", (chunk: string) => {
+      html += chunk;
+      if (
+        html.includes(messages.participations.loading.report) &&
+        html.includes('data-slot="skeleton"')
+      )
+        resolve();
+    });
   });
   const complete = new Promise<void>((resolve) => destination.on("end", resolve));
   const errors: unknown[] = [];
   const { pipe } = renderToPipeableStream(
     <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="UTC">
-      {section}
+      <LocalizedHostedParticipantsPage
+        params={Promise.resolve({ id: "project-9" })}
+      />
     </NextIntlClientProvider>,
     {
       onShellReady: () => pipe(destination),
@@ -401,11 +421,208 @@ it("keeps Partnership coordination available when optional project metadata fail
       },
     },
   );
-  await complete;
+  try {
+    await shell;
+    expect(html).toContain(">Participants</h1>");
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    expect(html).toContain("/projects/project-9");
+    expect(html).not.toContain("Resolved Hosted report");
+  } finally {
+    resolveReport({ projectId: "project-9" });
+    await complete;
+  }
   expect(errors).toEqual([]);
-  expect(html).toContain("Resolved Participations");
-  expect(mocks.query.mock.calls[1][0].input).toEqual({ projectId: "project-9" });
+  expect(html).toContain("Resolved Hosted report");
 });
+
+it("streams the real Participations heading while the list is pending", async () => {
+  let resolveList!: (value: unknown) => void;
+  mocks.query
+    .mockResolvedValueOnce({ projectId: "project-9" })
+    .mockResolvedValueOnce({
+      id: "project-9",
+      relationship: "partner",
+      partnership: { id: "partner-9" },
+      location: "Paris",
+      archived: false,
+    })
+    .mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveList = resolve;
+      }),
+    );
+  const destination = new PassThrough();
+  let html = "";
+  const shell = new Promise<void>((resolve) => {
+    destination.setEncoding("utf8");
+    destination.on("data", (chunk: string) => {
+      html += chunk;
+      if (
+        html.includes(messages.participations.loading.projectParticipations) &&
+        html.includes('data-slot="skeleton"')
+      )
+        resolve();
+    });
+  });
+  const complete = new Promise<void>((resolve) => destination.on("end", resolve));
+  const errors: unknown[] = [];
+  const { pipe } = renderToPipeableStream(
+    <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="UTC">
+      <LocalizedPartnershipParticipantsPage
+        params={Promise.resolve({ partnershipId: "partner-9" })}
+      />
+    </NextIntlClientProvider>,
+    {
+      onShellReady: () => pipe(destination),
+      onError: (error) => {
+        errors.push(error);
+      },
+    },
+  );
+  try {
+    await shell;
+    expect(html).toContain(">Participations</h1>");
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    expect(html).not.toContain("Resolved Participations");
+  } finally {
+    resolveList({ projectId: "project-9" });
+    await complete;
+  }
+  expect(errors).toEqual([]);
+  expect(html).toContain("Resolved Participations <!-- -->Paris");
+});
+
+it.each([
+  {
+    name: "authorized",
+    scope: true,
+    partnership: "partner-9",
+    permission: true,
+    readyUser: "user-9",
+    archived: false,
+    visible: true,
+    disabled: false,
+  },
+  {
+    name: "archived",
+    scope: true,
+    partnership: "partner-9",
+    permission: true,
+    readyUser: "user-9",
+    archived: true,
+    visible: true,
+    disabled: true,
+  },
+  {
+    name: "scope denied",
+    scope: false,
+    partnership: "partner-9",
+    permission: true,
+    readyUser: "user-9",
+    archived: false,
+    visible: false,
+    disabled: false,
+  },
+  {
+    name: "different partnership",
+    scope: true,
+    partnership: "other",
+    permission: true,
+    readyUser: "user-9",
+    archived: false,
+    visible: false,
+    disabled: false,
+  },
+  {
+    name: "permission denied",
+    scope: true,
+    partnership: "partner-9",
+    permission: false,
+    readyUser: "user-9",
+    archived: false,
+    visible: false,
+    disabled: false,
+  },
+  {
+    name: "identity changed",
+    scope: true,
+    partnership: "partner-9",
+    permission: true,
+    readyUser: "other",
+    archived: false,
+    visible: false,
+    disabled: false,
+  },
+])(
+  "fails closed for action intersection: $name",
+  async ({
+    scope,
+    partnership,
+    permission,
+    readyUser,
+    archived,
+    visible,
+    disabled,
+  }) => {
+    mocks.session.mockResolvedValue({
+      user: { id: "user-9" },
+      session: { activeOrganizationId: "org-9" },
+    });
+    mocks.ready.mockReturnValue({
+      userId: readyUser,
+      organizationId: "org-9",
+      role: "owner",
+    });
+    mocks.permissions.mockResolvedValue(permission);
+    mocks.query.mockResolvedValueOnce(
+      scope ? { projectId: "project-9" } : undefined,
+    );
+    if (scope)
+      mocks.query.mockResolvedValueOnce({
+        id: "project-9",
+        relationship: "partner",
+        partnership: { id: partnership },
+        archived,
+      });
+    mocks.query.mockResolvedValueOnce({ projectId: "project-9" });
+    const destination = new PassThrough();
+    let html = "";
+    destination.setEncoding("utf8");
+    destination.on("data", (chunk: string) => {
+      html += chunk;
+    });
+    const complete = new Promise<void>((resolve) =>
+      destination.on("end", resolve),
+    );
+    const errors: unknown[] = [];
+    const { pipe } = renderToPipeableStream(
+      <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="UTC">
+        <LocalizedPartnershipParticipantsPage
+          params={Promise.resolve({ partnershipId: "partner-9" })}
+        />
+      </NextIntlClientProvider>,
+      {
+        onShellReady: () => pipe(destination),
+        onError: (error) => {
+          errors.push(error);
+        },
+      },
+    );
+    await complete;
+    expect(errors).toEqual([]);
+    expect(html).toContain(">Participations</h1>");
+    expect(html.includes('data-testid="participation-actions-menu"')).toBe(
+      visible,
+    );
+    if (visible) {
+      const button = html.match(
+        /<button[^>]*data-testid="participation-actions-menu"[^>]*>/,
+      )?.[0];
+      expect(button).toBeDefined();
+      expect(/\sdisabled(?:=|\s|>)/.test(button ?? "")).toBe(disabled);
+    }
+  },
+);
 
 it("prefetches the authorized Claim review snapshot", async () => {
   mocks.query.mockResolvedValue({

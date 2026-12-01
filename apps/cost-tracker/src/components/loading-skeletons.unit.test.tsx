@@ -97,16 +97,24 @@ it("includes the Claim document and decision sections", () => {
   expect(container.querySelector('[data-variant="action"]')).toBeTruthy();
 });
 
+it.each([["details", ParticipantDetailsSkeleton]])(
+  "uses the shared page seam for the %s route fallback",
+  (_name, Skeleton) => {
+    render(<Skeleton />);
+    const header = screen.getByTestId("protected-page-header");
+    const body = screen.getByTestId("protected-page-body");
+    expect(header.nextElementSibling).toBe(body);
+    expect(header.parentElement).toHaveClass("gap-6");
+  },
+);
+
 it.each([
-  ["Partner", PartnershipParticipantsSkeleton],
-  ["details", ParticipantDetailsSkeleton],
   ["Host", HostedParticipantsSkeleton],
-])("uses the shared page seam for the %s route fallback", (_name, Skeleton) => {
+  ["Partner", PartnershipParticipantsSkeleton],
+])("keeps the %s fallback body-only", (_name, Skeleton) => {
   render(<Skeleton />);
-  const header = screen.getByTestId("protected-page-header");
-  const body = screen.getByTestId("protected-page-body");
-  expect(header.nextElementSibling).toBe(body);
-  expect(header.parentElement).toHaveClass("gap-6");
+  expect(screen.queryByTestId("protected-page-header")).not.toBeInTheDocument();
+  expect(screen.queryByTestId("protected-page-body")).not.toBeInTheDocument();
 });
 
 it.each([

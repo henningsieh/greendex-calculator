@@ -9,15 +9,12 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { LinkIcon, MailPlusIcon } from "lucide-react";
 import { useState } from "react";
 
-import { AddActionsMenu } from "@/components/add-actions-menu";
 import { ArchivedActionExplanation } from "@/components/archived-action-explanation";
 import { CountryValue } from "@/components/country-value";
 import { EntityCombobox } from "@/components/entity-combobox";
 import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
-import { ProtectedPageLayout } from "@/components/protected-page-layout";
 import {
   SectionTabs,
   SectionTabsContent,
@@ -36,13 +33,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import type { ProjectNavigationContext } from "@/features/breadcrumbs/breadcrumb-routes";
-import { ProtectedRouteHeader } from "@/features/breadcrumbs/components/protected-route-header";
 import {
   participantEntryDenialMessage,
   useParticipantEntryAccess,
 } from "@/features/participant-onboarding/hooks/use-participant-entry-access";
 import { JoinedParticipants } from "@/features/participations/components/joined-participants";
+import { useParticipantCoordination } from "@/features/participations/components/participant-coordination-frame";
 import {
   ParticipantInvitations,
   ParticipantRegistrationLinks,
@@ -234,13 +230,9 @@ function RegisteredParticipantDialog({
 
 export function ParticipantCoordination({
   partnershipId,
-  context,
-  description,
   project,
 }: {
   partnershipId: string;
-  context?: ProjectNavigationContext;
-  description?: string;
   project?: Pick<
     Outputs["projects"]["get"],
     "country" | "location" | "startDate" | "endDate"
@@ -262,7 +254,7 @@ export function ParticipantCoordination({
   const entryAccess = useParticipantEntryAccess(data.entryContext);
   const entryDenial = participantEntryDenialMessage(entryAccess);
   const [tab, setTab] = useState("participations");
-  const [dialog, setDialog] = useState<"registered" | "invite" | null>(null);
+  const { dialog, setDialog } = useParticipantCoordination();
   const reviews = useQuery(
     orpcQuery.duplicateReviews.list.queryOptions({
       input: { partnershipId },
@@ -437,143 +429,113 @@ export function ParticipantCoordination({
   };
   return (
     <section
-      data-testid="project-participations"
+      data-testid="project-participations-body"
       className="min-w-0"
       aria-label={t("page.label")}
       data-entry-denial={entryAccess.permitted ? undefined : entryAccess.reason}
     >
-      <ProtectedPageLayout
-        header={
-          <ProtectedRouteHeader
-            page="participations"
-            context={context}
-            description={description}
-            rightButton={
-              entryAccess.permitted ? (
-                <AddActionsMenu
-                  compact
-                  label={t("surface.addPerson")}
-                  testId="participation-actions-menu"
-                  disabled={data.projectArchived}
-                  items={[
-                    {
-                      label: t("surface.addRegistered"),
-                      testId: "add-registered-person",
-                      icon: <LinkIcon aria-hidden="true" />,
-                      onSelect: () => setDialog("registered"),
-                    },
-                    {
-                      label: t("surface.inviteEmail"),
-                      testId: "invite-person-email",
-                      icon: <MailPlusIcon aria-hidden="true" />,
-                      onSelect: () => setDialog("invite"),
-                    },
-                  ]}
-                />
-              ) : undefined
-            }
+      <div className="space-y-4">
+        <ParticipationProjectHeader
+          name={data.projectName}
+          organizations={[
+            {
+              label: t("page.hosting"),
+              names: [data.organizationNames.host],
+              kind: "host",
+            },
+          ]}
+          location={
+            project && (
+              <CountryValue code={project.country} place={project.location} />
+            )
+          }
+          period={
+            project &&
+            dateFormat.range(project.startDate, project.endDate, "date.long")
+          }
+          status={
+            <ProjectArchiveBadge
+              status={data.projectArchived ? "archived" : "active"}
+            />
+          }
+          metrics={[]}
+        />
+        {data.projectArchived && (
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <span>{t("app.archiveReadOnly")}</span>
+            {archivedExplanation(data.projectArchived, entryAccess.permitted)}
+          </div>
+        )}
+      </div>
+      {entryAccess.permitted && (
+        <>
+          <RegisteredParticipantDialog
+            open={dialog === "registered"}
+            onClose={() => setDialog(null)}
+            onSubmit={() => {
+              setFeedback(undefined);
+              create.mutate();
+            }}
+            userId={userId}
+            onUserIdChange={setUserId}
+            search={searchOnboarded}
+            archived={data.projectArchived}
+            pending={create.isPending}
+            feedback={feedback}
           />
-        }
-      >
-        <div className="space-y-4">
-          <ParticipationProjectHeader
-            name={data.projectName}
-            organizations={[
-              {
-                label: t("page.hosting"),
-                names: [data.organizationNames.host],
-                kind: "host",
-              },
-            ]}
-            location={
-              project && (
-                <CountryValue code={project.country} place={project.location} />
-              )
-            }
-            period={
-              project &&
-              dateFormat.range(project.startDate, project.endDate, "date.long")
-            }
-            status={
-              <ProjectArchiveBadge
-                status={data.projectArchived ? "archived" : "active"}
-              />
-            }
-            metrics={[]}
-          />
-          {data.projectArchived && (
-            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <span>{t("app.archiveReadOnly")}</span>
-              {archivedExplanation(data.projectArchived, entryAccess.permitted)}
-            </div>
-          )}
-        </div>
-      </ProtectedPageLayout>
-      <RegisteredParticipantDialog
-        open={dialog === "registered"}
-        onClose={() => setDialog(null)}
-        onSubmit={() => {
-          setFeedback(undefined);
-          create.mutate();
-        }}
-        userId={userId}
-        onUserIdChange={setUserId}
-        search={searchOnboarded}
-        archived={data.projectArchived}
-        pending={create.isPending}
-        feedback={feedback}
-      />
-      <Dialog
-        open={dialog === "invite"}
-        onOpenChange={(open) => {
-          if (!open) setDialog(null);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("surface.inviteEmail")}</DialogTitle>
-            <DialogDescription>
-              {t("page.invitationsDescription")}
-            </DialogDescription>
-          </DialogHeader>
-          <form
-            className="space-y-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setEntryFeedback(undefined);
-              issueInvitation.mutate();
+          <Dialog
+            open={dialog === "invite"}
+            onOpenChange={(open) => {
+              if (!open) setDialog(null);
             }}
           >
-            <div className="space-y-2">
-              <Label htmlFor="participant-invitation-email">
-                {t("page.inviteeEmail")}
-              </Label>
-              <input
-                id="participant-invitation-email"
-                data-testid="participant-invitation-email"
-                className="h-9 w-full rounded-md border bg-background px-3 text-sm"
-                type="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </div>
-            <Button
-              data-testid="send-participant-invitation"
-              disabled={issueInvitation.isPending || data.projectArchived}
-              type="submit"
-            >
-              {t("page.sendInvitation")}
-            </Button>
-          </form>
-          {entryFeedback && (
-            <Alert data-invitation-delivery={issueInvitation.data?.delivery}>
-              <AlertTitle>{entryFeedback.title}</AlertTitle>
-              <AlertDescription>{entryFeedback.description}</AlertDescription>
-            </Alert>
-          )}
-        </DialogContent>
-      </Dialog>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>{t("surface.inviteEmail")}</DialogTitle>
+                <DialogDescription>
+                  {t("page.invitationsDescription")}
+                </DialogDescription>
+              </DialogHeader>
+              <form
+                className="space-y-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  setEntryFeedback(undefined);
+                  issueInvitation.mutate();
+                }}
+              >
+                <div className="space-y-2">
+                  <Label htmlFor="participant-invitation-email">
+                    {t("page.inviteeEmail")}
+                  </Label>
+                  <input
+                    id="participant-invitation-email"
+                    data-testid="participant-invitation-email"
+                    className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                  />
+                </div>
+                <Button
+                  data-testid="send-participant-invitation"
+                  disabled={issueInvitation.isPending || data.projectArchived}
+                  type="submit"
+                >
+                  {t("page.sendInvitation")}
+                </Button>
+              </form>
+              {entryFeedback && (
+                <Alert data-invitation-delivery={issueInvitation.data?.delivery}>
+                  <AlertTitle>{entryFeedback.title}</AlertTitle>
+                  <AlertDescription>{entryFeedback.description}</AlertDescription>
+                </Alert>
+              )}
+            </DialogContent>
+          </Dialog>
+        </>
+      )}
       <SectionTabsWrapper>
         <SectionTabs
           value={tab}

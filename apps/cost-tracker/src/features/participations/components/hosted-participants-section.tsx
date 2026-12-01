@@ -1,105 +1,56 @@
-import { getTranslations } from "@greendex/i18n/server";
-import { headers } from "next/headers";
-import { Suspense } from "react";
-
-import { ProtectedPageLayout } from "@/components/protected-page-layout";
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
-import { ProtectedRouteHeader } from "@/features/breadcrumbs/components/protected-route-header";
 import { HostedParticipantReport } from "@/features/participations/components/hosted-participant-report";
-import { PartnershipActions } from "@/features/partnerships/components/partnership-actions";
-import { ProjectOptionsLoading } from "@/features/partnerships/components/project-options-loading";
-import { hasCostTrackerPermissions } from "@/lib/orpc/middleware";
 import { orpcQuery } from "@/lib/orpc/orpc";
-import { isPresentationRefusal } from "@/lib/orpc/presentation-refusal";
+import type { Outputs } from "@/lib/orpc/router";
 import {
   getQueryClient,
   HydrateClient,
   swallowPrefetchError,
 } from "@/lib/tanstack-react-query/hydration";
 
+type HostedProject = Extract<
+  Outputs["projects"]["get"],
+  { relationship: "hosted" }
+>;
+
 export async function HostedParticipantsSection({
-  params,
+  projectId,
+  project,
+  canManagePartnerships,
 }: {
-  params: Promise<{ id: string }>;
+  projectId: string;
+  project?: HostedProject;
+  canManagePartnerships: boolean;
 }) {
-  const { id } = await params;
   const queryClient = getQueryClient();
-  const reportProjectId = await queryClient
+  await queryClient
     .query(
       orpcQuery.participations.listHostedReport.queryOptions({
-        input: { projectId: id },
+        input: { projectId },
         meta: { costTrackerORPC: true },
       }),
     )
-    .then((report) => report.projectId)
-    .catch((error: unknown) => {
-      swallowPrefetchError(error);
-      return isPresentationRefusal(error) ? null : undefined;
-    });
-
-  const project =
-    reportProjectId !== null
-      ? await queryClient
-          .query(
-            orpcQuery.projects.get.queryOptions({
-              input: { projectId: id },
-              meta: { costTrackerORPC: true },
-            }),
-          )
-          .catch(swallowPrefetchError)
-      : undefined;
-  const projectId =
-    reportProjectId ??
-    (project?.relationship === "hosted" ? project.id : undefined);
-  const t = await getTranslations("participations.app");
-  const hostedProject = project?.relationship === "hosted" ? project : undefined;
-  const canManage =
-    hostedProject && !hostedProject.archived
-      ? await headers()
-          .then((requestHeaders) =>
-            hasCostTrackerPermissions(requestHeaders, {
-              projectPartnership: ["create"],
-            }),
-          )
-          .catch(() => false)
-      : false;
+    .catch(swallowPrefetchError);
 
   return (
-    <ProtectedPageLayout
-      header={
-        <ProtectedRouteHeader
-          page="participants"
-          context={projectId ? { projectId, relationship: "hosted" } : undefined}
-          description={t("reportDescription")}
-          rightButton={
-            canManage ? (
-              <Suspense fallback={<ProjectOptionsLoading />}>
-                <PartnershipActions projectId={id} />
-              </Suspense>
-            ) : undefined
-          }
-        />
-      }
-    >
-      <HydrateClient client={queryClient}>
-        <ProjectDataErrorBoundary resource="the Hosting Participant view">
-          <HostedParticipantReport
-            projectId={id}
-            project={
-              hostedProject && {
-                name: hostedProject.name,
-                location: hostedProject.location,
-                country: hostedProject.country,
-                startDate: hostedProject.startDate,
-                endDate: hostedProject.endDate,
-                archived: hostedProject.archived,
-                partnerOrganizations: hostedProject.partnerOrganizations,
-              }
+    <HydrateClient client={queryClient}>
+      <ProjectDataErrorBoundary resource="the Hosting Participant view">
+        <HostedParticipantReport
+          projectId={projectId}
+          project={
+            project && {
+              name: project.name,
+              location: project.location,
+              country: project.country,
+              startDate: project.startDate,
+              endDate: project.endDate,
+              archived: project.archived,
+              partnerOrganizations: project.partnerOrganizations,
             }
-            canManagePartnerships={Boolean(canManage)}
-          />
-        </ProjectDataErrorBoundary>
-      </HydrateClient>
-    </ProtectedPageLayout>
+          }
+          canManagePartnerships={canManagePartnerships}
+        />
+      </ProjectDataErrorBoundary>
+    </HydrateClient>
   );
 }

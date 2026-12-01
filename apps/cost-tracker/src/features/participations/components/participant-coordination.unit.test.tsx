@@ -178,12 +178,13 @@ vi.mock("@/components/ui/popover", async () => {
 
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
 import { ParticipantCoordination } from "@/features/participations/components/participant-coordination";
+import { ParticipantCoordinationFrame } from "@/features/participations/components/participant-coordination-frame";
 import { ParticipantInvitations } from "@/features/participations/components/participant-invitation-sections";
 import { orpcQuery } from "@/lib/orpc/orpc";
 
 async function renderCoordination(locale: "en-GB" | "de" = "en-GB") {
   const client = createQueryClient();
-  await client.query(
+  const data = await client.query(
     orpcQuery.participations.listPartnership.queryOptions({
       input: { partnershipId: "own-partnership" },
       meta: { costTrackerORPC: true },
@@ -191,7 +192,23 @@ async function renderCoordination(locale: "en-GB" | "de" = "en-GB") {
   );
   render(
     <QueryClientProvider client={client}>
-      <ParticipantCoordination partnershipId="own-partnership" />
+      <ParticipantCoordinationFrame
+        description=""
+        action={
+          data.entryContext &&
+          browserSession.activeOrganizationId ===
+            data.entryContext.partnerOrganizationId &&
+          browserSession.role !== ORGANIZATION_ROLES.ProjectCoordinator
+            ? {
+                userId: data.entryContext.userId,
+                organizationId: data.entryContext.partnerOrganizationId,
+                archived: Boolean(data.projectArchived),
+              }
+            : undefined
+        }
+      >
+        <ParticipantCoordination partnershipId="own-partnership" />
+      </ParticipantCoordinationFrame>
     </QueryClientProvider>,
     { locale },
   );
@@ -734,11 +751,13 @@ describe("ParticipantCoordination", () => {
     client.setDefaultOptions({ queries: { retry: false } });
     render(
       <QueryClientProvider client={client}>
-        <ProjectDataErrorBoundary resource="Project Participations">
-          <Suspense fallback={<p>Loading Participants</p>}>
-            <ParticipantCoordination partnershipId="foreign-partnership" />
-          </Suspense>
-        </ProjectDataErrorBoundary>
+        <ParticipantCoordinationFrame description="">
+          <ProjectDataErrorBoundary resource="Project Participations">
+            <Suspense fallback={<p>Loading Participants</p>}>
+              <ParticipantCoordination partnershipId="foreign-partnership" />
+            </Suspense>
+          </ProjectDataErrorBoundary>
+        </ParticipantCoordinationFrame>
       </QueryClientProvider>,
     );
     const alert = await screen.findByRole("alert");
@@ -1122,7 +1141,7 @@ describe("ParticipantCoordination", () => {
       browserSession.activeOrganizationId = "host-1";
       browserSession.role = role;
       await renderCoordination();
-      expect(screen.getByTestId("project-participations")).toHaveAttribute(
+      expect(screen.getByTestId("project-participations-body")).toHaveAttribute(
         "data-entry-denial",
         "HOSTING_SIDE",
       );
@@ -1185,7 +1204,7 @@ describe("ParticipantCoordination", () => {
   it("gates all Partner controls on the same coordinator assignment", async () => {
     browserSession.role = ORGANIZATION_ROLES.ProjectCoordinator;
     await renderCoordination();
-    expect(screen.getByTestId("project-participations")).toHaveAttribute(
+    expect(screen.getByTestId("project-participations-body")).toHaveAttribute(
       "data-entry-denial",
       "ASSIGNMENT_MISSING",
     );
@@ -1231,7 +1250,7 @@ describe("ParticipantCoordination", () => {
       "data-invitation-status",
       "pending",
     );
-    expect(screen.getByTestId("project-participations")).toHaveAttribute(
+    expect(screen.getByTestId("project-participations-body")).toHaveAttribute(
       "data-entry-denial",
     );
     expect(
@@ -1260,7 +1279,7 @@ describe("ParticipantCoordination", () => {
       screen.getAllByTestId("participation-tab-invitations").at(-1)!,
     );
     expect(
-      screen.getAllByTestId("project-participations").at(-1),
+      screen.getAllByTestId("project-participations-body").at(-1),
     ).toHaveAttribute("data-entry-denial", "MISSING_ACTIVE_ORGANIZATION");
     expect(
       within(screen.getByTestId("participant-invitation-invite-2")).queryByTestId(

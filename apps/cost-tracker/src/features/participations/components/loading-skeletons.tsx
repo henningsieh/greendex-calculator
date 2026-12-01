@@ -14,13 +14,11 @@ export function PartnershipParticipantsSkeleton() {
   const t = useTranslations("participations.loading");
   return (
     <LoadingRegion label={t("projectParticipations")}>
-      <ProtectedPageLayout header={<ProtectedPageHeaderLoading />}>
-        <div className="flex flex-col gap-6">
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-full" />
-          <ParticipantGridSkeleton />
-        </div>
-      </ProtectedPageLayout>
+      <div className="flex flex-col gap-6">
+        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-12 w-full" />
+        <ParticipantGridSkeleton />
+      </div>
     </LoadingRegion>
   );
 }
@@ -56,12 +54,10 @@ export function HostedParticipantsSkeleton() {
   const t = useTranslations("participations.loading");
   return (
     <LoadingRegion label={t("report")}>
-      <ProtectedPageLayout header={<ProtectedPageHeaderLoading />}>
-        <div className="flex flex-col gap-6">
-          <Skeleton className="h-12 w-full" />
-          <ParticipantGridSkeleton />
-        </div>
-      </ProtectedPageLayout>
+      <div className="flex flex-col gap-6">
+        <Skeleton className="h-12 w-full" />
+        <ParticipantGridSkeleton />
+      </div>
     </LoadingRegion>
   );
 }

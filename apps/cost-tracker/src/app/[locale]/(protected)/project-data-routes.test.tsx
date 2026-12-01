@@ -151,6 +151,11 @@ vi.mock("@/lib/orpc/orpc", () => ({
       },
     },
     projectPartnerships: {
+      getScope: {
+        queryOptions: ({ input }: { input: { partnershipId: string } }) => ({
+          queryKey: ["scope", input.partnershipId],
+        }),
+      },
       list: { queryOptions: () => ({ queryKey: ["partnerships", "list"] }) },
     },
     participations: {
@@ -173,6 +178,9 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("next/server", () => ({
   connection: () => Promise.resolve(),
+}));
+vi.mock("@/features/organizations/organization-switch", () => ({
+  useReadyOrganizationContext: () => null,
 }));
 vi.mock("@/lib/orpc/client.server", () => ({}));
 vi.mock("server-only", () => ({}));
@@ -332,7 +340,9 @@ describe("Cost Tracker Project data routes", () => {
     ).toBeInTheDocument();
     expect(screen.getByTestId("project-workspace-section")).toBeInTheDocument();
     expect(screen.getByTestId("hosted-participants-section")).toBeInTheDocument();
-    expect(mocks.query).not.toHaveBeenCalled();
+    expect(mocks.query).toHaveBeenCalledWith({
+      queryKey: ["projects", "detail", "project-1"],
+    });
   });
 
   it("defaults to Hosted and prefetches only the selected list", async () => {
@@ -454,7 +464,7 @@ describe("Cost Tracker Project data routes", () => {
   it("prefetches only the requested Partnership's server-authorized list", async () => {
     render(
       await RealPartnershipParticipantsSection({
-        params: Promise.resolve({ partnershipId: "own-partnership" }),
+        partnershipId: "own-partnership",
       }),
     );
     expect(mocks.query).toHaveBeenCalledWith({
@@ -466,37 +476,16 @@ describe("Cost Tracker Project data routes", () => {
     );
   });
 
-  it("prefetches the requested Hosting report and Project context", async () => {
-    mocks.query
-      .mockResolvedValueOnce({ projectId: "project-9" })
-      .mockResolvedValueOnce({
-        id: "project-9",
-        relationship: "hosted",
-        name: "Project",
-        country: "FR",
-        location: "Paris",
-        startDate: new Date("2026-06-01T00:00:00Z"),
-        endDate: new Date("2026-06-10T00:00:00Z"),
-        archived: false,
-      });
+  it("prefetches the requested Hosting report in its body", async () => {
     render(
       await RealHostedParticipantsSection({
-        params: Promise.resolve({ id: "project-9" }),
+        projectId: "project-9",
+        canManagePartnerships: false,
       }),
     );
-
     expect(mocks.query).toHaveBeenCalledWith({
       queryKey: ["participants-report", "project-9"],
     });
-    expect(mocks.query).toHaveBeenCalledTimes(2);
-    expect(
-      document.querySelector('[data-country="FR"][data-place="Paris"]'),
-    ).toBeVisible();
-    expect(
-      screen
-        .getByRole("navigation")
-        .querySelector('a[href$="/projects/project-9"]'),
-    ).toBeVisible();
     expect(screen.getByTestId("hosted-participant-report")).toBeInTheDocument();
   });
 
@@ -505,99 +494,90 @@ describe("Cost Tracker Project data routes", () => {
     { archived: false, permission: false, visible: false },
     { archived: true, permission: true, visible: false },
   ])(
-    "gates partnership setup by hosted lifecycle and permission",
+    "gates Host setup by lifecycle and permission",
     async ({ archived, permission, visible }) => {
       mocks.hasCostTrackerPermissions.mockResolvedValue(permission);
-      mocks.query
-        .mockResolvedValueOnce({ projectId: "project-9" })
-        .mockResolvedValueOnce({
-          id: "project-9",
-          relationship: "hosted",
-          archived,
-        });
+      mocks.query.mockResolvedValueOnce({
+        id: "project-9",
+        relationship: "hosted",
+        archived,
+      });
       render(
-        await RealHostedParticipantsSection({
-          params: Promise.resolve({ id: "project-9" }),
-        }),
+        <>
+          {await HostedParticipantsPage({
+            params: Promise.resolve({ id: "project-9" }),
+          })}
+        </>,
       );
       const action = screen.queryByTestId("host-partnership-actions");
       if (visible) expect(action).toHaveAttribute("data-project-id", "project-9");
       else expect(action).not.toBeInTheDocument();
-      if (!archived)
-        expect(mocks.hasCostTrackerPermissions).toHaveBeenCalledWith(
-          expect.any(Headers),
-          { projectPartnership: ["create"] },
-        );
-      else expect(mocks.hasCostTrackerPermissions).not.toHaveBeenCalled();
     },
   );
 
-  it("hides partnership setup on permission failure", async () => {
+  it("hides Host setup if the permission check fails", async () => {
+    mocks.query.mockResolvedValueOnce({
+      id: "project-9",
+      relationship: "hosted",
+      archived: false,
+    });
     mocks.hasCostTrackerPermissions.mockRejectedValueOnce(
       new Error("unavailable"),
     );
-    mocks.query
-      .mockResolvedValueOnce({ projectId: "project-9" })
-      .mockResolvedValueOnce({
-        id: "project-9",
-        relationship: "hosted",
-        archived: false,
-      });
     render(
-      await RealHostedParticipantsSection({
-        params: Promise.resolve({ id: "project-9" }),
-      }),
+      <>
+        {await HostedParticipantsPage({
+          params: Promise.resolve({ id: "project-9" }),
+        })}
+      </>,
     );
     expect(
       screen.queryByTestId("host-partnership-actions"),
     ).not.toBeInTheDocument();
   });
 
-  it("omits the project link when the hosting report denies a direct request", async () => {
-    mocks.query.mockRejectedValueOnce(new ORPCError("FORBIDDEN"));
-
+  it("does not use Partner metadata as Host context", async () => {
+    mocks.query.mockResolvedValueOnce({
+      id: "project-9",
+      relationship: "partner",
+    });
     render(
-      await RealHostedParticipantsSection({
-        params: Promise.resolve({ id: "foreign-project" }),
-      }),
+      <>
+        {await HostedParticipantsPage({
+          params: Promise.resolve({ id: "project-9" }),
+        })}
+      </>,
     );
+    expect(
+      screen
+        .getByRole("navigation")
+        .querySelector('a[href$="/projects/project-9"]'),
+    ).toBeNull();
+    expect(
+      screen.queryByTestId("host-partnership-actions"),
+    ).not.toBeInTheDocument();
+  });
 
+  it("uses a generic header and no actions when metadata is refused", async () => {
+    mocks.query.mockRejectedValueOnce(new ORPCError("FORBIDDEN"));
+    render(
+      <>
+        {await HostedParticipantsPage({
+          params: Promise.resolve({ id: "foreign-project" }),
+        })}
+      </>,
+    );
+    expect(screen.getByRole("heading", { level: 1 })).toBeVisible();
     expect(
       screen
         .getByRole("navigation")
         .querySelector('a[href$="/projects/foreign-project"]'),
     ).toBeNull();
-    expect(mocks.query).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId("hosted-participant-report")).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("host-partnership-actions"),
+    ).not.toBeInTheDocument();
+    expect(mocks.hasCostTrackerPermissions).not.toHaveBeenCalled();
   });
-
-  it.each([
-    { relationship: "hosted", keepsLink: true },
-    { relationship: "partner", keepsLink: false },
-  ])(
-    "checks the $relationship project context after a report failure",
-    async ({ relationship, keepsLink }) => {
-      mocks.query
-        .mockRejectedValueOnce(new Error("Report unavailable"))
-        .mockResolvedValueOnce({ id: "project-9", relationship });
-
-      render(
-        await RealHostedParticipantsSection({
-          params: Promise.resolve({ id: "project-9" }),
-        }),
-      );
-
-      const projectLink = screen
-        .getByRole("navigation")
-        .querySelector('a[href$="/projects/project-9"]');
-      if (keepsLink) {
-        expect(projectLink).toBeVisible();
-      } else {
-        expect(projectLink).toBeNull();
-      }
-      expect(screen.getByTestId("hosted-participant-report")).toBeInTheDocument();
-    },
-  );
 
   it("prefetches Project detail without depending on the list return destination", async () => {
     render(
