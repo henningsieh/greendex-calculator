@@ -20,6 +20,8 @@ it("enforces protected page composition through the real Oxlint configuration", 
   const frame =
     'import { ProtectedPageLayout as Page, ProtectedPageFrame as Frame } from "@/components/protected-page-layout";';
   const react = 'import React, { Suspense as Wait } from "react";';
+  const section =
+    'import { PageSection as Section } from "@/features/projects/components/page-section";';
   const cases: Record<string, [string, number]> = {
     [`${base}/header.tsx`]: [
       'import { ProtectedRouteHeader as Head } from "@/features/breadcrumbs/components/protected-route-header"; export const X = () => <Head />;',
@@ -36,6 +38,30 @@ it("enforces protected page composition through the real Oxlint configuration", 
     [`${base}/outer-dom.tsx`]: [
       `${frame} export const X = () => <div><Page header={{ page: "projects" }} /></div>;`,
       1,
+    ],
+    [`${base}/page-section.tsx`]: [
+      `${frame} export async function PageSection() { return <Provider><Page header={{ page: "projects" }} /></Provider>; } export const Detail = () => <span />;`,
+      0,
+    ],
+    [`${base}/wrapped-project-page.tsx`]: [
+      `${section} export const X = () => <div><Section /></div>;`,
+      1,
+    ],
+    [`${base}/suspended-project-page.tsx`]: [
+      `${section} ${react} export const X = () => <Wait fallback={null}><Section /></Wait>;`,
+      1,
+    ],
+    [`${base}/unwrapped-project-page.tsx`]: [
+      `${section} export const X = () => <Section />;`,
+      0,
+    ],
+    [`${base}/wrapped-detail.tsx`]: [
+      'import { Detail } from "./page-section"; export const X = () => <div><Detail /></div>;',
+      0,
+    ],
+    [`${base}/framed-project-page.tsx`]: [
+      `${frame} ${section} export const X = () => <Page header={{ rightButton: <div><Button /></div> }}><div><Section /></div></Page>;`,
+      0,
     ],
     [`${base}/good-provider.tsx`]: [
       `${frame} const Provider = ({children}) => children; export const X = () => <Provider><Page header={{ page: "projects" }} /></Provider>;`,

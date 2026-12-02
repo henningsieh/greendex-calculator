@@ -25,6 +25,7 @@ import { Link } from "@/lib/i18n/routing";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import { isPresentationRefusal } from "@/lib/orpc/presentation-refusal";
 import type { Outputs } from "@/lib/orpc/router";
+import { viewTransitionType } from "@/lib/view-transitions";
 
 export function JoinedParticipants({
   data,
@@ -211,6 +212,7 @@ export function JoinedParticipants({
                 aria-describedby={titleId}
                 href={participationPath(partnershipId, participant.id)}
                 data-testid={`participant-details-${participant.id}`}
+                transitionTypes={[viewTransitionType.forward]}
               >
                 {t("joined.detailsFor")}
               </Link>

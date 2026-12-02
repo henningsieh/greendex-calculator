@@ -15,9 +15,5 @@ async function OrganizationPageView({ page }: { page: OrganizationPageKind }) {
   // away from its creation form before an active Membership exists.
   if (!(await hasOrganizationMembership())) return null;
 
-  return (
-    <div>
-      <OrganizationPageSection page={page} />
-    </div>
-  );
+  return <OrganizationPageSection page={page} />;
 }
