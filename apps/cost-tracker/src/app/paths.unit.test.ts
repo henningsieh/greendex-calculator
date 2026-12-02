@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 
 import {
+  participantRegistrationLinkPath,
   participationPath,
   partnershipClaimPath,
   partnershipClaimReviewPath,
@@ -8,6 +9,8 @@ import {
   partnershipPath,
   projectParticipantsPath,
   projectPath,
+  setupLinkPath,
+  shareableEntryUrl,
 } from "@/app/paths";
 
 it("builds the Project paths", () => {
@@ -38,4 +41,21 @@ it("encodes every id segment", () => {
   expect(participationPath("p/1", "q 2")).toBe(
     "/partnerships/p%2F1/participations/q%202",
   );
+});
+
+it.each([
+  ["/setup-links", setupLinkPath],
+  ["/participant-links", participantRegistrationLinkPath],
+])("builds a shareable entry at %s", (prefix, entryPath) => {
+  const origin = "https://public.example.test:8443";
+  const id = "part/ner +%2F?#";
+  const secret = "s/e cret+%2F&x=1#";
+  const path = entryPath(id);
+  expect(path).toBe(`${prefix}/part%2Fner%20%2B%252F%3F%23`);
+
+  const url = new URL(shareableEntryUrl(path, secret, `${origin}/`));
+  expect(url.origin).toBe(origin);
+  expect(url.pathname).toBe(path);
+  expect([...url.searchParams]).toEqual([["secret", secret]]);
+  expect(url.hash).toBe("");
 });
