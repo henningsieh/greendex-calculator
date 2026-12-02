@@ -12,6 +12,15 @@ This reference owns Cost Tracker's behavioral and persistence rules; [the glossa
 - Rejection closes only the named Organization Invitation. Rejection and recheck reassess current eligibility and any remaining invitations while retaining the entry destination and Partner setup recovery checkpoint. An uncertain creation checkpoint continues to prevent repeat creation.
 - Review Tasks have open, assigned, and resolved states. Resolution feeds the merge-review flow that decides which duplicate Project Participation survives when the same User or email occurs twice in one Project.
 
+### Shareable entry URLs
+
+The Partner Organization setup link and the Participant Registration Link use
+the configured Cost Tracker public origin (`NEXT_PUBLIC_BASE_URL`), just like
+emailed invitations. An alternate browser host does not override it; a preview
+build uses its own configured public URL. The [entry builders](../src/app/paths.ts)
+encode the link ID and secret and emit a locale-unprefixed URL so request
+localization can select the recipient's locale.
+
 ## Project creation
 
 Participant-only Memberships are read-only for Project management: neither the UI nor the creation API grants Project creation or creation-driven role escalation. A User who also holds a staff role retains that role's authority.
