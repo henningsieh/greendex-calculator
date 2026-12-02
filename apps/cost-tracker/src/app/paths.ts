@@ -6,7 +6,7 @@ import type { AppHref } from "@/app/routes";
  *
  * These arrive through the procedure contract as plain strings, so the cast
  * belongs here rather than at every caller. Callers that build a path from an
- * id use the builders above instead.
+ * id use the builders below instead.
  */
 export function destinationHref(destination: string): AppHref {
   return destination as AppHref;
@@ -50,4 +50,23 @@ export function partnershipClaimPath(partnershipId: string): AppHref {
 
 export function partnershipClaimReviewPath(partnershipId: string): AppHref {
   return `${partnershipPath(partnershipId)}/claim/review` as AppHref;
+}
+
+export function setupLinkPath(id: string): AppHref {
+  return `/setup-links/${encodeURIComponent(id)}`;
+}
+
+export function participantRegistrationLinkPath(id: string): AppHref {
+  return `/participant-links/${encodeURIComponent(id)}`;
+}
+
+/** Keep external entry links unprefixed so request localization selects the locale. */
+export function shareableEntryUrl(
+  path: AppHref,
+  secret: string,
+  origin: string,
+): string {
+  const url = new URL(path, origin);
+  url.searchParams.set("secret", secret);
+  return url.toString();
 }

@@ -11,7 +11,7 @@ import { useDeferredValue, useEffect, useId, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { type z } from "zod";
 
-import { destinationHref } from "@/app/paths";
+import { destinationHref, setupLinkPath, shareableEntryUrl } from "@/app/paths";
 import { ArchivedActionExplanation } from "@/components/archived-action-explanation";
 import { EntityCombobox } from "@/components/entity-combobox";
 import {
@@ -46,6 +46,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
+import { env } from "@/env";
 import { CheckInbox } from "@/features/authentication/components/check-inbox";
 import { InvitationAcceptance } from "@/features/authentication/components/invitation-acceptance";
 import { SignOutButton } from "@/features/authentication/components/sign-out-button";
@@ -123,12 +124,13 @@ export function SetupLinkForm({
     setError("");
     try {
       const result = await orpc.projectPartnerships.createSetupLink(values);
-      const url = new URL(
-        `/setup-links/${encodeURIComponent(result.id)}`,
-        window.location.origin,
+      setLink(
+        shareableEntryUrl(
+          setupLinkPath(result.id),
+          result.secret,
+          env.NEXT_PUBLIC_BASE_URL,
+        ),
       );
-      url.searchParams.set("secret", result.secret);
-      setLink(url.toString());
       await refreshLinks();
     } catch (cause) {
       setError(<ErrorPresentation error={cause} />);

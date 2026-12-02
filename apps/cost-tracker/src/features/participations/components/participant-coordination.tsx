@@ -11,6 +11,7 @@ import {
 } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { participantRegistrationLinkPath, shareableEntryUrl } from "@/app/paths";
 import { ArchivedActionExplanation } from "@/components/archived-action-explanation";
 import { CountryValue } from "@/components/country-value";
 import { EntityCombobox } from "@/components/entity-combobox";
@@ -34,6 +35,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { env } from "@/env";
 import {
   participantEntryDenialMessage,
   useParticipantEntryAccess,
@@ -335,7 +337,11 @@ export function ParticipantCoordination({
       setCreatedLink({
         partnershipId,
         id,
-        url: `${window.location.origin}/participant-links/${encodeURIComponent(id)}?secret=${encodeURIComponent(secret)}`,
+        url: shareableEntryUrl(
+          participantRegistrationLinkPath(id),
+          secret,
+          env.NEXT_PUBLIC_BASE_URL,
+        ),
       });
       setEntryFeedback({
         title: t("feedback.linkCreated"),
