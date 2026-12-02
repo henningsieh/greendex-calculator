@@ -4,9 +4,9 @@ The protected `/user-settings` route owns personal Cost Tracker preferences and 
 
 ## Appearance
 
-- The light/dark choice uses the application `next-themes` provider and is saved in the current browser.
-- Pressing `d` outside an input, textarea, select, or editable element switches between the resolved light and dark themes from every route.
-- The settings page makes this global shortcut visible next to the theme control.
+- Appearance offers the device setting and four Erasmus palettes: Light, Dark, Midnight, and Violet. The device setting follows system light/dark changes; a named palette stays fixed.
+- Choices apply immediately and are saved in the current browser, not to the account. The preview cards use the same theme tokens as the application.
+- The `D` shortcut switches to a fixed Light or Dark palette from any route while enabled. It is inactive while typing. The Appearance tab also lets users turn it off for this browser.
 
 ## Account name
 

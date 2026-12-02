@@ -11,7 +11,8 @@
   }
 }
 
-:root {
+:root,
+.theme-erasmus-light {
   color-scheme: light;
   --background: #edf2f8;
   --foreground: #102b50;

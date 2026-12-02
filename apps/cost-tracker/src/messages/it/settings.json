@@ -10,7 +10,7 @@
       "account": "Dati dell’account",
       "accountDescription": "Mantieni accurata l’identità mostrata agli altri membri del progetto.",
       "appearance": "Aspetto",
-      "appearanceDescription": "La tua scelta viene salvata in questo browser."
+      "appearanceDescription": "Le modifiche si applicano subito e vengono salvate in questo browser."
     },
     "name": {
       "label": "Nome",
@@ -23,11 +23,20 @@
     },
     "theme": {
       "title": "Tema colore",
-      "description": "Tutti e quattro i temi affiancati: Erasmus chiaro e tre varianti scure Erasmus.",
-      "ariaLabel": "Tema colore",
-      "use": "Usa {theme}",
-      "shortcutTitle": "Cambia da qualsiasi punto",
-      "shortcutDescription": "Premi {key} in qualsiasi punto di Cost Tracker per passare dal tema chiaro a quello scuro. La scorciatoia resta inattiva mentre scrivi."
+      "description": "Scegli un tema o segui l’aspetto del tuo dispositivo.",
+      "system": "Usa l’impostazione del dispositivo",
+      "systemDescription": "Cambia automaticamente con l’impostazione del dispositivo.",
+      "systemLight": "Segue il dispositivo. Il tema chiaro è attivo.",
+      "systemDark": "Segue il dispositivo. Il tema scuro è attivo.",
+      "shortcutTitle": "Scorciatoie da tastiera",
+      "shortcutLabel": "Attiva la scorciatoia del tema",
+      "shortcutDescription": "Premi <kbd>{key}</kbd> per passare dal tema chiaro a quello scuro quando non stai scrivendo.",
+      "palettes": {
+        "theme-erasmus-light": "Un’interfaccia chiara in blu Erasmus.",
+        "theme-erasmus-dark": "Uno sfondo quasi nero con accenti ambrati.",
+        "theme-erasmus-midnight": "Uno sfondo blu notte con accenti ambrati.",
+        "theme-erasmus-violet": "Uno sfondo viola scuro con accenti ambrati."
+      }
     }
   }
 }

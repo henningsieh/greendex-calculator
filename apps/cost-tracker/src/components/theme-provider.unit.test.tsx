@@ -30,6 +30,7 @@ function pressD(target: EventTarget = window) {
 }
 
 beforeEach(() => {
+  localStorage.clear();
   mocks.setTheme.mockReset();
   mocks.resolvedTheme = "theme-erasmus-light";
 });
@@ -72,6 +73,18 @@ describe("Theme provider", () => {
     pressD(container.querySelector("input")!);
 
     expect(mocks.setTheme).not.toHaveBeenCalled();
+  });
+
+  it("honours the browser's shortcut preference", () => {
+    localStorage.setItem("cost-tracker:theme-shortcut", "off");
+    render(<ThemeProvider>{null}</ThemeProvider>);
+
+    pressD();
+    expect(mocks.setTheme).not.toHaveBeenCalled();
+
+    localStorage.setItem("cost-tracker:theme-shortcut", "on");
+    pressD();
+    expect(mocks.setTheme).toHaveBeenCalledWith("dark");
   });
 
   it("ignores the hotkey with a modifier held", () => {

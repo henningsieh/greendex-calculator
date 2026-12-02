@@ -10,7 +10,7 @@
       "account": "Accountgegevens",
       "accountDescription": "Houd de identiteit die andere projectleden zien correct.",
       "appearance": "Weergave",
-      "appearanceDescription": "Je keuze wordt in deze browser opgeslagen."
+      "appearanceDescription": "Wijzigingen gaan meteen in en worden in deze browser opgeslagen."
     },
     "name": {
       "label": "Naam",
@@ -23,11 +23,20 @@
     },
     "theme": {
       "title": "Kleurthema",
-      "description": "Alle vier thema's naast elkaar — Erasmus licht en drie Erasmus donkere varianten.",
-      "ariaLabel": "Kleurthema",
-      "use": "{theme} gebruiken",
-      "shortcutTitle": "Overal wisselen",
-      "shortcutDescription": "Druk overal in Cost Tracker op {key} om te wisselen tussen licht en donker. De sneltoets is niet actief terwijl je typt."
+      "description": "Kies een thema of volg de weergave van je apparaat.",
+      "system": "Apparaatinstelling gebruiken",
+      "systemDescription": "Past zich automatisch aan de instelling van je apparaat aan.",
+      "systemLight": "Volgt je apparaat. Licht is nu actief.",
+      "systemDark": "Volgt je apparaat. Donker is nu actief.",
+      "shortcutTitle": "Sneltoetsen",
+      "shortcutLabel": "Sneltoets voor thema inschakelen",
+      "shortcutDescription": "Druk op <kbd>{key}</kbd> om te wisselen tussen licht en donker als je niet typt.",
+      "palettes": {
+        "theme-erasmus-light": "Een lichte interface in Erasmus-blauw.",
+        "theme-erasmus-dark": "Bijna zwart met amberkleurige accenten.",
+        "theme-erasmus-midnight": "Diep marineblauw met amberkleurige accenten.",
+        "theme-erasmus-violet": "Donker violet met amberkleurige accenten."
+      }
     }
   }
 }

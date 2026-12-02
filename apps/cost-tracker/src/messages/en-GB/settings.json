@@ -10,7 +10,7 @@
       "account": "Account details",
       "accountDescription": "Keep the identity shown to other Project members accurate.",
       "appearance": "Appearance",
-      "appearanceDescription": "Your choice is saved in this browser."
+      "appearanceDescription": "Changes apply immediately and are saved in this browser."
     },
     "name": {
       "label": "Name",
@@ -23,11 +23,20 @@
     },
     "theme": {
       "title": "Color theme",
-      "description": "All four themes side by side — Erasmus light and three Erasmus dark vibes.",
-      "ariaLabel": "Color theme",
-      "use": "Use {theme}",
-      "shortcutTitle": "Switch from anywhere",
-      "shortcutDescription": "Press {key} anywhere in Cost Tracker to switch between light and dark. The shortcut stays inactive while you are typing."
+      "description": "Choose a palette or follow your device’s appearance.",
+      "system": "Use device setting",
+      "systemDescription": "Switches automatically with your device.",
+      "systemLight": "Follows your device. Light is active now.",
+      "systemDark": "Follows your device. Dark is active now.",
+      "shortcutTitle": "Keyboard shortcuts",
+      "shortcutLabel": "Enable the theme shortcut",
+      "shortcutDescription": "Press <kbd>{key}</kbd> to switch between light and dark when you’re not typing.",
+      "palettes": {
+        "theme-erasmus-light": "A light workspace with Erasmus blue.",
+        "theme-erasmus-dark": "Near-black with amber accents.",
+        "theme-erasmus-midnight": "Deep navy with amber accents.",
+        "theme-erasmus-violet": "Dark violet with amber accents."
+      }
     }
   }
 }

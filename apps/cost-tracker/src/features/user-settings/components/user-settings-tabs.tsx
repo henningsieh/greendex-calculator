@@ -58,7 +58,7 @@ interface SettingsPanelProps {
 function SettingsPanel({ children, description, title }: SettingsPanelProps) {
   return (
     <section className="grid gap-7 border-b pb-9 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-12 lg:pb-11">
-      <div>
+      <div className="hidden md:block">
         <h2
           data-testid="settings-panel-heading"
           className="font-heading text-xl font-semibold"

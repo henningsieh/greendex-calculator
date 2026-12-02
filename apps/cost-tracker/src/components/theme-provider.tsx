@@ -3,6 +3,7 @@
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
 import * as React from "react";
 
+import { isThemeShortcutEnabled, themeShortcutKey } from "@/lib/theme-shortcut";
 import { THEME_VALUES } from "@/lib/themes";
 
 function ThemeProvider({
@@ -43,9 +44,7 @@ function isTypingTarget(target: EventTarget | null) {
 
   return (
     target.isContentEditable ||
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT"
+    Boolean(target.closest('input, textarea, select, [role="textbox"]'))
   );
 }
 
@@ -54,7 +53,7 @@ function ThemeHotkey() {
 
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.repeat) {
+      if (event.defaultPrevented || event.repeat || event.isComposing) {
         return;
       }
 
@@ -62,11 +61,11 @@ function ThemeHotkey() {
         return;
       }
 
-      if (event.key.toLowerCase() !== "d") {
+      if (event.key.toLowerCase() !== themeShortcutKey) {
         return;
       }
 
-      if (isTypingTarget(event.target)) {
+      if (isTypingTarget(event.target) || !isThemeShortcutEnabled()) {
         return;
       }
 
