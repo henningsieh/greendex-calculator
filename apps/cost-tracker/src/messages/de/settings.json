@@ -10,7 +10,7 @@
       "account": "Kontodetails",
       "accountDescription": "Halte die Identität, die anderen Projektmitgliedern angezeigt wird, korrekt.",
       "appearance": "Darstellung",
-      "appearanceDescription": "Deine Auswahl wird in diesem Browser gespeichert."
+      "appearanceDescription": "Änderungen werden sofort übernommen und in diesem Browser gespeichert."
     },
     "name": {
       "label": "Name",
@@ -23,11 +23,20 @@
     },
     "theme": {
       "title": "Farbschema",
-      "description": "Alle vier Themes nebeneinander — Erasmus hell und drei dunkle Erasmus-Varianten.",
-      "ariaLabel": "Farbschema",
-      "use": "{theme} verwenden",
-      "shortcutTitle": "Überall wechseln",
-      "shortcutDescription": "Drücke {key} an einer beliebigen Stelle in Cost Tracker, um zwischen hell und dunkel zu wechseln. Die Tastenkombination bleibt inaktiv, während du tippst."
+      "description": "Wähle ein Farbschema oder folge der Einstellung deines Geräts.",
+      "system": "Geräteeinstellung verwenden",
+      "systemDescription": "Wechselt automatisch mit der Einstellung deines Geräts.",
+      "systemLight": "Folgt deinem Gerät. Aktuell ist das helle Schema aktiv.",
+      "systemDark": "Folgt deinem Gerät. Aktuell ist das dunkle Schema aktiv.",
+      "shortcutTitle": "Tastenkürzel",
+      "shortcutLabel": "Tastenkürzel für das Farbschema aktivieren",
+      "shortcutDescription": "Drücke <kbd>{key}</kbd>, um zwischen hell und dunkel zu wechseln, wenn du nicht gerade tippst.",
+      "palettes": {
+        "theme-erasmus-light": "Helle Oberfläche mit Erasmus-Blau.",
+        "theme-erasmus-dark": "Fast schwarzer Hintergrund mit bernsteinfarbenen Akzenten.",
+        "theme-erasmus-midnight": "Dunkelblauer Hintergrund mit bernsteinfarbenen Akzenten.",
+        "theme-erasmus-violet": "Dunkelvioletter Hintergrund mit bernsteinfarbenen Akzenten."
+      }
     }
   }
 }

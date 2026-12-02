@@ -11,7 +11,9 @@
   }
 }
 
-:root {
+:root,
+.theme-erasmus-light {
+  color-scheme: light;
   --background: #edf2f8;
   --foreground: #102b50;
   --card: #ffffff;
@@ -92,6 +94,7 @@
    Custom tokens: --primary-active, --pending, --pending-foreground,
    --ease-out, --ease-in-out. Registered in @theme inline below. */
 .theme-erasmus-midnight {
+  color-scheme: dark;
   --background: #0a1230;
   --foreground: #f7f2e9;
   --card: rgb(255 255 255 / 0.05);
@@ -145,6 +148,7 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 .theme-erasmus-violet {
+  color-scheme: dark;
   --background: #130b26;
   --foreground: #f7f2e9;
   --card: rgb(255 255 255 / 0.05);
@@ -198,6 +202,7 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 .theme-erasmus-dark {
+  color-scheme: dark;
   --background: #070a16;
   --foreground: #f7f2e9;
   --card: rgb(255 255 255 / 0.05);
@@ -369,6 +374,35 @@
   }
 }
 
+/* Reduced-motion safety net: overlays, panels, and indicators appear
+   instantly — fully visible and interactive, no entrance animation.
+   Unlayered on purpose: beats the layered utilities that set these
+   animations. Movement below snaps via the calm-zone 0.01ms precedent. */
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="tooltip-content"],
+  [data-slot="dialog-overlay"],
+  [data-slot="dialog-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"],
+  [data-slot="popover-content"],
+  [data-slot="select-content"],
+  [data-slot="combobox-content"] {
+    animation: none;
+  }
+  [data-slot="sheet-overlay"],
+  [data-slot="sheet-content"],
+  [data-slot="sidebar"][data-mobile="true"],
+  [data-slot="tabs-indicator"],
+  [data-slot="toast"],
+  [data-slot="sidebar-gap"],
+  [data-slot="sidebar-container"],
+  [data-slot="sidebar-rail"],
+  [data-slot="sidebar-group-label"],
+  [data-slot="sidebar-menu-button"] {
+    transition-duration: 0.01ms;
+  }
+}
+
 /* Maia radius scale (shadcn base-maia, 1:1) + fonts. One --radius base and
    one font trio in :root; every theme inherits both, no per-theme pins.
    These keys must NOT live in @theme inline (inlined values can't vary). */
@@ -531,10 +565,10 @@
   display: none;
 }
 ::view-transition-new(.vt-nav-forward) {
-  animation: var(--vt-duration-route) ease-out both vt-route-in-right;
+  animation: var(--vt-duration-route) var(--ease-out) both vt-route-in-right;
 }
 ::view-transition-new(.vt-nav-back) {
-  animation: var(--vt-duration-route) ease-out both vt-route-in-left;
+  animation: var(--vt-duration-route) var(--ease-out) both vt-route-in-left;
 }
 
 /* Persistent chrome: named, pinned, layered above page content. */

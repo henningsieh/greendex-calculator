@@ -191,6 +191,8 @@ export function SetupLinkForm({
                   fieldState.invalid ? "setup-email-error" : undefined
                 }
                 type="email"
+                autoComplete="email"
+                spellCheck={false}
                 disabled={pending}
               />
               {fieldState.invalid && (

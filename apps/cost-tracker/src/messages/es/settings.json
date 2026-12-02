@@ -10,7 +10,7 @@
       "account": "Datos de la cuenta",
       "accountDescription": "Mantén correcta la identidad que ven los demás miembros del proyecto.",
       "appearance": "Apariencia",
-      "appearanceDescription": "Tu elección se guarda en este navegador."
+      "appearanceDescription": "Los cambios se aplican de inmediato y se guardan en este navegador."
     },
     "name": {
       "label": "Nombre",
@@ -23,11 +23,20 @@
     },
     "theme": {
       "title": "Tema de color",
-      "description": "Los cuatro temas uno al lado del otro: Erasmus claro y tres variantes oscuras de Erasmus.",
-      "ariaLabel": "Tema de color",
-      "use": "Usar {theme}",
-      "shortcutTitle": "Cambiar desde cualquier lugar",
-      "shortcutDescription": "Pulsa {key} en cualquier parte de Cost Tracker para alternar entre claro y oscuro. El atajo no se activa mientras escribes."
+      "description": "Elige un tema o sigue la apariencia de tu dispositivo.",
+      "system": "Usar el ajuste del dispositivo",
+      "systemDescription": "Cambia automáticamente con el ajuste de tu dispositivo.",
+      "systemLight": "Sigue tu dispositivo. El modo claro está activo.",
+      "systemDark": "Sigue tu dispositivo. El modo oscuro está activo.",
+      "shortcutTitle": "Atajos de teclado",
+      "shortcutLabel": "Activar el atajo de tema",
+      "shortcutDescription": "Pulsa <kbd>{key}</kbd> para alternar entre claro y oscuro cuando no estés escribiendo.",
+      "palettes": {
+        "theme-erasmus-light": "Una interfaz clara en azul Erasmus.",
+        "theme-erasmus-dark": "Un fondo casi negro con detalles en ámbar.",
+        "theme-erasmus-midnight": "Un fondo azul marino con detalles en ámbar.",
+        "theme-erasmus-violet": "Un fondo violeta oscuro con detalles en ámbar."
+      }
     }
   }
 }

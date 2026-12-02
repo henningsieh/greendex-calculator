@@ -43,7 +43,7 @@ export function ProtectedPageHeaderLoading({
       <div className="max-w-3xl min-w-0">
         <p className="type-ember-eyebrow" aria-hidden="true">
           <span
-            className="inline-block h-3 w-28 animate-pulse bg-muted"
+            className="inline-block h-3 w-28 bg-muted motion-safe:animate-pulse"
             data-testid="loading-skeleton"
           />
         </p>

@@ -10,7 +10,7 @@
       "account": "Podatki o računu",
       "accountDescription": "Ohranjajte točne podatke o identiteti, ki so prikazani drugim članom projekta.",
       "appearance": "Videz",
-      "appearanceDescription": "Vaša izbira je shranjena v tem brskalniku."
+      "appearanceDescription": "Spremembe začnejo veljati takoj in se shranijo v tem brskalniku."
     },
     "name": {
       "label": "Ime",
@@ -23,11 +23,20 @@
     },
     "theme": {
       "title": "Barvna tema",
-      "description": "Vse štiri teme ena ob drugi — svetla tema Erasmus in tri temne teme Erasmus.",
-      "ariaLabel": "Barvna tema",
-      "use": "Uporabi {theme}",
-      "shortcutTitle": "Preklopite od koder koli",
-      "shortcutDescription": "Pritisnite {key} kjer koli v Cost Trackerju za preklop med svetlo in temno temo. Bližnjica med tipkanjem ni aktivna."
+      "description": "Izberite temo ali uporabite nastavitev videza naprave.",
+      "system": "Uporabite nastavitev naprave",
+      "systemDescription": "Samodejno se prilagodi nastavitvi naprave.",
+      "systemLight": "Sledi napravi. Trenutno je aktivna svetla tema.",
+      "systemDark": "Sledi napravi. Trenutno je aktivna temna tema.",
+      "shortcutTitle": "Tipkovne bližnjice",
+      "shortcutLabel": "Omogočite bližnjico za preklop teme",
+      "shortcutDescription": "Pritisnite <kbd>{key}</kbd> za preklop med svetlo in temno temo, kadar ne tipkate.",
+      "palettes": {
+        "theme-erasmus-light": "Svetel vmesnik v modri barvi Erasmus.",
+        "theme-erasmus-dark": "Skoraj črno ozadje z jantarnimi poudarki.",
+        "theme-erasmus-midnight": "Temno modro ozadje z jantarnimi poudarki.",
+        "theme-erasmus-violet": "Temno vijolično ozadje z jantarnimi poudarki."
+      }
     }
   }
 }

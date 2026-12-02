@@ -237,6 +237,9 @@ export function OrganizationTeam({
               <Input
                 id="staff-invite-email"
                 data-testid="staff-invite-email"
+                name="email"
+                autoComplete="email"
+                spellCheck={false}
                 required
                 type="email"
                 value={email}

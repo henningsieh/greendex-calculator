@@ -54,12 +54,12 @@ type SectionTabsListProps = Omit<
   "className" | "variant"
 >;
 
-/* oxlint-disable shadcn/no-restyle -- The shared section family owns wrapping and the row-local active indicator. */
+/* oxlint-disable shadcn/no-restyle -- The shared section family owns wrapping and tab sizing. */
 export function SectionTabsList(props: SectionTabsListProps) {
   return (
     <TabsList
       variant="line"
-      className="flex w-full min-w-0 flex-wrap justify-start gap-x-6 group-data-horizontal/tabs:h-auto *:data-[slot=tabs-indicator]:hidden"
+      className="flex w-full min-w-0 flex-wrap justify-start gap-x-6 group-data-horizontal/tabs:h-auto"
       {...props}
     />
   );
@@ -74,7 +74,7 @@ export function SectionTabsTrigger(props: SectionTabsTriggerProps) {
   return (
     <TabsTrigger
       variant="line"
-      className="h-auto max-w-full flex-none px-0 text-left wrap-break-word whitespace-normal after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-brand after:opacity-0 data-active:after:opacity-100"
+      className="h-auto max-w-full flex-none px-0 text-left wrap-break-word whitespace-normal"
       {...props}
     />
   );

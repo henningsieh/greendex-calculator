@@ -118,7 +118,7 @@ export function OrganizationSwitcher({
               {pendingId !== null ? (
                 <LoaderCircleIcon
                   aria-hidden="true"
-                  className="animate-spin group-data-[collapsible=icon]:hidden"
+                  className="group-data-[collapsible=icon]:hidden motion-safe:animate-spin"
                 />
               ) : (
                 <ChevronDownIcon
@@ -134,7 +134,10 @@ export function OrganizationSwitcher({
                 {active?.name ?? t("select")}
               </span>
               {pendingId !== null ? (
-                <LoaderCircleIcon aria-hidden="true" className="animate-spin" />
+                <LoaderCircleIcon
+                  aria-hidden="true"
+                  className="motion-safe:animate-spin"
+                />
               ) : (
                 <ChevronDownIcon aria-hidden="true" />
               )}

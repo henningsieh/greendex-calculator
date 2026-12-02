@@ -96,7 +96,10 @@ export function EditNameForm({ email, name }: EditNameFormProps) {
           type="submit"
         >
           {form.formState.isSubmitting && (
-            <LoaderCircleIcon className="animate-spin" data-icon="inline-start" />
+            <LoaderCircleIcon
+              className="motion-safe:animate-spin"
+              data-icon="inline-start"
+            />
           )}
           {form.formState.isSubmitting ? t("saving") : t("save")}
         </Button>

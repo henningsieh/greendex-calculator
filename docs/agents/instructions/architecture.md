@@ -34,6 +34,13 @@ Add business behavior to the owning application's feature. Procedures are regist
 
 Application runtime database access belongs in owning feature procedures. Route and view modules consume oRPC interfaces; integration-test fixtures, Better Auth integration, and schema-derived validation remain their own seams.
 
+## Cost Tracker motion contract
+
+- Protected routes render one `ProtectedPageLayout` before any native element or `Suspense`. In a feature `*-page.tsx` that delegates, return the page component directly. Put layout markup and deferred content inside the frame; use `bodyFallback` for loading. Keep the route entrance single-layer: the header, sidebar, and toast viewport stay pinned, and loading replacements stay silent.
+- Preserve `viewTransitionType.forward` and `.back` on links and router calls when moving or rewriting navigation. Keep the shared enter-only slide and reduced-motion behavior in `globals.css`; use the shared transition rather than adding a page-specific one.
+- Section tabs keep one visible Base UI `TabsIndicator` that glides to the active tab. Use Base UI's measured position and size so the same underline follows wrapped rows. Keep wrapping and the reduced-motion snap; do not replace the indicator with per-tab decorations.
+- Run the existing `protected-page-composition` lint rule and the [motion Playwright spec](../../../apps/cost-tracker/src/__tests__/e2e/motion.spec.ts) after changing a protected route, navigation entry, or section tabs. A mounted boundary or indicator alone does not prove that the animation runs.
+
 ## Critical SSR oRPC invariant
 
 Preserve the owning app's server-client initialization order: its `instrumentation.ts` dynamically imports `@/lib/orpc/client.server` in the Node.js runtime, and its root app layout side-effect-imports that client before local SSR consumers. The [oRPC instruction](orpc.md) owns the full invariant. Read it and the [official v2 SSR guide](https://orpc.dev/docs/recipes/optimizing-ssr.md) before editing this seam, then run its app-local SSR regression coverage.

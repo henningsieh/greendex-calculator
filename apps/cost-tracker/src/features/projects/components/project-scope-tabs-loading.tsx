@@ -38,7 +38,7 @@ export function ProjectScopeTabsLoading({
               <SectionTabsTrigger value={scope} disabled>
                 <span className="relative">
                   <span className="invisible">{t(scope)}</span>
-                  <span className="absolute inset-0 animate-pulse rounded-sm bg-muted" />
+                  <span className="absolute inset-0 rounded-sm bg-muted motion-safe:animate-pulse" />
                 </span>
               </SectionTabsTrigger>
             </span>

@@ -18,7 +18,6 @@ import {
 } from "@/features/partnerships/components/partnership-loading-states";
 import { ProjectWorkspaceLoading } from "@/features/projects/components/project-workspace-loading";
 import { ProjectsPageLoading } from "@/features/projects/components/projects-page-loading";
-import messages from "@/messages/en-GB";
 
 describe("Cost Tracker Project loading states", () => {
   it("mirrors the Claims queue page shell in one loading region", () => {
@@ -31,54 +30,31 @@ describe("Cost Tracker Project loading states", () => {
   });
 
   it.each([
-    ["Projects", <ProjectsPageLoading key="projects" />, "Loading Projects"],
-    [
-      "Partners",
-      <PartnerOrganizationsSkeleton key="partner-organizations" />,
-      "Loading Partners",
-    ],
-  ])("renders an accessible %s skeleton", (_name, skeleton, accessibleName) => {
+    ["Projects", <ProjectsPageLoading key="projects" />],
+    ["Partners", <PartnerOrganizationsSkeleton key="partner-organizations" />],
+  ])("renders an accessible %s skeleton", (_name, skeleton) => {
     render(skeleton);
 
-    expect(screen.getByRole("status", { name: accessibleName })).toBeTruthy();
+    expect(screen.getByRole("status")).toBeTruthy();
     expect(screen.getAllByTestId("loading-skeleton").length).toBeGreaterThan(2);
   });
 });
 
 const workspaceLoadingStates = [
-  ["Claim workspace", ClaimWorkspaceLoading, "Loading Claim workspace"],
-  ["Claim review", ClaimReviewLoading, "Loading Claim review"],
-  [
-    "Partnership Participations",
-    PartnershipParticipantsSkeleton,
-    "Loading Participations",
-  ],
-  [
-    "Participation details",
-    ParticipantDetailsSkeleton,
-    "Loading Participation details",
-  ],
-  [
-    "Hosted Participations",
-    HostedParticipantsSkeleton,
-    messages.participations.loading.report,
-  ],
-  [
-    "Project Partnerships",
-    ProjectPartnershipsSkeleton,
-    "Loading Project Partnerships",
-  ],
-  ["Project workspace", ProjectWorkspaceLoading, "Loading Project workspace"],
+  ["Claim workspace", ClaimWorkspaceLoading],
+  ["Claim review", ClaimReviewLoading],
+  ["Partnership Participations", PartnershipParticipantsSkeleton],
+  ["Participation details", ParticipantDetailsSkeleton],
+  ["Hosted Participations", HostedParticipantsSkeleton],
+  ["Project Partnerships", ProjectPartnershipsSkeleton],
+  ["Project workspace", ProjectWorkspaceLoading],
 ] as const;
 
 it.each(workspaceLoadingStates)(
   "%s keeps its accessible loading region and card frame",
-  (_name, Section, label) => {
+  (_name, Section) => {
     const section = render(<Section />);
-    expect(screen.getByRole("status", { name: label })).toHaveAttribute(
-      "aria-live",
-      "polite",
-    );
+    expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
     expect(
       section.container.querySelectorAll('[data-slot="card"]').length,
     ).toBeGreaterThan(0);

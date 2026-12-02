@@ -200,6 +200,18 @@ function endsInPipe(node) {
   );
 }
 
+function isNativeJsx(name) {
+  return name.type === "JSXIdentifier" && /^[a-z]/u.test(name.name);
+}
+
+function isPageEntry(filename) {
+  const path = filename.replaceAll("\\", "/");
+  // These feature pages own standalone public shells, not the protected frame.
+  const standalone =
+    /\/features\/(?:authentication|participant-onboarding)\/|\/setup-link-page\.tsx$/u;
+  return /\/(?:page|[^/]+-page)\.tsx$/u.test(path) && !standalone.test(path);
+}
+
 export default {
   meta: { name: "greendex-domain" },
   rules: {
@@ -251,104 +263,105 @@ export default {
           imported(name, "ProtectedPageFrame", "/protected-page-layout");
         const isSuspense = (name) => imported(name, "Suspense", "react");
         const filename = context.filename ?? context.getFilename?.() ?? "";
+        const pageEntry = isPageEntry(filename);
         const loadingFile = /(?:loading|skeleton)[^/]*\.[cm]?[jt]sx?$/iu.test(
           filename,
         );
-        return {
-          JSXOpeningElement(node) {
-            if (
-              imported(
-                node.name,
-                "ProtectedRouteHeader",
-                "/protected-route-header",
-              ) ||
-              imported(
-                node.name,
-                "RouteTransition",
-                "/view-transition-boundaries",
-              )
-            )
-              context.report({ node, messageId: "owner" });
 
-            if (isFrame(node.name)) {
-              for (
-                let parent = node.parent?.parent;
-                parent;
-                parent = parent.parent
-              ) {
-                if (
-                  parent.type === "JSXElement" &&
-                  parent.openingElement.name.type === "JSXIdentifier" &&
-                  /^[a-z]/u.test(parent.openingElement.name.name) &&
-                  !(
-                    loadingFile &&
-                    imported(
-                      node.name,
-                      "ProtectedPageFrame",
-                      "/protected-page-layout",
-                    )
-                  )
-                ) {
-                  context.report({ node, messageId: "dom" });
-                  break;
-                }
-                if (
-                  parent.type === "JSXElement" &&
-                  isSuspense(parent.openingElement.name)
-                ) {
-                  context.report({ node, messageId: "outer" });
-                  break;
-                }
-                if (/Function|ArrowFunction/u.test(parent.type)) break;
-              }
-            }
+        function reportDirectPrimitives(node) {
+          if (
+            imported(
+              node.name,
+              "ProtectedRouteHeader",
+              "/protected-route-header",
+            ) ||
+            imported(node.name, "RouteTransition", "/view-transition-boundaries")
+          )
+            context.report({ node, messageId: "owner" });
+        }
+
+        function reportOuterFrame(node) {
+          const frame = isFrame(node.name);
+          const delegate = pageEntry && !isNativeJsx(node.name);
+          if (!frame && !delegate) return;
+
+          let violation;
+          for (let parent = node.parent?.parent; parent; parent = parent.parent) {
+            if (/Function|ArrowFunction/u.test(parent.type)) break;
+            if (parent.type !== "JSXElement") continue;
+            const parentName = parent.openingElement.name;
+            // Native layout is fine below the shared frame, not above it.
+            if (!frame && isFrame(parentName)) return;
+            if (isSuspense(parentName)) violation ??= "outer";
             if (
-              !isSuspense(node.name) &&
-              !imported(
-                node.name,
-                "ProtectedPageHeaderLoading",
-                "/loading-skeletons",
-              ) &&
-              !imported(node.name, "Skeleton", "/ui/skeleton")
-            )
-              return;
-            for (let parent = node.parent; parent; parent = parent.parent) {
-              if (
-                parent.type === "JSXAttribute" &&
-                parent.name.name === "deferredAction" &&
+              isNativeJsx(parentName) &&
+              !(
+                loadingFile &&
                 imported(
-                  parent.parent?.name,
-                  "ProtectedPageLayout",
+                  node.name,
+                  "ProtectedPageFrame",
                   "/protected-page-layout",
                 )
-              ) {
-                context.report({ node, messageId: "action" });
-                break;
-              }
-              if (
-                parent.type === "JSXAttribute" &&
-                parent.name.name === "header"
-              ) {
-                const frame = parent.parent;
-                if (frame?.type !== "JSXOpeningElement" || !isFrame(frame.name))
-                  continue;
-                if (
-                  !(
-                    loadingFile &&
-                    !isSuspense(node.name) &&
-                    imported(
-                      frame.name,
-                      "ProtectedPageFrame",
-                      "/protected-page-layout",
-                    )
-                  )
-                ) {
-                  context.report({ node, messageId: "header" });
-                }
-                break;
-              }
-              if (/Function|ArrowFunction/u.test(parent.type)) break;
+              )
+            ) {
+              violation ??= "dom";
             }
+          }
+          if (violation) context.report({ node, messageId: violation });
+        }
+
+        function reportUnreadyHeader(node) {
+          if (
+            !isSuspense(node.name) &&
+            !imported(
+              node.name,
+              "ProtectedPageHeaderLoading",
+              "/loading-skeletons",
+            ) &&
+            !imported(node.name, "Skeleton", "/ui/skeleton")
+          )
+            return;
+          for (let parent = node.parent; parent; parent = parent.parent) {
+            if (
+              parent.type === "JSXAttribute" &&
+              parent.name.name === "deferredAction" &&
+              imported(
+                parent.parent?.name,
+                "ProtectedPageLayout",
+                "/protected-page-layout",
+              )
+            ) {
+              context.report({ node, messageId: "action" });
+              break;
+            }
+            if (parent.type === "JSXAttribute" && parent.name.name === "header") {
+              const frame = parent.parent;
+              if (frame?.type !== "JSXOpeningElement" || !isFrame(frame.name))
+                continue;
+              if (
+                !(
+                  loadingFile &&
+                  !isSuspense(node.name) &&
+                  imported(
+                    frame.name,
+                    "ProtectedPageFrame",
+                    "/protected-page-layout",
+                  )
+                )
+              ) {
+                context.report({ node, messageId: "header" });
+              }
+              break;
+            }
+            if (/Function|ArrowFunction/u.test(parent.type)) break;
+          }
+        }
+
+        return {
+          JSXOpeningElement(node) {
+            reportDirectPrimitives(node);
+            reportOuterFrame(node);
+            reportUnreadyHeader(node);
           },
         };
       },

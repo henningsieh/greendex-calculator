@@ -8,9 +8,5 @@ interface ProjectPageProps {
 export default async function ProjectPage({ params }: ProjectPageProps) {
   if (!(await hasOrganizationMembership())) return null;
 
-  return (
-    <div>
-      <ProjectWorkspaceSection params={params} />
-    </div>
-  );
+  return <ProjectWorkspaceSection params={params} />;
 }

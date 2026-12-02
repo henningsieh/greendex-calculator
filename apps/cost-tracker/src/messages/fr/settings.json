@@ -10,7 +10,7 @@
       "account": "Informations du compte",
       "accountDescription": "Gardez à jour l’identité affichée aux autres membres du projet.",
       "appearance": "Apparence",
-      "appearanceDescription": "Votre choix est enregistré dans ce navigateur."
+      "appearanceDescription": "Les modifications s’appliquent immédiatement et sont enregistrées dans ce navigateur."
     },
     "name": {
       "label": "Nom",
@@ -23,11 +23,20 @@
     },
     "theme": {
       "title": "Thème de couleurs",
-      "description": "Les quatre thèmes côte à côte : le thème clair Erasmus et trois variantes sombres Erasmus.",
-      "ariaLabel": "Thème de couleurs",
-      "use": "Utiliser {theme}",
-      "shortcutTitle": "Changer depuis n’importe où",
-      "shortcutDescription": "Appuyez sur {key} n’importe où dans Cost Tracker pour basculer entre le mode clair et le mode sombre. Le raccourci reste inactif pendant la saisie."
+      "description": "Choisissez un thème ou suivez l’apparence de votre appareil.",
+      "system": "Utiliser le réglage de l’appareil",
+      "systemDescription": "Change automatiquement avec le réglage de votre appareil.",
+      "systemLight": "Suit votre appareil. Le mode clair est actif.",
+      "systemDark": "Suit votre appareil. Le mode sombre est actif.",
+      "shortcutTitle": "Raccourcis clavier",
+      "shortcutLabel": "Activer le raccourci de thème",
+      "shortcutDescription": "Appuyez sur <kbd>{key}</kbd> pour passer du mode clair au mode sombre en dehors de la saisie.",
+      "palettes": {
+        "theme-erasmus-light": "Une interface claire en bleu Erasmus.",
+        "theme-erasmus-dark": "Un fond presque noir aux accents ambrés.",
+        "theme-erasmus-midnight": "Un fond bleu marine aux accents ambrés.",
+        "theme-erasmus-violet": "Un fond violet sombre aux accents ambrés."
+      }
     }
   }
 }
