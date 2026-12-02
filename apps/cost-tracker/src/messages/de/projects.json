@@ -3,7 +3,7 @@
     "page": {
       "eyebrow": "Arbeitsbereich",
       "title": "Projekte",
-      "description": "Projekte, die von deiner aktiven Organisation gehostet oder denen deine Organisation als Partner zugewiesen ist. Projekte können Erstattungsanträge enthalten, die von den Teilnehmenden eingereicht werden."
+      "description": "Projekte, die von deiner Organisation veranstaltet werden oder denen deine Organisation als Partner zugewiesen ist."
     },
     "create": {
       "title": "Neues Projekt",

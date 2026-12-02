@@ -3,7 +3,7 @@
     "page": {
       "eyebrow": "Workspace",
       "title": "Projects",
-      "description": "Projects hosted by your active organization or to which your organization is assigned as a partner."
+      "description": "Projects hosted by your organization or to which your organization is assigned as a partner."
     },
     "create": {
       "title": "New project",

@@ -3,7 +3,7 @@
     "page": {
       "eyebrow": "Espace de travail",
       "title": "Projets",
-      "description": "Les projets portés par votre organisation active ou auxquels votre organisation participe en tant que partenaire."
+      "description": "Les projets portés par votre organisation ou auxquels votre organisation participe en tant que partenaire."
     },
     "create": {
       "title": "Nouveau projet",

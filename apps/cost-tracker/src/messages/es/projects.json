@@ -3,7 +3,7 @@
     "page": {
       "eyebrow": "Espacio de trabajo",
       "title": "Proyectos",
-      "description": "Proyectos gestionados por tu organización activa o en los que tu organización participa como socio."
+      "description": "Proyectos gestionados por tu organización o en los que tu organización participa como socio."
     },
     "create": {
       "title": "Nuevo proyecto",
