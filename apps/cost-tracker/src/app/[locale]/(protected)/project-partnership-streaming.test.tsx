@@ -5,6 +5,7 @@ import { PassThrough } from "node:stream";
 import { ORPCError } from "@orpc/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
+import { Suspense } from "react";
 import { renderToPipeableStream } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
 
@@ -141,10 +142,10 @@ vi.mock("@/features/claims/components/claim-workspace", () => ({
   ClaimWorkspace: () => <p>Resolved Claim workspace</p>,
 }));
 vi.mock("@/features/claims/components/claim-review", () => ({
-  ClaimReview: () => <p>Resolved Claim review</p>,
+  ClaimReview: () => <div data-testid="claim-review" />,
 }));
 vi.mock("@/features/claims/components/claim-review-queue", () => ({
-  ClaimReviewQueue: () => <p>Resolved Claim queue</p>,
+  ClaimReviewQueue: () => <div data-testid="claim-review-queue" />,
 }));
 vi.mock("@/features/participations/components/participant-coordination", () => ({
   ParticipantCoordination: ({ project }: { project?: { location: string } }) => (
@@ -152,7 +153,7 @@ vi.mock("@/features/participations/components/participant-coordination", () => (
   ),
 }));
 vi.mock("@/features/participations/components/participant-details", () => ({
-  ParticipantDetails: () => <p>Resolved Participant details</p>,
+  ParticipantDetails: () => <div data-testid="participant-details" />,
 }));
 vi.mock("@/features/participations/components/hosted-participant-report", () => ({
   HostedParticipantReport: ({
@@ -185,7 +186,7 @@ vi.mock(
         mocks.realActions ? (
           <actual.PartnershipActions {...props} />
         ) : (
-          <p>Resolved selection options</p>
+          <div data-testid="partnership-actions-menu" />
         ),
     };
   },
@@ -202,7 +203,7 @@ vi.mock(
         mocks.realActions ? (
           <actual.ProjectPartnershipManager {...props} />
         ) : (
-          <p>Resolved Partnerships</p>
+          <div data-testid="project-partnership-list" />
         ),
     };
   },
@@ -240,63 +241,48 @@ const routes = [
   {
     path: "/[locale]/partnerships/[partnershipId]/claim",
     Page: LocalizedClaimPage,
-    heading: "Claim",
-    label: "Loading Claim workspace",
     content: "Resolved Claim workspace",
     staticHeader: false,
   },
   {
     path: "/[locale]/claims",
     Page: LocalizedClaimReviewQueuePage,
-    heading: "Claims",
-    label: "Loading submitted Claims",
-    content: "Resolved Claim queue",
+    content: 'data-testid="claim-review-queue"',
     staticHeader: true,
   },
   {
     path: "/[locale]/partnerships/[partnershipId]/claim/review",
     Page: LocalizedClaimReviewPage,
-    heading: "Claim review",
-    label: "Loading Claim review",
-    content: "Resolved Claim review",
+    content: 'data-testid="claim-review"',
     staticHeader: false,
   },
   {
     path: "/[locale]/partnerships/[partnershipId]/participations",
     Page: LocalizedPartnershipParticipantsPage,
-    heading: "Participations",
-    label: "Loading Participations",
     content: "Resolved Participations",
     staticHeader: false,
   },
   {
     path: "/[locale]/partnerships/[partnershipId]/participations/[participationId]",
     Page: LocalizedParticipantDetailsPage,
-    heading: "Participation",
-    label: "Loading Participation details",
-    content: "Resolved Participant details",
+    content: 'data-testid="participant-details"',
     staticHeader: false,
   },
   {
     path: "/[locale]/projects/[id]/participants",
     Page: LocalizedHostedParticipantsPage,
-    heading: "Participants",
-    label: "Loading Participations",
     content: "Resolved Hosted report",
     staticHeader: false,
   },
   {
     path: "/[locale]/partner-organizations",
     Page: LocalizedPartnerOrganizationsPage,
-    heading: "Partners",
-    label: "Loading Project Partnerships",
-    content: "Resolved Partnerships",
+    content: 'data-testid="project-partnership-list"',
     staticHeader: true,
   },
   {
     path: "/[locale]/projects/[id]",
     Page: LocalizedProjectPage,
-    label: "Loading Project workspace",
     content: "Resolved Project workspace",
     staticHeader: false,
   },
@@ -764,17 +750,19 @@ it("streams the authorized Claim review header before its pending draft", async 
     },
   );
   try {
-    await expect.poll(() => html).toContain('aria-label="Loading Claim review"');
-    expect(html).toContain(">Claim review</h1>");
-    expect(html).toContain("Workshop · Partner Organization");
-    expect(html).not.toContain("Resolved Claim review");
+    await expect.poll(() => html).toContain('data-slot="skeleton"');
+    expect(html).toContain('data-testid="protected-page-header"');
+    expect(html).toContain('data-testid="protected-page-body"');
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    expect(html).toContain('data-claim-review-context="resolved"');
+    expect(html).not.toContain('data-testid="claim-review"');
   } finally {
     draft.resolve(undefined);
     await complete;
   }
   expect(errors).toEqual([]);
-  expect(html).toContain("Resolved Claim review");
-  expect(html).toContain("Workshop · Partner Organization");
+  expect(html).toContain('data-testid="claim-review"');
+  expect(html.match(/<h1\b/g)).toHaveLength(1);
   expect(
     mocks.query.mock.calls.filter(
       ([{ queryKey }]) => queryKey?.[1] === "getReviewDetails",
@@ -838,7 +826,7 @@ it("logs an unexpected Claim review context failure", async () => {
 
 it.each(routes.filter(({ staticHeader }) => staticHeader))(
   "$path streams a loading skeleton before request data resolves",
-  async ({ Page, heading, label, content }) => {
+  async ({ Page, content }) => {
     let resolveData!: (value: undefined) => void;
     const data = new Promise<undefined>((resolve) => {
       resolveData = resolve;
@@ -846,18 +834,9 @@ it.each(routes.filter(({ staticHeader }) => staticHeader))(
     mocks.query.mockReturnValue(data);
     const destination = new PassThrough();
     let html = "";
-    const shell = new Promise<void>((resolve) => {
-      destination.setEncoding("utf8");
-      destination.on("data", (chunk: string) => {
-        html += chunk;
-        // View-transition markers split the shell into more chunks than the
-        // bare page did, so wait for the skeleton instead of assuming it
-        // shares a chunk with the loading label. Data stays unresolved until
-        // the assertions below run, so this still proves the shell streams
-        // before request data.
-        if (html.includes(label) && html.includes('data-slot="skeleton"'))
-          resolve();
-      });
+    destination.setEncoding("utf8");
+    destination.on("data", (chunk: string) => {
+      html += chunk;
     });
     const complete = new Promise<void>((resolve) =>
       destination.on("end", resolve),
@@ -883,9 +862,8 @@ it.each(routes.filter(({ staticHeader }) => staticHeader))(
       },
     );
     try {
-      await shell;
-      if (heading) expect(html).toContain(`>${heading}</h1>`);
-      expect(html).toContain('data-slot="skeleton"');
+      await expect.poll(() => html).toContain('data-slot="skeleton"');
+      expect(html.match(/<h1\b/g)).toHaveLength(1);
       expect(html).not.toContain(content);
     } finally {
       resolveData(undefined);
@@ -986,20 +964,20 @@ it("streams the header, tabs and list independently of pending action options", 
     },
   );
   try {
-    await expect
-      .poll(() => html)
-      .toContain('aria-label="Loading Project Partnerships"');
-    expect(html).toContain(">Partners</h1>");
+    await expect.poll(() => html).toContain('data-slot="skeleton"');
+    expect(html).toContain('data-testid="protected-page-header"');
+    expect(html).toContain('data-testid="protected-page-body"');
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
     expect(html).toContain('data-testid="partner-guide-trigger"');
     expect(html).toContain(
       'data-testid="partner-organizations-tab-partnerships"',
     );
     expect(html).toContain('data-testid="partner-organizations-tab-invitations"');
     expect(html).toMatch(
-      /<span aria-hidden="true"[^>]*>.*Add new Partner.*<\/span>/s,
+      /<span aria-hidden="true" data-slot="add-actions-placeholder"/,
     );
     expect(html).not.toContain('data-testid="partnership-actions-menu"');
-    expect(html).not.toContain("Example Partner Organization");
+    expect(html).not.toContain('data-testid="partnership-row-partner-1"');
     await expect
       .poll(() => mocks.query.mock.calls.map(([options]) => options.queryKey))
       .toEqual(
@@ -1007,7 +985,9 @@ it("streams the header, tabs and list independently of pending action options", 
       );
 
     list.resolve();
-    await expect.poll(() => html).toContain("Example Partner Organization");
+    await expect
+      .poll(() => html)
+      .toContain('data-testid="partnership-row-partner-1"');
     expect(html).not.toContain('data-testid="partnership-actions-menu"');
   } finally {
     list.resolve();
@@ -1016,9 +996,11 @@ it("streams the header, tabs and list independently of pending action options", 
     await complete;
   }
   expect(errors).toEqual([]);
-  expect(html).toMatch(
-    /<button[^>]*data-testid="partnership-actions-menu"[^>]*>.*Add new Partner.*<\/button>/s,
-  );
+  const action = html.match(
+    /<button[^>]*data-testid="partnership-actions-menu"[^>]*>/,
+  )?.[0];
+  expect(action).toBeDefined();
+  expect(action).not.toMatch(/\s(?:aria-)?disabled(?:=|\s|>)/);
 });
 
 it("keys the actions error boundary to the active Organization", async () => {
@@ -1056,7 +1038,7 @@ it("continues to the consumer when either optional prefetch fails", async () => 
     { onShellReady: () => pipe(destination) },
   );
   await complete;
-  expect(html).toContain("Resolved selection options");
+  expect(html).toContain('data-testid="partnership-actions-menu"');
   expect(html).not.toContain("private");
 });
 
@@ -1066,10 +1048,6 @@ it("Participant personal page requires a session, not active Organization Member
   expect(mocks.requireSession).toHaveBeenCalledOnce();
   expect(mocks.membership).not.toHaveBeenCalled();
 });
-
-const dataHeaderRoutes = routes.filter(({ path }) =>
-  path.endsWith("/participants/[participationId]"),
-);
 
 it("waits for the Claim workspace before committing its header", async () => {
   let resolveQuery!: (value: undefined) => void;
@@ -1102,44 +1080,77 @@ it("waits for the Claim workspace before committing its header", async () => {
   expect(html).toContain("Resolved Claim workspace");
 });
 
-it.each(dataHeaderRoutes)(
-  "$path waits for page data before committing its header",
-  async ({ Page, content, heading }) => {
-    let resolveQuery!: (value: undefined) => void;
-    const pending = new Promise<undefined>((resolve) => {
-      resolveQuery = resolve;
-    });
-    mocks.query.mockReturnValue(pending);
-    const destination = new PassThrough();
-    let html = "";
-    destination.setEncoding("utf8");
-    destination.on("data", (chunk: string) => {
-      html += chunk;
-    });
-    const complete = new Promise<void>((resolve) =>
-      destination.on("end", resolve),
-    );
-    const { pipe } = renderToPipeableStream(
-      <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="UTC">
-        <Page
-          params={Promise.resolve({
-            id: "partnership-1",
-            partnershipId: "partnership-1",
-            participationId: "participation-1",
-          })}
-        />
-      </NextIntlClientProvider>,
-      { onShellReady: () => pipe(destination) },
-    );
-    await new Promise((resolve) => setTimeout(resolve, 80));
-    expect(html).not.toContain(content);
-    expect(html).not.toContain(`>${heading}</h1>`);
-    resolveQuery(undefined);
+it("waits for scoped Participation details before streaming the real header", async () => {
+  const details = {
+    projectId: "project-9",
+    projectName: "Workshop",
+    projectArchived: false,
+    participation: {
+      id: "participation-1",
+      displayName: "Registered Participant",
+    },
+    correctionContext: {
+      userId: "user-9",
+      hostOrganizationId: "host-9",
+      partnerOrganizationId: "partner-9",
+      assignedCoordinator: true,
+    },
+  };
+  const query = Promise.withResolvers<typeof details>();
+  const input = { partnershipId: "partnership-1", id: "participation-1" };
+  mocks.query.mockReturnValue(query.promise);
+  mocks.session.mockResolvedValue({
+    user: { id: "user-9" },
+    session: { activeOrganizationId: "partner-9" },
+  });
+  const destination = new PassThrough();
+  let html = "";
+  destination.setEncoding("utf8");
+  destination.on("data", (chunk: string) => {
+    html += chunk;
+  });
+  const complete = new Promise<void>((resolve) => destination.on("end", resolve));
+  const errors: unknown[] = [];
+  const { pipe } = renderToPipeableStream(
+    <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="UTC">
+      <div>
+        <Suspense fallback={<div data-testid="participation-route-pending" />}>
+          <LocalizedParticipantDetailsPage
+            params={Promise.resolve({
+              partnershipId: "partnership-1",
+              participationId: "participation-1",
+            })}
+          />
+        </Suspense>
+      </div>
+    </NextIntlClientProvider>,
+    {
+      onShellReady: () => pipe(destination),
+      onError: (error) => {
+        errors.push(error);
+      },
+    },
+  );
+  try {
+    await expect
+      .poll(() => html)
+      .toContain('data-testid="participation-route-pending"');
+    await expect.poll(() => mocks.query.mock.calls).toEqual([[{ input }]]);
+    expect(html).not.toMatch(/<h1\b/);
+    expect(html).not.toContain('data-testid="protected-page-header"');
+    expect(html).not.toContain('data-testid="participant-details"');
+  } finally {
+    query.resolve(details);
     await complete;
-    expect(html).toContain(content);
-    expect(html).toContain(`>${heading}</h1>`);
-  },
-);
+  }
+  expect(errors).toEqual([]);
+  expect(html).toContain('data-testid="protected-page-header"');
+  expect(html.match(/<h1\b/g)).toHaveLength(1);
+  expect(html).toContain('href="/projects/project-9"');
+  expect(html).toContain('href="/partnerships/partnership-1/participations"');
+  expect(html).toContain('data-testid="protected-page-body"');
+  expect(html).toContain('data-testid="participant-details"');
+});
 
 it.each(
   routes.filter(({ path }) => /\[[^\]]+\]/.test(path.replace("/[locale]", ""))),

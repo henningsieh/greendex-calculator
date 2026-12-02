@@ -32,7 +32,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import {
   participantEntryDenialMessage,
   useParticipantEntryAccess,
@@ -186,17 +187,18 @@ function RegisteredParticipantDialog({
           <DialogDescription>{t("page.addUserDescription")}</DialogDescription>
         </DialogHeader>
         <form
-          className="space-y-4"
+          className="flex flex-col items-start gap-4"
           onSubmit={(event) => {
             event.preventDefault();
             onSubmit();
           }}
         >
-          <div className="space-y-2" data-testid="participation-user-picker">
-            <span className="text-sm font-medium">
+          <Field data-testid="participation-user-picker">
+            <FieldLabel htmlFor="participant-registered-user">
               {t("page.registeredUser")}
-            </span>
+            </FieldLabel>
             <EntityCombobox
+              id="participant-registered-user"
               label={t("page.registeredUserLabel")}
               value={userId}
               onChange={onUserIdChange}
@@ -204,7 +206,7 @@ function RegisteredParticipantDialog({
               searchBy={t("page.searchBy")}
               disabled={archived || pending}
             />
-          </div>
+          </Field>
           <Button
             data-testid="participation-add"
             disabled={pending || !userId || archived}
@@ -497,27 +499,26 @@ export function ParticipantCoordination({
                 </DialogDescription>
               </DialogHeader>
               <form
-                className="space-y-4"
+                className="flex flex-col items-start gap-4"
                 onSubmit={(event) => {
                   event.preventDefault();
                   setEntryFeedback(undefined);
                   issueInvitation.mutate();
                 }}
               >
-                <div className="space-y-2">
-                  <Label htmlFor="participant-invitation-email">
+                <Field>
+                  <FieldLabel htmlFor="participant-invitation-email">
                     {t("page.inviteeEmail")}
-                  </Label>
-                  <input
+                  </FieldLabel>
+                  <Input
                     id="participant-invitation-email"
                     data-testid="participant-invitation-email"
-                    className="h-9 w-full rounded-md border bg-background px-3 text-sm"
                     type="email"
                     required
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
                   />
-                </div>
+                </Field>
                 <Button
                   data-testid="send-participant-invitation"
                   disabled={issueInvitation.isPending || data.projectArchived}
@@ -614,20 +615,21 @@ export function ParticipantCoordination({
                     </Button>
                   )}
                   {createdLink?.partnershipId === partnershipId && (
-                    <div className="min-w-0 space-y-2">
-                      <Label htmlFor="new-participant-link">
+                    <Field className="min-w-0">
+                      <FieldLabel htmlFor="new-participant-link">
                         {t("page.newLink")}
-                      </Label>
+                      </FieldLabel>
                       <div className="flex flex-wrap gap-2">
-                        <input
+                        <Input
                           id="new-participant-link"
                           data-testid="new-registration-link"
-                          className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm"
+                          className="flex-1"
                           readOnly
                           value={createdLink.url}
                           onFocus={(event) => event.currentTarget.select()}
                         />
                         <Button
+                          data-testid="copy-new-registration-link"
                           type="button"
                           variant="outline"
                           onClick={async () => {
@@ -650,7 +652,7 @@ export function ParticipantCoordination({
                           {t("surface.copy")}
                         </Button>
                       </div>
-                    </div>
+                    </Field>
                   )}
                 </ParticipantRegistrationLinks>
               </div>

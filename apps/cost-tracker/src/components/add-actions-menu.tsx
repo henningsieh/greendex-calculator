@@ -7,6 +7,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -28,6 +29,7 @@ export function AddActionsMenuPlaceholder({ label }: { label: string }) {
   return (
     <span
       aria-hidden="true"
+      data-slot="add-actions-placeholder"
       className={buttonVariants({
         className: ["pointer-events-none opacity-50", narrowLabelSizing],
       })}
@@ -83,16 +85,18 @@ export function AddActionsMenu({
         <AddActionsLabel label={label} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-max max-w-[calc(100vw-2rem)]">
-        {items.map((item) => (
-          <DropdownMenuItem
-            key={item.label}
-            data-testid={item.testId}
-            onClick={item.onSelect}
-          >
-            {item.icon}
-            {item.label}
-          </DropdownMenuItem>
-        ))}
+        <DropdownMenuGroup>
+          {items.map((item) => (
+            <DropdownMenuItem
+              key={item.label}
+              data-testid={item.testId}
+              onClick={item.onSelect}
+            >
+              {item.icon}
+              {item.label}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

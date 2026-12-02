@@ -2,7 +2,7 @@
 
 import { useTranslations } from "@greendex/i18n/client";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { participationPath } from "@/app/paths";
 import { useConfirmDialog } from "@/components/confirm-dialog";
@@ -10,6 +10,13 @@ import { CountryValue } from "@/components/country-value";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Field,
+  FieldContent,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import {
   ParticipantCard,
   ParticipantGrid,
@@ -43,6 +50,8 @@ export function JoinedParticipants({
 }) {
   const t = useTranslations("participations");
   const { confirm, dialog } = useConfirmDialog();
+  const searchId = useId();
+  const agreementId = useId();
   const [search, setSearch] = useState("");
   const [agreement, setAgreement] = useState("all");
   const showFilters = data.participations.length > 6;
@@ -75,6 +84,12 @@ export function JoinedParticipants({
               progress.isError &&
               !isPresentationRefusal(progress.error),
           } as const);
+  const effectiveAgreement =
+    agreementProgress.state === "available" ? agreement : "all";
+  const agreementByParticipation =
+    agreementProgress.state === "available"
+      ? agreementProgress.byParticipation
+      : undefined;
   const term = search.trim().toLocaleLowerCase();
   const visible = data.participations.filter((participant) => {
     if (!showFilters) return true;
@@ -83,10 +98,9 @@ export function JoinedParticipants({
     );
     return (
       matchesSearch &&
-      (agreementProgress.state !== "available" ||
-        agreement === "all" ||
-        agreement ===
-          (agreementProgress.byParticipation.get(participant.id) ?? "unknown"))
+      (effectiveAgreement === "all" ||
+        effectiveAgreement ===
+          (agreementByParticipation?.get(participant.id) ?? "unknown"))
     );
   });
   return (
@@ -102,39 +116,51 @@ export function JoinedParticipants({
         </p>
       )}
       {showFilters && (
-        <div className="flex flex-wrap gap-3">
-          <label className="grid gap-1 text-sm">
-            {t("joined.search")}
-            <input
-              className="h-9 rounded-md border bg-background px-3"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </label>
-          <label className="grid gap-1 text-sm">
-            {t("joined.agreement")}
-            <select
-              className="h-9 rounded-md border bg-background px-3"
-              value={agreement}
-              disabled={agreementProgress.state !== "available"}
-              onChange={(event) => setAgreement(event.target.value)}
-            >
-              {(
-                [
-                  "all",
-                  "current",
-                  "outdated",
-                  "missing",
-                  "unavailable",
-                  "unknown",
-                ] as const
-              ).map((status) => (
-                <option key={status} value={status}>
-                  {t(`joined.agreementStatus.${status}`)}
-                </option>
-              ))}
-            </select>
-          </label>
+        <FieldGroup className="flex-row flex-wrap gap-3">
+          <Field className="w-auto max-w-full">
+            <FieldContent>
+              <FieldLabel htmlFor={searchId}>{t("joined.search")}</FieldLabel>
+              <Input
+                id={searchId}
+                data-testid="joined-participant-search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </FieldContent>
+          </Field>
+          <Field
+            className="w-auto max-w-full"
+            data-disabled={agreementProgress.state !== "available"}
+          >
+            <FieldContent>
+              <FieldLabel htmlFor={agreementId}>
+                {t("joined.agreement")}
+              </FieldLabel>
+              <select
+                id={agreementId}
+                data-testid="joined-participant-agreement"
+                className="h-10 rounded-md border bg-background px-3"
+                value={effectiveAgreement}
+                disabled={agreementProgress.state !== "available"}
+                onChange={(event) => setAgreement(event.target.value)}
+              >
+                {(
+                  [
+                    "all",
+                    "current",
+                    "outdated",
+                    "missing",
+                    "unavailable",
+                    "unknown",
+                  ] as const
+                ).map((status) => (
+                  <option key={status} value={status}>
+                    {t(`joined.agreementStatus.${status}`)}
+                  </option>
+                ))}
+              </select>
+            </FieldContent>
+          </Field>
           {agreementProgress.state === "loading" && (
             <output className="text-sm text-muted-foreground">
               {t("joined.agreementLoading")}
@@ -160,7 +186,7 @@ export function JoinedParticipants({
               )}
             </div>
           )}
-        </div>
+        </FieldGroup>
       )}
       <ParticipantGrid label={t("joined.title")}>
         {data.participations.length === 0 ? (

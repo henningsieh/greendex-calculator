@@ -9,7 +9,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
 import { createQueryClient } from "@/lib/tanstack-react-query/client";
 import deMessages from "@/messages/de/participations.json" with { type: "json" };
-import participationMessages from "@/messages/en-GB/participations.json" with { type: "json" };
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
@@ -220,11 +219,7 @@ async function selectRegisteredUser(
   id: string,
 ) {
   await user.click(screen.getByTestId("participation-actions-menu"));
-  await user.click(
-    await screen.findByRole("menuitem", {
-      name: participationMessages.participations.surface.addRegistered,
-    }),
-  );
+  await user.click(await screen.findByTestId("add-registered-person"));
   await user.click(screen.getByTestId("entity-combobox-trigger"));
   await user.type(screen.getByTestId("entity-search"), id);
   await waitFor(() =>
@@ -355,16 +350,10 @@ describe("ParticipantCoordination", () => {
     const user = userEvent.setup();
     await renderCoordination();
     await waitFor(() =>
-      expect(
-        screen.getByLabelText(
-          participationMessages.participations.joined.agreement,
-        ),
-      ).toBeEnabled(),
+      expect(screen.getByTestId("joined-participant-agreement")).toBeEnabled(),
     );
     await user.selectOptions(
-      screen.getByLabelText(
-        participationMessages.participations.joined.agreement,
-      ),
+      screen.getByTestId("joined-participant-agreement"),
       "current",
     );
     expect(
@@ -374,13 +363,11 @@ describe("ParticipantCoordination", () => {
       screen.queryByTestId("joined-participant-person-2"),
     ).not.toBeInTheDocument();
     await user.selectOptions(
-      screen.getByLabelText(
-        participationMessages.participations.joined.agreement,
-      ),
+      screen.getByTestId("joined-participant-agreement"),
       "all",
     );
     await user.type(
-      screen.getByLabelText(participationMessages.participations.joined.search),
+      screen.getByTestId("joined-participant-search"),
       "person2@example.org",
     );
     expect(screen.getByTestId("joined-participant-person-2")).toBeVisible();
@@ -404,19 +391,18 @@ describe("ParticipantCoordination", () => {
           displayName: `Person ${index}`,
         })),
       });
-      mocks.progress.mockResolvedValueOnce([
+      const progressRows = [
         { participationId: "person-0", agreement: "current" },
         { participationId: "person-1", agreement: "missing" },
-      ]);
+      ];
+      mocks.progress.mockResolvedValueOnce(progressRows);
       const client = await renderCoordination();
       const user = userEvent.setup();
-      const filter = screen.getByLabelText(
-        participationMessages.participations.joined.agreement,
-      );
+      const filter = screen.getByTestId("joined-participant-agreement");
       await waitFor(() => expect(filter).toBeEnabled());
       await user.selectOptions(filter, "current");
       await user.type(
-        screen.getByLabelText(participationMessages.participations.joined.search),
+        screen.getByTestId("joined-participant-search"),
         "Person 1",
       );
       const joined = within(screen.getByTestId("joined-participants"));
@@ -440,13 +426,24 @@ describe("ParticipantCoordination", () => {
         "agreement-progress-unavailable",
       );
       expect(filter).toBeDisabled();
+      expect(filter).toHaveValue("all");
       expect(screen.getByTestId("joined-participant-person-1")).toBeVisible();
       expect(
         screen.queryByTestId("joined-participant-person-0"),
       ).not.toBeInTheDocument();
       if (retry) {
+        mocks.progress.mockResolvedValueOnce(progressRows);
         await user.click(within(unavailable).getByRole("button"));
         await waitFor(() => expect(filter).toBeEnabled());
+        expect(filter).toHaveValue("current");
+        expect(
+          screen.queryByTestId("joined-participant-person-1"),
+        ).not.toBeInTheDocument();
+        await user.clear(screen.getByTestId("joined-participant-search"));
+        expect(screen.getByTestId("joined-participant-person-0")).toBeVisible();
+        expect(
+          screen.queryByTestId("joined-participant-person-1"),
+        ).not.toBeInTheDocument();
       } else {
         expect(within(unavailable).queryByRole("button")).not.toBeInTheDocument();
       }
@@ -467,19 +464,14 @@ describe("ParticipantCoordination", () => {
     mocks.progress.mockReturnValue(progress.promise);
     const user = userEvent.setup();
     await renderCoordination();
-    const filter = screen.getByLabelText(
-      participationMessages.participations.joined.agreement,
-    );
+    const filter = screen.getByTestId("joined-participant-agreement");
     expect(filter).toBeDisabled();
     const joined = within(screen.getByTestId("joined-participants"));
     expect(joined.getByRole("status")).toBeVisible();
     expect(
       joined.queryByTestId("agreement-progress-unavailable"),
     ).not.toBeInTheDocument();
-    await user.type(
-      screen.getByLabelText(participationMessages.participations.joined.search),
-      "Person 1",
-    );
+    await user.type(screen.getByTestId("joined-participant-search"), "Person 1");
     expect(screen.getByTestId("joined-participant-person-1")).toBeVisible();
     expect(screen.queryByTestId("joined-participant-person-0")).toBeNull();
     await act(async () => progress.resolve([]));
@@ -511,45 +503,21 @@ describe("ParticipantCoordination", () => {
       ).toHaveAttribute("data-count", "2"),
     );
     await user.click(screen.getByTestId("participation-actions-menu"));
-    await user.click(
-      await screen.findByRole("menuitem", {
-        name: participationMessages.participations.surface.addRegistered,
-      }),
-    );
+    await user.click(await screen.findByTestId("add-registered-person"));
     expect(
-      screen.getByRole("dialog", {
-        name: participationMessages.participations.surface.addRegistered,
-      }),
+      within(screen.getByRole("dialog")).getByTestId("participation-user-picker"),
     ).toBeVisible();
     await user.keyboard("{Escape}");
     await user.click(screen.getByTestId("participation-actions-menu"));
-    await user.click(
-      await screen.findByRole("menuitem", {
-        name: participationMessages.participations.surface.inviteEmail,
-      }),
-    );
+    await user.click(await screen.findByTestId("invite-person-email"));
     expect(screen.getByTestId("participant-invitation-email")).toBeVisible();
     await user.keyboard("{Escape}");
     await user.click(screen.getByTestId("participation-tab-invitations"));
-    expect(
-      screen.getByRole("region", {
-        name: participationMessages.participations.invitations.title,
-      }),
-    ).toBeVisible();
-    expect(
-      within(
-        screen.getByRole("region", {
-          name: participationMessages.participations.links.title,
-        }),
-      ).getByTestId("create-registration-link"),
-    ).toBeVisible();
+    expect(screen.getByTestId("participant-invitation-invite-1")).toBeVisible();
+    expect(screen.getByTestId("create-registration-link")).toBeVisible();
     await user.click(screen.getByTestId("create-registration-link"));
     const link = await screen.findByTestId("new-registration-link");
-    await user.click(
-      screen.getByRole("button", {
-        name: participationMessages.participations.surface.copy,
-      }),
-    );
+    await user.click(screen.getByTestId("copy-new-registration-link"));
     expect(await navigator.clipboard.readText()).toBe(
       (link as HTMLInputElement).value,
     );
@@ -576,9 +544,7 @@ describe("ParticipantCoordination", () => {
     expect(screen.getByTestId("create-registration-link")).toBeDisabled();
     await user.click(screen.getByTestId("participation-tab-participations"));
     expect(screen.getByTestId("remove-participation-person-1")).toBeDisabled();
-    const search = screen.getByLabelText(
-      participationMessages.participations.joined.search,
-    );
+    const search = screen.getByTestId("joined-participant-search");
     await user.type(search, "Own Person");
     expect(screen.getByTestId("participant-details-person-1")).toHaveAttribute(
       "href",
@@ -587,9 +553,7 @@ describe("ParticipantCoordination", () => {
     expect(
       screen.queryByTestId("joined-participant-other-0"),
     ).not.toBeInTheDocument();
-    const agreement = screen.getByLabelText(
-      participationMessages.participations.joined.agreement,
-    );
+    const agreement = screen.getByTestId("joined-participant-agreement");
     await waitFor(() => expect(agreement).toBeEnabled());
     await user.selectOptions(agreement, "current");
     expect(
@@ -1077,11 +1041,7 @@ describe("ParticipantCoordination", () => {
     const user = userEvent.setup();
     await renderCoordination();
     await user.click(screen.getByTestId("participation-actions-menu"));
-    await user.click(
-      await screen.findByRole("menuitem", {
-        name: participationMessages.participations.surface.inviteEmail,
-      }),
-    );
+    await user.click(await screen.findByTestId("invite-person-email"));
     await user.type(
       screen.getByTestId("participant-invitation-email"),
       "new@example.org",
@@ -1325,18 +1285,14 @@ describe("ParticipantCoordination", () => {
         screen.queryByTestId("remove-participation-person-1"),
       ).not.toBeInTheDocument();
       expect(screen.getByTestId("participant-details-person-1")).toBeVisible();
-      expect(
-        screen.getByLabelText(
-          participationMessages.participations.joined.agreement,
-        ),
-      ).toBeDisabled();
+      expect(screen.getByTestId("joined-participant-agreement")).toBeDisabled();
       expect(
         within(screen.getByTestId("agreement-progress-unavailable")).queryByRole(
           "button",
         ),
       ).not.toBeInTheDocument();
       await userEvent.type(
-        screen.getByLabelText(participationMessages.participations.joined.search),
+        screen.getByTestId("joined-participant-search"),
         "Own Person",
       );
       expect(screen.getByTestId("joined-participant-person-1")).toBeVisible();
