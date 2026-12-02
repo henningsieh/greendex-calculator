@@ -390,12 +390,14 @@
   }
   [data-slot="sheet-overlay"],
   [data-slot="sheet-content"],
+  [data-slot="sidebar"][data-mobile="true"],
   [data-slot="tabs-indicator"],
   [data-slot="toast"],
   [data-slot="sidebar-gap"],
   [data-slot="sidebar-container"],
   [data-slot="sidebar-rail"],
-  [data-slot="sidebar-group-label"] {
+  [data-slot="sidebar-group-label"],
+  [data-slot="sidebar-menu-button"] {
     transition-duration: 0.01ms;
   }
 }

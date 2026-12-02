@@ -283,6 +283,47 @@ test.describe("UI preferences", () => {
     await expectColumnVisibility(page, "startDate", false);
   });
 
+  test("snaps both sidebars only when reduced motion is requested", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await signIn(page, first.email);
+
+    const trigger = page
+      .getByRole("banner")
+      .locator('[data-slot="sidebar-trigger"]');
+    const desktop = page.locator('[data-slot="sidebar"][data-state]');
+    const desktopItem = desktop.getByTestId("sidebar-nav-projects");
+    // Chromium serializes the 0.01ms snap in scientific notation.
+    const snapDuration = /^(?:0|0\.00001|1e-0?5)s$/;
+
+    await expect(desktop).toHaveAttribute("data-state", "expanded");
+    await expect(desktopItem).toHaveCSS("transition-duration", snapDuration);
+    await trigger.click();
+    await expect(desktop).toHaveAttribute("data-state", "collapsed");
+
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect(desktopItem).not.toHaveCSS("transition-duration", snapDuration);
+    await trigger.click();
+    await expect(desktop).toHaveAttribute("data-state", "expanded");
+
+    await page.setViewportSize({ width: 390, height: 800 });
+    await expect(desktop).toBeHidden();
+    const mobile = page.locator('[data-slot="sidebar"][data-mobile="true"]');
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await trigger.click();
+    await expect(mobile).toBeVisible();
+    await expect(mobile).toHaveCSS("transition-duration", snapDuration);
+    await page.keyboard.press("Escape");
+    await expect(mobile).toBeHidden();
+
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await trigger.click();
+    await expect(mobile).toBeVisible();
+    await expect(mobile).not.toHaveCSS("transition-duration", snapDuration);
+  });
+
   test("recovers missing, malformed and unavailable preference storage", async ({
     page,
     context,
