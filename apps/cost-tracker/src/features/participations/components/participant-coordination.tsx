@@ -630,6 +630,7 @@ export function ParticipantCoordination({
                           id="new-participant-link"
                           data-testid="new-registration-link"
                           className="flex-1"
+                          translate="no"
                           readOnly
                           value={createdLink.url}
                           onFocus={(event) => event.currentTarget.select()}
