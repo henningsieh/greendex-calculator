@@ -17,3 +17,11 @@ reviews:
     - "!apps/cost-tracker/src/messages/it/**"
     - "!apps/cost-tracker/src/messages/nl/**"
     - "!apps/cost-tracker/src/messages/sl/**"
+    # Keep higher-signal behavior and tests within the review limit.
+    - "!.coderabbit.yaml"
+    - "!apps/cost-tracker/docs/manual-testing/journey.md"
+    - "!docs/adr/README.md"
+    - "!apps/cost-tracker/src/features/claims/components/claim-review-queue-loading.tsx"
+    - "!apps/cost-tracker/src/features/claims/components/claim-review-queue-page-loading.tsx"
+    - "!apps/cost-tracker/src/features/projects/components/project-list-loading.tsx"
+    - "!apps/cost-tracker/src/features/projects/components/projects-page-loading.tsx"
