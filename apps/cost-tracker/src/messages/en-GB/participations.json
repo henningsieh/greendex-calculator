@@ -22,6 +22,8 @@
     },
     "loading": {
       "projectParticipations": "Loading Participations",
+      "projectParticipationsFailed": "Unable to load Participations",
+      "retry": "Retry",
       "details": "Loading Participation details",
       "report": "Loading Participants"
     },
@@ -111,6 +113,7 @@
         "unavailable": "Unavailable",
         "unknown": "Unknown"
       },
+      "agreementLoading": "Loading agreement status…",
       "agreementUnknown": "Agreement status could not be loaded.",
       "noMatches": "No matching participants."
     },

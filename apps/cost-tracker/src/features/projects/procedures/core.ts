@@ -332,27 +332,33 @@ async function requireProjectAccess({
       activeOrganizationId,
       errors,
     );
-  } else if (scope.partnershipId) {
-    if (!canReadPartner) {
-      const [assignment] = await db
-        .select({ userId: partnerAssignments.userId })
-        .from(partnerAssignments)
-        .where(
-          and(
-            eq(partnerAssignments.partnershipId, scope.partnershipId),
-            eq(partnerAssignments.userId, context.user.id),
-          ),
-        )
-        .limit(1);
-      if (!assignment)
-        throw createSituationErrors(errors).partnerCoordinationRequired();
-    }
-  } else {
+    return { activeOrganizationId, relationship: { kind: "hosted" } } as const;
+  }
+
+  const { partnershipId } = scope;
+  if (!partnershipId) {
     throw distinguishMissing
       ? createSituationErrors(errors).accessDenied()
       : createSituationErrors(errors).projectNotFound();
   }
-  return activeOrganizationId;
+  if (!canReadPartner) {
+    const [assignment] = await db
+      .select({ userId: partnerAssignments.userId })
+      .from(partnerAssignments)
+      .where(
+        and(
+          eq(partnerAssignments.partnershipId, partnershipId),
+          eq(partnerAssignments.userId, context.user.id),
+        ),
+      )
+      .limit(1);
+    if (!assignment)
+      throw createSituationErrors(errors).partnerCoordinationRequired();
+  }
+  return {
+    activeOrganizationId,
+    relationship: { kind: "partner", partnershipId },
+  } as const;
 }
 
 export const projectPageAccess = authorized
@@ -386,11 +392,12 @@ export const getProject = authorized
     }),
   )
   .handler(async ({ context, errors, input }) => {
-    const activeOrganizationId = await requireProjectAccess({
-      context,
-      errors,
-      projectId: input.projectId,
-    });
+    const { activeOrganizationId, relationship: checked } =
+      await requireProjectAccess({
+        context,
+        errors,
+        projectId: input.projectId,
+      });
     const relationship = await resolveRelationship({
       activeOrganizationId,
       projectId: input.projectId,
@@ -418,10 +425,16 @@ export const getProject = authorized
     };
 
     if (relationship.kind === "partner") {
+      if (
+        checked.kind !== "partner" ||
+        checked.partnershipId !== relationship.partnershipId
+      )
+        throw createSituationErrors(errors).projectNotFound();
+      const { partnershipId } = checked;
       const [claim] = await db
         .select({ status: claimsTable.status })
         .from(claimsTable)
-        .where(eq(claimsTable.partnershipId, relationship.partnershipId))
+        .where(eq(claimsTable.partnershipId, partnershipId))
         .limit(1);
 
       return {
@@ -430,12 +443,15 @@ export const getProject = authorized
         hostingOrganization: relationship.hostingOrganization,
         partnership: {
           claimStatus: claim?.status ?? null,
-          id: relationship.partnershipId,
+          id: partnershipId,
           assignedAt: relationship.assignedAt,
           updatedAt: relationship.assignmentUpdatedAt,
         },
       };
     }
+
+    if (checked.kind !== "hosted")
+      throw createSituationErrors(errors).projectNotFound();
 
     const hostedDetail = await db.transaction(async (transaction) => {
       const [hostedProject] = await transaction

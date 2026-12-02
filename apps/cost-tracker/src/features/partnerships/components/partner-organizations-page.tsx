@@ -3,6 +3,7 @@ import { getTranslations } from "@greendex/i18n/server";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 
+import { AddActionsMenuPlaceholder } from "@/components/add-actions-menu";
 import { ProtectedPageLayout } from "@/components/protected-page-layout";
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
 import { PartnerGuideDialog } from "@/features/partnerships/components/partner-guide-dialog";
@@ -18,7 +19,7 @@ import { hasOrganizationMembership } from "@/lib/session";
 export default async function PartnerOrganizationsPage() {
   if (!(await hasOrganizationMembership())) return null;
 
-  const t = await getTranslations("partnerships.partnerOrganizations.page");
+  const t = await getTranslations("partnerships");
 
   // No network gate here: viewers without access hit the page error
   // boundary through the same denial projectPartnerships.list enforces.
@@ -33,26 +34,29 @@ export default async function PartnerOrganizationsPage() {
     if (isPresentationRefusal(error)) return false;
     throw error;
   });
-  const actions = canCreateProjectPartnership
-    ? await PartnershipActionsSection()
-    : null;
   return (
     <ProjectDataErrorBoundary resource="Project Partnerships">
-      {/* The header's right side carries the page's most important
-            actions: the Invite menu (primary) stacked over the guide
-            (ghost), so both stay visible without scrolling past the tabs. */}
       <ProtectedPageLayout
         header={{
           page: "partners",
-          title: t("title"),
-          description: t("description"),
+          title: t("partnerOrganizations.page.title"),
+          description: t("partnerOrganizations.page.description"),
           rightButton: (
-            <div className="flex flex-col items-stretch gap-2">
-              {actions}
+            <div className="flex flex-col">
               <PartnerGuideDialog />
             </div>
           ),
         }}
+        deferredAction={
+          canCreateProjectPartnership
+            ? {
+                content: <PartnershipActionsSection />,
+                fallback: (
+                  <AddActionsMenuPlaceholder label={t("setup.addPartner")} />
+                ),
+              }
+            : undefined
+        }
       >
         <PartnerOrganizationsTabs
           showInvitations={canCreateProjectPartnership}

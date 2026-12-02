@@ -262,6 +262,11 @@ describe("Cost Tracker Project data routes", () => {
     mocks.hasCostTrackerPermissions.mockResolvedValue(false);
     render(<>{await PartnerOrganizationsPage()}</>);
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+    expect(screen.getByTestId("partner-guide-trigger")).toBeVisible();
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("partnership-actions-menu"),
+    ).not.toBeInTheDocument();
     expect(
       screen
         .getByTestId("project-partnership-section")

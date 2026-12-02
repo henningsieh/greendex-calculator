@@ -2,11 +2,14 @@
 
 import { useTranslations } from "@greendex/i18n/client";
 import { LinkIcon, MailPlusIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { createContext, useContext, useState } from "react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 
 import { AddActionsMenu } from "@/components/add-actions-menu";
 import { ProtectedPageLayout } from "@/components/protected-page-layout";
+import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import type { ProjectNavigationContext } from "@/features/breadcrumbs/breadcrumb-routes";
 import { useReadyOrganizationContext } from "@/features/organizations/organization-switch";
 
@@ -21,6 +24,27 @@ export function useParticipantCoordination() {
   const context = useContext(ParticipantCoordinationContext);
   if (!context) throw new Error("ParticipantCoordinationFrame is required");
   return context;
+}
+
+export function ParticipantCoordinationRetry() {
+  const t = useTranslations("participations");
+  const router = useRouter();
+
+  return (
+    <Alert variant="destructive">
+      <AlertTitle>{t("loading.projectParticipationsFailed")}</AlertTitle>
+      <AlertAction>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => router.refresh()}
+        >
+          {t("loading.retry")}
+        </Button>
+      </AlertAction>
+    </Alert>
+  );
 }
 
 export function ParticipantCoordinationFrame({

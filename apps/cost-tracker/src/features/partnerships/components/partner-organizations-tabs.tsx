@@ -7,6 +7,7 @@ import {
   SectionTabsContent,
   SectionTabsList,
   SectionTabsTrigger,
+  SectionTabsWrapper,
 } from "@/components/section-tabs";
 
 /**
@@ -25,28 +26,31 @@ export function PartnerOrganizationsTabs({
   const t = useTranslations("partnerships.partnerOrganizations.tabs");
   if (!showInvitations) return <>{partnerships}</>;
   return (
-    <SectionTabs
-      data-testid="partner-organizations-tabs"
-      defaultValue="partnerships"
-    >
-      <SectionTabsList aria-label={t("label")}>
-        <SectionTabsTrigger
-          data-testid="partner-organizations-tab-partnerships"
-          value="partnerships"
-        >
-          {t("partnerships")}
-        </SectionTabsTrigger>
-        <SectionTabsTrigger
-          data-testid="partner-organizations-tab-invitations"
-          value="invitations"
-        >
-          {t("invitations")}
-        </SectionTabsTrigger>
-      </SectionTabsList>
-      <SectionTabsContent value="partnerships">
-        <div className="mt-10">{partnerships}</div>
-      </SectionTabsContent>
-      <SectionTabsContent value="invitations">{invitations}</SectionTabsContent>
-    </SectionTabs>
+    <SectionTabsWrapper mode="page-body">
+      <SectionTabs
+        data-testid="partner-organizations-tabs"
+        defaultValue="partnerships"
+      >
+        <SectionTabsList aria-label={t("label")}>
+          <SectionTabsTrigger
+            data-testid="partner-organizations-tab-partnerships"
+            value="partnerships"
+          >
+            {t("partnerships")}
+          </SectionTabsTrigger>
+          <SectionTabsTrigger
+            data-testid="partner-organizations-tab-invitations"
+            value="invitations"
+          >
+            {t("invitations")}
+          </SectionTabsTrigger>
+        </SectionTabsList>
+        {Object.entries({ partnerships, invitations }).map(([value, content]) => (
+          <SectionTabsContent key={value} value={value}>
+            <div className="pt-10">{content}</div>
+          </SectionTabsContent>
+        ))}
+      </SectionTabs>
+    </SectionTabsWrapper>
   );
 }

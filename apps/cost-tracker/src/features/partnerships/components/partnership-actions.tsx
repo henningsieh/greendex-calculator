@@ -53,6 +53,7 @@ export function PartnershipActions({
         label={t("setup.addPartner")}
         testId="partnership-actions-menu"
         small={small}
+        wrapOnNarrow={!projectId && !organizationId && !small}
         items={[
           {
             label: t("setup.invitePartner"),

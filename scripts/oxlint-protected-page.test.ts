@@ -127,6 +127,7 @@ it("enforces protected page composition through the real Oxlint configuration", 
 it("accepts migrated production page compositions", () => {
   const files = [
     "apps/cost-tracker/src/features/projects/components/projects-page.tsx",
+    "apps/cost-tracker/src/features/claims/components/claim-review-page.tsx",
     "apps/cost-tracker/src/features/claims/components/claim-review-queue-page.tsx",
     "apps/cost-tracker/src/features/partnerships/components/partner-organizations-page.tsx",
     "apps/cost-tracker/src/features/organizations/components/organization-loading-states.tsx",

@@ -22,6 +22,8 @@
     },
     "loading": {
       "projectParticipations": "Teilnahmen werden geladen",
+      "projectParticipationsFailed": "Teilnahmen konnten nicht geladen werden",
+      "retry": "Erneut versuchen",
       "details": "Teilnahmedetails werden geladen",
       "report": "Teilnehmende werden geladen"
     },
@@ -111,6 +113,7 @@
         "unavailable": "Nicht verfügbar",
         "unknown": "Unbekannt"
       },
+      "agreementLoading": "Vereinbarungsstatus wird geladen…",
       "agreementUnknown": "Der Status der Vereinbarung konnte nicht geladen werden.",
       "noMatches": "Keine passenden Teilnehmenden."
     },

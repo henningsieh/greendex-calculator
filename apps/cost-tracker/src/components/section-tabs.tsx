@@ -8,7 +8,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
  * tabs are pixel-perfect across pages.
  *
  * Style and position are locked here, not at call sites:
- * - `SectionTabsWrapper` provides `mt-10` for nested section tabs.
+ * - `SectionTabsWrapper` provides `mt-10` for nested sections. Page-body tabs
+ *   rely on the protected frame's gap instead.
  * - `SectionTabsRow` owns the trailing-accessory row
  *   (`flex flex-wrap items-center justify-between gap-x-6 gap-y-3`).
  * - `SectionTabsList` / `SectionTabsTrigger` hard-code `variant="line"`
@@ -28,8 +29,16 @@ export function SectionTabs(props: SectionTabsProps) {
   return <Tabs orientation="horizontal" {...props} />;
 }
 
-export function SectionTabsWrapper({ children }: { children: ReactNode }) {
-  return <div className="mt-10">{children}</div>;
+export function SectionTabsWrapper({
+  children,
+  mode = "nested",
+}: {
+  children: ReactNode;
+  mode?: "nested" | "page-body";
+}) {
+  return (
+    <div className={mode === "nested" ? "mt-10" : undefined}>{children}</div>
+  );
 }
 
 export function SectionTabsRow({ children }: { children: ReactNode }) {

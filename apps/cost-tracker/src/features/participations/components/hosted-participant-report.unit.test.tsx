@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, screen, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { Suspense } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,6 +7,7 @@ import { renderWithMessages as render } from "@/__tests__/render-with-messages";
 
 const mocks = vi.hoisted(() => ({
   report: {} as Record<string, unknown>,
+  project: vi.fn(),
 }));
 
 vi.mock("@/lib/orpc/orpc", () => ({
@@ -15,7 +16,7 @@ vi.mock("@/lib/orpc/orpc", () => ({
       get: {
         queryOptions: ({ input }: { input: { projectId: string } }) => ({
           queryKey: ["project", input.projectId],
-          queryFn: async () => undefined,
+          queryFn: mocks.project,
           staleTime: Infinity,
         }),
       },
@@ -78,6 +79,8 @@ function renderReport(canManage = false, archived = false) {
 }
 
 beforeEach(() => {
+  mocks.project.mockReset();
+  mocks.project.mockResolvedValue(null);
   mocks.report = {
     projectId: "project-1",
     agreement: { versionId: "fixture-v1", published: true },
@@ -99,6 +102,49 @@ beforeEach(() => {
 });
 
 describe("Hosting Participant view", { timeout: 20_000 }, () => {
+  it("recovers project details without a prefetched project and displays only hosted details", async () => {
+    mocks.project.mockResolvedValue({
+      relationship: "hosted",
+      name: "Recovered project",
+      location: "Paris",
+      country: "FR",
+      startDate: new Date("2026-06-01T00:00:00Z"),
+      endDate: new Date("2026-06-10T00:00:00Z"),
+      archived: false,
+      partnerOrganizations: [],
+    });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <Suspense fallback={<p>Loading report</p>}>
+          <HostedParticipantReport projectId="project-1" />
+        </Suspense>
+      </QueryClientProvider>,
+    );
+    const header = await screen.findByTestId("participation-project-header");
+    expect(header).toBeVisible();
+    expect(within(header).getByRole("heading", { level: 2 })).toHaveAttribute(
+      "data-project-name",
+      "Recovered project",
+    );
+    act(() => {
+      client.setQueryData(["project", "project-1"], {
+        relationship: "partner",
+        name: "Partner project details",
+      });
+    });
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId("participation-project-header"),
+      ).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.getByTestId("report-participant-participation-Zoe"),
+    ).toBeVisible();
+  });
+
   it("updates project names and report groups from their separate live queries", async () => {
     const client = renderReport();
     const report = await screen.findByTestId("hosted-participant-report");

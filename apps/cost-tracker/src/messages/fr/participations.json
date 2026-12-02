@@ -22,6 +22,8 @@
     },
     "loading": {
       "projectParticipations": "Chargement des participations",
+      "projectParticipationsFailed": "Impossible de charger les participations",
+      "retry": "Réessayer",
       "details": "Chargement des détails de la participation",
       "report": "Chargement des participants"
     },
@@ -111,6 +113,7 @@
         "unavailable": "Indisponible",
         "unknown": "Inconnu"
       },
+      "agreementLoading": "Chargement du statut de l’accord…",
       "agreementUnknown": "Impossible de charger le statut de l’accord.",
       "noMatches": "Aucun participant correspondant."
     },

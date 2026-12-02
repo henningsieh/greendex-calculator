@@ -22,6 +22,8 @@
     },
     "loading": {
       "projectParticipations": "Deelnames laden",
+      "projectParticipationsFailed": "Deelnames konden niet worden geladen",
+      "retry": "Opnieuw proberen",
       "details": "Deelnamedetails laden",
       "report": "Deelnemers laden"
     },
@@ -111,6 +113,7 @@
         "unavailable": "Niet beschikbaar",
         "unknown": "Onbekend"
       },
+      "agreementLoading": "Overeenkomststatus laden…",
       "agreementUnknown": "De status van de overeenkomst kon niet worden geladen.",
       "noMatches": "Geen deelnemers gevonden."
     },

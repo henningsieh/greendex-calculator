@@ -3,6 +3,7 @@
 import { PassThrough } from "node:stream";
 
 import { ORPCError } from "@orpc/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 import { renderToPipeableStream } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -83,7 +84,15 @@ vi.mock("@/lib/orpc/orpc", () => {
           "getReviewDetails",
           "reviewerAccess",
           "listReviewQueue",
-        ].map((name) => [name, { queryOptions }]),
+        ].map((name) => [
+          name,
+          {
+            queryOptions: (options: { input?: unknown }) => ({
+              ...queryOptions(options),
+              queryKey: ["claims", name],
+            }),
+          },
+        ]),
       ),
       participations: {
         get: { queryOptions },
@@ -108,7 +117,7 @@ vi.mock("@/lib/orpc/orpc", () => {
       },
       projectPartnerships: {
         getScope: { queryOptions },
-        list: { queryOptions },
+        list: { queryOptions: () => ({ queryKey: ["partnership-list"] }) },
       },
     },
   };
@@ -181,14 +190,28 @@ vi.mock(
     };
   },
 );
-vi.mock("@/features/partnerships/components/project-partnership-manager", () => ({
-  ProjectPartnershipManager: () => <p>Resolved Partnerships</p>,
-}));
+vi.mock(
+  "@/features/partnerships/components/project-partnership-manager",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/features/partnerships/components/project-partnership-manager")
+      >();
+    return {
+      ProjectPartnershipManager: (props: { canAssign: boolean }) =>
+        mocks.realActions ? (
+          <actual.ProjectPartnershipManager {...props} />
+        ) : (
+          <p>Resolved Partnerships</p>
+        ),
+    };
+  },
+);
 vi.mock("@/features/projects/components/project-workspace", () => ({
   ProjectWorkspace: () => <p>Resolved Project workspace</p>,
 }));
 vi.mock("@/features/partnerships/components/setup-link", () => ({
-  CreateSetupLinkDialog: () => <p>Setup link dialog</p>,
+  CreateSetupLinkDialog: () => null,
   SetupLinkList: () => <p>Setup link list</p>,
 }));
 
@@ -707,40 +730,17 @@ it.each([
   },
 );
 
-it("prefetches the authorized Claim review snapshot", async () => {
-  mocks.query.mockResolvedValue({
+it("streams the authorized Claim review header before its pending draft", async () => {
+  const draft = Promise.withResolvers<undefined>();
+  const details = {
+    projectId: "workshop",
     projectName: "Workshop",
     organizationName: "Partner Organization",
-  });
-  const destination = new PassThrough();
-  destination.resume();
-  const complete = new Promise<void>((resolve) => destination.on("end", resolve));
-  const errors: unknown[] = [];
-  const { pipe } = renderToPipeableStream(
-    <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="UTC">
-      <LocalizedClaimReviewPage
-        params={Promise.resolve({ partnershipId: "requested-partnership" })}
-      />
-    </NextIntlClientProvider>,
-    {
-      onShellReady: () => pipe(destination),
-      onError: (error) => {
-        errors.push(error);
-      },
-    },
-  );
-  await complete;
-  expect(errors).toEqual([]);
-  expect(mocks.query).toHaveBeenCalledWith({
-    input: { partnershipId: "requested-partnership" },
-  });
-  expect(mocks.query).toHaveBeenCalledTimes(5);
-});
-
-it("renders the authorized review context in the page header", async () => {
-  mocks.query.mockResolvedValue({
-    projectName: "Workshop",
-    organizationName: "Partner Organization",
+  };
+  mocks.query.mockImplementation(({ queryKey }) => {
+    if (queryKey?.[1] === "getReviewDetails") return Promise.resolve(details);
+    if (queryKey?.[1] === "getDraft") return draft.promise;
+    return Promise.resolve();
   });
   const destination = new PassThrough();
   let html = "";
@@ -763,9 +763,32 @@ it("renders the authorized review context in the page header", async () => {
       },
     },
   );
-  await complete;
+  try {
+    await expect.poll(() => html).toContain('aria-label="Loading Claim review"');
+    expect(html).toContain(">Claim review</h1>");
+    expect(html).toContain("Workshop · Partner Organization");
+    expect(html).not.toContain("Resolved Claim review");
+  } finally {
+    draft.resolve(undefined);
+    await complete;
+  }
   expect(errors).toEqual([]);
+  expect(html).toContain("Resolved Claim review");
   expect(html).toContain("Workshop · Partner Organization");
+  expect(
+    mocks.query.mock.calls.filter(
+      ([{ queryKey }]) => queryKey?.[1] === "getReviewDetails",
+    ),
+  ).toEqual([
+    [
+      {
+        input: { partnershipId: "requested-partnership" },
+        queryKey: ["claims", "getReviewDetails"],
+      },
+    ],
+  ]);
+  expect(mocks.query).toHaveBeenCalledWith({ input: { projectId: "workshop" } });
+  expect(mocks.query).toHaveBeenCalledTimes(5);
 });
 
 it("degrades the review context instead of failing the page when refused", async () => {
@@ -914,21 +937,32 @@ it("does not load project options for viewers without assignment permission", as
   ).not.toContainEqual(["organization-options"]);
 });
 
-it("starts both selection queries before resolving the ready header", async () => {
+it("streams the header, tabs and list independently of pending action options", async () => {
   mocks.permissions.mockResolvedValue(true);
-  let resolveOptions!: () => void;
-  const pending = new Promise<void>((resolve) => {
-    resolveOptions = resolve;
-  });
-  let startedOptions!: () => void;
-  const started = new Promise<void>((resolve) => {
-    startedOptions = resolve;
-  });
-  let count = 0;
-  mocks.query.mockImplementation((options) => {
-    if (!options.queryKey) return Promise.resolve();
-    if (++count === 2) startedOptions();
-    return pending;
+  mocks.realActions = true;
+  const projects = Promise.withResolvers<void>();
+  const organizations = Promise.withResolvers<void>();
+  const list = Promise.withResolvers<void>();
+  const queryClient = new QueryClient();
+  mocks.query.mockImplementation(({ queryKey }) => {
+    if (queryKey[0] === "hosted-options") return projects.promise;
+    if (queryKey[0] === "organization-options") return organizations.promise;
+    return list.promise.then(() =>
+      queryClient.setQueryData(
+        ["partnership-list"],
+        [
+          {
+            id: "partnership-1",
+            projectId: "workshop",
+            projectName: "Workshop",
+            organizationId: "partner-1",
+            organizationName: "Example Partner Organization",
+            assignedAt: new Date("2026-01-01T00:00:00Z"),
+            costTrackerArchived: false,
+          },
+        ],
+      ),
+    );
   });
   const destination = new PassThrough();
   let html = "";
@@ -940,7 +974,9 @@ it("starts both selection queries before resolving the ready header", async () =
   const errors: unknown[] = [];
   const { pipe } = renderToPipeableStream(
     <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="UTC">
-      <LocalizedPartnerOrganizationsPage />
+      <QueryClientProvider client={queryClient}>
+        <LocalizedPartnerOrganizationsPage />
+      </QueryClientProvider>
     </NextIntlClientProvider>,
     {
       onShellReady: () => pipe(destination),
@@ -950,18 +986,39 @@ it("starts both selection queries before resolving the ready header", async () =
     },
   );
   try {
-    await started;
-    expect(html).not.toContain("Partners");
-    expect(html).not.toContain("Resolved selection options");
-    expect(mocks.query.mock.calls.map(([options]) => options.queryKey)).toEqual(
-      expect.arrayContaining([["hosted-options"], ["organization-options"]]),
+    await expect
+      .poll(() => html)
+      .toContain('aria-label="Loading Project Partnerships"');
+    expect(html).toContain(">Partners</h1>");
+    expect(html).toContain('data-testid="partner-guide-trigger"');
+    expect(html).toContain(
+      'data-testid="partner-organizations-tab-partnerships"',
     );
+    expect(html).toContain('data-testid="partner-organizations-tab-invitations"');
+    expect(html).toMatch(
+      /<span aria-hidden="true"[^>]*>.*Add new Partner.*<\/span>/s,
+    );
+    expect(html).not.toContain('data-testid="partnership-actions-menu"');
+    expect(html).not.toContain("Example Partner Organization");
+    await expect
+      .poll(() => mocks.query.mock.calls.map(([options]) => options.queryKey))
+      .toEqual(
+        expect.arrayContaining([["hosted-options"], ["organization-options"]]),
+      );
+
+    list.resolve();
+    await expect.poll(() => html).toContain("Example Partner Organization");
+    expect(html).not.toContain('data-testid="partnership-actions-menu"');
   } finally {
-    resolveOptions();
+    list.resolve();
+    projects.resolve();
+    organizations.resolve();
     await complete;
   }
   expect(errors).toEqual([]);
-  expect(html).toContain("Resolved selection options");
+  expect(html).toMatch(
+    /<button[^>]*data-testid="partnership-actions-menu"[^>]*>.*Add new Partner.*<\/button>/s,
+  );
 });
 
 it("keys the actions error boundary to the active Organization", async () => {
@@ -981,7 +1038,9 @@ it("keys the actions error boundary to the active Organization", async () => {
 it("continues to the consumer when either optional prefetch fails", async () => {
   mocks.permissions.mockResolvedValue(true);
   mocks.query.mockImplementation((options) =>
-    options.queryKey ? Promise.reject(new Error("private")) : Promise.resolve(),
+    options.queryKey?.[0].endsWith("-options")
+      ? Promise.reject(new Error("private"))
+      : Promise.resolve(),
   );
   const destination = new PassThrough();
   let html = "";
@@ -1008,10 +1067,8 @@ it("Participant personal page requires a session, not active Organization Member
   expect(mocks.membership).not.toHaveBeenCalled();
 });
 
-const dataHeaderRoutes = routes.filter(
-  ({ path }) =>
-    path.endsWith("/claim/review") ||
-    path.endsWith("/participants/[participationId]"),
+const dataHeaderRoutes = routes.filter(({ path }) =>
+  path.endsWith("/participants/[participationId]"),
 );
 
 it("waits for the Claim workspace before committing its header", async () => {

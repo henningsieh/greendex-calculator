@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 import { RouteTransition } from "@/components/view-transition-boundaries";
 import { ProtectedRouteHeader } from "@/features/breadcrumbs/components/protected-route-header";
@@ -8,12 +8,14 @@ type ReadyHeader = ComponentProps<typeof ProtectedRouteHeader>;
 
 export function ProtectedPageLayout({
   header,
+  deferredAction,
   bodyFallback,
   frameProps,
   narrow,
   children,
 }: {
   header: ReadyHeader;
+  deferredAction?: { content: ReactElement; fallback?: ReactElement };
   bodyFallback?: ReactNode;
   frameProps?: FrameProps;
   narrow?: boolean;
@@ -22,7 +24,23 @@ export function ProtectedPageLayout({
   return (
     <RouteTransition>
       <ProtectedPageFrame
-        header={<ProtectedRouteHeader {...header} />}
+        header={
+          <ProtectedRouteHeader
+            {...header}
+            rightButton={
+              deferredAction ? (
+                <div className="flex flex-col items-stretch gap-2">
+                  <Suspense fallback={deferredAction.fallback}>
+                    {deferredAction.content}
+                  </Suspense>
+                  {header.rightButton}
+                </div>
+              ) : (
+                header.rightButton
+              )
+            }
+          />
+        }
         frameProps={frameProps}
         narrow={narrow}
       >

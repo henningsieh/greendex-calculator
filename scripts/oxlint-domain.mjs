@@ -210,6 +210,8 @@ export default {
           owner:
             "Compose protected pages through ProtectedPageLayout, not the header or transition directly.",
           header: "Keep Suspense and header loaders out of the ready header.",
+          action:
+            "Pass deferred action content and its presentational fallback to ProtectedPageLayout without wrapping them in Suspense or using a header loader.",
           dom: "Place the protected page frame before native DOM ancestors.",
           outer:
             "Put loading boundaries inside the protected page body, not around the page frame.",
@@ -311,6 +313,18 @@ export default {
             )
               return;
             for (let parent = node.parent; parent; parent = parent.parent) {
+              if (
+                parent.type === "JSXAttribute" &&
+                parent.name.name === "deferredAction" &&
+                imported(
+                  parent.parent?.name,
+                  "ProtectedPageLayout",
+                  "/protected-page-layout",
+                )
+              ) {
+                context.report({ node, messageId: "action" });
+                break;
+              }
               if (
                 parent.type === "JSXAttribute" &&
                 parent.name.name === "header"

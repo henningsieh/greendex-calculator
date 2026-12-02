@@ -16,6 +16,7 @@ import { ParticipationHeader } from "@/features/participations/components/partic
 import { ParticipationProjectHeader } from "@/features/participations/components/participation-project-header";
 import { AssignedPartnersEmpty } from "@/features/projects/components/assigned-partners-empty";
 import { ProjectArchiveBadge } from "@/features/projects/components/project-status-badge";
+import { ProjectIdSchema } from "@/features/projects/validation-schemas";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import type { Outputs } from "@/lib/orpc/router";
 
@@ -50,7 +51,7 @@ export function HostedParticipantReport({
       input: { projectId },
       meta: { costTrackerORPC: true },
     }),
-    enabled: Boolean(project),
+    enabled: ProjectIdSchema.safeParse(projectId).success,
   });
   const displayedProject =
     currentProject?.relationship === "hosted" ? currentProject : project;

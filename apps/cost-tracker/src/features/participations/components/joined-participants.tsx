@@ -16,12 +16,14 @@ import {
 } from "@/features/participations/components/participant-card";
 import { Link } from "@/lib/i18n/routing";
 import { orpcQuery } from "@/lib/orpc/orpc";
+import { isPresentationRefusal } from "@/lib/orpc/presentation-refusal";
 import type { Outputs } from "@/lib/orpc/router";
 
 export function JoinedParticipants({
   data,
   partnershipId,
   entryAccess,
+  archived,
   removeParticipation,
   setFeedback,
 }: {
@@ -31,6 +33,7 @@ export function JoinedParticipants({
   >;
   partnershipId: string;
   entryAccess: { permitted: boolean };
+  archived: boolean;
   removeParticipation: {
     isPending: boolean;
     variables: string | undefined;
@@ -51,19 +54,40 @@ export function JoinedParticipants({
       meta: { costTrackerORPC: true },
     }),
   );
-  const agreementByParticipation = new Map(
-    (progress.data ?? []).flatMap((row) =>
-      row.participationId ? [[row.participationId, row.agreement] as const] : [],
-    ),
-  );
+  const agreementProgress =
+    entryAccess.permitted && progress.isSuccess
+      ? ({
+          state: "available",
+          byParticipation: new Map(
+            progress.data.flatMap((row) =>
+              row.participationId
+                ? [[row.participationId, row.agreement] as const]
+                : [],
+            ),
+          ),
+        } as const)
+      : entryAccess.permitted && progress.isPending
+        ? ({ state: "loading" } as const)
+        : ({
+            state: "unavailable",
+            canRetry:
+              entryAccess.permitted &&
+              progress.isError &&
+              !isPresentationRefusal(progress.error),
+          } as const);
   const term = search.trim().toLocaleLowerCase();
   const visible = data.participations.filter((participant) => {
     if (!showFilters) return true;
     const matchesSearch = [participant.displayName, participant.email].some(
       (value) => value?.toLocaleLowerCase().includes(term),
     );
-    const status = agreementByParticipation.get(participant.id) ?? "unknown";
-    return matchesSearch && (agreement === "all" || agreement === status);
+    return (
+      matchesSearch &&
+      (agreementProgress.state !== "available" ||
+        agreement === "all" ||
+        agreement ===
+          (agreementProgress.byParticipation.get(participant.id) ?? "unknown"))
+    );
   });
   return (
     <section data-testid="joined-participants" className="space-y-4">
@@ -92,6 +116,7 @@ export function JoinedParticipants({
             <select
               className="h-9 rounded-md border bg-background px-3"
               value={agreement}
+              disabled={agreementProgress.state !== "available"}
               onChange={(event) => setAgreement(event.target.value)}
             >
               {(
@@ -110,13 +135,30 @@ export function JoinedParticipants({
               ))}
             </select>
           </label>
-          {(progress.isError || !entryAccess.permitted) && (
-            <p
+          {agreementProgress.state === "loading" && (
+            <output className="text-sm text-muted-foreground">
+              {t("joined.agreementLoading")}
+            </output>
+          )}
+          {agreementProgress.state === "unavailable" && (
+            <div
               data-testid="agreement-progress-unavailable"
-              className="text-sm text-muted-foreground"
+              className="flex items-center gap-2"
             >
-              {t("joined.agreementUnknown")}
-            </p>
+              <output className="text-sm text-muted-foreground">
+                {t("joined.agreementUnknown")}
+              </output>
+              {agreementProgress.canRetry && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={progress.isFetching}
+                  onClick={() => void progress.refetch()}
+                >
+                  {t("loading.retry")}
+                </Button>
+              )}
+            </div>
           )}
         </div>
       )}
@@ -152,7 +194,7 @@ export function JoinedParticipants({
                 key="remove"
                 type="button"
                 variant="destructive"
-                disabled={removeParticipation.isPending}
+                disabled={archived || removeParticipation.isPending}
                 aria-describedby={titleId}
                 data-testid={`remove-participation-${participant.id}`}
                 onClick={async () => {

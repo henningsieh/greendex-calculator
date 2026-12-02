@@ -555,16 +555,15 @@ export function ParticipantCoordination({
                 <AlertDescription>{feedback.description}</AlertDescription>
               </Alert>
             )}
-            <fieldset disabled={data.projectArchived}>
-              <JoinedParticipants
-                key={String(data.projectArchived)}
-                data={data}
-                partnershipId={partnershipId}
-                entryAccess={entryAccess}
-                removeParticipation={removeParticipation}
-                setFeedback={setFeedback}
-              />
-            </fieldset>
+            <JoinedParticipants
+              key={String(data.projectArchived)}
+              data={data}
+              partnershipId={partnershipId}
+              entryAccess={entryAccess}
+              archived={data.projectArchived}
+              removeParticipation={removeParticipation}
+              setFeedback={setFeedback}
+            />
           </SectionTabsContent>
           <SectionTabsContent value="invitations">
             <div className="space-y-4">

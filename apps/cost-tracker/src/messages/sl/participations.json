@@ -22,6 +22,8 @@
     },
     "loading": {
       "projectParticipations": "Nalaganje udeležb",
+      "projectParticipationsFailed": "Udeležb ni bilo mogoče naložiti",
+      "retry": "Poskusi znova",
       "details": "Nalaganje podrobnosti udeležbe",
       "report": "Nalaganje udeležencev"
     },
@@ -111,6 +113,7 @@
         "unavailable": "Ni na voljo",
         "unknown": "Neznano"
       },
+      "agreementLoading": "Nalaganje stanja sporazuma…",
       "agreementUnknown": "Stanja sporazuma ni bilo mogoče naložiti.",
       "noMatches": "Ni ustreznih udeležencev."
     },
