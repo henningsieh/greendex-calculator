@@ -122,6 +122,17 @@ async function requireOrganizationManager(
   throw createSituationErrors(errors).organizationManagementRequired();
 }
 
+export const organizationPageAccess = authorized.handler(
+  async ({ context, errors }) => {
+    const organizationId = requireActiveOrganization(
+      context.session.activeOrganizationId,
+      errors,
+    );
+    await requireOrganizationManager(context.user.id, organizationId, errors);
+    return { allowed: true };
+  },
+);
+
 export const listMembers = authorized
   .input(OptionalEmptyInputSchema)
   .output(z.object({ members: z.array(MemberSchema) }))

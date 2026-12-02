@@ -1,4 +1,4 @@
-import { partnershipParticipantsPath, projectPath } from "@/app/paths";
+import { partnershipParticipationsPath, projectPath } from "@/app/paths";
 import type { AppHref, AppRoute } from "@/app/routes";
 import type { ShellMessageKey } from "@/features/breadcrumbs/types";
 
@@ -122,7 +122,7 @@ export function navigationForPage(
   if (route.parents === "participations" && context?.partnershipId) {
     items.push({
       label: t(protectedPages.participations.label),
-      href: partnershipParticipantsPath(context.partnershipId),
+      href: partnershipParticipationsPath(context.partnershipId),
       testId: "back-to-participations",
     });
   }

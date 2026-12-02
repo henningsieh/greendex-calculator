@@ -27,7 +27,7 @@ import { orpc } from "@/lib/orpc/orpc";
 import type { Outputs } from "@/lib/orpc/router";
 
 type Participation =
-  Outputs["participations"]["listPartnership"]["participations"][number];
+  Outputs["participations"]["listForClaim"]["participations"][number];
 type Cost = Outputs["costs"]["list"]["entries"][number];
 
 // Display-only sum; the server remains the authority for exact share validation.

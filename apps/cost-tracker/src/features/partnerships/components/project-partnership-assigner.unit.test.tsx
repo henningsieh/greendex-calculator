@@ -107,6 +107,9 @@ async function selectAssignment(user: ReturnType<typeof userEvent.setup>) {
 function expectProjectDataInvalidation(
   invalidateQueries: ReturnType<typeof vi.fn>,
 ) {
+  expect(invalidateQueries).toHaveBeenCalledWith({
+    queryKey: orpcQuery.participations.listHostedReport.key({ type: "query" }),
+  });
   // Red if any generated Project query family is removed from invalidation.
   expect(invalidateQueries).toHaveBeenCalledWith({
     queryKey: orpcQuery.projectPartnerships.list.queryKey(),

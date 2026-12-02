@@ -1,4 +1,3 @@
-import { RouteTransition } from "@/components/view-transition-boundaries";
 import { OrganizationPageSection } from "@/features/organizations/components/organization-page-section";
 import type { OrganizationPageKind } from "@/features/organizations/types";
 import { hasOrganizationMembership } from "@/lib/session";
@@ -17,10 +16,8 @@ async function OrganizationPageView({ page }: { page: OrganizationPageKind }) {
   if (!(await hasOrganizationMembership())) return null;
 
   return (
-    <RouteTransition>
-      <div>
-        <OrganizationPageSection page={page} />
-      </div>
-    </RouteTransition>
+    <div>
+      <OrganizationPageSection page={page} />
+    </div>
   );
 }

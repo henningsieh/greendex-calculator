@@ -4,7 +4,7 @@ import {
   participationPath,
   partnershipClaimPath,
   partnershipClaimReviewPath,
-  partnershipParticipantsPath,
+  partnershipParticipationsPath,
   partnershipPath,
   projectParticipantsPath,
   projectPath,
@@ -19,11 +19,11 @@ it("builds the Project paths", () => {
 
 it("builds the Partnership paths", () => {
   expect(partnershipPath("partnership-1")).toBe("/partnerships/partnership-1");
-  expect(partnershipParticipantsPath("partnership-1")).toBe(
-    "/partnerships/partnership-1/participants",
+  expect(partnershipParticipationsPath("partnership-1")).toBe(
+    "/partnerships/partnership-1/participations",
   );
   expect(participationPath("partnership-1", "participation-1")).toBe(
-    "/partnerships/partnership-1/participants/participation-1",
+    "/partnerships/partnership-1/participations/participation-1",
   );
   expect(partnershipClaimPath("partnership-1")).toBe(
     "/partnerships/partnership-1/claim",
@@ -36,6 +36,6 @@ it("builds the Partnership paths", () => {
 it("encodes every id segment", () => {
   expect(projectPath("a/b?c#d")).toBe("/projects/a%2Fb%3Fc%23d");
   expect(participationPath("p/1", "q 2")).toBe(
-    "/partnerships/p%2F1/participants/q%202",
+    "/partnerships/p%2F1/participations/q%202",
   );
 });

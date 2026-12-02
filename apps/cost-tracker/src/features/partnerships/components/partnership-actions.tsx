@@ -2,16 +2,10 @@
 
 import { useTranslations } from "@greendex/i18n/client";
 import { useSuspenseQueries } from "@tanstack/react-query";
-import { ChevronDownIcon, LinkIcon, MailPlusIcon, PlusIcon } from "lucide-react";
+import { LinkIcon, MailPlusIcon } from "lucide-react";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { AddActionsMenu } from "@/components/add-actions-menu";
 import { AssignOrganizationDialog } from "@/features/partnerships/components/project-partnership-assigner";
 import { CreateSetupLinkDialog } from "@/features/partnerships/components/setup-link";
 import { orpcQuery } from "@/lib/orpc/orpc";
@@ -55,39 +49,26 @@ export function PartnershipActions({
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              data-testid="partnership-actions-menu"
-              size={small ? "xs" : "default"}
-              type="button"
-              variant={small ? "outline" : "default"}
-            />
-          }
-        >
-          <PlusIcon aria-hidden="true" />
-          {t("setup.addPartner")}
-          <ChevronDownIcon aria-hidden="true" />
-        </DropdownMenuTrigger>
-        {/* max-content width: both options stay on one line each. */}
-        <DropdownMenuContent align="end" className="w-max">
-          <DropdownMenuItem
-            data-testid="new-setup-link"
-            onClick={() => setInviteOpen(true)}
-          >
-            <MailPlusIcon aria-hidden="true" />
-            {t("setup.invitePartner")}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            data-testid="assign-organization"
-            onClick={() => setAssignOpen(true)}
-          >
-            <LinkIcon aria-hidden="true" />
-            {t("setup.assignPartner")}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <AddActionsMenu
+        label={t("setup.addPartner")}
+        testId="partnership-actions-menu"
+        small={small}
+        wrapOnNarrow={!projectId && !organizationId && !small}
+        items={[
+          {
+            label: t("setup.invitePartner"),
+            icon: <MailPlusIcon aria-hidden="true" />,
+            testId: "new-setup-link",
+            onSelect: () => setInviteOpen(true),
+          },
+          {
+            label: t("setup.assignPartner"),
+            icon: <LinkIcon aria-hidden="true" />,
+            testId: "assign-organization",
+            onSelect: () => setAssignOpen(true),
+          },
+        ]}
+      />
       <CreateSetupLinkDialog
         onOpenChange={setInviteOpen}
         open={inviteOpen}

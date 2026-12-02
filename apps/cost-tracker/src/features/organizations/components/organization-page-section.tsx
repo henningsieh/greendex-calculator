@@ -1,7 +1,7 @@
 import { getTranslations } from "@greendex/i18n/server";
 
+import { ProtectedPageLayout } from "@/components/protected-page-layout";
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
-import { ProtectedRouteHeader } from "@/features/breadcrumbs/components/protected-route-header";
 import { OrganizationSettings } from "@/features/organizations/components/organization-settings";
 import { OrganizationTeam } from "@/features/organizations/components/organization-team";
 import type { OrganizationPageKind } from "@/features/organizations/types";
@@ -51,21 +51,22 @@ export async function OrganizationPageSection({
           page === "settings" ? "Organization settings" : "Organization staff"
         }
       >
-        <div className="space-y-10">
-          <ProtectedRouteHeader
-            page={page}
-            description={t(
+        <ProtectedPageLayout
+          header={{
+            page,
+            description: t(
               page === "team"
                 ? "page.teamDescription"
                 : "page.settingsDescription",
-            )}
-          />
+            ),
+          }}
+        >
           {page === "settings" ? (
             <OrganizationSettings />
           ) : (
             <OrganizationTeam currentUserEmail={session.user.email} />
           )}
-        </div>
+        </ProtectedPageLayout>
       </ProjectDataErrorBoundary>
     </HydrateClient>
   );

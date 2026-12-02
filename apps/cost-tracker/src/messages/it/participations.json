@@ -1,9 +1,13 @@
 {
   "participations": {
     "report": {
+      "participants": "Partecipanti",
+      "partners": "Partner",
+      "email": "Email",
       "agreementVersion": "Versione dell’accordo",
       "agreementUnpublished": "non è pubblicato, quindi nessun partecipante risulta completato.",
-      "empty": "Nessuno ha ancora aderito a questo progetto.",
+      "empty": "Questo progetto non ha ancora partner.",
+      "emptyGroup": "Non ci sono ancora partecipanti.",
       "country": "Paese:",
       "completed": "completato",
       "pending": "in attesa",
@@ -18,6 +22,8 @@
     },
     "loading": {
       "projectParticipations": "Caricamento delle partecipazioni",
+      "projectParticipationsFailed": "Impossibile caricare le partecipazioni",
+      "retry": "Riprova",
       "details": "Caricamento dei dettagli della partecipazione",
       "report": "Caricamento dei partecipanti"
     },
@@ -26,46 +32,66 @@
       "task": "Attività di verifica",
       "existingParticipation": "Partecipazione al progetto esistente:",
       "assignedUser": "Utente registrato assegnato:",
-      "assignToMe": "Assegna a me l’attività di verifica",
+      "assignToMe": "Assegnami",
       "decision": "Decisione sull’attività di verifica",
-      "resolve": "Risolvi attività di verifica",
+      "resolve": "Risolvi",
       "decisionLabel": "Decisione:",
       "tasksLabel": "Attività di verifica",
       "loading": "Caricamento delle attività di verifica…",
       "loadError": "Impossibile caricare le attività di verifica",
-      "retry": "Riprova attività di verifica",
+      "retry": "Riprova",
       "empty": "Nessuna attività di verifica registrata per questo partenariato di progetto.",
-      "update": "Aggiornamento dell’attività di verifica"
+      "update": "Aggiornamento dell’attività di verifica",
+      "assignedFeedback": "Verifica dei duplicati assegnata a te.",
+      "resolvedFeedback": "Verifica dei duplicati risolta. La partecipazione esistente viene mantenuta; non è stata effettuata alcuna unione.",
+      "status": {
+        "open": "Aperta",
+        "assigned": "Assegnata",
+        "resolved": "Risolta"
+      },
+      "decisions": {
+        "same_person": "Stessa persona",
+        "distinct_persons": "Persone distinte",
+        "dismiss": "Ignora"
+      }
     },
     "groupOrganizer": {
       "loadingUsers": "Caricamento degli utenti registrati…",
       "unavailable": "Gestione dell’organizzatore del gruppo non disponibile",
-      "retryUsers": "Riprova utenti registrati",
+      "retryUsers": "Riprova",
       "description": "I responsabili e gli amministratori dell’organizzazione possono assegnare o revocare un organizzatore del gruppo.",
       "registeredUserLabel": "Utente registrato per l’assegnazione dell’organizzatore del gruppo",
       "selectUser": "Seleziona un utente registrato",
       "noEligible": "Nessun utente registrato idoneo in questa organizzazione.",
-      "assign": "Assegna organizzatore del gruppo",
+      "assign": "Assegna",
       "update": "Aggiornamento dell’organizzatore del gruppo",
-      "revoke": "Revoca assegnazione organizzatore del gruppo"
+      "revoke": "Revoca",
+      "assigned": "Organizzatore del gruppo assegnato a questo partenariato di progetto.",
+      "revoked": "Assegnazione dell’organizzatore del gruppo revocata. I ruoli dei membri restano invariati."
     },
     "invitations": {
       "title": "Inviti dei partecipanti legati all’email",
       "description": "Solo l’indirizzo email invitato può utilizzare ciascun invito. I link inoltrati non concedono alcun accesso.",
       "empty": "Nessun invito registrato per questo partenariato.",
-      "reissue": "Reinvia invito a",
-      "close": "Chiudi invito per",
+      "reissue": "Reinvita",
+      "close": "Chiudi",
       "statusHint": "Lo stato dell’invito non mostra l’avanzamento del profilo o dell’accordo.",
       "pending": "Invito in attesa",
-      "status": "Invito: {status}"
+      "status": "Invito: {status}",
+      "statuses": {
+        "pending": "Invito in attesa",
+        "accepted": "Invito accettato",
+        "revoked": "Invito chiuso",
+        "unknown": "Stato dell’invito sconosciuto"
+      }
     },
     "links": {
       "title": "Link di registrazione dei partecipanti condivisibili",
       "description": "Chiunque abbia un link può usarlo con il proprio account. Chiudi un link quando non serve più.",
       "empty": "Nessun link di registrazione registrato per questo partenariato.",
       "link": "Link",
-      "close": "Chiudi link di registrazione",
-      "reopen": "Riapri link di registrazione",
+      "close": "Chiudi",
+      "reopen": "Riapri",
       "open": "Aperto",
       "closed": "Chiuso"
     },
@@ -74,9 +100,22 @@
       "empty": "Nessun partecipante ha ancora aderito a questo partenariato.",
       "joined": "Aderito",
       "country": "Paese",
-      "detailsFor": "Dettagli della partecipazione",
+      "detailsFor": "Dettagli",
       "count": "{count, plural, one {# partecipazione} other {# partecipazioni}} in {project}",
-      "removeFor": "Rimuovi partecipazione al progetto di {name}"
+      "removeFor": "Rimuovi partecipazione al progetto di {name}",
+      "search": "Cerca nome o email",
+      "agreement": "Accordo",
+      "agreementStatus": {
+        "all": "Tutti",
+        "current": "Attuale",
+        "outdated": "Non aggiornato",
+        "missing": "Mancante",
+        "unavailable": "Non disponibile",
+        "unknown": "Sconosciuto"
+      },
+      "agreementLoading": "Caricamento dello stato dell’accordo…",
+      "agreementUnknown": "Impossibile caricare lo stato dell’accordo.",
+      "noMatches": "Nessun partecipante corrispondente."
     },
     "page": {
       "label": "Partecipazioni al progetto",
@@ -86,20 +125,23 @@
       "registeredUser": "Utente registrato",
       "registeredUserLabel": "Utente registrato",
       "groupOrganizers": "Organizzatori del gruppo",
-      "reviewTasks": "Attività di verifica",
+      "reviewTasks": "Verifiche dei duplicati",
       "reviewTasksDescription": "Verifica le identità duplicate degli utenti registrati. La risoluzione mantiene la partecipazione al progetto esistente.",
       "invitationsTitle": "Inviti dei partecipanti e link di registrazione",
       "invitationsDescription": "Gli inviti legati all’email raggiungono un solo indirizzo e solo quell’account verificato può utilizzarli.",
       "inviteeEmail": "Email dell’invitato",
-      "sendInvitation": "Invia invito al partecipante",
-      "createLink": "Crea link di registrazione del partecipante",
+      "sendInvitation": "Invita",
+      "createLink": "Crea link",
       "newLink": "Nuovo link di registrazione (copia adesso)",
       "adding": "Aggiunta…",
-      "add": "Aggiungi partecipazione",
+      "add": "Aggiungi",
       "hideOrganizers": "Nascondi gestione degli organizzatori del gruppo",
       "manageOrganizers": "Gestisci organizzatori del gruppo",
-      "hideReviews": "Nascondi attività di verifica",
-      "showReviews": "Mostra attività di verifica"
+      "hideReviews": "Nascondi verifiche dei duplicati",
+      "showReviews": "Mostra verifiche dei duplicati",
+      "searchBy": "nome, email o ID",
+      "hosting": "Organizzazione ospitante",
+      "partner": "Organizzazione partner"
     },
     "details": {
       "countryFor": "Paese per",
@@ -118,6 +160,7 @@
       "projects": "Progetti"
     },
     "app": {
+      "archiveReadOnly": "Questo progetto è archiviato e di sola lettura finché il personale autorizzato dell’organizzazione ospitante non lo riapre.",
       "reportDescription": "Partecipanti dell’intero progetto per organizzazione.",
       "coordinateDescription": "Partecipazioni per questo partenariato.",
       "participantDetailsDescription": "Leggi questa partecipazione al progetto e correggi i dati che sei autorizzato a modificare."
@@ -166,13 +209,54 @@
       "revokeOrganizer": {
         "title": "Revocare l’assegnazione dell’organizzatore del gruppo?",
         "description": "Revocare l’assegnazione dell’organizzatore del gruppo per {user}? I ruoli di appartenenza all’organizzazione non cambieranno.",
-        "execute": "Revoca assegnazione"
+        "execute": "Revoca"
       },
       "removeParticipation": {
         "title": "Rimuovere la partecipazione al progetto?",
         "description": "Rimuovere la partecipazione al progetto di {participant}? Questa rimozione non può essere annullata.",
-        "execute": "Rimuovi partecipazione al progetto"
+        "execute": "Rimuovi"
       }
+    },
+    "surface": {
+      "addPerson": "Aggiungi persona",
+      "addRegistered": "Aggiungi",
+      "inviteEmail": "Invita",
+      "copy": "Copia",
+      "remove": "Rimuovi",
+      "tabs": {
+        "participations": "Partecipazioni",
+        "invitations": "Inviti e link",
+        "organizers": "Group Organizers",
+        "duplicates": "Verifica duplicati"
+      },
+      "copied": "Copiato",
+      "copyFailed": "Impossibile copiare",
+      "copyManually": "Seleziona e copia il link manualmente."
+    },
+    "feedback": {
+      "duplicate": "Verifica dei duplicati",
+      "accessDenied": "Accesso negato",
+      "createFailed": "Impossibile aggiungere la partecipazione",
+      "removeFailed": "Impossibile rimuovere la partecipazione al progetto",
+      "entryUnavailable": "Punto di accesso non disponibile",
+      "invitationSent": "Invito inviato",
+      "deliverySucceeded": "Email inviata.",
+      "invitationIssued": "Invito già emesso",
+      "reissueToResend": "Non è stata inviata una nuova email. Emetti di nuovo l’invito per reinviarla.",
+      "deliveryFailed": "Invio email non riuscito",
+      "deliveryFailedDescription": "L’invito è stato creato, ma l’email non è stata inviata. Emettilo di nuovo per riprovare.",
+      "linkCreated": "Link di registrazione creato",
+      "copyLinkNow": "Copialo ora. Il segreto non può essere recuperato dopo aver lasciato questa pagina.",
+      "invitationClosed": "Invito chiuso",
+      "invitationClosedDescription": "L’invito non può più essere usato.",
+      "linkClosed": "Link di registrazione chiuso",
+      "linkClosedDescription": "Il link non può più essere usato.",
+      "linkReopened": "Link di registrazione riaperto",
+      "linkReopenedDescription": "Il link esistente può essere usato di nuovo.",
+      "reopenRefused": "Impossibile riaprire il link di registrazione",
+      "participationRemoved": "Partecipazione al progetto rimossa",
+      "listRefreshed": "L’elenco è stato aggiornato.",
+      "participationAdded": "Partecipazione aggiunta"
     }
   }
 }

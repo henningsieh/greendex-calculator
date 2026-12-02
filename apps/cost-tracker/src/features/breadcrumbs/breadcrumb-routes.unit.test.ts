@@ -111,7 +111,7 @@ describe("protected navigation", () => {
           { label, href: "/projects/project-42" },
           {
             label: "Teilnahmen",
-            href: "/partnerships/partnership-7/participants",
+            href: "/partnerships/partnership-7/participations",
             testId: "back-to-participations",
           },
         ],

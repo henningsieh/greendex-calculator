@@ -1,9 +1,13 @@
 {
   "participations": {
     "report": {
+      "participants": "Deelnemers",
+      "partners": "Partners",
+      "email": "E-mail",
       "agreementVersion": "Versie van de overeenkomst",
       "agreementUnpublished": "is niet gepubliceerd, dus geen enkele deelnemer telt als voltooid.",
-      "empty": "Er zijn nog geen deelnemers aan dit project.",
+      "empty": "Dit project heeft nog geen partners.",
+      "emptyGroup": "Nog geen deelnemers.",
       "country": "Land:",
       "completed": "voltooid",
       "pending": "in afwachting",
@@ -18,6 +22,8 @@
     },
     "loading": {
       "projectParticipations": "Deelnames laden",
+      "projectParticipationsFailed": "Deelnames konden niet worden geladen",
+      "retry": "Opnieuw proberen",
       "details": "Deelnamedetails laden",
       "report": "Deelnemers laden"
     },
@@ -26,46 +32,66 @@
       "task": "Beoordelingstaak",
       "existingParticipation": "Bestaande projectdeelname:",
       "assignedUser": "Toegewezen geregistreerde gebruiker:",
-      "assignToMe": "Beoordelingstaak aan mij toewijzen",
+      "assignToMe": "Aan mij toewijzen",
       "decision": "Besluit over beoordelingstaak",
-      "resolve": "Beoordelingstaak afhandelen",
+      "resolve": "Oplossen",
       "decisionLabel": "Besluit:",
       "tasksLabel": "Beoordelingstaken",
       "loading": "Beoordelingstaken laden…",
       "loadError": "Beoordelingstaken kunnen niet worden geladen",
-      "retry": "Beoordelingstaken opnieuw proberen",
+      "retry": "Opnieuw proberen",
       "empty": "Er zijn geen beoordelingstaken vastgelegd voor deze projectpartnerschap.",
-      "update": "Update beoordelingstaak"
+      "update": "Update beoordelingstaak",
+      "assignedFeedback": "Controle op duplicaten aan jou toegewezen.",
+      "resolvedFeedback": "Controle op duplicaten afgehandeld. De bestaande projectdeelname blijft behouden; er is niets samengevoegd.",
+      "status": {
+        "open": "Open",
+        "assigned": "Toegewezen",
+        "resolved": "Afgehandeld"
+      },
+      "decisions": {
+        "same_person": "Dezelfde persoon",
+        "distinct_persons": "Verschillende personen",
+        "dismiss": "Afwijzen"
+      }
     },
     "groupOrganizer": {
       "loadingUsers": "Geregistreerde gebruikers laden…",
       "unavailable": "Beheer van groepsorganisatoren is niet beschikbaar",
-      "retryUsers": "Geregistreerde gebruikers opnieuw proberen",
+      "retryUsers": "Opnieuw proberen",
       "description": "Eigenaren en beheerders van de organisatie kunnen een groepsorganisator toewijzen of intrekken.",
       "registeredUserLabel": "Geregistreerde gebruiker voor toewijzing als groepsorganisator",
       "selectUser": "Selecteer een geregistreerde gebruiker",
       "noEligible": "Geen in aanmerking komende geregistreerde gebruikers in deze organisatie.",
-      "assign": "Groepsorganisator toewijzen",
+      "assign": "Toewijzen",
       "update": "Update groepsorganisator",
-      "revoke": "Toewijzing als groepsorganisator intrekken"
+      "revoke": "Intrekken",
+      "assigned": "Groepsorganisator toegewezen aan dit projectpartnerschap.",
+      "revoked": "Toewijzing van groepsorganisator ingetrokken. Lidmaatschapsrollen blijven ongewijzigd."
     },
     "invitations": {
       "title": "Aan e-mail gebonden deelnemersuitnodigingen",
       "description": "Alleen het uitgenodigde e-mailadres kan elke uitnodiging gebruiken. Doorgestuurde links geven geen toegang.",
       "empty": "Er zijn geen uitnodigingen vastgelegd voor dit partnerschap.",
-      "reissue": "Uitnodiging opnieuw versturen voor",
-      "close": "Uitnodiging sluiten voor",
+      "reissue": "Opnieuw uitnodigen",
+      "close": "Sluiten",
       "statusHint": "De uitnodigingsstatus toont geen voortgang van profiel of overeenkomst.",
       "pending": "Uitnodiging in afwachting",
-      "status": "Uitnodiging: {status}"
+      "status": "Uitnodiging: {status}",
+      "statuses": {
+        "pending": "Uitnodiging in afwachting",
+        "accepted": "Uitnodiging geaccepteerd",
+        "revoked": "Uitnodiging gesloten",
+        "unknown": "Onbekende uitnodigingsstatus"
+      }
     },
     "links": {
       "title": "Deelbare registratielinks voor deelnemers",
       "description": "Iedereen met een link kan die met een eigen account gebruiken. Sluit een link zodra die niet meer nodig is.",
       "empty": "Er zijn geen registratielinks vastgelegd voor dit partnerschap.",
       "link": "Link",
-      "close": "Registratielink sluiten",
-      "reopen": "Registratielink heropenen",
+      "close": "Sluiten",
+      "reopen": "Heropenen",
       "open": "Open",
       "closed": "Gesloten"
     },
@@ -74,9 +100,22 @@
       "empty": "Er zijn nog geen deelnemers aan dit partnerschap toegetreden.",
       "joined": "Toegetreden",
       "country": "Land",
-      "detailsFor": "Deelnamedetails",
+      "detailsFor": "Details",
       "count": "{count, plural, one {# deelname} other {# deelnames}} in {project}",
-      "removeFor": "Projectdeelname van {name} verwijderen"
+      "removeFor": "Projectdeelname van {name} verwijderen",
+      "search": "Zoek naam of e-mail",
+      "agreement": "Overeenkomst",
+      "agreementStatus": {
+        "all": "Alle",
+        "current": "Actueel",
+        "outdated": "Verouderd",
+        "missing": "Ontbreekt",
+        "unavailable": "Niet beschikbaar",
+        "unknown": "Onbekend"
+      },
+      "agreementLoading": "Overeenkomststatus laden…",
+      "agreementUnknown": "De status van de overeenkomst kon niet worden geladen.",
+      "noMatches": "Geen deelnemers gevonden."
     },
     "page": {
       "label": "Projectdeelnames",
@@ -86,20 +125,23 @@
       "registeredUser": "Geregistreerde gebruiker",
       "registeredUserLabel": "Geregistreerde gebruiker",
       "groupOrganizers": "Groepsorganisatoren",
-      "reviewTasks": "Beoordelingstaken",
+      "reviewTasks": "Controles op duplicaten",
       "reviewTasksDescription": "Beoordeel dubbele identiteiten van geregistreerde gebruikers. Bij afhandeling blijft de bestaande projectdeelname behouden.",
       "invitationsTitle": "Deelnemersuitnodigingen en registratielinks",
       "invitationsDescription": "Aan e-mail gebonden uitnodigingen bereiken één adres, en alleen dat geverifieerde account kan ze gebruiken.",
       "inviteeEmail": "E-mailadres van uitgenodigde",
-      "sendInvitation": "Deelnemersuitnodiging versturen",
-      "createLink": "Deelnemersregistratielink aanmaken",
+      "sendInvitation": "Uitnodigen",
+      "createLink": "Link maken",
       "newLink": "Nieuwe registratielink (kopieer nu)",
       "adding": "Toevoegen…",
-      "add": "Deelname toevoegen",
+      "add": "Toevoegen",
       "hideOrganizers": "Beheer van groepsorganisatoren verbergen",
       "manageOrganizers": "Groepsorganisatoren beheren",
-      "hideReviews": "Beoordelingstaken verbergen",
-      "showReviews": "Beoordelingstaken tonen"
+      "hideReviews": "Controles op duplicaten verbergen",
+      "showReviews": "Controles op duplicaten tonen",
+      "searchBy": "naam, e-mail of ID",
+      "hosting": "Gastorganisatie",
+      "partner": "Partnerorganisatie"
     },
     "details": {
       "countryFor": "Land voor",
@@ -118,6 +160,7 @@
       "projects": "Projecten"
     },
     "app": {
+      "archiveReadOnly": "Dit project is gearchiveerd en alleen-lezen totdat bevoegd hostingpersoneel het heropent.",
       "reportDescription": "Deelnemers per organisatie voor het hele project.",
       "coordinateDescription": "Deelnames voor dit partnerschap.",
       "participantDetailsDescription": "Bekijk deze projectdeelname en corrigeer de gegevens die je mag corrigeren."
@@ -166,13 +209,54 @@
       "revokeOrganizer": {
         "title": "Toewijzing als groepsorganisator intrekken?",
         "description": "De toewijzing als groepsorganisator van {user} intrekken? De rollen van het organisatielidmaatschap veranderen niet.",
-        "execute": "Toewijzing intrekken"
+        "execute": "Intrekken"
       },
       "removeParticipation": {
         "title": "Projectdeelname verwijderen?",
         "description": "De projectdeelname van {participant} verwijderen? Dit kan niet ongedaan worden gemaakt.",
-        "execute": "Projectdeelname verwijderen"
+        "execute": "Verwijderen"
       }
+    },
+    "surface": {
+      "addPerson": "Persoon toevoegen",
+      "addRegistered": "Toevoegen",
+      "inviteEmail": "Uitnodigen",
+      "copy": "Kopiëren",
+      "remove": "Verwijderen",
+      "tabs": {
+        "participations": "Deelnames",
+        "invitations": "Uitnodigingen en links",
+        "organizers": "Group Organizers",
+        "duplicates": "Dubbele personen controleren"
+      },
+      "copied": "Gekopieerd",
+      "copyFailed": "Kopiëren mislukt",
+      "copyManually": "Selecteer en kopieer de link handmatig."
+    },
+    "feedback": {
+      "duplicate": "Controle op duplicaten",
+      "accessDenied": "Toegang geweigerd",
+      "createFailed": "Deelname toevoegen mislukt",
+      "removeFailed": "Projectdeelname verwijderen mislukt",
+      "entryUnavailable": "Toegangspunt niet beschikbaar",
+      "invitationSent": "Uitnodiging verzonden",
+      "deliverySucceeded": "E-mail is verzonden.",
+      "invitationIssued": "Uitnodiging al uitgegeven",
+      "reissueToResend": "Er is geen nieuwe e-mail verzonden. Geef de uitnodiging opnieuw uit om deze te verzenden.",
+      "deliveryFailed": "E-mail verzenden mislukt",
+      "deliveryFailedDescription": "De uitnodiging is aangemaakt, maar de e-mail is niet verzonden. Geef deze opnieuw uit om het nogmaals te proberen.",
+      "linkCreated": "Registratielink aangemaakt",
+      "copyLinkNow": "Kopieer deze nu. De geheime sleutel kan na het verlaten van deze pagina niet worden opgehaald.",
+      "invitationClosed": "Uitnodiging gesloten",
+      "invitationClosedDescription": "De uitnodiging kan niet meer worden gebruikt.",
+      "linkClosed": "Registratielink gesloten",
+      "linkClosedDescription": "De link kan niet meer worden gebruikt.",
+      "linkReopened": "Registratielink heropend",
+      "linkReopenedDescription": "De bestaande link kan weer worden gebruikt.",
+      "reopenRefused": "Registratielink kan niet worden heropend",
+      "participationRemoved": "Projectdeelname verwijderd",
+      "listRefreshed": "De lijst is vernieuwd.",
+      "participationAdded": "Deelname toegevoegd"
     }
   }
 }

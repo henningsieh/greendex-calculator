@@ -1,9 +1,13 @@
 {
   "participations": {
     "report": {
+      "participants": "Teilnehmende",
+      "partners": "Partner",
+      "email": "E-Mail",
       "agreementVersion": "Agreement-Version",
       "agreementUnpublished": "ist nicht veröffentlicht, daher zählt keine teilnehmende Person als abgeschlossen.",
-      "empty": "Noch niemand nimmt an diesem Projekt teil.",
+      "empty": "Dieses Projekt hat noch keine Partner.",
+      "emptyGroup": "Noch keine Teilnehmenden.",
       "country": "Land:",
       "completed": "abgeschlossen",
       "pending": "ausstehend",
@@ -18,54 +22,76 @@
     },
     "loading": {
       "projectParticipations": "Teilnahmen werden geladen",
+      "projectParticipationsFailed": "Teilnahmen konnten nicht geladen werden",
+      "retry": "Erneut versuchen",
       "details": "Teilnahmedetails werden geladen",
       "report": "Teilnehmende werden geladen"
     },
     "review": {
       "registeredUser": "Registrierte Person:",
-      "task": "Review Task",
+      "task": "Dublettenprüfung",
       "existingParticipation": "Bestehende Teilnahme:",
       "assignedUser": "Zugewiesene registrierte Person:",
-      "assignToMe": "Review Task mir zuweisen",
-      "decision": "Review-Task-Entscheidung",
-      "resolve": "Review Task auflösen",
+      "assignToMe": "Mir zuweisen",
+      "decision": "Entscheidung",
+      "resolve": "Entscheiden",
       "decisionLabel": "Entscheidung:",
-      "tasksLabel": "Review Tasks",
-      "loading": "Review Tasks werden geladen…",
-      "loadError": "Review Tasks konnten nicht geladen werden",
-      "retry": "Review Tasks erneut laden",
-      "empty": "Für diese Projektpartnerschaft sind keine Review Tasks erfasst.",
-      "update": "Review-Task-Aktualisierung"
+      "tasksLabel": "Dublettenprüfung",
+      "loading": "Dublettenprüfung wird geladen…",
+      "loadError": "Dublettenprüfung konnte nicht geladen werden",
+      "retry": "Erneut versuchen",
+      "empty": "Keine Dublettenprüfungen vorhanden.",
+      "update": "Dublettenprüfung aktualisiert",
+      "assignedFeedback": "Dublettenprüfung dir zugewiesen.",
+      "resolvedFeedback": "Dublettenprüfung abgeschlossen. Die bestehende Projektteilnahme bleibt erhalten; es wurde nichts zusammengeführt.",
+      "status": {
+        "open": "Offen",
+        "assigned": "Zugewiesen",
+        "resolved": "Abgeschlossen"
+      },
+      "decisions": {
+        "same_person": "Dieselbe Person",
+        "distinct_persons": "Verschiedene Personen",
+        "dismiss": "Verwerfen"
+      }
     },
     "groupOrganizer": {
       "loadingUsers": "Registrierte Personen werden geladen…",
       "unavailable": "Group-Organizer-Verwaltung nicht verfügbar",
-      "retryUsers": "Registrierte Personen erneut laden",
+      "retryUsers": "Erneut versuchen",
       "description": "Organization Owners und Organization Admins können Group Organizer zuweisen oder entziehen.",
       "registeredUserLabel": "Registrierte Person für Group-Organizer-Zuweisung",
       "selectUser": "Registrierte Person auswählen",
       "noEligible": "Keine geeigneten registrierten Personen in dieser Organisation.",
-      "assign": "Group Organizer zuweisen",
+      "assign": "Zuweisen",
       "update": "Group-Organizer-Aktualisierung",
-      "revoke": "Zuweisung als Gruppenorganisator widerrufen"
+      "revoke": "Entziehen",
+      "assigned": "Gruppenorganisation für diese Projektpartnerschaft zugewiesen.",
+      "revoked": "Gruppenorganisation entzogen. Die Rollen der Organisationsmitgliedschaft bleiben unverändert."
     },
     "invitations": {
       "title": "E-Mail-gebundene Teilnehmendeneinladungen",
       "description": "Nur die eingeladene E-Mail-Adresse kann eine Einladung einlösen. Weitergeleitete Links gewähren keinen Zugriff.",
       "empty": "Für diese Partnerschaft sind keine Einladungen erfasst.",
-      "reissue": "Einladung erneut ausstellen für",
-      "close": "Einladung schließen für",
+      "reissue": "Erneut einladen",
+      "close": "Schließen",
       "statusHint": "Der Einladungsstatus zeigt keinen Profil- oder Agreement-Fortschritt.",
       "pending": "Einladung ausstehend",
-      "status": "Einladung: {status}"
+      "status": "Einladung: {status}",
+      "statuses": {
+        "pending": "Einladung ausstehend",
+        "accepted": "Einladung angenommen",
+        "revoked": "Einladung geschlossen",
+        "unknown": "Unbekannter Einladungsstatus"
+      }
     },
     "links": {
       "title": "Teilbare Teilnehmenden-Registrierungslinks",
       "description": "Jede Person mit dem Link kann ihn mit ihrem eigenen Konto einlösen. Schließe einen Link, wenn er nicht mehr benötigt wird.",
       "empty": "Für diese Partnerschaft sind keine Registrierungslinks erfasst.",
       "link": "Link",
-      "close": "Registrierungslink schließen",
-      "reopen": "Registrierungslink wieder öffnen",
+      "close": "Schließen",
+      "reopen": "Wieder öffnen",
       "open": "Offen",
       "closed": "Geschlossen"
     },
@@ -74,9 +100,22 @@
       "empty": "Noch keine Teilnehmenden sind dieser Partnerschaft beigetreten.",
       "joined": "Beigetreten",
       "country": "Land",
-      "detailsFor": "Teilnahmedetails",
+      "detailsFor": "Details",
       "count": "{count, plural, one {# Teilnahme} other {# Teilnahmen}} in {project}",
-      "removeFor": "Projektteilnahme von {name} entfernen"
+      "removeFor": "Projektteilnahme von {name} entfernen",
+      "search": "Name oder E-Mail suchen",
+      "agreement": "Vereinbarung",
+      "agreementStatus": {
+        "all": "Alle",
+        "current": "Aktuell",
+        "outdated": "Veraltet",
+        "missing": "Fehlt",
+        "unavailable": "Nicht verfügbar",
+        "unknown": "Unbekannt"
+      },
+      "agreementLoading": "Vereinbarungsstatus wird geladen…",
+      "agreementUnknown": "Der Status der Vereinbarung konnte nicht geladen werden.",
+      "noMatches": "Keine passenden Teilnehmenden."
     },
     "page": {
       "label": "Teilnahmen",
@@ -86,20 +125,23 @@
       "registeredUser": "Registrierte Person",
       "registeredUserLabel": "Registrierte Person",
       "groupOrganizers": "Group Organizers",
-      "reviewTasks": "Review Tasks",
+      "reviewTasks": "Dublettenprüfungen",
       "reviewTasksDescription": "Prüfe doppelte Identitäten registrierter Personen. Die Auflösung behält die bestehende Teilnahme.",
       "invitationsTitle": "Teilnehmendeneinladungen und Registrierungslinks",
       "invitationsDescription": "E-Mail-gebundene Einladungen erreichen eine Adresse; nur dieses verifizierte Konto kann sie einlösen.",
       "inviteeEmail": "E-Mail der eingeladenen Person",
-      "sendInvitation": "Teilnehmendeneinladung senden",
-      "createLink": "Teilnehmenden-Registrierungslink erstellen",
+      "sendInvitation": "Einladen",
+      "createLink": "Link erstellen",
       "newLink": "Neuer Registrierungslink (jetzt kopieren)",
       "adding": "Wird hinzugefügt…",
-      "add": "Projektteilnahme hinzufügen",
+      "add": "Hinzufügen",
       "hideOrganizers": "Gruppenorganisator-Verwaltung ausblenden",
       "manageOrganizers": "Gruppenorganisatoren verwalten",
-      "hideReviews": "Prüfaufgaben ausblenden",
-      "showReviews": "Prüfaufgaben anzeigen"
+      "hideReviews": "Dublettenprüfungen ausblenden",
+      "showReviews": "Dublettenprüfungen anzeigen",
+      "searchBy": "Name, E-Mail oder ID",
+      "hosting": "Gastgebende Organisation",
+      "partner": "Partnerorganisation"
     },
     "details": {
       "countryFor": "Land für",
@@ -118,6 +160,7 @@
       "projects": "Projekte"
     },
     "app": {
+      "archiveReadOnly": "Dieses Projekt ist archiviert und schreibgeschützt, bis berechtigte Mitarbeitende der veranstaltenden Organisation es wieder öffnen.",
       "reportDescription": "Projektweite Teilnehmende nach Organisation.",
       "coordinateDescription": "Teilnahmen für diese Partnerschaft.",
       "participantDetailsDescription": "Lies diese Teilnahme und korrigiere die Daten, die du korrigieren darfst."
@@ -166,13 +209,54 @@
       "revokeOrganizer": {
         "title": "Gruppenorganisator-Zuweisung widerrufen?",
         "description": "Die Gruppenorganisator-Zuweisung für {user} widerrufen? Die Rollen der Organisationsmitgliedschaft bleiben unverändert.",
-        "execute": "Zuweisung widerrufen"
+        "execute": "Entziehen"
       },
       "removeParticipation": {
         "title": "Projektteilnahme entfernen?",
         "description": "Die Projektteilnahme von {participant} entfernen? Dies kann nicht rückgängig gemacht werden.",
-        "execute": "Projektteilnahme entfernen"
+        "execute": "Entfernen"
       }
+    },
+    "surface": {
+      "addPerson": "Person hinzufügen",
+      "addRegistered": "Hinzufügen",
+      "inviteEmail": "Einladen",
+      "copy": "Kopieren",
+      "remove": "Entfernen",
+      "tabs": {
+        "participations": "Teilnahmen",
+        "invitations": "Einladungen und Links",
+        "organizers": "Group Organizers",
+        "duplicates": "Dublettenprüfung"
+      },
+      "copied": "Kopiert",
+      "copyFailed": "Kopieren fehlgeschlagen",
+      "copyManually": "Link auswählen und manuell kopieren."
+    },
+    "feedback": {
+      "duplicate": "Dublettenprüfung",
+      "accessDenied": "Zugriff verweigert",
+      "createFailed": "Teilnahme konnte nicht hinzugefügt werden",
+      "removeFailed": "Projektteilnahme konnte nicht entfernt werden",
+      "entryUnavailable": "Zugangspunkt nicht verfügbar",
+      "invitationSent": "Einladung gesendet",
+      "deliverySucceeded": "Die E-Mail wurde zugestellt.",
+      "invitationIssued": "Einladung bereits ausgestellt",
+      "reissueToResend": "Es wurde keine neue E-Mail gesendet. Erneut ausstellen, um sie zu senden.",
+      "deliveryFailed": "E-Mail-Zustellung fehlgeschlagen",
+      "deliveryFailedDescription": "Die Einladung wurde erstellt, aber die E-Mail nicht zugestellt. Erneut ausstellen, um es nochmals zu versuchen.",
+      "linkCreated": "Registrierungslink erstellt",
+      "copyLinkNow": "Jetzt kopieren. Der geheime Schlüssel kann nach Verlassen dieser Seite nicht wiederhergestellt werden.",
+      "invitationClosed": "Einladung geschlossen",
+      "invitationClosedDescription": "Die Einladung kann nicht mehr verwendet werden.",
+      "linkClosed": "Registrierungslink geschlossen",
+      "linkClosedDescription": "Der Link kann nicht mehr verwendet werden.",
+      "linkReopened": "Registrierungslink wieder geöffnet",
+      "linkReopenedDescription": "Der vorhandene Link kann wieder verwendet werden.",
+      "reopenRefused": "Registrierungslink kann nicht wieder geöffnet werden",
+      "participationRemoved": "Projektteilnahme entfernt",
+      "listRefreshed": "Die Liste wurde aktualisiert.",
+      "participationAdded": "Teilnahme hinzugefügt"
     }
   }
 }

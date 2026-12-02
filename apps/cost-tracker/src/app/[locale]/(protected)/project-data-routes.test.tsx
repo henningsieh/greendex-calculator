@@ -44,6 +44,20 @@ vi.mock("@/features/projects/components/project-list-section", () => ({
     <p data-testid="project-list-section">Project list section</p>
   ),
 }));
+vi.mock("@/features/partnerships/components/partnership-actions", () => ({
+  PartnershipActions: ({ projectId }: { projectId: string }) => (
+    <button data-testid="host-partnership-actions" data-project-id={projectId}>
+      Add Partner
+    </button>
+  ),
+}));
+vi.mock("@/features/partnerships/components/partnership-actions-section", () => ({
+  PartnershipActionsSection: async ({ projectId }: { projectId: string }) => (
+    <button data-testid="host-partnership-actions" data-project-id={projectId}>
+      Add Partner
+    </button>
+  ),
+}));
 vi.mock("@/features/partnerships/components/partner-network-guide", () => ({
   PartnerNetworkGuide: () => <p data-testid="partner-network-guide" />,
 }));
@@ -73,8 +87,18 @@ vi.mock(
   }),
 );
 vi.mock("@/features/participations/components/hosted-participant-report", () => ({
-  HostedParticipantReport: () => (
-    <p data-testid="hosted-participant-report">Hosted participant report</p>
+  HostedParticipantReport: ({
+    project,
+  }: {
+    project?: { name: string; country: string; location: string };
+  }) => (
+    <p
+      data-testid="hosted-participant-report"
+      data-country={project?.country}
+      data-place={project?.location}
+    >
+      {project?.name ?? "Hosted participant report"}
+    </p>
   ),
 }));
 vi.mock("@/features/projects/components/project-workspace-section", () => ({
@@ -134,6 +158,11 @@ vi.mock("@/lib/orpc/orpc", () => ({
       },
     },
     projectPartnerships: {
+      getScope: {
+        queryOptions: ({ input }: { input: { partnershipId: string } }) => ({
+          queryKey: ["scope", input.partnershipId],
+        }),
+      },
       list: { queryOptions: () => ({ queryKey: ["partnerships", "list"] }) },
     },
     participations: {
@@ -157,6 +186,9 @@ vi.mock("next/headers", () => ({
 vi.mock("next/server", () => ({
   connection: () => Promise.resolve(),
 }));
+vi.mock("@/features/organizations/organization-switch", () => ({
+  useReadyOrganizationContext: () => null,
+}));
 vi.mock("@/lib/orpc/client.server", () => ({}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/features/partnerships/procedures/assigned-partnerships", () => ({
@@ -169,6 +201,9 @@ vi.mock("@/lib/session", () => ({
   hasOrganizationMembership: mocks.hasOrganizationMembership,
   getSession: mocks.getSession,
   requireSession: vi.fn().mockResolvedValue({ user: { id: "test-user" } }),
+  requireActiveOrganization: vi
+    .fn()
+    .mockResolvedValue({ organization: { name: "Host" } }),
 }));
 vi.mock("@/lib/tanstack-react-query/hydration", () => ({
   getQueryClient: () => queryClient,
@@ -177,7 +212,7 @@ vi.mock("@/lib/tanstack-react-query/hydration", () => ({
 }));
 
 import PartnerOrganizationsPage from "@/app/[locale]/(protected)/partner-organizations/page";
-import PartnershipParticipantsPage from "@/app/[locale]/(protected)/partnerships/[partnershipId]/participants/page";
+import PartnershipParticipantsPage from "@/app/[locale]/(protected)/partnerships/[partnershipId]/participations/page";
 import ProjectPage from "@/app/[locale]/(protected)/projects/[id]/page";
 import HostedParticipantsPage from "@/app/[locale]/(protected)/projects/[id]/participants/page";
 import ProjectsPage from "@/app/[locale]/(protected)/projects/page";
@@ -227,6 +262,11 @@ describe("Cost Tracker Project data routes", () => {
     mocks.hasCostTrackerPermissions.mockResolvedValue(false);
     render(<>{await PartnerOrganizationsPage()}</>);
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+    expect(screen.getByTestId("partner-guide-trigger")).toBeVisible();
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("partnership-actions-menu"),
+    ).not.toBeInTheDocument();
     expect(
       screen
         .getByTestId("project-partnership-section")
@@ -243,6 +283,12 @@ describe("Cost Tracker Project data routes", () => {
 
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
     expect(screen.getByTestId("project-list-section")).toBeInTheDocument();
+    const header = screen.getByTestId("protected-page-header");
+    const body = screen.getByTestId("protected-page-body");
+    expect(header).toContainElement(screen.getByRole("heading", { level: 1 }));
+    expect(body).toContainElement(screen.getByTestId("project-list-section"));
+    expect(header.nextElementSibling).toBe(body);
+    expect(header.parentElement).toHaveClass("gap-6");
     expect(mocks.query).not.toHaveBeenCalled();
   });
 
@@ -306,7 +352,9 @@ describe("Cost Tracker Project data routes", () => {
     ).toBeInTheDocument();
     expect(screen.getByTestId("project-workspace-section")).toBeInTheDocument();
     expect(screen.getByTestId("hosted-participants-section")).toBeInTheDocument();
-    expect(mocks.query).not.toHaveBeenCalled();
+    expect(mocks.query).toHaveBeenCalledWith({
+      queryKey: ["projects", "detail", "project-1"],
+    });
   });
 
   it("defaults to Hosted and prefetches only the selected list", async () => {
@@ -428,7 +476,7 @@ describe("Cost Tracker Project data routes", () => {
   it("prefetches only the requested Partnership's server-authorized list", async () => {
     render(
       await RealPartnershipParticipantsSection({
-        params: Promise.resolve({ partnershipId: "own-partnership" }),
+        partnershipId: "own-partnership",
       }),
     );
     expect(mocks.query).toHaveBeenCalledWith({
@@ -440,71 +488,108 @@ describe("Cost Tracker Project data routes", () => {
     );
   });
 
-  it("prefetches only the requested Hosting report", async () => {
-    mocks.query.mockResolvedValueOnce({ projectId: "project-9" });
+  it("prefetches the requested Hosting report in its body", async () => {
     render(
       await RealHostedParticipantsSection({
-        params: Promise.resolve({ id: "project-9" }),
+        projectId: "project-9",
+        canManagePartnerships: false,
       }),
     );
-
     expect(mocks.query).toHaveBeenCalledWith({
       queryKey: ["participants-report", "project-9"],
     });
-    expect(mocks.query).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("hosted-participant-report")).toBeInTheDocument();
+  });
+
+  it.each([
+    { archived: false, permission: true, visible: true },
+    { archived: false, permission: false, visible: false },
+    { archived: true, permission: true, visible: false },
+  ])(
+    "gates Host setup by lifecycle and permission",
+    async ({ archived, permission, visible }) => {
+      mocks.hasCostTrackerPermissions.mockResolvedValue(permission);
+      mocks.query.mockResolvedValueOnce({
+        id: "project-9",
+        relationship: "hosted",
+        archived,
+      });
+      render(
+        <>
+          {await HostedParticipantsPage({
+            params: Promise.resolve({ id: "project-9" }),
+          })}
+        </>,
+      );
+      const action = screen.queryByTestId("host-partnership-actions");
+      if (visible) expect(action).toHaveAttribute("data-project-id", "project-9");
+      else expect(action).not.toBeInTheDocument();
+    },
+  );
+
+  it("hides Host setup if the permission check fails", async () => {
+    mocks.query.mockResolvedValueOnce({
+      id: "project-9",
+      relationship: "hosted",
+      archived: false,
+    });
+    mocks.hasCostTrackerPermissions.mockRejectedValueOnce(
+      new Error("unavailable"),
+    );
+    render(
+      <>
+        {await HostedParticipantsPage({
+          params: Promise.resolve({ id: "project-9" }),
+        })}
+      </>,
+    );
+    expect(
+      screen.queryByTestId("host-partnership-actions"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not use Partner metadata as Host context", async () => {
+    mocks.query.mockResolvedValueOnce({
+      id: "project-9",
+      relationship: "partner",
+    });
+    render(
+      <>
+        {await HostedParticipantsPage({
+          params: Promise.resolve({ id: "project-9" }),
+        })}
+      </>,
+    );
     expect(
       screen
         .getByRole("navigation")
         .querySelector('a[href$="/projects/project-9"]'),
-    ).toBeVisible();
-    expect(screen.getByTestId("hosted-participant-report")).toBeInTheDocument();
+    ).toBeNull();
+    expect(
+      screen.queryByTestId("host-partnership-actions"),
+    ).not.toBeInTheDocument();
   });
 
-  it("omits the project link when the hosting report denies a direct request", async () => {
+  it("uses a generic header and no actions when metadata is refused", async () => {
     mocks.query.mockRejectedValueOnce(new ORPCError("FORBIDDEN"));
-
     render(
-      await RealHostedParticipantsSection({
-        params: Promise.resolve({ id: "foreign-project" }),
-      }),
+      <>
+        {await HostedParticipantsPage({
+          params: Promise.resolve({ id: "foreign-project" }),
+        })}
+      </>,
     );
-
+    expect(screen.getByRole("heading", { level: 1 })).toBeVisible();
     expect(
       screen
         .getByRole("navigation")
         .querySelector('a[href$="/projects/foreign-project"]'),
     ).toBeNull();
-    expect(mocks.query).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId("hosted-participant-report")).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("host-partnership-actions"),
+    ).not.toBeInTheDocument();
+    expect(mocks.hasCostTrackerPermissions).not.toHaveBeenCalled();
   });
-
-  it.each([
-    { relationship: "hosted", keepsLink: true },
-    { relationship: "partner", keepsLink: false },
-  ])(
-    "checks the $relationship project context after a report failure",
-    async ({ relationship, keepsLink }) => {
-      mocks.query
-        .mockRejectedValueOnce(new Error("Report unavailable"))
-        .mockResolvedValueOnce({ id: "project-9", relationship });
-
-      render(
-        await RealHostedParticipantsSection({
-          params: Promise.resolve({ id: "project-9" }),
-        }),
-      );
-
-      const projectLink = screen
-        .getByRole("navigation")
-        .querySelector('a[href$="/projects/project-9"]');
-      if (keepsLink) {
-        expect(projectLink).toBeVisible();
-      } else {
-        expect(projectLink).toBeNull();
-      }
-      expect(screen.getByTestId("hosted-participant-report")).toBeInTheDocument();
-    },
-  );
 
   it("prefetches Project detail without depending on the list return destination", async () => {
     render(

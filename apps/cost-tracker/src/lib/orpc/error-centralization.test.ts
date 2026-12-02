@@ -16,6 +16,13 @@ import { createSituationErrors } from "@/lib/orpc/errors";
 // Private invariant exceptions remain raw. Pin exact expressions, not entire
 // files; the procedure boundary sanitizes exceptions raised by procedures.
 const privateInvariantThrows: Record<string, string[]> = {
+  "proxy.ts": [
+    'new Error("Invalid denial renderer origin")',
+    'new Error("Denial renderer failed")',
+  ],
+  "features/participations/components/participant-coordination-frame.tsx": [
+    'new Error("ParticipantCoordinationFrame is required")',
+  ],
   "features/projects/procedures/list.ts": [
     'new Error("Expected at least one SQL condition.")',
     'new Error("Expected at least one SQL condition.")',

@@ -26,7 +26,10 @@ import {
   ProjectDetailSchema,
   ProjectListScopeAvailabilitySchema,
 } from "@/features/projects/validation-schemas";
-import { createSituationErrors } from "@/lib/orpc/errors";
+import {
+  createSituationErrors,
+  type ScopeErrorConstructors,
+} from "@/lib/orpc/errors";
 import { authorized, hasCostTrackerPermissions } from "@/lib/orpc/middleware";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -249,6 +252,128 @@ export const availableScopes = authorized
     };
   });
 
+async function requireProjectAccess({
+  context,
+  errors,
+  projectId,
+  distinguishMissing = false,
+}: {
+  context: {
+    headers: Headers;
+    session: { activeOrganizationId?: string | null };
+    user: { id: string };
+  };
+  errors: ScopeErrorConstructors;
+  projectId: string;
+  distinguishMissing?: boolean;
+}) {
+  const activeOrganizationId = context.session.activeOrganizationId;
+  if (!activeOrganizationId) {
+    throw createSituationErrors(errors).selectOrganization();
+  }
+
+  const [canReadHosted, canReadPartner] = await Promise.all([
+    hasCostTrackerPermissions(context.headers, { project: ["read"] }),
+    hasCostTrackerPermissions(context.headers, {
+      project: ["read"],
+      projectPartnership: ["read"],
+    }),
+  ]);
+  const [membership] = await db
+    .select({ role: member.role })
+    .from(member)
+    .where(
+      and(
+        eq(member.organizationId, activeOrganizationId),
+        eq(member.userId, context.user.id),
+      ),
+    )
+    .limit(1);
+  if (!membership) throw createSituationErrors(errors).notMember();
+  const canCoordinateHosted =
+    membership &&
+    (hasOrganizationRole(membership.role, ORGANIZATION_ROLES.OrganizationOwner) ||
+      hasOrganizationRole(
+        membership.role,
+        ORGANIZATION_ROLES.OrganizationAdmin,
+      ) ||
+      hasOrganizationRole(
+        membership.role,
+        ORGANIZATION_ROLES.ProjectCoordinator,
+      ));
+  const canReadProject = canReadHosted || canReadPartner || canCoordinateHosted;
+  if (!distinguishMissing && !canReadProject) {
+    throw createSituationErrors(errors).projectReadRequired();
+  }
+
+  const [scope] = await db
+    .select({
+      hostId: projectsTable.organizationId,
+      partnershipId: projectPartnerOrganizationsTable.id,
+    })
+    .from(projectsTable)
+    .leftJoin(
+      projectPartnerOrganizationsTable,
+      and(
+        eq(projectPartnerOrganizationsTable.projectId, projectsTable.id),
+        eq(projectPartnerOrganizationsTable.organizationId, activeOrganizationId),
+      ),
+    )
+    .where(eq(projectsTable.id, projectId))
+    .limit(1);
+  if (!scope) throw createSituationErrors(errors).projectNotFound();
+  if (!canReadProject) throw createSituationErrors(errors).projectReadRequired();
+  if (scope.hostId === activeOrganizationId) {
+    if (!canCoordinateHosted)
+      throw createSituationErrors(errors).hostingStaffRequired();
+    await requireHostCoordination(
+      projectId,
+      context.user.id,
+      activeOrganizationId,
+      errors,
+    );
+    return { activeOrganizationId, relationship: { kind: "hosted" } } as const;
+  }
+
+  const { partnershipId } = scope;
+  if (!partnershipId) {
+    throw distinguishMissing
+      ? createSituationErrors(errors).accessDenied()
+      : createSituationErrors(errors).projectNotFound();
+  }
+  if (!canReadPartner) {
+    const [assignment] = await db
+      .select({ userId: partnerAssignments.userId })
+      .from(partnerAssignments)
+      .where(
+        and(
+          eq(partnerAssignments.partnershipId, partnershipId),
+          eq(partnerAssignments.userId, context.user.id),
+        ),
+      )
+      .limit(1);
+    if (!assignment)
+      throw createSituationErrors(errors).partnerCoordinationRequired();
+  }
+  return {
+    activeOrganizationId,
+    relationship: { kind: "partner", partnershipId },
+  } as const;
+}
+
+export const projectPageAccess = authorized
+  .input(ProjectDetailInputSchema)
+  .meta(openapi({ tags: ["Projects"], summary: "Check project page access" }))
+  .handler(async ({ context, errors, input }) => {
+    await requireProjectAccess({
+      context,
+      errors,
+      projectId: input.projectId,
+      distinguishMissing: true,
+    });
+    return { allowed: true };
+  });
+
 /**
  * Returns the active Organization's relationship-specific Project view.
  *
@@ -267,54 +392,18 @@ export const getProject = authorized
     }),
   )
   .handler(async ({ context, errors, input }) => {
-    const activeOrganizationId = context.session.activeOrganizationId;
-    if (!activeOrganizationId) {
-      throw createSituationErrors(errors).selectOrganization();
-    }
-
-    const [canReadHosted, canReadPartner] = await Promise.all([
-      hasCostTrackerPermissions(context.headers, { project: ["read"] }),
-      hasCostTrackerPermissions(context.headers, {
-        project: ["read"],
-        projectPartnership: ["read"],
-      }),
-    ]);
-    const [membership] = await db
-      .select({ role: member.role })
-      .from(member)
-      .where(
-        and(
-          eq(member.organizationId, activeOrganizationId),
-          eq(member.userId, context.user.id),
-        ),
-      )
-      .limit(1);
-    if (!membership) throw createSituationErrors(errors).notMember();
-    const canCoordinateHosted =
-      membership &&
-      (hasOrganizationRole(
-        membership.role,
-        ORGANIZATION_ROLES.OrganizationOwner,
-      ) ||
-        hasOrganizationRole(
-          membership.role,
-          ORGANIZATION_ROLES.OrganizationAdmin,
-        ) ||
-        hasOrganizationRole(
-          membership.role,
-          ORGANIZATION_ROLES.ProjectCoordinator,
-        ));
-    if (!(canReadHosted || canReadPartner || canCoordinateHosted)) {
-      throw createSituationErrors(errors).projectReadRequired();
-    }
-
+    const { activeOrganizationId, relationship: checked } =
+      await requireProjectAccess({
+        context,
+        errors,
+        projectId: input.projectId,
+      });
     const relationship = await resolveRelationship({
       activeOrganizationId,
       projectId: input.projectId,
     });
-    if (relationship.kind === "inaccessible") {
+    if (relationship.kind === "inaccessible")
       throw createSituationErrors(errors).projectNotFound();
-    }
 
     // Whole days until endDate, never -0: inside the final 24 hours after
     // expiry Math.ceil collapses to -0, which the workspace reads as
@@ -336,28 +425,16 @@ export const getProject = authorized
     };
 
     if (relationship.kind === "partner") {
-      if (!canReadPartner) {
-        // Assignment-scoped coordinators may read exactly the Partnership
-        // they are assigned to; membership plus assignment, never role alone.
-        const [assignment] = await db
-          .select({ userId: partnerAssignments.userId })
-          .from(partnerAssignments)
-          .where(
-            and(
-              eq(partnerAssignments.partnershipId, relationship.partnershipId),
-              eq(partnerAssignments.userId, context.user.id),
-            ),
-          )
-          .limit(1);
-        if (!assignment || !membership) {
-          throw createSituationErrors(errors).partnerCoordinationRequired();
-        }
-      }
-
+      if (
+        checked.kind !== "partner" ||
+        checked.partnershipId !== relationship.partnershipId
+      )
+        throw createSituationErrors(errors).projectNotFound();
+      const { partnershipId } = checked;
       const [claim] = await db
         .select({ status: claimsTable.status })
         .from(claimsTable)
-        .where(eq(claimsTable.partnershipId, relationship.partnershipId))
+        .where(eq(claimsTable.partnershipId, partnershipId))
         .limit(1);
 
       return {
@@ -366,16 +443,15 @@ export const getProject = authorized
         hostingOrganization: relationship.hostingOrganization,
         partnership: {
           claimStatus: claim?.status ?? null,
-          id: relationship.partnershipId,
+          id: partnershipId,
           assignedAt: relationship.assignedAt,
           updatedAt: relationship.assignmentUpdatedAt,
         },
       };
     }
 
-    if (!canCoordinateHosted) {
-      throw createSituationErrors(errors).hostingStaffRequired();
-    }
+    if (checked.kind !== "hosted")
+      throw createSituationErrors(errors).projectNotFound();
 
     const hostedDetail = await db.transaction(async (transaction) => {
       const [hostedProject] = await transaction

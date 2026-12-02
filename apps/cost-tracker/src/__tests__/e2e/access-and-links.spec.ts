@@ -181,10 +181,13 @@ async function pageFor(browser: Browser, actor: Actor, baseURL: string) {
 }
 
 async function denied(page: Page) {
-  await expect(page.getByTestId("data-error-fallback")).toBeVisible({
+  await expect(
+    page
+      .getByTestId("data-error-fallback")
+      .or(page.getByRole("main").getByRole("alert")),
+  ).toBeVisible({
     timeout: 90_000,
   });
-  await expect(page.getByTestId("retry-project-data")).toBeVisible();
 }
 
 async function partnerPage(page: Page) {
@@ -373,10 +376,38 @@ test.describe.serial("N1 N3 N4 N6 access and links", () => {
     await a.getByTestId("accept-organization-invitation").click();
     // Preserve the original full-URL match; only the diagnostic receives a boolean.
     await expectPrivateURL(a, /\/projects$/, { timeout: 90_000 });
+    const foreign = await pageFor(browser, "P", baseURL!);
+    for (const suffix of ["", "/claim", "/claim/review"]) {
+      const response = await foreign.goto(
+        `/de/partnerships/${ids.foreignPartnership}${suffix}`,
+      );
+      expect(response?.status()).toBe(403);
+      await expect(foreign.getByRole("main").getByRole("alert")).toBeVisible();
+    }
+    const missingId = randomUUID();
+    for (const suffix of ["", "/claim", "/claim/review", "/participants"]) {
+      const response = await foreign.goto(
+        `/de/partnerships/${missingId}${suffix}`,
+      );
+      expect(response?.status()).not.toBe(403);
+    }
+    expect(
+      (
+        await foreign.goto(
+          `/de/partnerships/${ids.foreignPartnership}/participants`,
+        )
+      )?.status(),
+    ).not.toBe(403);
     for (const page of [h, a]) {
       await page.goto(`/projects/${projectId}`);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.getByTestId("hosted-participants")).toBeVisible();
+      await expect(
+        page.getByTestId(`partnership-participations-${ids.partnership}`),
+      ).toHaveCount(0);
+      await expect(
+        page.getByTestId(`partnership-participations-${ids.foreignPartnership}`),
+      ).toHaveCount(0);
       await expect(page.getByTestId("organization-assignment")).toHaveCount(0);
     }
     await h.goto(`/de/projects/${projectId}/participants`);
@@ -386,13 +417,14 @@ test.describe.serial("N1 N3 N4 N6 access and links", () => {
     ).toBeVisible();
     await expect(breadcrumbs.locator('[aria-current="page"]')).toBeVisible();
 
-    await h.goto(`/de/partnerships/${ids.partnership}/participants`);
-    await expect(
-      breadcrumbs.locator(`a[href="/de/projects/${projectId}"]`),
-    ).toBeVisible();
+    expect(
+      (
+        await h.goto(`/de/partnerships/${ids.partnership}/participations`)
+      )?.status(),
+    ).toBe(403);
+    await expect(h.getByRole("main").getByRole("alert")).toBeVisible();
     await expect(h.getByTestId("participation-add")).toHaveCount(0);
-    await breadcrumbs.locator(`a[href="/de/projects/${projectId}"]`).click();
-    await expect(h).toHaveURL(new RegExp(`/de/projects/${projectId}$`));
+    await h.goto(`/de/projects/${projectId}`);
 
     const pageSection = h.locator("main [data-navigation-section]:visible");
     const sidebarSection = (testId: string) =>
@@ -444,7 +476,7 @@ test.describe.serial("N1 N3 N4 N6 access and links", () => {
     const partner = await pageFor(browser, "P", baseURL!);
     await partnerPage(partner);
     await expect(
-      partner.locator('a[href*="/partnerships/"][href$="/participants"]'),
+      partner.locator('a[href*="/partnerships/"][href$="/participations"]'),
     ).toBeVisible();
     await expect(partner.getByTestId("organization-assignment")).toHaveCount(0);
     await h.goto("/organization/team");
@@ -472,7 +504,7 @@ test.describe.serial("N1 N3 N4 N6 access and links", () => {
     for (const route of [
       `/projects/${projectId}`,
       `/projects/${projectId}/participants`,
-      `/partnerships/${ids.partnership}/participants`,
+      `/partnerships/${ids.partnership}/participations`,
       `/partnerships/${ids.partnership}/claim`,
       `/partnerships/${ids.partnership}/claim/review`,
     ]) {
@@ -508,19 +540,19 @@ test.describe.serial("N1 N3 N4 N6 access and links", () => {
     const p = await pageFor(browser, "P", baseURL!);
     await partnerPage(p);
     await expect(
-      p.locator('a[href*="/partnerships/"][href$="/participants"]'),
+      p.locator('a[href*="/partnerships/"][href$="/participations"]'),
     ).toBeVisible();
     const f = await pageFor(browser, "F", baseURL!);
     for (const [route, _resource] of [
       [`/projects/${projectId}/participants`, "Hosting Participant view"],
-      [`/partnerships/${ids.partnership}/participants`, "Project Participations"],
+      [
+        `/partnerships/${ids.partnership}/participations`,
+        "Project Participations",
+      ],
       [`/partnerships/${ids.partnership}/claim`, "Claim workspace"],
     ]) {
       await f.goto(route);
       await denied(f);
-      await expect(f.locator('nav[aria-label="breadcrumb"]:visible')).toHaveCount(
-        1,
-      );
       // Text-free: no link to the protected partnership leaks.
       await expect(
         f.locator(
@@ -740,7 +772,8 @@ test.describe.serial("N1 N3 N4 N6 access and links", () => {
       issuedByUserId: actors.P.id,
     });
     const p = await pageFor(browser, "P", baseURL!);
-    await p.goto(`/partnerships/${ids.partnership}/participants`);
+    await p.goto(`/partnerships/${ids.partnership}/participations`);
+    await p.getByTestId("participation-tab-invitations").click();
     await expect(
       p
         .getByTestId(`participant-invitation-${ids.oldParticipantInvitation}`)
@@ -788,8 +821,12 @@ test.describe.serial("N1 N3 N4 N6 access and links", () => {
     baseURL,
   }) => {
     const p = await pageFor(browser, "P", baseURL!);
-    await p.goto(`/partnerships/${ids.partnership}/participants`);
+    await p.goto(`/partnerships/${ids.partnership}/participations`);
+    await p.getByTestId("participation-actions-menu").click();
+    await p.getByTestId("invite-person-email").click();
     await expect(p.getByTestId("send-participant-invitation")).toBeVisible();
+    await p.keyboard.press("Escape");
+    await p.getByTestId("participation-tab-invitations").click();
     await p.getByTestId("create-registration-link").click();
     // Text-free: the created link input carries a value (functional proof).
     await expect(p.locator("#new-participant-link")).not.toBeEmpty();

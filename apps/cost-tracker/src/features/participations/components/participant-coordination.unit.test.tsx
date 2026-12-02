@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
 import { createQueryClient } from "@/lib/tanstack-react-query/client";
+import deMessages from "@/messages/de/participations.json" with { type: "json" };
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
@@ -15,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   searchOnboarded: vi.fn(),
   remove: vi.fn(),
   revoke: vi.fn(),
+  assign: vi.fn(),
   issueInvitation: vi.fn(),
   reissueInvitation: vi.fn(),
   createRegistrationLink: vi.fn(),
@@ -22,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   setRegistrationLinkOpen: vi.fn(),
   members: vi.fn(),
   reviews: vi.fn(),
+  progress: vi.fn().mockResolvedValue([]),
 }));
 
 const browserSession = vi.hoisted(() => ({
@@ -40,7 +43,10 @@ vi.mock("@/lib/orpc/orpc", async (importOriginal) => {
   return {
     ...original,
     orpc: {
-      projectPartnerships: { removePartnerCoordinator: mocks.revoke },
+      projectPartnerships: {
+        removePartnerCoordinator: mocks.revoke,
+        assignPartnerCoordinator: mocks.assign,
+      },
       participantOnboarding: {
         issueInvitation: mocks.issueInvitation,
         reissueInvitation: mocks.reissueInvitation,
@@ -67,6 +73,7 @@ vi.mock("@/lib/orpc/orpc", async (importOriginal) => {
       projects: original.orpcQuery.projects,
       duplicateReviews: {
         list: {
+          queryKey: original.orpcQuery.duplicateReviews.list.queryKey,
           queryOptions: (
             ...args: Parameters<
               typeof original.orpcQuery.duplicateReviews.list.queryOptions
@@ -78,6 +85,20 @@ vi.mock("@/lib/orpc/orpc", async (importOriginal) => {
         },
       },
       participations: {
+        listOnboardingProgress: {
+          queryKey:
+            original.orpcQuery.participations.listOnboardingProgress.queryKey,
+          queryOptions: (
+            ...args: Parameters<
+              typeof original.orpcQuery.participations.listOnboardingProgress.queryOptions
+            >
+          ) => ({
+            ...original.orpcQuery.participations.listOnboardingProgress.queryOptions(
+              ...args,
+            ),
+            queryFn: mocks.progress,
+          }),
+        },
         listPartnership: {
           queryKey: (
             ...args: Parameters<
@@ -156,11 +177,13 @@ vi.mock("@/components/ui/popover", async () => {
 
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
 import { ParticipantCoordination } from "@/features/participations/components/participant-coordination";
+import { ParticipantCoordinationFrame } from "@/features/participations/components/participant-coordination-frame";
+import { ParticipantInvitations } from "@/features/participations/components/participant-invitation-sections";
 import { orpcQuery } from "@/lib/orpc/orpc";
 
-async function renderCoordination() {
+async function renderCoordination(locale: "en-GB" | "de" = "en-GB") {
   const client = createQueryClient();
-  await client.query(
+  const data = await client.query(
     orpcQuery.participations.listPartnership.queryOptions({
       input: { partnershipId: "own-partnership" },
       meta: { costTrackerORPC: true },
@@ -168,8 +191,25 @@ async function renderCoordination() {
   );
   render(
     <QueryClientProvider client={client}>
-      <ParticipantCoordination partnershipId="own-partnership" />
+      <ParticipantCoordinationFrame
+        description=""
+        action={
+          data.entryContext &&
+          browserSession.activeOrganizationId ===
+            data.entryContext.partnerOrganizationId &&
+          browserSession.role !== ORGANIZATION_ROLES.ProjectCoordinator
+            ? {
+                userId: data.entryContext.userId,
+                organizationId: data.entryContext.partnerOrganizationId,
+                archived: Boolean(data.projectArchived),
+              }
+            : undefined
+        }
+      >
+        <ParticipantCoordination partnershipId="own-partnership" />
+      </ParticipantCoordinationFrame>
     </QueryClientProvider>,
+    { locale },
   );
   return client;
 }
@@ -178,6 +218,8 @@ async function selectRegisteredUser(
   user: ReturnType<typeof userEvent.setup>,
   id: string,
 ) {
+  await user.click(screen.getByTestId("participation-actions-menu"));
+  await user.click(await screen.findByTestId("add-registered-person"));
   await user.click(screen.getByTestId("entity-combobox-trigger"));
   await user.type(screen.getByTestId("entity-search"), id);
   await waitFor(() =>
@@ -234,6 +276,7 @@ describe("ParticipantCoordination", () => {
     ]);
     mocks.list.mockReset().mockResolvedValue({
       projectName: "Own Project",
+      organizationNames: { host: "Host Org", partner: "Partner Org" },
       participations: [
         {
           id: "person-1",
@@ -253,6 +296,7 @@ describe("ParticipantCoordination", () => {
         },
       ],
       registrationLinks: [{ id: "link-1", enabled: true }],
+      organizerCount: 1,
       entryContext: {
         userId: "user-1",
         partnerOrganizationId: "partner-1",
@@ -266,7 +310,9 @@ describe("ParticipantCoordination", () => {
       { id: "host-user", name: "Host Candidate" },
     ]);
     mocks.remove.mockReset();
+    mocks.progress.mockReset().mockResolvedValue([]);
     mocks.revoke.mockReset();
+    mocks.assign.mockReset();
     mocks.issueInvitation
       .mockReset()
       .mockResolvedValue({ invitationId: "invite-2", delivery: "sent" });
@@ -280,15 +326,239 @@ describe("ParticipantCoordination", () => {
     mocks.setRegistrationLinkOpen.mockReset().mockResolvedValue({ open: false });
   });
 
-  it("keeps archived Participation actions disabled and explains why via keyboard", async () => {
-    const data = await mocks.list();
-    mocks.list.mockResolvedValue({ ...data, projectArchived: true });
+  it("filters larger lists by name, email and agreement participation ID", async () => {
+    const base = await mocks.list();
+    const people = Array.from({ length: 7 }, (_, index) => ({
+      ...base.participations[0],
+      id: `person-${index}`,
+      displayName: `Person ${index}`,
+      email: `person${index}@example.org`,
+    }));
+    mocks.list.mockResolvedValue({ ...base, participations: people });
+    mocks.progress.mockResolvedValue([
+      {
+        participationId: "person-1",
+        email: "different@example.org",
+        agreement: "current",
+      },
+      {
+        participationId: "person-2",
+        email: "person1@example.org",
+        agreement: "missing",
+      },
+    ]);
     const user = userEvent.setup();
     await renderCoordination();
-    expect(screen.getByTestId("participation-add")).toBeDisabled();
-    expect(screen.getByTestId("send-participant-invitation")).toBeDisabled();
+    await waitFor(() =>
+      expect(screen.getByTestId("joined-participant-agreement")).toBeEnabled(),
+    );
+    await user.selectOptions(
+      screen.getByTestId("joined-participant-agreement"),
+      "current",
+    );
+    expect(
+      await screen.findByTestId("joined-participant-person-1"),
+    ).toBeVisible();
+    expect(
+      screen.queryByTestId("joined-participant-person-2"),
+    ).not.toBeInTheDocument();
+    await user.selectOptions(
+      screen.getByTestId("joined-participant-agreement"),
+      "all",
+    );
+    await user.type(
+      screen.getByTestId("joined-participant-search"),
+      "person2@example.org",
+    );
+    expect(screen.getByTestId("joined-participant-person-2")).toBeVisible();
+    expect(
+      screen.queryByTestId("joined-participant-person-1"),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { error: new Error("unavailable"), retry: true },
+    { error: new ORPCError("FORBIDDEN"), retry: false },
+  ])(
+    "keeps active search results when agreement progress fails (retry: $retry)",
+    async ({ error, retry }) => {
+      const base = await mocks.list();
+      mocks.list.mockResolvedValue({
+        ...base,
+        participations: Array.from({ length: 7 }, (_, index) => ({
+          ...base.participations[0],
+          id: `person-${index}`,
+          displayName: `Person ${index}`,
+        })),
+      });
+      const progressRows = [
+        { participationId: "person-0", agreement: "current" },
+        { participationId: "person-1", agreement: "missing" },
+      ];
+      mocks.progress.mockResolvedValueOnce(progressRows);
+      const client = await renderCoordination();
+      const user = userEvent.setup();
+      const filter = screen.getByTestId("joined-participant-agreement");
+      await waitFor(() => expect(filter).toBeEnabled());
+      await user.selectOptions(filter, "current");
+      await user.type(
+        screen.getByTestId("joined-participant-search"),
+        "Person 1",
+      );
+      const joined = within(screen.getByTestId("joined-participants"));
+      const notice = within(joined.getByRole("list")).getByRole("listitem");
+      expect(notice).toBeVisible();
+      expect(notice.querySelector('[data-slot="card"]')).toBeVisible();
+      expect(within(notice).queryByRole("link")).not.toBeInTheDocument();
+      expect(
+        joined.queryByTestId("joined-participants-empty"),
+      ).not.toBeInTheDocument();
+
+      mocks.progress.mockRejectedValueOnce(error);
+      await act(() =>
+        client.invalidateQueries({
+          queryKey: orpcQuery.participations.listOnboardingProgress.queryKey({
+            input: { partnershipId: "own-partnership" },
+          }),
+        }),
+      );
+      const unavailable = await screen.findByTestId(
+        "agreement-progress-unavailable",
+      );
+      expect(filter).toBeDisabled();
+      expect(filter).toHaveValue("all");
+      expect(screen.getByTestId("joined-participant-person-1")).toBeVisible();
+      expect(
+        screen.queryByTestId("joined-participant-person-0"),
+      ).not.toBeInTheDocument();
+      if (retry) {
+        mocks.progress.mockResolvedValueOnce(progressRows);
+        await user.click(within(unavailable).getByRole("button"));
+        await waitFor(() => expect(filter).toBeEnabled());
+        expect(filter).toHaveValue("current");
+        expect(
+          screen.queryByTestId("joined-participant-person-1"),
+        ).not.toBeInTheDocument();
+        await user.clear(screen.getByTestId("joined-participant-search"));
+        expect(screen.getByTestId("joined-participant-person-0")).toBeVisible();
+        expect(
+          screen.queryByTestId("joined-participant-person-1"),
+        ).not.toBeInTheDocument();
+      } else {
+        expect(within(unavailable).queryByRole("button")).not.toBeInTheDocument();
+      }
+    },
+  );
+
+  it("keeps search usable while agreement progress is loading", async () => {
+    const base = await mocks.list();
+    mocks.list.mockResolvedValue({
+      ...base,
+      participations: Array.from({ length: 7 }, (_, index) => ({
+        ...base.participations[0],
+        id: `person-${index}`,
+        displayName: `Person ${index}`,
+      })),
+    });
+    const progress = Promise.withResolvers<[]>();
+    mocks.progress.mockReturnValue(progress.promise);
+    const user = userEvent.setup();
+    await renderCoordination();
+    const filter = screen.getByTestId("joined-participant-agreement");
+    expect(filter).toBeDisabled();
+    const joined = within(screen.getByTestId("joined-participants"));
+    expect(joined.getByRole("status")).toBeVisible();
+    expect(
+      joined.queryByTestId("agreement-progress-unavailable"),
+    ).not.toBeInTheDocument();
+    await user.type(screen.getByTestId("joined-participant-search"), "Person 1");
+    expect(screen.getByTestId("joined-participant-person-1")).toBeVisible();
+    expect(screen.queryByTestId("joined-participant-person-0")).toBeNull();
+    await act(async () => progress.resolve([]));
+    await waitFor(() => expect(filter).toBeEnabled());
+    expect(joined.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("shows ordered tabs, both add dialogs and copies a new link", async () => {
+    const user = userEvent.setup();
+    await renderCoordination();
+    expect(screen.getAllByRole("tab")).toEqual(
+      (
+        ["participations", "invitations", "organizers", "duplicates"] as const
+      ).map((key) => screen.getByTestId(`participation-tab-${key}`)),
+    );
+    expect(
+      screen.getByTestId("participation-tab-participations"),
+    ).toHaveAttribute("aria-selected", "true");
+    expect(
+      screen
+        .getByTestId("participation-tab-invitations")
+        .querySelector("[data-count]"),
+    ).toHaveAttribute("data-count", "2");
+    await waitFor(() =>
+      expect(
+        screen
+          .getByTestId("participation-tab-duplicates")
+          .querySelector("[data-count]"),
+      ).toHaveAttribute("data-count", "2"),
+    );
+    await user.click(screen.getByTestId("participation-actions-menu"));
+    await user.click(await screen.findByTestId("add-registered-person"));
+    expect(
+      within(screen.getByRole("dialog")).getByTestId("participation-user-picker"),
+    ).toBeVisible();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByTestId("participation-actions-menu"));
+    await user.click(await screen.findByTestId("invite-person-email"));
+    expect(screen.getByTestId("participant-invitation-email")).toBeVisible();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByTestId("participation-tab-invitations"));
+    expect(screen.getByTestId("participant-invitation-invite-1")).toBeVisible();
+    expect(screen.getByTestId("create-registration-link")).toBeVisible();
+    await user.click(screen.getByTestId("create-registration-link"));
+    const link = await screen.findByTestId("new-registration-link");
+    await user.click(screen.getByTestId("copy-new-registration-link"));
+    expect(await navigator.clipboard.readText()).toBe(
+      (link as HTMLInputElement).value,
+    );
+  });
+
+  it("keeps archived Participation actions disabled and explains why via keyboard", async () => {
+    const data = await mocks.list();
+    mocks.list.mockResolvedValue({
+      ...data,
+      projectArchived: true,
+      participations: [
+        ...data.participations,
+        ...Array.from({ length: 6 }, (_, index) => ({
+          ...data.participations[0],
+          id: `other-${index}`,
+          displayName: `Other person ${index}`,
+        })),
+      ],
+    });
+    const user = userEvent.setup();
+    await renderCoordination();
+    expect(screen.getByTestId("participation-actions-menu")).toBeDisabled();
+    await user.click(screen.getByTestId("participation-tab-invitations"));
     expect(screen.getByTestId("create-registration-link")).toBeDisabled();
+    await user.click(screen.getByTestId("participation-tab-participations"));
     expect(screen.getByTestId("remove-participation-person-1")).toBeDisabled();
+    const search = screen.getByTestId("joined-participant-search");
+    await user.type(search, "Own Person");
+    expect(screen.getByTestId("participant-details-person-1")).toHaveAttribute(
+      "href",
+      "/en-GB/partnerships/own-partnership/participations/person-1",
+    );
+    expect(
+      screen.queryByTestId("joined-participant-other-0"),
+    ).not.toBeInTheDocument();
+    const agreement = screen.getByTestId("joined-participant-agreement");
+    await waitFor(() => expect(agreement).toBeEnabled());
+    await user.selectOptions(agreement, "current");
+    expect(
+      screen.queryByTestId("joined-participant-person-1"),
+    ).not.toBeInTheDocument();
     const trigger = screen.getByTestId("archive-explanation-trigger");
     trigger.focus();
     await user.keyboard("{Enter}");
@@ -304,17 +574,55 @@ describe("ParticipantCoordination", () => {
     mocks.reviews.mockRejectedValueOnce(new Error("unavailable"));
     const user = userEvent.setup();
     await renderCoordination();
-    await user.click(screen.getByTestId("manage-group-organizers"));
+    await user.click(screen.getByTestId("participation-tab-organizers"));
     await user.click(await screen.findByTestId("registered-users-retry"));
     expect(await screen.findByTestId("revoke-group-organizer")).toBeDisabled();
-    await user.click(screen.getByTestId("review-tasks-toggle"));
+    await user.click(screen.getByTestId("participation-tab-duplicates"));
     await user.click(await screen.findByTestId("review-tasks-retry"));
     expect(await screen.findByTestId("review-task-assign")).toBeDisabled();
+  });
+
+  it.each([
+    new ORPCError("FORBIDDEN", {
+      data: { reason: "PARTNER_DUPLICATE_REVIEW_REQUIRED" },
+    }),
+    new ORPCError("FORBIDDEN"),
+    new ORPCError("UNAUTHORIZED"),
+  ])("does not offer a retry for an authorization refusal", async (error) => {
+    mocks.reviews.mockRejectedValue(error);
+    const user = userEvent.setup();
+    await renderCoordination();
+    await user.click(screen.getByTestId("participation-tab-duplicates"));
+    const tasks = await screen.findByTestId("review-tasks");
+    expect(await within(tasks).findByRole("alert")).toBeVisible();
+    expect(
+      within(tasks).queryByTestId("review-tasks-retry"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the trusted Partner restriction without offering retry", async () => {
+    mocks.reviews.mockRejectedValue(
+      new ORPCError("FORBIDDEN", {
+        data: { reason: "PARTNER_DUPLICATE_REVIEW_REQUIRED" },
+      }),
+    );
+    const user = userEvent.setup();
+    await renderCoordination();
+    await user.click(screen.getByTestId("participation-tab-duplicates"));
+    const tasks = await screen.findByTestId("review-tasks");
+    expect(await within(tasks).findByRole("alert")).toHaveAttribute(
+      "data-error-key",
+      "PARTNER_DUPLICATE_REVIEW_REQUIRED",
+    );
+    expect(
+      within(tasks).queryByTestId("review-tasks-retry"),
+    ).not.toBeInTheDocument();
   });
 
   it("keeps a newly created registration link readable after archive", async () => {
     const user = userEvent.setup();
     const client = await renderCoordination();
+    await user.click(screen.getByTestId("participation-tab-invitations"));
     await user.click(screen.getByTestId("create-registration-link"));
     expect(await screen.findByTestId("new-registration-link")).toBeEnabled();
     const data = await mocks.list();
@@ -355,12 +663,58 @@ describe("ParticipantCoordination", () => {
     expect(trigger).toBeDisabled();
   });
 
+  it("refreshes the organizer count after assignment and revocation", async () => {
+    const initial = await mocks.list();
+    let count = 1;
+    mocks.list.mockImplementation(async () => ({
+      ...initial,
+      organizerCount: count,
+    }));
+    mocks.assign.mockImplementation(async () => {
+      count = 2;
+      return { assigned: true };
+    });
+    mocks.revoke.mockImplementation(async () => {
+      count = 1;
+      return { removed: true };
+    });
+    const user = userEvent.setup();
+    await renderCoordination();
+    const tab = screen.getByTestId("participation-tab-organizers");
+    expect(tab.querySelector("[data-count]")).toHaveAttribute("data-count", "1");
+    await user.click(tab);
+    await user.click(await screen.findByTestId("group-organizer-select"));
+    await user.click(
+      await screen.findByTestId("group-organizer-option-organizer-1"),
+    );
+    await user.click(screen.getByTestId("assign-group-organizer"));
+    await waitFor(() =>
+      expect(tab.querySelector("[data-count]")).toHaveAttribute(
+        "data-count",
+        "2",
+      ),
+    );
+    await user.click(screen.getByTestId("revoke-group-organizer"));
+    await user.click(
+      within(screen.getByRole("dialog")).getByTestId("confirm-dialog-execute"),
+    );
+    await waitFor(() =>
+      expect(tab.querySelector("[data-count]")).toHaveAttribute(
+        "data-count",
+        "1",
+      ),
+    );
+  });
+
   it("keeps a dismissed Group Organizer assignment and disables revocation while executing", async () => {
     mocks.revoke.mockImplementation(() => new Promise(() => {}));
     const user = userEvent.setup();
     await renderCoordination();
-    await user.click(screen.getByTestId("manage-group-organizers"));
-    await user.selectOptions(await screen.findByRole("combobox"), "organizer-1");
+    await user.click(screen.getByTestId("participation-tab-organizers"));
+    await user.click(await screen.findByTestId("group-organizer-select"));
+    await user.click(
+      await screen.findByTestId("group-organizer-option-organizer-1"),
+    );
     const trigger = screen.getByTestId("revoke-group-organizer");
     await user.click(trigger);
     await user.keyboard("{Escape}");
@@ -380,8 +734,11 @@ describe("ParticipantCoordination", () => {
   it("dismisses an open organizer confirmation when the Project is archived", async () => {
     const user = userEvent.setup();
     const client = await renderCoordination();
-    await user.click(screen.getByTestId("manage-group-organizers"));
-    await user.selectOptions(await screen.findByRole("combobox"), "organizer-1");
+    await user.click(screen.getByTestId("participation-tab-organizers"));
+    await user.click(await screen.findByTestId("group-organizer-select"));
+    await user.click(
+      await screen.findByTestId("group-organizer-option-organizer-1"),
+    );
     await user.click(screen.getByTestId("revoke-group-organizer"));
     expect(screen.getByRole("dialog")).toBeVisible();
     const data = await mocks.list();
@@ -422,17 +779,77 @@ describe("ParticipantCoordination", () => {
     expect(screen.getByTestId("remove-participation-person-1")).toBeDisabled();
     expect(mocks.remove).not.toHaveBeenCalled();
   });
+
+  it("disables all removal buttons while a confirmed removal is pending", async () => {
+    const data = await mocks.list();
+    mocks.list.mockResolvedValue({
+      ...data,
+      participations: [
+        ...data.participations,
+        { ...data.participations[0], id: "another-person" },
+      ],
+    });
+    const removal = Promise.withResolvers<void>();
+    mocks.remove.mockReturnValue(removal.promise);
+    const user = userEvent.setup();
+    await renderCoordination();
+
+    await user.click(screen.getByTestId("remove-participation-person-1"));
+    await user.click(screen.getByTestId("confirm-dialog-execute"));
+    await waitFor(() => {
+      expect(screen.getByTestId("remove-participation-person-1")).toBeDisabled();
+      expect(
+        screen.getByTestId("remove-participation-another-person"),
+      ).toBeDisabled();
+    });
+    await act(async () => removal.resolve());
+    await waitFor(() => {
+      expect(
+        screen.getByTestId("remove-participation-another-person"),
+      ).toBeEnabled();
+    });
+  });
+
   it("renders only the server-scoped Partnership response with honest joined and invitation states", async () => {
     await renderCoordination();
     expect(mocks.list).toHaveBeenCalledOnce();
+    const header = screen.getByTestId("project-participations");
+    expect(
+      within(
+        within(header).getByTestId("participation-project-header"),
+      ).getByRole("heading", { level: 2 }),
+    ).toHaveAttribute("data-project-name", "Own Project");
+    expect(header.querySelector("[data-host-name]")).toHaveAttribute(
+      "data-host-name",
+      "Host Org",
+    );
+    expect(header.querySelector("[data-partner-name]")).not.toBeInTheDocument();
+    expect(
+      within(header).queryByTestId("project-metrics"),
+    ).not.toBeInTheDocument();
     const participants = screen.getByTestId("joined-participants");
     expect(within(participants).getAllByRole("listitem")).toHaveLength(1);
     const participant = within(participants).getByTestId(
       "joined-participant-person-1",
     );
+    const personName = "Own Person";
+    expect(
+      within(participant).getByRole("heading", { name: personName }),
+    ).toBeInTheDocument();
+    expect(
+      participant.querySelector('[data-field-value="own@example.org"]'),
+    ).toBeInTheDocument();
+    expect(
+      within(participant).getByTestId("participant-details-person-1"),
+    ).toHaveAttribute(
+      "href",
+      "/en-GB/partnerships/own-partnership/participations/person-1",
+    );
+    expect(within(participant).getAllByRole("button")).toHaveLength(1);
     expect(
       participant.querySelector('[data-participation-state="joined"]'),
     ).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId("participation-tab-invitations"));
     expect(screen.getByTestId("participant-invitation-invite-1")).toHaveAttribute(
       "data-invitation-status",
       "pending",
@@ -448,11 +865,13 @@ describe("ParticipantCoordination", () => {
     client.setDefaultOptions({ queries: { retry: false } });
     render(
       <QueryClientProvider client={client}>
-        <ProjectDataErrorBoundary resource="Project Participations">
-          <Suspense fallback={<p>Loading Participants</p>}>
-            <ParticipantCoordination partnershipId="foreign-partnership" />
-          </Suspense>
-        </ProjectDataErrorBoundary>
+        <ParticipantCoordinationFrame description="">
+          <ProjectDataErrorBoundary resource="Project Participations">
+            <Suspense fallback={<p>Loading Participants</p>}>
+              <ParticipantCoordination partnershipId="foreign-partnership" />
+            </Suspense>
+          </ProjectDataErrorBoundary>
+        </ParticipantCoordinationFrame>
       </QueryClientProvider>,
     );
     const alert = await screen.findByRole("alert");
@@ -499,7 +918,7 @@ describe("ParticipantCoordination", () => {
     {
       error: new ORPCError("BAD_REQUEST", {
         message:
-          "Identity already participates in this Project; request merge review.",
+          "This identity already participates in this Project. Request a duplicate check.",
       }),
       outcome: "create-failed",
     },
@@ -532,11 +951,13 @@ describe("ParticipantCoordination", () => {
   it("shows non-editable Claim feedback for a validated registration reopening denial", async () => {
     const user = userEvent.setup();
     await renderCoordination();
+    await user.click(screen.getByTestId("participation-tab-invitations"));
     const closeButton = within(
       screen.getByTestId("registration-link-link-1"),
     ).getByTestId("close-registration-link");
     mocks.list.mockResolvedValue({
       projectName: "Own Project",
+      organizationNames: { host: "Host Org", partner: "Partner Org" },
       participations: [],
       invitations: [],
       registrationLinks: [{ id: "link-1", enabled: false }],
@@ -619,6 +1040,8 @@ describe("ParticipantCoordination", () => {
     });
     const user = userEvent.setup();
     await renderCoordination();
+    await user.click(screen.getByTestId("participation-actions-menu"));
+    await user.click(await screen.findByTestId("invite-person-email"));
     await user.type(
       screen.getByTestId("participant-invitation-email"),
       "new@example.org",
@@ -634,6 +1057,8 @@ describe("ParticipantCoordination", () => {
       "data-invitation-delivery",
       "already-issued",
     );
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByTestId("participation-tab-invitations"));
     await user.click(
       within(screen.getByTestId("participant-invitation-invite-1")).getByTestId(
         "reissue-participant-invitation",
@@ -656,6 +1081,7 @@ describe("ParticipantCoordination", () => {
   it("shows a new secret URL only on creation and closes listed entry points", async () => {
     const user = userEvent.setup();
     await renderCoordination();
+    await user.click(screen.getByTestId("participation-tab-invitations"));
     await user.click(screen.getByTestId("create-registration-link"));
     expect(mocks.createRegistrationLink).toHaveBeenCalledWith({
       partnershipId: "own-partnership",
@@ -687,6 +1113,7 @@ describe("ParticipantCoordination", () => {
   it("keeps the previous link URL when creation fails", async () => {
     const user = userEvent.setup();
     await renderCoordination();
+    await user.click(screen.getByTestId("participation-tab-invitations"));
     await user.click(screen.getByTestId("create-registration-link"));
     expect(
       ((await screen.findByTestId("new-registration-link")) as HTMLInputElement)
@@ -711,7 +1138,7 @@ describe("ParticipantCoordination", () => {
     await renderCoordination();
     expect(
       screen.getByTestId("participant-details-person-1").getAttribute("href"),
-    ).toBe("/en-GB/partnerships/own-partnership/participants/person-1");
+    ).toBe("/en-GB/partnerships/own-partnership/participations/person-1");
     // ADR-0016: editing lives on the details page, never in a list row.
     expect(screen.queryByTestId("participant-country-person-1")).toBeNull();
     expect(screen.queryByTestId("save-participant-country-person-1")).toBeNull();
@@ -720,13 +1147,9 @@ describe("ParticipantCoordination", () => {
 
   it("retains Partner mutation controls when the shared scope gate permits", async () => {
     await renderCoordination();
-    for (const name of [
-      "Add Participation",
-      "Remove Project Participation for Own Person",
-      "Manage Group Organizers",
-    ])
-      expect(screen.getByRole("button", { name })).toBeTruthy();
-    await userEvent.click(screen.getByTestId("review-tasks-toggle"));
+    expect(screen.getByTestId("participation-actions-menu")).toBeEnabled();
+    expect(screen.getByTestId("remove-participation-person-1")).toBeEnabled();
+    await userEvent.click(screen.getByTestId("participation-tab-duplicates"));
     const tasks = await screen.findByTestId("review-tasks");
     const openRow = tasks.querySelector('li[data-task-status="open"]');
     expect(openRow).not.toBeNull();
@@ -740,33 +1163,143 @@ describe("ParticipantCoordination", () => {
     ).toBeTruthy();
   });
 
+  it("shows translated invitation and duplicate statuses and decisions", async () => {
+    await renderCoordination("de");
+    await userEvent.click(screen.getByTestId("participation-tab-invitations"));
+    expect(screen.getByTestId("participant-invitation-invite-1")).toHaveAttribute(
+      "data-invitation-status",
+      "pending",
+    );
+    expect(
+      within(screen.getByTestId("participant-invitation-invite-1")).getByRole(
+        "status",
+        { name: deMessages.participations.invitations.statuses.pending },
+      ),
+    ).toBeVisible();
+    await userEvent.click(screen.getByTestId("participation-tab-duplicates"));
+    const tasks = await screen.findByTestId("review-tasks");
+    expect(tasks.querySelector('li[data-task-status="open"]')).toBeVisible();
+    expect(tasks.querySelector('li[data-task-status="assigned"]')).toBeVisible();
+    expect(
+      within(tasks).getByRole("option", {
+        name: deMessages.participations.review.decisions.same_person,
+      }),
+    ).toBeVisible();
+    expect(
+      within(tasks).getByRole("option", {
+        name: deMessages.participations.review.decisions.distinct_persons,
+      }),
+    ).toBeVisible();
+  });
+
+  it("renders known invitation statuses and hides unknown raw values", () => {
+    render(
+      <ParticipantInvitations
+        data={{
+          invitations: ["pending", "accepted", "revoked", "unexpected"].map(
+            (status) => ({
+              invitationId: status,
+              email: `${status}@example.org`,
+              status,
+            }),
+          ),
+        }}
+        entryAccess={{ permitted: false }}
+        reissueInvitation={{ isPending: false, mutate: vi.fn() }}
+        closeInvitation={{ isPending: false, mutate: vi.fn() }}
+        entryDenial={undefined}
+      />,
+      { locale: "de" },
+    );
+    expect(screen.getByTestId("participant-invitation-pending")).toHaveAttribute(
+      "data-invitation-status",
+      "pending",
+    );
+    expect(screen.getByTestId("participant-invitation-accepted")).toHaveAttribute(
+      "data-invitation-status",
+      "accepted",
+    );
+    expect(screen.getByTestId("participant-invitation-revoked")).toHaveAttribute(
+      "data-invitation-status",
+      "revoked",
+    );
+    expect(
+      screen.getByTestId("participant-invitation-unexpected"),
+    ).toHaveAttribute("data-invitation-status", "unexpected");
+    for (const [id, label] of Object.entries({
+      pending: deMessages.participations.invitations.statuses.pending,
+      accepted: deMessages.participations.invitations.statuses.accepted,
+      revoked: deMessages.participations.invitations.statuses.revoked,
+      unexpected: deMessages.participations.invitations.statuses.unknown,
+    })) {
+      expect(
+        within(screen.getByTestId(`participant-invitation-${id}`)).getByRole(
+          "status",
+          { name: label },
+        ),
+      ).toBeVisible();
+    }
+  });
+
   it.each([
-    ORGANIZATION_ROLES.OrganizationOwner,
-    ORGANIZATION_ROLES.OrganizationAdmin,
-    ORGANIZATION_ROLES.ProjectCoordinator,
+    ...[
+      ORGANIZATION_ROLES.OrganizationOwner,
+      ORGANIZATION_ROLES.OrganizationAdmin,
+      ORGANIZATION_ROLES.ProjectCoordinator,
+    ].map((role) => ({ role, organization: "host-1", denial: "HOSTING_SIDE" })),
+    {
+      role: ORGANIZATION_ROLES.ProjectCoordinator,
+      organization: "partner-1",
+      denial: "ASSIGNMENT_MISSING",
+    },
   ])(
-    "hides every Partner mutation from Hosting %s while retaining read-only navigation",
-    async (role) => {
-      browserSession.activeOrganizationId = "host-1";
+    "hides Partner mutations while retaining read-only navigation for $role ($denial)",
+    async ({ role, organization, denial }) => {
+      browserSession.activeOrganizationId = organization;
       browserSession.role = role;
+      const data = await mocks.list();
+      mocks.list.mockResolvedValue({
+        ...data,
+        participations: [
+          ...data.participations,
+          ...Array.from({ length: 6 }, (_, index) => ({
+            ...data.participations[0],
+            id: `other-${index}`,
+            displayName: `Other person ${index}`,
+          })),
+        ],
+        registrationLinks: [
+          ...data.registrationLinks,
+          { id: "closed-link", enabled: false },
+        ],
+      });
       await renderCoordination();
-      expect(screen.getByTestId("project-participations")).toHaveAttribute(
+      expect(screen.getByTestId("project-participations-body")).toHaveAttribute(
         "data-entry-denial",
-        "HOSTING_SIDE",
+        denial,
       );
-      for (const name of [
-        "Add Participation",
-        "Remove Project Participation for Own Person",
-        "Manage Group Organizers",
-        "Send Participant Invitation",
-        "Create Participant Registration Link",
-        "Reissue invitation for pending@example.org",
-        "Close invitation for pending@example.org",
-        "Close registration link link-1",
-        "Reopen registration link link-1",
-      ])
-        expect(screen.queryByRole("button", { name })).toBeNull();
-      // Oversight of the existing entries stays available.
+      expect(
+        screen.queryByTestId("participation-actions-menu"),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByTestId("remove-participation-person-1"),
+      ).not.toBeInTheDocument();
+      expect(screen.getByTestId("participant-details-person-1")).toBeVisible();
+      expect(screen.getByTestId("joined-participant-agreement")).toBeDisabled();
+      expect(
+        within(screen.getByTestId("agreement-progress-unavailable")).queryByRole(
+          "button",
+        ),
+      ).not.toBeInTheDocument();
+      await userEvent.type(
+        screen.getByTestId("joined-participant-search"),
+        "Own Person",
+      );
+      expect(screen.getByTestId("joined-participant-person-1")).toBeVisible();
+      expect(
+        screen.queryByTestId("joined-participant-other-0"),
+      ).not.toBeInTheDocument();
+      await userEvent.click(screen.getByTestId("participation-tab-invitations"));
       expect(
         screen.getByTestId("participant-invitation-invite-1"),
       ).toHaveAttribute("data-invitation-status", "pending");
@@ -774,8 +1307,27 @@ describe("ParticipantCoordination", () => {
         "data-link-open",
         "true",
       );
-      expect(screen.getByTestId("participant-details-person-1")).toBeTruthy();
-      await userEvent.click(screen.getByTestId("review-tasks-toggle"));
+      expect(screen.getByTestId("registration-link-closed-link")).toHaveAttribute(
+        "data-link-open",
+        "false",
+      );
+      for (const id of [
+        "create-registration-link",
+        "reissue-participant-invitation",
+        "close-participant-invitation-invite-1",
+        "close-registration-link",
+        "reopen-registration-link",
+      ])
+        expect(screen.queryByTestId(id)).not.toBeInTheDocument();
+      await userEvent.click(screen.getByTestId("participation-tab-organizers"));
+      expect(screen.getByTestId("group-organizer-unavailable")).toBeVisible();
+      for (const id of [
+        "group-organizer-select",
+        "assign-group-organizer",
+        "revoke-group-organizer",
+      ])
+        expect(screen.queryByTestId(id)).not.toBeInTheDocument();
+      await userEvent.click(screen.getByTestId("participation-tab-duplicates"));
       const reviews = await screen.findByTestId("review-tasks");
       await waitFor(() =>
         expect(within(reviews).getAllByRole("listitem")).toHaveLength(2),
@@ -810,42 +1362,10 @@ describe("ParticipantCoordination", () => {
     },
   );
 
-  it("gates all Partner controls on the same coordinator assignment", async () => {
-    browserSession.role = ORGANIZATION_ROLES.ProjectCoordinator;
-    await renderCoordination();
-    expect(screen.getByTestId("project-participations")).toHaveAttribute(
-      "data-entry-denial",
-      "ASSIGNMENT_MISSING",
-    );
-    for (const name of [
-      "Send Participant Invitation",
-      "Add Participation",
-      "Remove Project Participation for Own Person",
-      "Manage Group Organizers",
-    ])
-      expect(screen.queryByRole("button", { name })).toBeNull();
-    await userEvent.click(screen.getByTestId("review-tasks-toggle"));
-    const reviews = await screen.findByTestId("review-tasks");
-    await waitFor(() =>
-      expect(within(reviews).getAllByRole("listitem")).toHaveLength(2),
-    );
-    expect(
-      reviews.querySelectorAll(
-        '[data-task-status="open"][data-task-decision="none"]',
-      ),
-    ).toHaveLength(1);
-    const spareRow = reviews.querySelector(
-      'li[data-task-status="open"][data-task-decision="none"]',
-    );
-    expect(spareRow).not.toBeNull();
-    expect(
-      within(spareRow as HTMLElement).queryByTestId("review-task-assign"),
-    ).toBeNull();
-  });
-
   it("fails closed when the scope report or the active Organization is missing", async () => {
     mocks.list.mockResolvedValue({
       projectName: "Own Project",
+      organizationNames: { host: "Host Org", partner: "Partner Org" },
       participations: [],
       invitations: [
         { invitationId: "invite-1", email: "p@example.org", status: "pending" },
@@ -853,11 +1373,12 @@ describe("ParticipantCoordination", () => {
       registrationLinks: [],
     });
     await renderCoordination();
+    await userEvent.click(screen.getByTestId("participation-tab-invitations"));
     expect(screen.getByTestId("participant-invitation-invite-1")).toHaveAttribute(
       "data-invitation-status",
       "pending",
     );
-    expect(screen.getByTestId("project-participations")).toHaveAttribute(
+    expect(screen.getByTestId("project-participations-body")).toHaveAttribute(
       "data-entry-denial",
     );
     expect(
@@ -867,6 +1388,7 @@ describe("ParticipantCoordination", () => {
     ).toBeNull();
     mocks.list.mockResolvedValue({
       projectName: "Own Project",
+      organizationNames: { host: "Host Org", partner: "Partner Org" },
       participations: [],
       invitations: [
         { invitationId: "invite-2", email: "q@example.org", status: "pending" },
@@ -881,8 +1403,11 @@ describe("ParticipantCoordination", () => {
     });
     browserSession.activeOrganizationId = null;
     await renderCoordination();
+    await userEvent.click(
+      screen.getAllByTestId("participation-tab-invitations").at(-1)!,
+    );
     expect(
-      screen.getAllByTestId("project-participations").at(-1),
+      screen.getAllByTestId("project-participations-body").at(-1),
     ).toHaveAttribute("data-entry-denial", "MISSING_ACTIVE_ORGANIZATION");
     expect(
       within(screen.getByTestId("participant-invitation-invite-2")).queryByTestId(

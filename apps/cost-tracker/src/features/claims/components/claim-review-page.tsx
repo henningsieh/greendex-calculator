@@ -1,9 +1,10 @@
 import { getTranslations } from "@greendex/i18n/server";
+import type { QueryClient } from "@tanstack/react-query";
 
+import { ProtectedPageLayout } from "@/components/protected-page-layout";
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
-import { RouteTransition } from "@/components/view-transition-boundaries";
-import { ProtectedRouteHeader } from "@/features/breadcrumbs/components/protected-route-header";
 import { ClaimReview } from "@/features/claims/components/claim-review";
+import { ClaimReviewLoading } from "@/features/claims/components/claim-review-loading";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import { isPresentationRefusal } from "@/lib/orpc/presentation-refusal";
 import type { Outputs } from "@/lib/orpc/router";
@@ -70,33 +71,47 @@ export default async function ClaimReviewPage({
       ),
     ].map((promise) => promise.catch(swallowPrefetchError)),
   );
-  const [review] = await Promise.all([
-    details.catch((error: unknown) => {
-      if (!isPresentationRefusal(error))
-        console.error("Claim review header context failed.");
-      return undefined;
-    }),
-    prefetch,
-  ]);
+  const review = await details.catch((error: unknown) => {
+    if (!isPresentationRefusal(error))
+      console.error("Claim review header context failed.");
+    return undefined;
+  });
 
   return (
-    <RouteTransition>
-      <div className="space-y-6">
-        <ProtectedRouteHeader
-          page="claimReview"
-          context={
-            review
-              ? { projectId: review.projectId, relationship: "hosted" }
-              : undefined
-          }
-          description={<ReviewContext details={review} />}
-        />
-        <HydrateClient client={client}>
-          <ProjectDataErrorBoundary resource="Claim review">
-            <ClaimReview partnershipId={partnershipId} />
-          </ProjectDataErrorBoundary>
-        </HydrateClient>
-      </div>
-    </RouteTransition>
+    <ProtectedPageLayout
+      bodyFallback={<ClaimReviewLoading />}
+      header={{
+        page: "claimReview",
+        context: review
+          ? { projectId: review.projectId, relationship: "hosted" }
+          : undefined,
+        description: <ReviewContext details={review} />,
+      }}
+    >
+      <ClaimReviewBody
+        client={client}
+        partnershipId={partnershipId}
+        prefetch={prefetch}
+      />
+    </ProtectedPageLayout>
+  );
+}
+
+async function ClaimReviewBody({
+  client,
+  partnershipId,
+  prefetch,
+}: {
+  client: QueryClient;
+  partnershipId: string;
+  prefetch: Promise<unknown>;
+}) {
+  await prefetch;
+  return (
+    <HydrateClient client={client}>
+      <ProjectDataErrorBoundary resource="Claim review">
+        <ClaimReview partnershipId={partnershipId} />
+      </ProjectDataErrorBoundary>
+    </HydrateClient>
   );
 }

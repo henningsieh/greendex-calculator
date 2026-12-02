@@ -1,9 +1,17 @@
-import { Suspense } from "react";
+import { getTranslations } from "@greendex/i18n/server";
+import { headers } from "next/headers";
 
-import { RouteTransition } from "@/components/view-transition-boundaries";
+import { ProtectedPageLayout } from "@/components/protected-page-layout";
 import { HostedParticipantsSection } from "@/features/participations/components/hosted-participants-section";
 import { HostedParticipantsSkeleton } from "@/features/participations/components/loading-skeletons";
+import { PartnershipActionsSection } from "@/features/partnerships/components/partnership-actions-section";
+import { hasCostTrackerPermissions } from "@/lib/orpc/middleware";
+import { orpcQuery } from "@/lib/orpc/orpc";
 import { hasOrganizationMembership } from "@/lib/session";
+import {
+  getQueryClient,
+  swallowPrefetchError,
+} from "@/lib/tanstack-react-query/hydration";
 
 export default async function HostedParticipantsPage({
   params,
@@ -12,13 +20,48 @@ export default async function HostedParticipantsPage({
 }) {
   if (!(await hasOrganizationMembership())) return null;
 
+  const { id } = await params;
+  const project = await getQueryClient()
+    .query(
+      orpcQuery.projects.get.queryOptions({
+        input: { projectId: id },
+        meta: { costTrackerORPC: true },
+      }),
+    )
+    .catch(swallowPrefetchError);
+  const hostedProject = project?.relationship === "hosted" ? project : undefined;
+  const canManage =
+    hostedProject && !hostedProject.archived
+      ? await headers()
+          .then((requestHeaders) =>
+            hasCostTrackerPermissions(requestHeaders, {
+              projectPartnership: ["create"],
+            }),
+          )
+          .catch(() => false)
+      : false;
+  const action = canManage
+    ? await PartnershipActionsSection({ projectId: id })
+    : undefined;
+  const t = await getTranslations("participations.app");
+
   return (
-    <RouteTransition>
-      <div className="space-y-8">
-        <Suspense fallback={<HostedParticipantsSkeleton />}>
-          <HostedParticipantsSection params={params} />
-        </Suspense>
-      </div>
-    </RouteTransition>
+    <ProtectedPageLayout
+      header={{
+        page: "participants",
+        context: hostedProject
+          ? { projectId: hostedProject.id, relationship: "hosted" }
+          : undefined,
+        description: t("reportDescription"),
+        rightButton: action,
+      }}
+      bodyFallback={<HostedParticipantsSkeleton />}
+    >
+      <HostedParticipantsSection
+        projectId={id}
+        project={hostedProject}
+        canManagePartnerships={Boolean(canManage)}
+      />
+    </ProtectedPageLayout>
   );
 }

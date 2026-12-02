@@ -33,7 +33,11 @@ vi.mock("@/lib/auth", () => ({ auth: { api: authMocks } }));
 vi.mock("server-only", () => ({}));
 
 import { SEED_IDS } from "#repo/apps/calculator/scripts/seed-ids";
-import { resolveRelationship } from "@/features/projects/procedures/core";
+import { partnershipPageAccess } from "@/features/partnerships/procedures/core";
+import {
+  projectPageAccess,
+  resolveRelationship,
+} from "@/features/projects/procedures/core";
 import { projectStatus } from "@/features/projects/project-lifecycle";
 import { enforceListingLimit } from "@/features/quotas/procedures/counters";
 import { router } from "@/lib/orpc/router";
@@ -813,6 +817,53 @@ describe("projects procedures", () => {
         message: "Project not found in scope.",
         data: { reason: "PROJECT_NOT_FOUND" },
       });
+    });
+
+    it("distinguishes a missing Project from an out-of-scope Project for page access", async () => {
+      const pageAccess = createRouterClient(projectPageAccess, {
+        context: { headers: new Headers() },
+      });
+      useSession(unrelatedId);
+      await expect(pageAccess({ projectId })).rejects.toMatchObject({
+        code: "FORBIDDEN",
+      });
+      await expect(pageAccess({ projectId: randomUUID() })).rejects.toMatchObject(
+        { code: "NOT_FOUND" },
+      );
+      useSession(hostId);
+      await expect(pageAccess({ projectId })).resolves.toEqual({ allowed: true });
+    });
+
+    it("distinguishes foreign and missing Partnerships without changing public scope", async () => {
+      const pageAccess = createRouterClient(partnershipPageAccess, {
+        context: { headers: new Headers() },
+      });
+      useSession(unrelatedId);
+      for (const review of [false, true]) {
+        await expect(pageAccess({ partnershipId, review })).rejects.toMatchObject(
+          { code: "FORBIDDEN" },
+        );
+        await expect(
+          pageAccess({ partnershipId: randomUUID(), review }),
+        ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      }
+      await expect(
+        client.projectPartnerships.getScope({ partnershipId }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(
+        client.claims.reviewerAccess({ partnershipId }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      useSession(hostId);
+      await expect(pageAccess({ partnershipId, review: true })).resolves.toEqual({
+        allowed: true,
+      });
+      useSession(partnerId);
+      await expect(pageAccess({ partnershipId, review: false })).resolves.toEqual(
+        { allowed: true },
+      );
+      await expect(
+        pageAccess({ partnershipId, review: true }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
     });
 
     it("requires the relationship-specific Better Auth permission", async () => {

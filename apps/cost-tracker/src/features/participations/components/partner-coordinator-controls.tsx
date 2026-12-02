@@ -10,6 +10,13 @@ import { ErrorPresentation } from "@/components/error-presentation/error-present
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { orpc, orpcQuery } from "@/lib/orpc/orpc";
 
 export function PartnerCoordinatorControls({
@@ -36,6 +43,11 @@ export function PartnerCoordinatorControls({
   const refresh = async () => {
     await Promise.all([
       queryClient.invalidateQueries({
+        queryKey: orpcQuery.participations.listPartnership.queryKey({
+          input: { partnershipId },
+        }),
+      }),
+      queryClient.invalidateQueries({
         queryKey: orpcQuery.projects.listPartner.key({ type: "query" }),
       }),
       queryClient.invalidateQueries({
@@ -52,7 +64,7 @@ export function PartnerCoordinatorControls({
         userId: targetUserId,
       }),
     onSuccess: async () => {
-      setFeedback("Group Organizer assigned to this Project Partnership.");
+      setFeedback(t("groupOrganizer.assigned"));
       await refresh();
     },
     onError,
@@ -64,9 +76,7 @@ export function PartnerCoordinatorControls({
         userId: targetUserId,
       }),
     onSuccess: async () => {
-      setFeedback(
-        "Group Organizer assignment revoked for this Project Partnership. Organization Membership roles are unchanged.",
-      );
+      setFeedback(t("groupOrganizer.revoked"));
       await refresh();
     },
     onError,
@@ -101,6 +111,7 @@ export function PartnerCoordinatorControls({
         ].some((knownRole) => knownRole === role.trim()),
       ),
   );
+  const selected = eligible.find((entry) => entry.userId === targetUserId);
   return (
     <div className="space-y-4">
       {dialog}
@@ -112,23 +123,39 @@ export function PartnerCoordinatorControls({
           <Label htmlFor={`group-organizer-${partnershipId}`}>
             {t("groupOrganizer.registeredUserLabel")}
           </Label>
-          <select
-            id={`group-organizer-${partnershipId}`}
-            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
-            value={targetUserId}
-            disabled={assign.isPending || revoke.isPending}
-            onChange={(event) => {
-              setTargetUserId(event.target.value);
+          <Select
+            value={targetUserId || null}
+            disabled={archived || assign.isPending || revoke.isPending}
+            onValueChange={(value) => {
+              setTargetUserId(value ?? "");
               setFeedback("");
             }}
           >
-            <option value="">{t("groupOrganizer.selectUser")}</option>
-            {eligible.map((entry) => (
-              <option key={entry.userId} value={entry.userId}>
-                {entry.name} ({entry.email})
-              </option>
-            ))}
-          </select>
+            <SelectTrigger
+              id={`group-organizer-${partnershipId}`}
+              data-testid="group-organizer-select"
+              className="max-w-full"
+            >
+              <SelectValue placeholder={t("groupOrganizer.selectUser")}>
+                {selected && `${selected.name} (${selected.email})`}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent
+              align="start"
+              alignItemWithTrigger={false}
+              className="max-w-[calc(100vw-2rem)] [&_[data-slot=select-item]>div]:min-w-0 [&_[data-slot=select-item]>div]:shrink [&_[data-slot=select-item]>div]:break-all [&_[data-slot=select-item]>div]:whitespace-normal"
+            >
+              {eligible.map((entry) => (
+                <SelectItem
+                  key={entry.userId}
+                  value={entry.userId}
+                  data-testid={`group-organizer-option-${entry.userId}`}
+                >
+                  {entry.name} ({entry.email})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         {eligible.length === 0 && <p>{t("groupOrganizer.noEligible")}</p>}
         <div className="flex flex-wrap gap-3">

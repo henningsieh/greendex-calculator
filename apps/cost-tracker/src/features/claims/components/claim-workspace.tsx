@@ -632,7 +632,7 @@ export function ClaimWorkspace({ partnershipId }: { partnershipId: string }) {
     queries: [
       orpcQuery.claims.getDraft.queryOptions(options),
       orpcQuery.claims.listPayoutAccounts.queryOptions(options),
-      orpcQuery.participations.listPartnership.queryOptions(options),
+      orpcQuery.participations.listForClaim.queryOptions(options),
       orpcQuery.journeys.list.queryOptions(options),
       orpcQuery.costs.list.queryOptions(options),
       orpcQuery.documents.list.queryOptions(options),
@@ -734,7 +734,7 @@ interface ClaimWorkspaceSummary {
 }
 
 function summaryFor(
-  names: Outputs["participations"]["listPartnership"]["organizationNames"],
+  names: Outputs["participations"]["listForClaim"]["organizationNames"],
   draft: Outputs["claims"]["getDraft"],
   preview: Outputs["claims"]["previewSubmission"],
 ): ClaimWorkspaceSummary {
@@ -778,7 +778,7 @@ function ClaimWorkspaceLayout({
   history: Outputs["claims"]["getHistory"];
   journeys: Outputs["journeys"]["list"];
   partnershipId: string;
-  people: Outputs["participations"]["listPartnership"];
+  people: Outputs["participations"]["listForClaim"];
   payout: Outputs["claims"]["listPayoutAccounts"];
   preview: Outputs["claims"]["previewSubmission"];
   project: Outputs["projects"]["get"];

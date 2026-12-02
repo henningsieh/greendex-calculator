@@ -552,19 +552,12 @@ describe("Participant details authorization", () => {
     },
   );
 
-  it("reads to Hosting staff but refuses their correction of country", async () => {
+  it("refuses Hosting staff reads and correction of country", async () => {
     const id = await seedParticipation();
     activeOrganizationId = host;
-    expect(
-      await client.participations.get({ partnershipId: partnership, id }),
-    ).toMatchObject({
-      correctionContext: {
-        partnerOrganizationId: partner,
-        hostOrganizationId: host,
-        // Hosting staff carry no Group Organizer assignment on the Partner side.
-        assignedCoordinator: false,
-      },
-    });
+    await expect(
+      client.participations.get({ partnershipId: partnership, id }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
     expect(await clientDecision()).toEqual({
       permitted: false,
       reason: "HOSTING_SIDE",

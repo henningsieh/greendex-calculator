@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 
-export { default } from "@/features/participations/components/hosted-participants-page";
+import HostedParticipantsPage from "@/features/participations/components/hosted-participants-page";
+
+export default HostedParticipantsPage;
 
 export const metadata: Metadata = { title: "Participants" };
 

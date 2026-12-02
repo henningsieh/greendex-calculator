@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 
 import {
-  partnershipParticipantsPath,
+  partnershipParticipationsPath,
   projectParticipantsPath,
 } from "@/app/paths";
 import { ButtonLink } from "@/components/button-link";
@@ -39,7 +39,7 @@ export function ParticipantsLink({
       describedBy={describedBy}
       href={
         projectId === undefined
-          ? partnershipParticipantsPath(partnershipId)
+          ? partnershipParticipationsPath(partnershipId)
           : projectParticipantsPath(projectId)
       }
       icon={<EntityIcon className="size-3.5 shrink-0" entity="participants" />}

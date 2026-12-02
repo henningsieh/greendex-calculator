@@ -441,7 +441,7 @@ export const situationCatalog = {
     code: "CONFLICT",
     reason: "PARTICIPATION_DUPLICATE",
     message:
-      "Identity already participates in this Project; request merge review.",
+      "This identity already participates in this Project. Request a duplicate check.",
   },
   participationRepresentationConflict: {
     code: "BAD_REQUEST",
@@ -487,32 +487,32 @@ export const situationCatalog = {
   partnerDuplicateReviewRequired: {
     code: "FORBIDDEN",
     reason: "PARTNER_DUPLICATE_REVIEW_REQUIRED",
-    message: "Only the Partner may review duplicate identities.",
+    message: "Only the Partner may check duplicate identities.",
   },
   reviewTaskNotFound: {
     code: "NOT_FOUND",
     reason: "REVIEW_TASK_NOT_FOUND",
-    message: "Review Task not found in scope.",
+    message: "Duplicate check not found in scope.",
   },
   reviewTaskNotOpen: {
     code: "CONFLICT",
     reason: "REVIEW_TASK_NOT_OPEN",
-    message: "Review Task is not open.",
+    message: "Duplicate check is not open.",
   },
   reviewTaskNotAssigned: {
     code: "CONFLICT",
     reason: "REVIEW_TASK_NOT_ASSIGNED",
-    message: "Review Task must be assigned before resolution.",
+    message: "Duplicate check must be assigned before resolution.",
   },
   reviewTaskAssigneeRequired: {
     code: "FORBIDDEN",
     reason: "REVIEW_TASK_ASSIGNEE_REQUIRED",
-    message: "Only the assigned reviewer may resolve this Review Task.",
+    message: "Only the assigned person may resolve this Duplicate check.",
   },
   reviewTaskSurvivorRequired: {
     code: "BAD_REQUEST",
     reason: "REVIEW_TASK_SURVIVOR_REQUIRED",
-    message: "Review Task cannot be resolved with this survivor.",
+    message: "Duplicate check cannot be resolved with this survivor.",
   },
   partnerClaimPreviewRequired: {
     code: "FORBIDDEN",

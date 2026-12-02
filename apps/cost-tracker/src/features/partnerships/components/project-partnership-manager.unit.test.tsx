@@ -56,6 +56,9 @@ vi.mock("@/lib/orpc/orpc", async (importOriginal) => {
     orpcQuery: {
       // NB: orpcQuery is a lazy proxy — never spread it. Reference the
       // routes the tree uses and override only the list queryFn.
+      participations: {
+        listHostedReport: original.orpcQuery.participations.listHostedReport,
+      },
       projects: {
         listHosted: original.orpcQuery.projects.listHosted,
         listPartner: original.orpcQuery.projects.listPartner,
@@ -124,6 +127,9 @@ async function renderManager(partnerships: Partnership[]) {
 function expectProjectDataInvalidation(
   invalidateQueries: ReturnType<typeof vi.fn>,
 ) {
+  expect(invalidateQueries).toHaveBeenCalledWith({
+    queryKey: orpcQuery.participations.listHostedReport.key({ type: "query" }),
+  });
   // Red if any generated Project query family is removed from invalidateProjectData.
   expect(invalidateQueries).toHaveBeenCalledWith({
     queryKey: orpcQuery.projectPartnerships.list.queryKey(),

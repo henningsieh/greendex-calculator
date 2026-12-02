@@ -1,9 +1,13 @@
 {
   "participations": {
     "report": {
+      "participants": "Udeleženci",
+      "partners": "Partnerji",
+      "email": "E-pošta",
       "agreementVersion": "Različica sporazuma",
       "agreementUnpublished": "ni objavljen, zato se noben udeleženec ne šteje kot zaključen.",
-      "empty": "V projektu še ni udeležencev.",
+      "empty": "Projekt še nima partnerjev.",
+      "emptyGroup": "Še ni udeležencev.",
       "country": "Država:",
       "completed": "zaključeno",
       "pending": "čaka",
@@ -18,6 +22,8 @@
     },
     "loading": {
       "projectParticipations": "Nalaganje udeležb",
+      "projectParticipationsFailed": "Udeležb ni bilo mogoče naložiti",
+      "retry": "Poskusi znova",
       "details": "Nalaganje podrobnosti udeležbe",
       "report": "Nalaganje udeležencev"
     },
@@ -26,46 +32,66 @@
       "task": "Naloga pregleda",
       "existingParticipation": "Obstoječa udeležba v projektu:",
       "assignedUser": "Dodeljeni registrirani uporabnik:",
-      "assignToMe": "Dodeli nalogo pregleda meni",
+      "assignToMe": "Dodeli meni",
       "decision": "Odločitev o nalogi pregleda",
-      "resolve": "Reši nalogo pregleda",
+      "resolve": "Razreši",
       "decisionLabel": "Odločitev:",
       "tasksLabel": "Naloge pregleda",
       "loading": "Nalaganje nalog pregleda…",
       "loadError": "Nalog pregleda ni mogoče naložiti",
-      "retry": "Poskusi znova naloge pregleda",
+      "retry": "Poskusi znova",
       "empty": "Za to projektno partnerstvo ni zabeleženih nalog pregleda.",
-      "update": "Posodobitev naloge pregleda"
+      "update": "Posodobitev naloge pregleda",
+      "assignedFeedback": "Preverjanje dvojnikov je dodeljeno vam.",
+      "resolvedFeedback": "Preverjanje dvojnikov je zaključeno. Obstoječe sodelovanje ostane; združitev ni bila izvedena.",
+      "status": {
+        "open": "Odprto",
+        "assigned": "Dodeljeno",
+        "resolved": "Zaključeno"
+      },
+      "decisions": {
+        "same_person": "Ista oseba",
+        "distinct_persons": "Različni osebi",
+        "dismiss": "Opusti"
+      }
     },
     "groupOrganizer": {
       "loadingUsers": "Nalaganje registriranih uporabnikov…",
       "unavailable": "Upravljanje organizatorjev skupine ni na voljo",
-      "retryUsers": "Poskusi znova registrirane uporabnike",
+      "retryUsers": "Poskusi znova",
       "description": "Lastniki in skrbniki organizacije lahko dodelijo ali odvzamejo organizatorja skupine.",
       "registeredUserLabel": "Registrirani uporabnik za dodelitev organizatorja skupine",
       "selectUser": "Izberite registriranega uporabnika",
       "noEligible": "V tej organizaciji ni primernih registriranih uporabnikov.",
-      "assign": "Dodeli organizatorja skupine",
+      "assign": "Dodeli",
       "update": "Posodobitev organizatorja skupine",
-      "revoke": "Prekliči dodelitev organizatorja skupine"
+      "revoke": "Prekliči",
+      "assigned": "Organizator skupine je dodeljen temu projektnemu partnerstvu.",
+      "revoked": "Dodelitev organizatorja skupine je preklicana. Vloge članov organizacije ostanejo nespremenjene."
     },
     "invitations": {
       "title": "Povabila udeležencev, vezana na e-pošto",
       "description": "Vsako povabilo lahko unovči samo povabljeni e-poštni naslov. Posredovane povezave ne dajejo dostopa.",
       "empty": "Za to partnerstvo ni zabeleženih povabil.",
-      "reissue": "Ponovno pošlji povabilo za",
-      "close": "Zapri povabilo za",
+      "reissue": "Ponovno povabi",
+      "close": "Zapri",
       "statusHint": "Stanje povabila ne prikazuje napredka profila ali sporazuma.",
       "pending": "Povabilo v čakanju",
-      "status": "Povabilo: {status}"
+      "status": "Povabilo: {status}",
+      "statuses": {
+        "pending": "Vabilo na čakanju",
+        "accepted": "Vabilo sprejeto",
+        "revoked": "Vabilo zaprto",
+        "unknown": "Neznano stanje vabila"
+      }
     },
     "links": {
       "title": "Deljive registracijske povezave udeležencev",
       "description": "Vsak, ki ima povezavo, jo lahko unovči s svojim računom. Povezavo zaprite, ko ni več potrebna.",
       "empty": "Za to partnerstvo ni zabeleženih registracijskih povezav.",
       "link": "Povezava",
-      "close": "Zapri registracijsko povezavo",
-      "reopen": "Ponovno odpri registracijsko povezavo",
+      "close": "Zapri",
+      "reopen": "Ponovno odpri",
       "open": "Odprto",
       "closed": "Zaprto"
     },
@@ -74,9 +100,22 @@
       "empty": "V to partnerstvo se še niso pridružili udeleženci.",
       "joined": "Pridružen",
       "country": "Država",
-      "detailsFor": "Podrobnosti udeležbe",
+      "detailsFor": "Podrobnosti",
       "count": "Udeležbe v projektu {project}: {count}",
-      "removeFor": "Odstrani udeležbo v projektu za {name}"
+      "removeFor": "Odstrani udeležbo v projektu za {name}",
+      "search": "Išči ime ali e-pošto",
+      "agreement": "Sporazum",
+      "agreementStatus": {
+        "all": "Vsi",
+        "current": "Veljaven",
+        "outdated": "Zastarel",
+        "missing": "Manjka",
+        "unavailable": "Ni na voljo",
+        "unknown": "Neznano"
+      },
+      "agreementLoading": "Nalaganje stanja sporazuma…",
+      "agreementUnknown": "Stanja sporazuma ni bilo mogoče naložiti.",
+      "noMatches": "Ni ustreznih udeležencev."
     },
     "page": {
       "label": "Udeležbe v projektu",
@@ -86,20 +125,23 @@
       "registeredUser": "Registrirani uporabnik",
       "registeredUserLabel": "Registrirani uporabnik",
       "groupOrganizers": "Organizatorji skupin",
-      "reviewTasks": "Naloge pregleda",
+      "reviewTasks": "Preverjanja dvojnikov",
       "reviewTasksDescription": "Pregledajte podvojene identitete registriranih uporabnikov. Rešitev ohrani obstoječo udeležbo v projektu.",
       "invitationsTitle": "Povabila udeležencev in registracijske povezave",
       "invitationsDescription": "Povabila, vezana na e-pošto, pridejo na en naslov, unovči pa jih lahko samo ta preverjeni račun.",
       "inviteeEmail": "E-pošta povabljenega",
-      "sendInvitation": "Pošlji povabilo udeležencu",
-      "createLink": "Ustvari registracijsko povezavo za udeležence",
+      "sendInvitation": "Povabi",
+      "createLink": "Ustvari povezavo",
       "newLink": "Nova registracijska povezava (kopirajte zdaj)",
       "adding": "Dodajanje…",
-      "add": "Dodaj udeležbo",
+      "add": "Dodaj",
       "hideOrganizers": "Skrij upravljanje organizatorjev skupin",
       "manageOrganizers": "Upravljaj organizatorje skupin",
-      "hideReviews": "Skrij naloge pregleda",
-      "showReviews": "Prikaži naloge pregleda"
+      "hideReviews": "Skrij preverjanja dvojnikov",
+      "showReviews": "Prikaži preverjanja dvojnikov",
+      "searchBy": "ime, e-pošta ali ID",
+      "hosting": "Gostiteljska organizacija",
+      "partner": "Partnerska organizacija"
     },
     "details": {
       "countryFor": "Država za",
@@ -118,6 +160,7 @@
       "projects": "Projekti"
     },
     "app": {
+      "archiveReadOnly": "Ta projekt je arhiviran in samo za branje, dokler ga pooblaščeno osebje ponovno ne odpre.",
       "reportDescription": "Udeleženci v celotnem projektu po organizaciji.",
       "coordinateDescription": "Udeležbe za to partnerstvo.",
       "participantDetailsDescription": "Preberite to udeležbo v projektu in popravite podatke, ki jih smete popraviti."
@@ -166,13 +209,54 @@
       "revokeOrganizer": {
         "title": "Preklicati dodelitev organizatorja skupine?",
         "description": "Preklicati dodelitev organizatorja skupine za {user}? Vloge članstva v organizaciji se ne bodo spremenile.",
-        "execute": "Prekliči dodelitev"
+        "execute": "Prekliči"
       },
       "removeParticipation": {
         "title": "Odstraniti udeležbo v projektu?",
         "description": "Odstraniti udeležbo osebe {participant} v projektu? Tega dejanja ni mogoče razveljaviti.",
-        "execute": "Odstrani udeležbo v projektu"
+        "execute": "Odstrani"
       }
+    },
+    "surface": {
+      "addPerson": "Dodaj osebo",
+      "addRegistered": "Dodaj",
+      "inviteEmail": "Povabi",
+      "copy": "Kopiraj",
+      "remove": "Odstrani",
+      "tabs": {
+        "participations": "Sodelovanja",
+        "invitations": "Vabila in povezave",
+        "organizers": "Group Organizers",
+        "duplicates": "Preverjanje dvojnikov"
+      },
+      "copied": "Kopirano",
+      "copyFailed": "Kopiranje ni uspelo",
+      "copyManually": "Izberite in ročno kopirajte povezavo."
+    },
+    "feedback": {
+      "duplicate": "Preverjanje dvojnikov",
+      "accessDenied": "Dostop zavrnjen",
+      "createFailed": "Sodelovanja ni bilo mogoče dodati",
+      "removeFailed": "Sodelovanja v projektu ni bilo mogoče odstraniti",
+      "entryUnavailable": "Vstopna točka ni na voljo",
+      "invitationSent": "Vabilo poslano",
+      "deliverySucceeded": "E-pošta je bila poslana.",
+      "invitationIssued": "Vabilo je že izdano",
+      "reissueToResend": "Novo e-sporočilo ni bilo poslano. Za ponovno pošiljanje znova izdajte vabilo.",
+      "deliveryFailed": "Pošiljanje e-pošte ni uspelo",
+      "deliveryFailedDescription": "Vabilo je bilo ustvarjeno, vendar e-pošta ni bila poslana. Za ponovni poskus ga znova izdajte.",
+      "linkCreated": "Povezava za registracijo ustvarjena",
+      "copyLinkNow": "Kopirajte jo zdaj. Po odhodu s strani skrivnega ključa ni mogoče obnoviti.",
+      "invitationClosed": "Vabilo zaprto",
+      "invitationClosedDescription": "Vabila ni več mogoče uporabiti.",
+      "linkClosed": "Povezava za registracijo zaprta",
+      "linkClosedDescription": "Povezave ni več mogoče uporabiti.",
+      "linkReopened": "Povezava za registracijo ponovno odprta",
+      "linkReopenedDescription": "Obstoječo povezavo je mogoče znova uporabiti.",
+      "reopenRefused": "Povezave za registracijo ni mogoče ponovno odpreti",
+      "participationRemoved": "Sodelovanje v projektu odstranjeno",
+      "listRefreshed": "Seznam je posodobljen.",
+      "participationAdded": "Sodelovanje dodano"
     }
   }
 }

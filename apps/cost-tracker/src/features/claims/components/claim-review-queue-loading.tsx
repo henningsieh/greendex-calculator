@@ -19,7 +19,7 @@ const QUEUE_COLUMN_WIDTHS = [
 
 export function ClaimReviewQueueLoadingContent() {
   return (
-    <section className="mt-6 flex min-w-0 flex-col gap-4">
+    <section className="flex min-w-0 flex-col gap-4">
       <div className="flex h-10 flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <Skeleton
           className="h-7 w-48 max-w-full"

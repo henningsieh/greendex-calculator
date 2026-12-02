@@ -26,7 +26,7 @@ export function PartnerOrganizationsTabs({
   const t = useTranslations("partnerships.partnerOrganizations.tabs");
   if (!showInvitations) return <>{partnerships}</>;
   return (
-    <SectionTabsWrapper>
+    <SectionTabsWrapper mode="page-body">
       <SectionTabs
         data-testid="partner-organizations-tabs"
         defaultValue="partnerships"
@@ -45,10 +45,11 @@ export function PartnerOrganizationsTabs({
             {t("invitations")}
           </SectionTabsTrigger>
         </SectionTabsList>
-        <SectionTabsContent value="partnerships">
-          {partnerships}
-        </SectionTabsContent>
-        <SectionTabsContent value="invitations">{invitations}</SectionTabsContent>
+        {Object.entries({ partnerships, invitations }).map(([value, content]) => (
+          <SectionTabsContent key={value} value={value}>
+            <div className="pt-10">{content}</div>
+          </SectionTabsContent>
+        ))}
       </SectionTabs>
     </SectionTabsWrapper>
   );

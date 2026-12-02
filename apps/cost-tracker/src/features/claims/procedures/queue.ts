@@ -202,6 +202,59 @@ function finalizePage(
   };
 }
 
+type AccessArguments = Pick<
+  Parameters<Parameters<typeof authorized.use>[0]>[0],
+  "context" | "errors"
+>;
+
+async function requireClaimQueueScope({ context, errors }: AccessArguments) {
+  const activeOrganizationId = context.session.activeOrganizationId;
+  if (!activeOrganizationId) {
+    throw createSituationErrors(errors).selectOrganization();
+  }
+
+  const canReadHostedPermission = await hasCostTrackerPermissions(
+    context.headers,
+    { project: ["read"] },
+  );
+  const [membership] = await db
+    .select({ role: member.role })
+    .from(member)
+    .where(
+      and(
+        eq(member.organizationId, activeOrganizationId),
+        eq(member.userId, context.user.id),
+      ),
+    )
+    .limit(1);
+  if (!membership) throw createSituationErrors(errors).notMember();
+
+  const canReadHosted =
+    canReadHostedPermission &&
+    (hasOrganizationRole(membership.role, ORGANIZATION_ROLES.OrganizationOwner) ||
+      hasOrganizationRole(membership.role, ORGANIZATION_ROLES.OrganizationAdmin));
+  let assignedIds: string[] = [];
+  if (
+    !canReadHosted &&
+    hasOrganizationRole(membership.role, ORGANIZATION_ROLES.ProjectCoordinator)
+  ) {
+    assignedIds = await assignedHostProjectIds(
+      context.user.id,
+      activeOrganizationId,
+    );
+  }
+  if (!canReadHosted && assignedIds.length === 0) {
+    throw createSituationErrors(errors).organizationManagementRequired();
+  }
+
+  return { activeOrganizationId, assignedIds };
+}
+
+export const claimQueuePageAccess = authorized.handler(async (args) => {
+  await requireClaimQueueScope(args);
+  return { allowed: true as const };
+});
+
 export const listReviewQueue = authorized
   .input(ClaimQueueInputSchema)
   .output(ClaimQueueOutputSchema)
@@ -212,50 +265,10 @@ export const listReviewQueue = authorized
     }),
   )
   .handler(async ({ context, errors, input }) => {
-    const activeOrganizationId = context.session.activeOrganizationId;
-    if (!activeOrganizationId) {
-      throw createSituationErrors(errors).selectOrganization();
-    }
-
-    const canReadHostedPermission = await hasCostTrackerPermissions(
-      context.headers,
-      { project: ["read"] },
-    );
-    const [membership] = await db
-      .select({ role: member.role })
-      .from(member)
-      .where(
-        and(
-          eq(member.organizationId, activeOrganizationId),
-          eq(member.userId, context.user.id),
-        ),
-      )
-      .limit(1);
-    if (!membership) throw createSituationErrors(errors).notMember();
-
-    const canReadHosted =
-      canReadHostedPermission &&
-      (hasOrganizationRole(
-        membership.role,
-        ORGANIZATION_ROLES.OrganizationOwner,
-      ) ||
-        hasOrganizationRole(
-          membership.role,
-          ORGANIZATION_ROLES.OrganizationAdmin,
-        ));
-    let assignedIds: string[] = [];
-    if (
-      !canReadHosted &&
-      hasOrganizationRole(membership.role, ORGANIZATION_ROLES.ProjectCoordinator)
-    ) {
-      assignedIds = await assignedHostProjectIds(
-        context.user.id,
-        activeOrganizationId,
-      );
-    }
-    if (!canReadHosted && assignedIds.length === 0) {
-      throw createSituationErrors(errors).organizationManagementRequired();
-    }
+    const { activeOrganizationId, assignedIds } = await requireClaimQueueScope({
+      context,
+      errors,
+    });
 
     await enforceListingLimit(
       { userId: context.user.id, organizationId: activeOrganizationId },

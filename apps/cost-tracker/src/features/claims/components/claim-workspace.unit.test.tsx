@@ -223,8 +223,8 @@ vi.mock("@/lib/orpc/orpc", async (importOriginal) => {
       },
       participations: {
         ...original.orpcQuery.participations,
-        listPartnership: query(
-          original.orpcQuery.participations.listPartnership,
+        listForClaim: query(
+          original.orpcQuery.participations.listForClaim,
           () => ({
             projectId: "project",
             projectName: "Workshop",

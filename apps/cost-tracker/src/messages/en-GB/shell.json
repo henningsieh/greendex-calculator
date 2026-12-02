@@ -1,5 +1,9 @@
 {
   "shell": {
+    "forbidden": {
+      "title": "Access denied",
+      "description": "You do not have permission to view this page."
+    },
     "brand": {
       "name": "GreenDex",
       "product": "Cost Tracker",

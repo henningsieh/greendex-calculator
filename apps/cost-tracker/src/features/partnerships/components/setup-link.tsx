@@ -308,7 +308,7 @@ export function SetupLinkList() {
     <section
       data-testid="setup-links"
       aria-label={t("existingLinks")}
-      className="mt-10 space-y-4"
+      className="space-y-4"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>

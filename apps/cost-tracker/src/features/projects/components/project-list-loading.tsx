@@ -9,7 +9,7 @@ import { ProjectScopeTabsLoading } from "@/features/projects/components/project-
 
 /**
  * Section fallback for the Projects page: the scope-tabs row, the filter card
- * and the results register, with the same `mt-10`/`gap-4` rhythm as the
+ * and the results register, with the same `gap-4` internal rhythm as the
  * resolved section. The page shell already renders the real header.
  */
 export function ProjectListLoadingContent() {

@@ -53,6 +53,22 @@
   "overrides": [
     {
       "files": [
+        "apps/cost-tracker/src/app/**/(protected)/**/*.{ts,tsx}",
+        "apps/cost-tracker/src/features/**/components/**/*.{ts,tsx}"
+      ],
+      "excludeFiles": [
+        "**/*.test.*",
+        "**/*.spec.*",
+        "**/*.stories.*",
+        "apps/cost-tracker/src/app/**/(protected)/layout.tsx",
+        "apps/cost-tracker/src/app/**/(protected)/access-denied/**"
+      ],
+      "rules": {
+        "greendex-domain/protected-page-composition": "error"
+      }
+    },
+    {
+      "files": [
         "apps/calculator/**/*.{js,jsx,mjs,ts,tsx,mts,cts}",
         "apps/cost-tracker/**/*.{js,jsx,mjs,ts,tsx,mts,cts}"
       ],

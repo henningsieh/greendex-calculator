@@ -5,7 +5,9 @@ import { db } from "@greendex/database";
 import {
   member,
   partnerCoordinatorAssignmentsTable as assignments,
+  projectPartnerOrganizationsTable as partnerships,
   projectParticipantsTable as participants,
+  projectsTable as projects,
   duplicateReviewTasksTable as reviewTasks,
 } from "@greendex/database/schema";
 import { createRouterClient } from "@orpc/server";
@@ -219,6 +221,87 @@ afterEach(async () => {
 });
 
 describe("assignment-scoped participation coordination", () => {
+  it("counts only the manager's exact Partnership and omits the count from Claim", async () => {
+    const [seed] = await db
+      .select()
+      .from(projects)
+      .where(eq(projects.id, project));
+    if (!seed) throw new Error("Participation Project seed required");
+    const [fixture] = await db
+      .insert(projects)
+      .values({ ...seed, id: crypto.randomUUID() })
+      .returning();
+    if (!fixture) throw new Error("Owned Project fixture required");
+    try {
+      const [ownFixture, foreignFixture] = await db
+        .insert(partnerships)
+        .values([
+          { projectId: fixture.id, organizationId: partner },
+          { projectId: fixture.id, organizationId: other },
+        ])
+        .returning();
+      if (!ownFixture || !foreignFixture)
+        throw new Error("Partnership fixtures required");
+      await db
+        .insert(assignments)
+        .values({ partnershipId: foreignFixture.id, userId: coordinator });
+      actor = SEED_IDS.user.participationOwner;
+      expect(
+        (
+          await client.participations.listPartnership({
+            partnershipId: ownFixture.id,
+          })
+        ).organizerCount,
+      ).toBe(0);
+      await client.assignments.assign({
+        partnershipId: ownFixture.id,
+        userId: candidate,
+      });
+      expect(
+        (
+          await client.participations.listPartnership({
+            partnershipId: ownFixture.id,
+          })
+        ).organizerCount,
+      ).toBe(1);
+      expect(
+        await client.participations.listForClaim({
+          partnershipId: ownFixture.id,
+        }),
+      ).not.toHaveProperty("organizerCount");
+      await expect(
+        client.participations.listPartnership({
+          partnershipId: foreignFixture.id,
+        }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      actor = candidate;
+      expect(
+        (
+          await client.participations.listPartnership({
+            partnershipId: ownFixture.id,
+          })
+        ).organizerCount,
+      ).toBeNull();
+      actor = SEED_IDS.user.participationOwner;
+      await client.assignments.remove({
+        partnershipId: ownFixture.id,
+        userId: candidate,
+      });
+      expect(
+        (
+          await client.participations.listPartnership({
+            partnershipId: ownFixture.id,
+          })
+        ).organizerCount,
+      ).toBe(0);
+      activeOrg = host;
+      await expect(
+        client.participations.listPartnership({ partnershipId: ownFixture.id }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    } finally {
+      await db.delete(projects).where(eq(projects.id, fixture.id));
+    }
+  });
   it("searches only currently onboarded Host users by ID, email, or profile name without disclosing email", async () => {
     const query = (search: string, partnershipId = own) =>
       client.participations.searchOnboarded({ partnershipId, search });
@@ -360,7 +443,7 @@ describe("assignment-scoped participation coordination", () => {
       client.participations.create({ partnershipId: own, userId: candidate }),
     ).rejects.toMatchObject({
       code: "CONFLICT",
-      message: expect.stringMatching(/merge review/i),
+      message: expect.stringMatching(/duplicate check/i),
     });
     await expect(
       client.participations.create({ partnershipId: foreign, userId: candidate }),
@@ -383,6 +466,20 @@ describe("assignment-scoped participation coordination", () => {
       await client.participations.listHosted({ projectId: project }),
     ).toHaveLength(1);
     await expect(
+      client.participations.listPartnership({ partnershipId: own }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      client.participations.get({ partnershipId: own, id: created.id }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    const claimPeople = await client.participations.listForClaim({
+      partnershipId: own,
+    });
+    expect(claimPeople.participations).toEqual([
+      expect.objectContaining({ id: created.id }),
+    ]);
+    expect(claimPeople).not.toHaveProperty("invitations");
+    expect(claimPeople).not.toHaveProperty("registrationLinks");
+    await expect(
       client.participations.remove({ partnershipId: own, id: created.id }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
     activeOrg = partner;
@@ -394,7 +491,7 @@ describe("assignment-scoped participation coordination", () => {
     ).toEqual([]);
   });
 
-  it("rejects a normalized email collision with merge review", async () => {
+  it("rejects a normalized email collision with a duplicate check", async () => {
     useScenario("email");
     const placeholder = {
       id: SEED_IDS.participation.participationsParticipation0,
@@ -404,7 +501,7 @@ describe("assignment-scoped participation coordination", () => {
         client.participations.create({ partnershipId: own, userId: candidate }),
       ).rejects.toMatchObject({
         code: "CONFLICT",
-        message: expect.stringMatching(/merge review/i),
+        message: expect.stringMatching(/duplicate check/i),
       });
       expect(await client.duplicateReviews.list({ partnershipId: own })).toEqual([
         expect.objectContaining({
@@ -432,7 +529,7 @@ describe("assignment-scoped participation coordination", () => {
         }),
       ).rejects.toMatchObject({
         code: "CONFLICT",
-        message: expect.stringMatching(/merge review/i),
+        message: expect.stringMatching(/duplicate check/i),
       });
       expect(await client.duplicateReviews.list({ partnershipId: own })).toEqual([
         expect.objectContaining({
@@ -739,13 +836,32 @@ describe("read-only Hosting Participant view", () => {
     });
   });
 
-  it("reports no Organization group for a Project without Participations", async () => {
+  it("reports zero counts for each Partnership without Participations", async () => {
     expect(
       await client.participations.listHostedReport({ projectId: emptyProject }),
     ).toEqual({
       projectId: emptyProject,
       agreement: { versionId: version.id, published: true },
-      organizations: [],
+      organizations: [
+        {
+          id: other,
+          name: "Other",
+          country: "IT",
+          participantCount: 0,
+          completedCount: 0,
+          pendingCount: 0,
+          participants: [],
+        },
+        {
+          id: partner,
+          name: "Partner",
+          country: "FR",
+          participantCount: 0,
+          completedCount: 0,
+          pendingCount: 0,
+          participants: [],
+        },
+      ],
     });
   });
 

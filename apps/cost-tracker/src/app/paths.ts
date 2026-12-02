@@ -31,15 +31,15 @@ export function partnershipPath(partnershipId: string): AppHref {
   return `/partnerships/${encodeURIComponent(partnershipId)}` as AppHref;
 }
 
-export function partnershipParticipantsPath(partnershipId: string): AppHref {
-  return `${partnershipPath(partnershipId)}/participants` as AppHref;
+export function partnershipParticipationsPath(partnershipId: string): AppHref {
+  return `${partnershipPath(partnershipId)}/participations` as AppHref;
 }
 
 export function participationPath(
   partnershipId: string,
   participationId: string,
 ): AppHref {
-  return `${partnershipParticipantsPath(partnershipId)}/${encodeURIComponent(
+  return `${partnershipParticipationsPath(partnershipId)}/${encodeURIComponent(
     participationId,
   )}` as AppHref;
 }

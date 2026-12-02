@@ -29,6 +29,7 @@ export async function requirePartnerCoordination(
   actorId: string,
   activeOrganizationId: string | null | undefined,
   errors: Denial,
+  distinguishMissing = false,
 ) {
   const situation = createSituationErrors(errors);
   if (!activeOrganizationId) throw situation.selectOrganization();
@@ -43,12 +44,14 @@ export async function requirePartnerCoordination(
     .innerJoin(projects, eq(projects.id, partnerships.projectId))
     .where(eq(partnerships.id, partnershipId))
     .limit(1);
+  if (!scope) throw situation.partnershipNotFound();
   if (
-    !scope ||
-    (activeOrganizationId !== scope.partnerId &&
-      activeOrganizationId !== scope.hostId)
+    activeOrganizationId !== scope.partnerId &&
+    activeOrganizationId !== scope.hostId
   )
-    throw situation.partnershipNotFound();
+    throw distinguishMissing
+      ? situation.accessDenied()
+      : situation.partnershipNotFound();
   const [membership] = await db
     .select({ role: member.role })
     .from(member)
@@ -64,7 +67,7 @@ export async function requirePartnerCoordination(
     hasOrganizationRole(membership.role, ORGANIZATION_ROLES.OrganizationOwner) ||
     hasOrganizationRole(membership.role, ORGANIZATION_ROLES.OrganizationAdmin)
   )
-    return scope;
+    return { ...scope, organizationManager: true };
   if (
     !hasOrganizationRole(membership.role, ORGANIZATION_ROLES.ProjectCoordinator)
   )
@@ -80,7 +83,7 @@ export async function requirePartnerCoordination(
         ),
       )
       .limit(1);
-    if (assignment) return scope;
+    if (assignment) return { ...scope, organizationManager: false };
   } else {
     await requireHostCoordination(
       scope.projectId,
@@ -88,7 +91,7 @@ export async function requirePartnerCoordination(
       activeOrganizationId,
       errors,
     );
-    return scope;
+    return { ...scope, organizationManager: false };
   }
   throw situation.partnerCoordinationRequired();
 }

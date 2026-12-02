@@ -87,7 +87,7 @@ const people = names.map((name) => ({
 }));
 const initialParticipationIds = [randomUUID(), randomUUID()];
 const claimURL = `/partnerships/${partnershipId}/claim`;
-const participantsURL = `/partnerships/${partnershipId}/participants`;
+const participantsURL = `/partnerships/${partnershipId}/participations`;
 const proofName = `claim-proof-${suffix}.pdf`;
 const distance = "850.25";
 
@@ -410,6 +410,8 @@ test.describe.serial("Claim draft and costs journey G1, 20–24", () => {
       // participant rows are asserted by role right after.
       await expect(await participationRow(page, people[0]!.id)).toBeVisible();
       await expect(await participationRow(page, people[1]!.id)).toBeVisible();
+      await page.getByTestId("participation-actions-menu").click();
+      await page.getByTestId("add-registered-person").click();
       await page
         .getByTestId("participation-user-picker")
         .getByRole("button")
@@ -484,7 +486,9 @@ test.describe.serial("Claim draft and costs journey G1, 20–24", () => {
         );
       expect(savedCountry?.country).toBe("DE");
       await expect(row).toBeVisible();
-      await expect(page.getByTestId("review-tasks-toggle")).toBeVisible();
+      await expect(
+        page.getByTestId("participation-tab-duplicates"),
+      ).toBeVisible();
     } finally {
       await actor.close();
     }
@@ -532,6 +536,8 @@ test.describe.serial("Claim draft and costs journey G1, 20–24", () => {
       ).toHaveLength(0);
       await page.reload();
       await expect(row).toHaveCount(0);
+      await page.getByTestId("participation-actions-menu").click();
+      await page.getByTestId("add-registered-person").click();
       await page
         .getByTestId("participation-user-picker")
         .getByRole("button")
@@ -589,7 +595,7 @@ test.describe.serial("Claim draft and costs journey G1, 20–24", () => {
     try {
       const page = await actor.newPage();
       await page.goto(participantsURL);
-      await page.getByTestId("review-tasks-toggle").click();
+      await page.getByTestId("participation-tab-duplicates").click();
       const tasks = page.getByTestId("review-tasks");
       // Text-free: the empty tasks region proves the empty state (no copy).
       await expect(tasks.getByRole("listitem")).toHaveCount(0);
@@ -599,6 +605,8 @@ test.describe.serial("Claim draft and costs journey G1, 20–24", () => {
         { value: "dismiss", label: "Dismiss" },
       ] as const;
       for (const [index, person] of people.entries()) {
+        await page.getByTestId("participation-actions-menu").click();
+        await page.getByTestId("add-registered-person").click();
         await page
           .getByTestId("participation-user-picker")
           .getByRole("button")
@@ -613,6 +621,7 @@ test.describe.serial("Claim draft and costs journey G1, 20–24", () => {
         await expect(
           page.locator('[data-feedback-outcome="duplicate-review"]'),
         ).toBeVisible();
+        await page.keyboard.press("Escape");
         const openRow = tasks.locator('li[data-task-status="open"]');
         await expect(openRow).toHaveCount(1);
         await openRow.getByTestId("review-task-assign").click();
@@ -646,11 +655,12 @@ test.describe.serial("Claim draft and costs journey G1, 20–24", () => {
         });
       }
       await page.reload();
-      await page.getByTestId("review-tasks-toggle").click();
+      await page.getByTestId("participation-tab-duplicates").click();
       // Text-free: all resolved rows carry the resolved state (DB proof below covers values).
       await expect(tasks.locator('li[data-task-status="resolved"]')).toHaveCount(
         3,
       );
+      await page.getByTestId("participation-tab-participations").click();
       // Resolved Review Tasks retain their survivor references; the removal
       // control must surface that refusal rather than deleting the survivor.
       const survivor = await participationRow(page, people[0]!.id);

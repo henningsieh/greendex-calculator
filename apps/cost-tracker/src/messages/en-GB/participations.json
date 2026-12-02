@@ -1,9 +1,13 @@
 {
   "participations": {
     "report": {
+      "participants": "Participants",
+      "partners": "Partners",
+      "email": "Email",
       "agreementVersion": "Agreement version",
       "agreementUnpublished": "is not published, so no Participant counts as completed.",
-      "empty": "No one has joined this Project yet.",
+      "empty": "This project has no partners yet.",
+      "emptyGroup": "No participants yet.",
       "country": "Country:",
       "completed": "completed",
       "pending": "pending",
@@ -18,54 +22,76 @@
     },
     "loading": {
       "projectParticipations": "Loading Participations",
+      "projectParticipationsFailed": "Unable to load Participations",
+      "retry": "Retry",
       "details": "Loading Participation details",
       "report": "Loading Participants"
     },
     "review": {
       "registeredUser": "Registered User:",
-      "task": "Review Task",
+      "task": "Duplicate check",
       "existingParticipation": "Existing Project Participation:",
       "assignedUser": "Assigned Registered User:",
-      "assignToMe": "Assign Review Task to me",
-      "decision": "Review Task decision",
-      "resolve": "Resolve Review Task",
+      "assignToMe": "Assign to me",
+      "decision": "Duplicate check decision",
+      "resolve": "Resolve",
       "decisionLabel": "Decision:",
-      "tasksLabel": "Review Tasks",
-      "loading": "Loading Review Tasks…",
-      "loadError": "Unable to load Review Tasks",
-      "retry": "Retry Review Tasks",
-      "empty": "No Review Tasks are recorded for this Project Partnership.",
-      "update": "Review Task update"
+      "tasksLabel": "Duplicate checks",
+      "loading": "Loading Duplicate checks…",
+      "loadError": "Unable to load Duplicate checks",
+      "retry": "Retry",
+      "empty": "No Duplicate checks are recorded for this Project Partnership.",
+      "update": "Duplicate check update",
+      "assignedFeedback": "Duplicate check assigned to you.",
+      "resolvedFeedback": "Duplicate check resolved. The existing Project Participation is retained; no merge was performed.",
+      "status": {
+        "open": "Open",
+        "assigned": "Assigned",
+        "resolved": "Resolved"
+      },
+      "decisions": {
+        "same_person": "Same person",
+        "distinct_persons": "Distinct persons",
+        "dismiss": "Dismiss"
+      }
     },
     "groupOrganizer": {
       "loadingUsers": "Loading Registered Users…",
       "unavailable": "Group Organizer management unavailable",
-      "retryUsers": "Retry Registered Users",
+      "retryUsers": "Retry",
       "description": "Organization Owners and Organization Admins may assign or revoke a Group Organizer.",
       "registeredUserLabel": "Registered User for Group Organizer assignment",
       "selectUser": "Select a Registered User",
       "noEligible": "No eligible Registered Users in this Organization.",
-      "assign": "Assign Group Organizer",
+      "assign": "Assign",
       "update": "Group Organizer update",
-      "revoke": "Revoke Group Organizer assignment"
+      "revoke": "Revoke",
+      "assigned": "Group Organizer assigned to this Project Partnership.",
+      "revoked": "Group Organizer assignment revoked. Organization Membership roles are unchanged."
     },
     "invitations": {
       "title": "Email-bound Participant Invitations",
       "description": "Only the invited email address can redeem each invitation. Forwarded links grant nothing.",
       "empty": "No invitations are recorded for this Partnership.",
-      "reissue": "Reissue invitation for",
-      "close": "Close invitation for",
+      "reissue": "Reinvite",
+      "close": "Close",
       "statusHint": "Invitation status does not show profile or agreement progress.",
       "pending": "Invitation pending",
-      "status": "Invitation {status}"
+      "status": "Invitation {status}",
+      "statuses": {
+        "pending": "Invitation pending",
+        "accepted": "Invitation accepted",
+        "revoked": "Invitation closed",
+        "unknown": "Unknown invitation status"
+      }
     },
     "links": {
       "title": "Shareable Participant Registration Links",
       "description": "Anyone holding a link may redeem it with their own account. Close a link once it is no longer needed.",
       "empty": "No registration links are recorded for this Partnership.",
       "link": "Link",
-      "close": "Close registration link",
-      "reopen": "Reopen registration link",
+      "close": "Close",
+      "reopen": "Reopen",
       "open": "Open",
       "closed": "Closed"
     },
@@ -74,9 +100,22 @@
       "empty": "No Participants have joined this Partnership yet.",
       "joined": "Joined",
       "country": "Country",
-      "detailsFor": "Participation details",
+      "detailsFor": "Details",
       "count": "{count, plural, one {# Participation} other {# Participations}} in {project}",
-      "removeFor": "Remove Project Participation for {name}"
+      "removeFor": "Remove Project Participation for {name}",
+      "search": "Search name or email",
+      "agreement": "Agreement",
+      "agreementStatus": {
+        "all": "All",
+        "current": "Current",
+        "outdated": "Outdated",
+        "missing": "Missing",
+        "unavailable": "Unavailable",
+        "unknown": "Unknown"
+      },
+      "agreementLoading": "Loading agreement status…",
+      "agreementUnknown": "Agreement status could not be loaded.",
+      "noMatches": "No matching participants."
     },
     "page": {
       "label": "Project Participations",
@@ -86,20 +125,23 @@
       "registeredUser": "Registered User",
       "registeredUserLabel": "Registered User",
       "groupOrganizers": "Group Organizers",
-      "reviewTasks": "Review Tasks",
-      "reviewTasksDescription": "Review duplicate Registered User identities. Resolution retains the existing Project Participation.",
+      "reviewTasks": "Duplicate checks",
+      "reviewTasksDescription": "Check for duplicate Registered User identities. Resolution retains the existing Project Participation.",
       "invitationsTitle": "Participant Invitations and Registration Links",
       "invitationsDescription": "Email-bound invitations reach one address and only that verified account can redeem them.",
       "inviteeEmail": "Invitee email",
-      "sendInvitation": "Send Participant Invitation",
-      "createLink": "Create Participant Registration Link",
+      "sendInvitation": "Invite",
+      "createLink": "Create link",
       "newLink": "New registration link (copy now)",
       "adding": "Adding…",
-      "add": "Add Participation",
+      "add": "Add",
       "hideOrganizers": "Hide Group Organizer management",
       "manageOrganizers": "Manage Group Organizers",
-      "hideReviews": "Hide Review Tasks",
-      "showReviews": "Show Review Tasks"
+      "hideReviews": "Hide duplicate checks",
+      "showReviews": "Show duplicate checks",
+      "searchBy": "name, email or ID",
+      "hosting": "Hosting Organization",
+      "partner": "Partner Organization"
     },
     "details": {
       "countryFor": "Country for",
@@ -118,6 +160,7 @@
       "projects": "Projects"
     },
     "app": {
+      "archiveReadOnly": "This project is archived and read-only until authorized hosting staff reopen it.",
       "reportDescription": "Project-wide Participants by Organization.",
       "coordinateDescription": "Participations for this Partnership.",
       "participantDetailsDescription": "Read this Project Participation and correct the data you are permitted to correct."
@@ -166,13 +209,54 @@
       "revokeOrganizer": {
         "title": "Revoke Group Organizer assignment?",
         "description": "Revoke the Group Organizer assignment for {user}? Organization Membership roles will not change.",
-        "execute": "Revoke assignment"
+        "execute": "Revoke"
       },
       "removeParticipation": {
         "title": "Remove Project Participation?",
         "description": "Remove the Project Participation for {participant}? This removal cannot be undone.",
-        "execute": "Remove Project Participation"
+        "execute": "Remove"
       }
+    },
+    "surface": {
+      "addPerson": "Add person",
+      "addRegistered": "Add",
+      "inviteEmail": "Invite",
+      "copy": "Copy",
+      "remove": "Remove",
+      "tabs": {
+        "participations": "Participations",
+        "invitations": "Invitations and links",
+        "organizers": "Group Organizers",
+        "duplicates": "Duplicate check"
+      },
+      "copied": "Copied",
+      "copyFailed": "Could not copy",
+      "copyManually": "Select and copy the link manually."
+    },
+    "feedback": {
+      "duplicate": "Duplicate check",
+      "accessDenied": "Access denied",
+      "createFailed": "Unable to add Participation",
+      "removeFailed": "Unable to remove Project Participation",
+      "entryUnavailable": "Entry point unavailable",
+      "invitationSent": "Invitation sent",
+      "deliverySucceeded": "Email delivery succeeded.",
+      "invitationIssued": "Invitation already issued",
+      "reissueToResend": "No new email was sent. Reissue to resend.",
+      "deliveryFailed": "Email delivery failed",
+      "deliveryFailedDescription": "The invitation was created, but email delivery failed. Reissue to try again.",
+      "linkCreated": "Registration link created",
+      "copyLinkNow": "Copy it now. The secret cannot be recovered after leaving this page.",
+      "invitationClosed": "Invitation closed",
+      "invitationClosedDescription": "The invitation can no longer be used.",
+      "linkClosed": "Registration link closed",
+      "linkClosedDescription": "The link can no longer be used.",
+      "linkReopened": "Registration link reopened",
+      "linkReopenedDescription": "The existing link can be used again.",
+      "reopenRefused": "Registration link cannot be reopened",
+      "participationRemoved": "Project Participation removed",
+      "listRefreshed": "The list has been refreshed.",
+      "participationAdded": "Participation added"
     }
   }
 }

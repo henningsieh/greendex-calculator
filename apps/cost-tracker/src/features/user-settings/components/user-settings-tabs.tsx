@@ -7,7 +7,6 @@ import {
   SectionTabsContent,
   SectionTabsList,
   SectionTabsTrigger,
-  SectionTabsWrapper,
 } from "@/components/section-tabs";
 import type { UserSummary } from "@/features/authentication/types";
 import { EditNameForm } from "@/features/user-settings/components/edit-name-form";
@@ -19,39 +18,34 @@ export function UserSettingsTabs({ email, name }: UserSettingsTabsProps) {
   const t = useTranslations("settings.tabs");
 
   return (
-    <SectionTabsWrapper>
-      <SectionTabs defaultValue="account">
-        <SectionTabsList aria-label={t("sections")}>
-          <SectionTabsTrigger value="account" data-testid="settings-tab-account">
-            {t("account")}
-          </SectionTabsTrigger>
-          <SectionTabsTrigger
-            value="appearance"
-            data-testid="settings-tab-appearance"
-          >
-            {t("appearance")}
-          </SectionTabsTrigger>
-        </SectionTabsList>
+    <SectionTabs defaultValue="account">
+      <SectionTabsList aria-label={t("sections")}>
+        <SectionTabsTrigger value="account" data-testid="settings-tab-account">
+          {t("account")}
+        </SectionTabsTrigger>
+        <SectionTabsTrigger
+          value="appearance"
+          data-testid="settings-tab-appearance"
+        >
+          {t("appearance")}
+        </SectionTabsTrigger>
+      </SectionTabsList>
 
-        <SectionTabsContent className="mt-8" value="account">
-          <SettingsPanel
-            description={t("accountDescription")}
-            title={t("account")}
-          >
-            <EditNameForm email={email} name={name} />
-          </SettingsPanel>
-        </SectionTabsContent>
+      <SectionTabsContent className="mt-8" value="account">
+        <SettingsPanel description={t("accountDescription")} title={t("account")}>
+          <EditNameForm email={email} name={name} />
+        </SettingsPanel>
+      </SectionTabsContent>
 
-        <SectionTabsContent className="mt-8" value="appearance">
-          <SettingsPanel
-            description={t("appearanceDescription")}
-            title={t("appearance")}
-          >
-            <ThemeSettings />
-          </SettingsPanel>
-        </SectionTabsContent>
-      </SectionTabs>
-    </SectionTabsWrapper>
+      <SectionTabsContent className="mt-8" value="appearance">
+        <SettingsPanel
+          description={t("appearanceDescription")}
+          title={t("appearance")}
+        >
+          <ThemeSettings />
+        </SettingsPanel>
+      </SectionTabsContent>
+    </SectionTabs>
   );
 }
 
