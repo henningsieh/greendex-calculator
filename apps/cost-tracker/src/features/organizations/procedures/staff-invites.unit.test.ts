@@ -12,7 +12,7 @@ import {
 } from "@greendex/database/schema";
 import { createRouterClient } from "@orpc/server";
 import { APIError } from "better-auth/api";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 const authMocks = vi.hoisted(() => ({
@@ -512,6 +512,62 @@ describe("organizations staff invites", () => {
         invitationId: seedInvitations.acceptedId,
       }),
     ).rejects.toMatchObject({ data: { reason: "STAFF_INVITATION_ACCEPTED" } });
+  });
+
+  it("lists only tenant-local open invitations and treats the exact expiry as closed", async () => {
+    const { pendingId, foreignId, acceptedId } = seedInvitations;
+    const rows = await db
+      .select({
+        id: invitation.id,
+        expiresAt: invitation.expiresAt,
+      })
+      .from(invitation)
+      .where(inArray(invitation.id, [pendingId, foreignId, acceptedId]));
+    const cutoff = rows.find(({ id }) => id === pendingId)?.expiresAt.valueOf();
+    if (cutoff === undefined || rows.length !== 3)
+      throw new Error("Missing canonical invitation fixtures");
+
+    async function visibleFixtureIds() {
+      const { invitations } = await client.organizations.listPendingInvitations(
+        {},
+      );
+      return invitations
+        .map(({ id }) => id)
+        .filter((id) => [pendingId, foreignId, acceptedId].includes(id));
+    }
+
+    try {
+      session(ownerId);
+      vi.setSystemTime(
+        Math.min(...rows.map(({ expiresAt }) => expiresAt.valueOf())) - 1,
+      );
+      expect(await visibleFixtureIds()).toEqual([pendingId]);
+      vi.setSystemTime(cutoff - 1);
+      expect(await visibleFixtureIds()).toEqual([pendingId]);
+      vi.setSystemTime(cutoff);
+      expect(await visibleFixtureIds()).toEqual([]);
+      vi.setSystemTime(cutoff + 1);
+      expect(await visibleFixtureIds()).toEqual([]);
+
+      vi.setSystemTime(cutoff);
+      authMocks.getSession.mockResolvedValue({
+        session: {
+          id: randomUUID(),
+          userId: outsiderId,
+          activeOrganizationId: null,
+        },
+        user: {
+          id: outsiderId,
+          email: "leaving@example.org",
+          emailVerified: true,
+        },
+      });
+      await expect(
+        client.organizations.acceptInvitation({ invitationId: pendingId }),
+      ).rejects.toMatchObject({ data: { reason: "STAFF_INVITATION_EXPIRED" } });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("cancels a pending invitation and rejects unknown or settled rows", async () => {

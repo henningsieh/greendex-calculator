@@ -2,11 +2,13 @@
 
 import { GoogleIcon } from "@greendex/auth/oauth-icons";
 import { useTranslations } from "@greendex/i18n/client";
-import { ArrowLeftIcon, ArrowRightIcon, LoaderCircleIcon } from "lucide-react";
+import { ArrowRightIcon, LoaderCircleIcon } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useFormStatus } from "react-dom";
 
 import { destinationHref } from "@/app/paths";
+import { ButtonLink } from "@/components/button-link";
+import { EntityIcon } from "@/components/entity-icon";
 import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
 import { Button } from "@/components/ui/button";
 import {
@@ -196,13 +198,14 @@ export function AuthForm({
           {t("auth.invitationPointer")}
         </p>
       )}
-      <Link
-        className="mx-auto mt-6 flex w-fit items-center gap-1.5 text-sm link-prose"
+      <ButtonLink
+        className="mx-auto mt-6 flex w-fit"
         href="/"
+        icon={<EntityIcon entity="home" className="size-3.5 shrink-0" />}
+        testId="auth-home"
       >
-        <ArrowLeftIcon aria-hidden="true" className="size-3.5" />
         {t("auth.home")}
-      </Link>
+      </ButtonLink>
     </div>
   );
 }

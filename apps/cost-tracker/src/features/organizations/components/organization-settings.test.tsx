@@ -30,13 +30,6 @@ vi.mock("@/lib/orpc/orpc", () => ({
           ...options,
         }),
       },
-      listMembers: {
-        queryOptions: () => ({
-          queryKey: ["organization-members"],
-          queryFn: async () => ({ members: [] }),
-          initialData: { members: [] },
-        }),
-      },
       getSettings: {
         queryOptions: () => ({
           queryKey: ["organization-settings"],
@@ -185,14 +178,27 @@ describe("Organization settings", () => {
     expect(await countryOption("FR")).toHaveAttribute("aria-selected", "true");
   });
 
-  it("points a blank-name error to the name field without saving", async () => {
+  it.each(["", "a", "a".repeat(101)])(
+    "points a name length error to the field without saving (%j)",
+    async (name) => {
+      const user = userEvent.setup({ delay: null });
+      settingsForm();
+      await user.clear(await screen.findByTestId("organization-name"));
+      if (name) await user.type(nameInput(), name);
+      await user.click(saveButton());
+      expect(nameInput()).toHaveAttribute("aria-invalid", "true");
+      expect(document.activeElement).toBe(nameInput());
+      expect(mocks.updateSettings).not.toHaveBeenCalled();
+    },
+  );
+
+  it("does not submit when trimming leaves the saved values unchanged", async () => {
     const user = userEvent.setup({ delay: null });
     settingsForm();
-    await user.clear(await screen.findByTestId("organization-name"));
+    await user.type(await screen.findByTestId("organization-name"), " ");
     await user.click(saveButton());
-    expect(nameInput()).toHaveAttribute("aria-invalid", "true");
-    expect(document.activeElement).toBe(nameInput());
     expect(mocks.updateSettings).not.toHaveBeenCalled();
+    expect(nameInput()).toHaveValue("Original organization ");
   });
 
   it("disables both fields and save while the request is pending", async () => {

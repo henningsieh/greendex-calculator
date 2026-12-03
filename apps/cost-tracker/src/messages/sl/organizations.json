@@ -63,7 +63,8 @@
       "save": "Shrani",
       "saving": "Shranjevanje…",
       "name": "Ime organizacije",
-      "nameRequired": "Vnesite ime."
+      "nameLength": "Vnesite ime, dolgo od {min} do {max} znakov.",
+      "countryInvalid": "Izberite državo EU."
     },
     "switcher": {
       "acting": "Aktivna organizacija",

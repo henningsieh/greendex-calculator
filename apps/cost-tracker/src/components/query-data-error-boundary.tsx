@@ -19,6 +19,7 @@ import { getORPCRequestErrorMessage } from "@/lib/orpc/error-message";
 interface ProjectDataErrorBoundaryProps {
   children: React.ReactNode;
   resource: string;
+  fallbackActions?: React.ReactNode;
 }
 
 type ProjectDataErrorFallbackProps = FallbackProps & {
@@ -73,13 +74,17 @@ function ProjectDataErrorFallback({
 export function ProjectDataErrorBoundary({
   children,
   resource,
+  fallbackActions,
 }: ProjectDataErrorBoundaryProps) {
   return (
     <QueryErrorResetBoundary>
       {({ reset }) => (
         <ErrorBoundary
           fallbackRender={(props) => (
-            <ProjectDataErrorFallback {...props} resource={resource} />
+            <>
+              {fallbackActions}
+              <ProjectDataErrorFallback {...props} resource={resource} />
+            </>
           )}
           onReset={reset}
         >

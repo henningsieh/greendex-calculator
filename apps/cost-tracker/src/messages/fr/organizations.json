@@ -63,7 +63,8 @@
       "save": "Enregistrer",
       "saving": "Enregistrement…",
       "name": "Nom de l’organisation",
-      "nameRequired": "Saisissez un nom."
+      "nameLength": "Saisissez un nom de {min} à {max} caractères.",
+      "countryInvalid": "Sélectionnez un pays de l’UE."
     },
     "switcher": {
       "acting": "Organisation active",

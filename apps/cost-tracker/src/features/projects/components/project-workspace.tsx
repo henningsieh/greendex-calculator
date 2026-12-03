@@ -19,6 +19,7 @@ import { OrgAvatar } from "@/components/org-avatar";
 import { ProtectedPageLayout } from "@/components/protected-page-layout";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useParticipationLabel } from "@/features/breadcrumbs/use-participation-label";
 import {
   isClaimAwaitingReview,
   isClaimReviewable,
@@ -26,7 +27,6 @@ import {
 import { ClaimReviewLink } from "@/features/claims/components/claim-review-link";
 import { ClaimStatusBadge } from "@/features/claims/components/claim-status-badge";
 import type { ClaimStatus } from "@/features/claims/types";
-import { useParticipationLabel } from "@/features/participations/use-participation-label";
 import { PartnershipActions } from "@/features/partnerships/components/partnership-actions";
 import { ProjectOptionsLoading } from "@/features/partnerships/components/project-options-loading";
 import { AssignedPartnersEmpty } from "@/features/projects/components/assigned-partners-empty";

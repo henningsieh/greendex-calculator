@@ -10,7 +10,7 @@ import {
   verification,
 } from "@greendex/database/schema";
 import type { Locator, Page } from "@playwright/test";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import { EmailInbox } from "#cost-tracker-scripts/email-inbox";
 import { validateMailboxEnvironment } from "#cost-tracker-scripts/email-run-safety";
@@ -104,8 +104,9 @@ test.describe.serial("guided Organization Invitation", () => {
     baseURL,
   }) => {
     const secondId = randomUUID();
+    const expiredId = randomUUID();
     try {
-      await db.insert(invitation).values({
+      const activeInvitation = {
         id: secondId,
         organizationId,
         inviterId: fixture.actors.H.id,
@@ -113,9 +114,27 @@ test.describe.serial("guided Organization Invitation", () => {
         role: ORGANIZATION_ROLES.OrganizationAdmin,
         status: "pending",
         expiresAt: new Date(Date.now() + 3_600_000),
-      });
+      };
+      await db.insert(invitation).values([
+        activeInvitation,
+        {
+          ...activeInvitation,
+          id: expiredId,
+          email: "expired@example.org",
+          expiresAt: new Date(0),
+        },
+      ]);
       const context = await fixture.actorContext(browser, "H", baseURL!);
       const page = await context.newPage();
+      const staffReads: string[] = [];
+      page.on("request", (request) => {
+        const path = new URL(request.url()).pathname;
+        if (
+          path === "/api/rpc/organizations/listMembers" ||
+          path === "/api/rpc/organizations/listPendingInvitations"
+        )
+          staffReads.push(path);
+      });
       await page.setViewportSize({ width: 360, height: 800 });
       await page.goto("/de/organization/team");
       const members = page.getByTestId("staff-tab-members");
@@ -135,8 +154,18 @@ test.describe.serial("guided Organization Invitation", () => {
       const secondRow = page.getByTestId(`staff-invitation-${secondId}`);
       await expect(firstRow).toBeVisible();
       await expect(secondRow).toBeVisible();
+      await expect(page.getByTestId(`staff-invitation-${expiredId}`)).toHaveCount(
+        0,
+      );
       await expect(invite).toBeVisible();
       await expect(invite).toBeEnabled();
+      await invite.press("Enter");
+      await expect(page.getByTestId("staff-invite")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("staff-invite")).toBeHidden();
+      await expect(invite).toBeFocused();
+      await expect(pending).toHaveAttribute("aria-selected", "true");
+      expect(staffReads).toEqual([]);
       const cell = secondRow.getByRole("cell").first();
       const geometry = await cell.evaluate((element) => {
         const range = document.createRange();
@@ -175,13 +204,16 @@ test.describe.serial("guided Organization Invitation", () => {
         .click();
       await expect(firstRow).toHaveCount(0);
       await expect(count).toHaveAttribute("data-count", "0");
+      await expect(pending).toHaveAttribute("aria-selected", "true");
       await expect(body.getByRole("row")).toHaveCount(1);
       await expect(body.getByRole("row").getByRole("cell")).toHaveAttribute(
         "colspan",
         "3",
       );
     } finally {
-      await db.delete(invitation).where(eq(invitation.id, secondId));
+      await db
+        .delete(invitation)
+        .where(inArray(invitation.id, [secondId, expiredId]));
     }
   });
 

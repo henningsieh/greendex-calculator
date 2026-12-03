@@ -10,15 +10,21 @@ import {
 import { ProtectedPageFrame } from "@/components/protected-page-layout";
 
 export function OrganizationPageSkeleton() {
+  return (
+    <ProtectedPageFrame header={<ProtectedPageHeaderLoading />}>
+      <OrganizationSectionSkeleton />
+    </ProtectedPageFrame>
+  );
+}
+
+export function OrganizationSectionSkeleton() {
   const t = useTranslations("organizations.loading");
   return (
     <LoadingRegion label={t("label")}>
-      <ProtectedPageFrame header={<ProtectedPageHeaderLoading />}>
-        <div className="flex flex-col gap-8">
-          <CardLoading rows={2} />
-          <CardLoading />
-        </div>
-      </ProtectedPageFrame>
+      <div className="flex flex-col gap-8">
+        <CardLoading rows={2} />
+        <CardLoading />
+      </div>
     </LoadingRegion>
   );
 }

@@ -6,7 +6,8 @@ import {
 } from "@/app/paths";
 import { ButtonLink } from "@/components/button-link";
 import { EntityIcon } from "@/components/entity-icon";
-import { useParticipationLabel } from "@/features/participations/use-participation-label";
+import { useParticipationLabel } from "@/features/breadcrumbs/use-participation-label";
+import type { ParticipantTarget } from "@/features/participations/types";
 import { viewTransitionType } from "@/lib/view-transitions";
 
 export function ParticipantsLink({
@@ -24,10 +25,7 @@ export function ParticipantsLink({
   describedBy?: string;
   /** Stable hook for the calling surface; defaults to the workspace link. */
   testId?: string;
-} & (
-  | { projectId: string; partnershipId?: never }
-  | { partnershipId: string; projectId?: never }
-)) {
+} & ParticipantTarget) {
   const label = useParticipationLabel(
     projectId === undefined ? "participations" : "participants",
   );

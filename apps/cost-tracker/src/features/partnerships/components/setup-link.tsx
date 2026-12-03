@@ -61,6 +61,10 @@ import {
   OnboardingInputSchema,
 } from "@/features/authentication/validation-schemas";
 import { slugifyOrganizationName } from "@/features/organizations/slug";
+import {
+  ORGANIZATION_NAME_MAX_LENGTH,
+  ORGANIZATION_NAME_MIN_LENGTH,
+} from "@/features/organizations/validation-schemas";
 import { CreateSetupLinkInputSchema } from "@/features/partnerships/validation-schemas";
 import type { HostedProjectOption } from "@/features/projects/types";
 import { authClient } from "@/lib/auth-client";
@@ -611,8 +615,8 @@ function SetupOrganizationForm({
                 id="setup-name"
                 data-testid="setup-name"
                 disabled={pending}
-                maxLength={100}
-                minLength={2}
+                maxLength={ORGANIZATION_NAME_MAX_LENGTH}
+                minLength={ORGANIZATION_NAME_MIN_LENGTH}
                 required
                 value={name}
                 onChange={(event) => setName(event.target.value)}

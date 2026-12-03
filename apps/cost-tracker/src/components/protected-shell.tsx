@@ -13,11 +13,9 @@ import { InvitationAcceptance } from "@/features/authentication/components/invit
 import { NoOrganizationAccess } from "@/features/authentication/components/no-organization-access";
 import { SelectOrganization } from "@/features/authentication/components/select-organization";
 import { SignOutButton } from "@/features/authentication/components/sign-out-button";
-import {
-  canManageOrganization,
-  canViewPartnerNetwork,
-} from "@/features/organizations/access";
+import { canViewPartnerNetwork } from "@/features/organizations/access";
 import { resolveStaffOrganizationContext } from "@/features/organizations/staff-eligibility";
+import { canManageStaffInvitations } from "@/features/organizations/staff-invitation-policy";
 import { orpc } from "@/lib/orpc/orpc";
 import { getSession } from "@/lib/session";
 import { readSidebarPreference } from "@/lib/ui-preferences/server";
@@ -73,7 +71,9 @@ export async function ProtectedShell({
   });
   if (context.status !== "ready") return null;
 
-  const canViewOrganization = await canManageOrganization();
+  const activeMembership = memberships.find(
+    ({ id }) => id === context.activeOrganizationId,
+  );
   const sidebarDefaultOpen = await readSidebarPreference();
   return (
     <SidebarProvider defaultOpen={sidebarDefaultOpen}>
@@ -81,7 +81,7 @@ export async function ProtectedShell({
         userName={session.user.name}
         userEmail={session.user.email}
         activeOrganizationId={context.activeOrganizationId}
-        showOrganization={canViewOrganization}
+        showOrganization={canManageStaffInvitations(activeMembership?.role)}
         showOrganizationSwitcher={context.showSwitcher}
         showPartnerOrganizations={await canViewPartnerNetwork()}
         staffOrganizations={context.memberships}

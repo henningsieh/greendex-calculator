@@ -85,6 +85,8 @@ describe("active Organization settings", () => {
     { scenario: "name only", name: "Renamed", country: "DE" },
     { scenario: "country only", name: "Organization", country: "FR" },
     { scenario: "both", name: "Renamed", country: "FR" },
+    { scenario: "minimum length", name: "AB", country: "FR" },
+    { scenario: "maximum length", name: "A".repeat(100), country: "FR" },
   ];
 
   it.each(cases)(
@@ -115,6 +117,8 @@ describe("active Organization settings", () => {
 
   it.each([
     { name: "  ", country: "FR" },
+    { name: " A ", country: "FR" },
+    { name: "A".repeat(101), country: "FR" },
     { name: "Renamed", country: "US" },
   ])(
     "rejects invalid input without changing either setting: %j",

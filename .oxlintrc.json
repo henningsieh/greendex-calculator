@@ -375,6 +375,25 @@
     },
     {
       "files": [
+        "apps/cost-tracker/src/features/organizations/validation-schemas.ts",
+        "apps/cost-tracker/src/features/authentication/validation-schemas.ts"
+      ],
+      "rules": {
+        "greendex-domain/organization-write-source": "error"
+      }
+    },
+    {
+      "files": [
+        "apps/cost-tracker/src/features/participations/types.ts",
+        "apps/cost-tracker/src/features/participations/components/participants-link.tsx",
+        "apps/cost-tracker/src/features/projects/components/project-register-participants-link.tsx"
+      ],
+      "rules": {
+        "greendex-domain/participant-target-source": "error"
+      }
+    },
+    {
+      "files": [
         "apps/cost-tracker/src/features/**/procedures.ts",
         "apps/cost-tracker/src/features/**/procedures/**/*.ts"
       ],

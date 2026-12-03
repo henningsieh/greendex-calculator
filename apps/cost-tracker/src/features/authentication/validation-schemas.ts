@@ -2,16 +2,17 @@ import { organization as organizationTable } from "@greendex/database/schema";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+import { OrganizationWriteFieldsSchema } from "@/features/organizations/validation-schemas";
 import { EditNameSchema } from "@/features/user-settings/validation-schemas";
 import { ErrorReasonSchema } from "@/lib/orpc/error-contract";
 
 const organizationColumns = createInsertSchema(organizationTable);
 
-export const CreateOrganizationInputSchema = z.object({
-  name: organizationColumns.shape.name.trim().min(2).max(100),
-  slug: organizationColumns.shape.slug.trim().min(2).max(120),
-  country: organizationColumns.shape.country,
-});
+export const CreateOrganizationInputSchema = OrganizationWriteFieldsSchema.extend(
+  {
+    slug: organizationColumns.shape.slug.trim().min(2).max(120),
+  },
+);
 
 export const SignInInputSchema = z.object({
   email: z.email(),

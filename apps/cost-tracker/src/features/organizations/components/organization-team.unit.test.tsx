@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   toastAdd: vi.fn(),
   inviteMember: vi.fn(),
   cancelInvitation: vi.fn(),
+  invitationSent: false,
 }));
 vi.mock("@/components/ui/toast", () => ({
   toast: { add: mocks.toastAdd },
@@ -69,6 +70,17 @@ vi.mock("@/lib/orpc/orpc", () => ({
                 expiresAt: new Date("2026-02-01T00:00:00.000Z").toISOString(),
                 createdAt: new Date("2026-01-03T00:00:00.000Z").toISOString(),
               },
+              ...(mocks.invitationSent
+                ? [
+                    {
+                      id: "invitation-3",
+                      email: "new@example.org",
+                      role: ORGANIZATION_ROLES.OrganizationAdmin,
+                      expiresAt: "2026-02-01T00:00:00.000Z",
+                      createdAt: "2026-01-03T00:00:00.000Z",
+                    },
+                  ]
+                : []),
             ],
           }),
         }),
@@ -79,24 +91,32 @@ vi.mock("@/lib/orpc/orpc", () => ({
 }));
 
 import { OrganizationTeam } from "@/features/organizations/components/organization-team";
+import { StaffInviteAction } from "@/features/organizations/components/staff-invite-action";
 
-function renderTeam() {
+function renderTeam(
+  membershipRole: string = ORGANIZATION_ROLES.OrganizationOwner,
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
     <QueryClientProvider client={client}>
-      <OrganizationTeam currentUserEmail="owner@example.org" />
+      <StaffInviteAction membershipRole={membershipRole} />
+      <OrganizationTeam />
     </QueryClientProvider>,
   );
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.inviteMember.mockResolvedValue({
-    invitationId: "invitation-2",
-    email: "new@example.org",
-    role: ORGANIZATION_ROLES.OrganizationAdmin,
+  mocks.invitationSent = false;
+  mocks.inviteMember.mockImplementation(async () => {
+    mocks.invitationSent = true;
+    return {
+      invitationId: "invitation-3",
+      email: "new@example.org",
+      role: ORGANIZATION_ROLES.OrganizationAdmin,
+    };
   });
   mocks.cancelInvitation.mockResolvedValue({ success: true });
 });
@@ -123,7 +143,7 @@ describe("Organization team", () => {
     expect(screen.getByTestId("staff-invitation-invitation-1")).toBeVisible();
   });
 
-  it("sends an invitation and refreshes the lists", async () => {
+  it("sends an invitation and refreshes the count and rows without leaving the tab", async () => {
     const user = userEvent.setup();
     renderTeam();
     await screen.findByTestId("staff-member-member-1");
@@ -141,6 +161,13 @@ describe("Organization team", () => {
     );
     expect(trigger).toHaveFocus();
     expect(invitations).toHaveAttribute("aria-selected", "true");
+    expect(
+      await screen.findByTestId("staff-invitation-invitation-3"),
+    ).toBeVisible();
+    expect(screen.getByTestId("staff-invitation-count")).toHaveAttribute(
+      "data-count",
+      "3",
+    );
     await waitFor(() =>
       expect(mocks.inviteMember).toHaveBeenCalledWith({
         email: "new@example.org",
@@ -153,6 +180,35 @@ describe("Organization team", () => {
       ),
     );
   });
+
+  it.each([
+    ["owner", true],
+    ["admin", false],
+    ["admin,participant", false],
+  ] as const)("limits the grant choices for %s", async (role, mayGrantOwner) => {
+    const user = userEvent.setup();
+    renderTeam(role);
+    await user.click(await screen.findByTestId("open-staff-invitation"));
+    await user.click(screen.getByTestId("staff-invite-role"));
+    expect(await screen.findByTestId("staff-invite-role-admin")).toBeVisible();
+    if (mayGrantOwner)
+      expect(screen.getByTestId("staff-invite-role-owner")).toBeVisible();
+    else
+      expect(
+        screen.queryByTestId("staff-invite-role-owner"),
+      ).not.toBeInTheDocument();
+  });
+
+  it.each(["participant", "project-coordinator"])(
+    "does not infer invitation authority for %s from the roster",
+    async (role) => {
+      renderTeam(role);
+      expect(await screen.findByTestId("staff-member-member-1")).toBeVisible();
+      expect(
+        screen.queryByTestId("open-staff-invitation"),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   it("keeps invitation failures inline without a success toast", async () => {
     mocks.inviteMember.mockRejectedValueOnce(new Error("network unavailable"));
@@ -170,6 +226,33 @@ describe("Organization team", () => {
       "new@example.org",
     );
     expect(mocks.toastAdd).not.toHaveBeenCalled();
+  });
+
+  it("refreshes invitations even when the Team body has not hydrated yet", async () => {
+    const user = userEvent.setup();
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const view = render(
+      <QueryClientProvider client={client}>
+        <StaffInviteAction membershipRole="admin" />
+      </QueryClientProvider>,
+    );
+    const trigger = screen.getByTestId("open-staff-invitation");
+    await user.click(trigger);
+    await user.type(screen.getByTestId("staff-invite-email"), "new@example.org");
+    await user.click(screen.getByTestId("send-staff-invitation"));
+    await waitFor(() => {
+      expect(
+        client.getQueryData(["organizations", "listPendingInvitations"]),
+      ).toEqual({
+        invitations: expect.arrayContaining([
+          expect.objectContaining({ id: "invitation-3" }),
+        ]),
+      });
+    });
+    expect(trigger).toHaveFocus();
+    view.unmount();
   });
 
   it("cancels a pending invitation", async () => {

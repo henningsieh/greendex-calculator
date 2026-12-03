@@ -132,7 +132,11 @@ test.describe.serial("Hosting Organization journey section 1", () => {
         await page.keyboard.press("Escape");
       }
 
-      const longName = `${stored.name} InternationaleJugendbegegnung${"Organisationsverbund".repeat(4)}`;
+      const longName =
+        `${stored.name} InternationaleJugendbegegnung${"Organisationsverbund".repeat(4)}`.slice(
+          0,
+          100,
+        );
       await expect(name).toHaveValue(stored.name);
       await expect(save).toBeDisabled();
       await name.fill(longName);

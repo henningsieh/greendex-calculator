@@ -58,11 +58,17 @@ function featureModule(context, source) {
     /(?:^|\/)apps\/cost-tracker\/src\/(.+)$/u,
   )?.[1];
   if (!localFile) return undefined;
-  const target = source.startsWith("@/")
-    ? posix.normalize(source.slice(2))
-    : source.startsWith(".")
-      ? posix.join(posix.dirname(localFile), source)
-      : "";
+  const appAlias = source.match(/^(?:@|@greendex\/cost-tracker)\/(.+)$/u);
+  const target = appAlias
+    ? posix.normalize(appAlias[1])
+    : source.startsWith("#repo/")
+      ? posix
+          .normalize(source.slice("#repo/".length))
+          .match(/^apps\/cost-tracker\/src\/(.+)$/u)?.[1]
+      : source.startsWith(".")
+        ? posix.join(posix.dirname(localFile), source)
+        : undefined;
+  if (!target) return undefined;
   const match = target.match(/^features\/([^/]+)\/(.+)$/u);
   if (!match) return undefined;
   return { owner: match[1], module: match[2].replace(/\.[cm]?tsx?$/u, "") };
@@ -89,18 +95,20 @@ const compositeBuilders = new Set([
   "union",
 ]);
 
-function importedBinding(context, identifier) {
+function bindingFor(context, identifier) {
   let scope = context.sourceCode.getScope(identifier);
   while (scope) {
     const variable = scope.set.get(identifier.name);
-    if (variable) {
-      return variable.defs.find(
-        (definition) => definition.type === "ImportBinding",
-      );
-    }
+    if (variable) return variable;
     scope = scope.upper;
   }
   return undefined;
+}
+
+function importedBinding(context, identifier) {
+  return bindingFor(context, identifier)?.defs.find(
+    (definition) => definition.type === "ImportBinding",
+  );
 }
 
 /** Imported name of a binding: `import { object as shape }` -> `object`. */
@@ -157,6 +165,198 @@ function propertyKey(node) {
   if (key.type === "Identifier") return key.name;
   if (key.type === "Literal" && typeof key.value === "string") return key.value;
   return undefined;
+}
+
+function usesImport(context, node, name, source) {
+  if (node?.type !== "Identifier" && node?.type !== "JSXIdentifier") return false;
+  const binding = importedBinding(context, node);
+  if (!binding || importedName(binding) !== name) return false;
+  const actual = binding.parent?.source?.value;
+  if (!source.startsWith("@/features/")) return actual === source;
+  const target = featureModule(context, actual);
+  return !!target && source === `@/features/${target.owner}/${target.module}`;
+}
+
+function exportedDeclaration(program, name) {
+  for (const statement of program.body) {
+    if (statement.type !== "ExportNamedDeclaration") continue;
+    const declaration = statement.declaration;
+    if (declaration?.id?.name === name) return declaration;
+    if (
+      declaration?.type !== "VariableDeclaration" ||
+      declaration.kind !== "const"
+    )
+      continue;
+    const constant = declaration.declarations.find(
+      (node) => node.id.name === name,
+    );
+    if (constant) return constant;
+  }
+}
+
+function methodCall(node, name) {
+  if (
+    node?.type === "CallExpression" &&
+    node.callee.type === "MemberExpression" &&
+    !node.callee.computed &&
+    node.callee.property.name === name &&
+    node.arguments.length === 1
+  )
+    return node;
+}
+
+function objectFields(node, ...keys) {
+  if (node?.type !== "ObjectExpression" || node.properties.length !== keys.length)
+    return undefined;
+  const fields = keys.map(
+    (key) =>
+      node.properties.find(
+        (property) =>
+          property.type === "Property" &&
+          property.kind === "init" &&
+          !property.method &&
+          propertyKey(property) === key,
+      )?.value,
+  );
+  return fields.every(Boolean) ? fields : undefined;
+}
+
+function refinesInput(callback) {
+  if (
+    (callback?.type !== "ArrowFunctionExpression" &&
+      callback?.type !== "FunctionExpression") ||
+    callback.params[0]?.type !== "Identifier"
+  )
+    return false;
+  let result = callback.body;
+  if (
+    result.type === "BlockStatement" &&
+    result.body.length === 1 &&
+    result.body[0].type === "ReturnStatement"
+  ) {
+    result = result.body[0].argument;
+  }
+  while (
+    result?.type === "CallExpression" &&
+    result.callee.type === "MemberExpression" &&
+    !result.callee.computed
+  ) {
+    result = result.callee.object;
+  }
+  return result?.type === "Identifier" && result.name === callback.params[0].name;
+}
+
+const organizationWriteFields = "OrganizationWriteFieldsSchema";
+const organizationSchemas = "@/features/organizations/validation-schemas";
+
+function derivesOrganizationWriteFields(context, initializer) {
+  const pick = methodCall(initializer, "pick");
+  if (
+    !objectFields(pick?.arguments[0], "name", "country")?.every(
+      (field) => field.type === "Literal" && field.value === true,
+    )
+  )
+    return false;
+  const insert = pick.callee.object;
+  return (
+    insert.type === "CallExpression" &&
+    insert.arguments.length === 2 &&
+    usesImport(context, insert.callee, "createInsertSchema", "drizzle-zod") &&
+    usesImport(
+      context,
+      insert.arguments[0],
+      "organization",
+      "@greendex/database/schema",
+    ) &&
+    refinesInput(objectFields(insert.arguments[1], "name")?.[0])
+  );
+}
+
+const participationTypes = "@/features/participations/types";
+
+function usesType(context, node, name, source) {
+  return (
+    node?.type === "TSTypeReference" &&
+    !node.typeArguments &&
+    usesImport(context, node.typeName, name, source)
+  );
+}
+
+function usesParticipantTarget(context, node) {
+  return usesType(context, node, "ParticipantTarget", participationTypes);
+}
+
+const participantTargetArms = [
+  {
+    key: "projectId",
+    excluded: "partnershipId",
+    id: "ProjectId",
+    owner: "projects",
+  },
+  {
+    key: "partnershipId",
+    excluded: "projectId",
+    id: "ProjectPartnershipId",
+    owner: "partnerships",
+  },
+];
+
+function derivesParticipantTarget(context, node) {
+  return (
+    node?.type === "TSUnionType" &&
+    node.types.length === participantTargetArms.length &&
+    participantTargetArms.every(({ key, excluded, id, owner }) =>
+      node.types.some((arm) => {
+        if (arm.type !== "TSTypeLiteral" || arm.members.length !== 2)
+          return false;
+        const field = arm.members.find((member) => propertyKey(member) === key);
+        const absent = arm.members.find(
+          (member) => propertyKey(member) === excluded,
+        );
+        return (
+          field?.type === "TSPropertySignature" &&
+          !field.optional &&
+          usesType(
+            context,
+            field.typeAnnotation?.typeAnnotation,
+            id,
+            `@/features/${owner}/types`,
+          ) &&
+          absent?.type === "TSPropertySignature" &&
+          absent.optional &&
+          absent.typeAnnotation?.typeAnnotation?.type === "TSNeverKeyword"
+        );
+      }),
+    )
+  );
+}
+
+function spreadsParticipantTarget(context, opening) {
+  if (
+    !usesImport(
+      context,
+      opening?.name,
+      "ParticipantsLink",
+      "@/features/participations/components/participants-link",
+    ) ||
+    opening.attributes.some(
+      (attribute) =>
+        attribute.type === "JSXAttribute" &&
+        participantTargetArms.some(({ key }) => attribute.name.name === key),
+    )
+  )
+    return false;
+  const spreads = opening.attributes.filter(
+    (attribute) => attribute.type === "JSXSpreadAttribute",
+  );
+  const argument = spreads[0]?.argument;
+  if (spreads.length !== 1 || argument?.type !== "Identifier") return false;
+  const binding = bindingFor(context, argument)?.defs[0];
+  return (
+    binding?.type === "Variable" &&
+    binding.parent?.kind === "const" &&
+    usesParticipantTarget(context, binding.node.id.typeAnnotation?.typeAnnotation)
+  );
 }
 
 function isSchemaBuilderCall(context, node) {
@@ -465,6 +665,112 @@ export default {
             if (node.parent?.type !== "TSTypeQuery" && !node.isTypeOf) {
               const source = node.source ?? node.argument;
               check(node, source?.literal ?? source);
+            }
+          },
+        };
+      },
+    },
+    "organization-write-source": {
+      meta: {
+        type: "problem",
+        messages: {
+          fields:
+            "Derive OrganizationWriteFieldsSchema with createInsertSchema(organization, { name: refinement }).pick({ name: true, country: true }).",
+          settings:
+            "Export OrganizationSettingsInputSchema as an alias of OrganizationWriteFieldsSchema.",
+          create:
+            "Derive CreateOrganizationInputSchema from the Organization feature's OrganizationWriteFieldsSchema. Extend it with slug only.",
+        },
+      },
+      create(context) {
+        return {
+          Program(node) {
+            if (
+              context.filename
+                .replaceAll("\\", "/")
+                .endsWith("/organizations/validation-schemas.ts")
+            ) {
+              const fields = exportedDeclaration(node, organizationWriteFields);
+              if (!derivesOrganizationWriteFields(context, fields?.init))
+                context.report({ node: fields ?? node, messageId: "fields" });
+              const settings = exportedDeclaration(
+                node,
+                "OrganizationSettingsInputSchema",
+              );
+              const alias = settings?.init;
+              if (
+                alias?.type !== "Identifier" ||
+                bindingFor(context, alias)?.defs[0]?.node !== fields
+              )
+                context.report({ node: settings ?? node, messageId: "settings" });
+              return;
+            }
+            const create = exportedDeclaration(
+              node,
+              "CreateOrganizationInputSchema",
+            );
+            const extend = methodCall(create?.init, "extend");
+            if (
+              !extend ||
+              !usesImport(
+                context,
+                extend.callee.object,
+                organizationWriteFields,
+                organizationSchemas,
+              ) ||
+              !objectFields(extend.arguments[0], "slug")
+            )
+              context.report({ node: create ?? node, messageId: "create" });
+          },
+        };
+      },
+    },
+    "participant-target-source": {
+      meta: {
+        type: "problem",
+        messages: {
+          target:
+            "Export ParticipantTarget as the exclusive union of ProjectId and ProjectPartnershipId from their public feature types.",
+          link: "Include ParticipantTarget from the Participations feature in ParticipantsLink props.",
+          register:
+            "Spread one value typed as the Participations feature's ParticipantTarget into ParticipantsLink in ProjectRegisterParticipantsLink, without overriding its target.",
+        },
+      },
+      create(context) {
+        const file = posix.basename(context.filename.replaceAll("\\", "/"));
+        return {
+          Program(node) {
+            if (file === "types.ts") {
+              const target = exportedDeclaration(node, "ParticipantTarget");
+              if (!derivesParticipantTarget(context, target?.typeAnnotation))
+                context.report({ node: target ?? node, messageId: "target" });
+            } else if (file === "participants-link.tsx") {
+              const link = exportedDeclaration(node, "ParticipantsLink");
+              const props = link?.params?.[0]?.typeAnnotation?.typeAnnotation;
+              const parts =
+                props?.type === "TSIntersectionType" ? props.types : [props];
+              if (!parts.some((part) => usesParticipantTarget(context, part)))
+                context.report({
+                  node: props ?? link ?? node,
+                  messageId: "link",
+                });
+            } else {
+              const register = exportedDeclaration(
+                node,
+                "ProjectRegisterParticipantsLink",
+              );
+              const returns = register?.body?.body?.filter(
+                (statement) => statement.type === "ReturnStatement",
+              );
+              if (
+                !returns?.length ||
+                !returns.every(
+                  ({ argument }) =>
+                    argument?.type === "JSXElement" &&
+                    spreadsParticipantTarget(context, argument.openingElement),
+                )
+              )
+                context.report({ node: register ?? node, messageId: "register" });
             }
           },
         };

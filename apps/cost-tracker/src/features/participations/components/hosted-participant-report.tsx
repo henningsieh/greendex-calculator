@@ -7,13 +7,13 @@ import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { CountryValue } from "@/components/country-value";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { useParticipationLabel } from "@/features/breadcrumbs/use-participation-label";
 import {
   ParticipantCard,
   ParticipantGrid,
 } from "@/features/participations/components/participant-card";
 import { ParticipationHeader } from "@/features/participations/components/participation-header";
 import { ParticipationProjectHeader } from "@/features/participations/components/participation-project-header";
-import { useParticipationLabel } from "@/features/participations/use-participation-label";
 import { AssignedPartnersEmpty } from "@/features/projects/components/assigned-partners-empty";
 import { ProjectArchiveBadge } from "@/features/projects/components/project-status-badge";
 import { ProjectIdSchema } from "@/features/projects/validation-schemas";

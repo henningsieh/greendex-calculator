@@ -199,7 +199,10 @@ vi.mock(
         typeof import("@/features/partnerships/components/project-partnership-manager")
       >();
     return {
-      ProjectPartnershipManager: (props: { canRemove: boolean }) =>
+      ProjectPartnershipManager: (props: {
+        canCreate: boolean;
+        canRemove: boolean;
+      }) =>
         mocks.realActions ? (
           <actual.ProjectPartnershipManager {...props} />
         ) : (
@@ -892,112 +895,174 @@ it.each(routes)(
   },
 );
 
-it("does not load project options for viewers without assignment permission", async () => {
-  mocks.permissions.mockResolvedValue(false);
-  mocks.query.mockResolvedValue(undefined);
-  const destination = new PassThrough();
-  destination.resume();
-  const complete = new Promise<void>((resolve) => destination.on("end", resolve));
-  const { pipe } = renderToPipeableStream(
-    <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="UTC">
-      <LocalizedPartnerOrganizationsPage />
-    </NextIntlClientProvider>,
-    { onShellReady: () => pipe(destination) },
-  );
-  await complete;
-  expect(
-    mocks.query.mock.calls.map(([options]) => options.queryKey),
-  ).not.toContainEqual(["hosted-options"]);
-  expect(
-    mocks.query.mock.calls.map(([options]) => options.queryKey),
-  ).not.toContainEqual(["organization-options"]);
-});
+const partnershipRow = {
+  id: "partnership-1",
+  projectId: "workshop",
+  projectName: "Workshop",
+  organizationId: "partner-1",
+  organizationName: "Example Partner Organization",
+  assignedAt: new Date("2026-01-01T00:00:00Z"),
+  costTrackerArchived: false,
+};
 
-it("streams the header, tabs and list independently of pending action options", async () => {
-  mocks.permissions.mockResolvedValue(true);
-  mocks.realActions = true;
-  const projects = Promise.withResolvers<void>();
-  const organizations = Promise.withResolvers<void>();
-  const list = Promise.withResolvers<void>();
-  const queryClient = new QueryClient();
-  mocks.query.mockImplementation(({ queryKey }) => {
-    if (queryKey[0] === "hosted-options") return projects.promise;
-    if (queryKey[0] === "organization-options") return organizations.promise;
-    return list.promise.then(() =>
-      queryClient.setQueryData(
-        ["partnership-list"],
-        [
-          {
-            id: "partnership-1",
-            projectId: "workshop",
-            projectName: "Workshop",
-            organizationId: "partner-1",
-            organizationName: "Example Partner Organization",
-            assignedAt: new Date("2026-01-01T00:00:00Z"),
-            costTrackerArchived: false,
-          },
-        ],
-      ),
-    );
-  });
-  const destination = new PassThrough();
-  let html = "";
-  destination.setEncoding("utf8");
-  destination.on("data", (chunk: string) => {
-    html += chunk;
-  });
-  const complete = new Promise<void>((resolve) => destination.on("end", resolve));
-  const errors: unknown[] = [];
-  const { pipe } = renderToPipeableStream(
-    <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="UTC">
-      <QueryClientProvider client={queryClient}>
-        <LocalizedPartnerOrganizationsPage />
-      </QueryClientProvider>
-    </NextIntlClientProvider>,
-    {
-      onShellReady: () => pipe(destination),
-      onError: (error) => {
-        errors.push(error);
+it.each([false, true])(
+  "loads readable rows without create permission when delete is %s",
+  async (canRemove) => {
+    mocks.realActions = true;
+    mocks.permissions.mockImplementation(
+      async (_headers, { projectPartnership }) => {
+        if (projectPartnership.includes("create"))
+          throw new ORPCError("FORBIDDEN");
+        return canRemove;
       },
-    },
-  );
-  try {
-    await expect.poll(() => html).toContain('data-slot="skeleton"');
-    expect(html).toContain('data-testid="protected-page-header"');
-    expect(html).toContain('data-testid="protected-page-body"');
-    expect(html.match(/<h1\b/g)).toHaveLength(1);
-    expect(html).toContain('data-testid="partner-guide-trigger"');
-    expect(html).toContain(
-      'data-testid="partner-organizations-tab-partnerships"',
     );
-    expect(html).toContain('data-testid="partner-organizations-tab-invitations"');
-    expect(html).toMatch(/data-testid="loading-skeleton"/);
-    expect(html).not.toContain('data-testid="new-setup-link"');
-    expect(html).not.toContain('data-testid="partnership-row-partnership-1"');
-    await expect
-      .poll(() => mocks.query.mock.calls.map(([options]) => options.queryKey))
-      .toEqual(
-        expect.arrayContaining([["hosted-options"], ["organization-options"]]),
-      );
-
-    list.resolve();
-    await expect
-      .poll(() => html)
-      .toContain('data-testid="partnership-row-partnership-1"');
-    expect(html).not.toContain('data-testid="new-setup-link"');
-  } finally {
-    list.resolve();
-    projects.resolve();
-    organizations.resolve();
+    mocks.query.mockResolvedValue(undefined);
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(["partnership-list"], [partnershipRow]);
+    const destination = new PassThrough();
+    let html = "";
+    destination.setEncoding("utf8");
+    destination.on("data", (chunk: string) => {
+      html += chunk;
+    });
+    const complete = new Promise<void>((resolve) =>
+      destination.on("end", resolve),
+    );
+    const { pipe } = renderToPipeableStream(
+      <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="UTC">
+        <QueryClientProvider client={queryClient}>
+          <LocalizedPartnerOrganizationsPage />
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+      { onShellReady: () => pipe(destination) },
+    );
     await complete;
-  }
-  expect(errors).toEqual([]);
-  const action = html.match(
-    /<button[^>]*data-testid="new-setup-link"[^>]*>/,
-  )?.[0];
-  expect(action).toBeDefined();
-  expect(action).not.toMatch(/\s(?:aria-)?disabled(?:=|\s|>)/);
-});
+    expect(html).toContain('data-testid="partner-guide-trigger"');
+    expect(html).toContain('data-testid="partnership-row-partnership-1"');
+    expect(html.includes('data-testid="partnership-actions-partnership-1"')).toBe(
+      canRemove,
+    );
+    expect(html).not.toContain(
+      'data-testid="partner-organizations-tab-invitations"',
+    );
+    expect(html).not.toContain('data-testid="new-setup-link"');
+    expect(mocks.query.mock.calls.map(([options]) => options.queryKey)).toEqual([
+      ["partnership-list"],
+    ]);
+  },
+);
+
+it.each(["rows", "actions"])(
+  "streams Partners with independent gates when %s resolve first",
+  async (first) => {
+    const create = Promise.withResolvers<boolean>();
+    const remove = Promise.withResolvers<boolean>();
+    mocks.permissions.mockImplementation((_headers, { projectPartnership }) =>
+      projectPartnership.includes("create") ? create.promise : remove.promise,
+    );
+    mocks.realActions = true;
+    const projects = Promise.withResolvers<void>();
+    const organizations = Promise.withResolvers<void>();
+    const list = Promise.withResolvers<void>();
+    const queryClient = new QueryClient();
+    mocks.query.mockImplementation(({ queryKey }) => {
+      if (queryKey[0] === "hosted-options") return projects.promise;
+      if (queryKey[0] === "organization-options") return organizations.promise;
+      return list.promise.then(() =>
+        queryClient.setQueryData(["partnership-list"], [partnershipRow]),
+      );
+    });
+    const destination = new PassThrough();
+    let html = "";
+    destination.setEncoding("utf8");
+    destination.on("data", (chunk: string) => {
+      html += chunk;
+    });
+    const complete = new Promise<void>((resolve) =>
+      destination.on("end", resolve),
+    );
+    const errors: unknown[] = [];
+    const { pipe } = renderToPipeableStream(
+      <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="UTC">
+        <QueryClientProvider client={queryClient}>
+          <LocalizedPartnerOrganizationsPage />
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+      {
+        onShellReady: () => pipe(destination),
+        onError: (error) => {
+          errors.push(error);
+        },
+      },
+    );
+    try {
+      await expect.poll(() => html).toContain('data-slot="skeleton"');
+      expect(html).toContain('data-testid="protected-page-header"');
+      expect(html).toContain('data-testid="protected-page-body"');
+      expect(html.match(/<h1\b/g)).toHaveLength(1);
+      expect(html).toContain('data-testid="partner-guide-trigger"');
+      expect(html).not.toContain(
+        'data-testid="partner-organizations-tab-invitations"',
+      );
+      expect(html).not.toContain('data-testid="new-setup-link"');
+      expect(html).not.toContain('data-testid="partnership-row-partnership-1"');
+      await expect
+        .poll(() => mocks.query.mock.calls.map(([options]) => options.queryKey))
+        .toContainEqual(["partnership-list"]);
+
+      create.resolve(true);
+      await expect
+        .poll(() => html)
+        .toContain('data-testid="partner-organizations-tab-invitations"');
+      expect(html).toContain(
+        'data-testid="partner-organizations-tab-partnerships"',
+      );
+      expect(html).toContain(
+        'data-testid="partner-organizations-tab-invitations"',
+      );
+      expect(html).toMatch(/data-testid="loading-skeleton"/);
+      expect(html).not.toContain('data-testid="new-setup-link"');
+      expect(html).not.toContain('data-testid="partnership-row-partnership-1"');
+      await expect
+        .poll(() => mocks.query.mock.calls.map(([options]) => options.queryKey))
+        .toEqual(
+          expect.arrayContaining([["hosted-options"], ["organization-options"]]),
+        );
+
+      list.resolve();
+      if (first === "rows") {
+        remove.resolve(false);
+        await expect
+          .poll(() => html)
+          .toContain('data-testid="partnership-row-partnership-1"');
+        expect(html).not.toContain('data-testid="new-setup-link"');
+      } else {
+        projects.resolve();
+        organizations.resolve();
+        await expect.poll(() => html).toContain('data-testid="new-setup-link"');
+        expect(html).not.toContain('data-testid="partnership-row-partnership-1"');
+      }
+    } finally {
+      create.resolve(true);
+      remove.resolve(false);
+      list.resolve();
+      projects.resolve();
+      organizations.resolve();
+      await complete;
+    }
+    expect(errors).toEqual([]);
+    const action = html.match(
+      /<button[^>]*data-testid="new-setup-link"[^>]*>/,
+    )?.[0];
+    expect(action).toBeDefined();
+    expect(action).not.toMatch(/\s(?:aria-)?disabled(?:=|\s|>)/);
+    expect(
+      mocks.permissions.mock.calls.filter(([, permissions]) =>
+        permissions.projectPartnership?.includes("create"),
+      ),
+    ).toHaveLength(1);
+  },
+);
 
 it("keys the actions error boundary to the active Organization", async () => {
   mocks.query.mockResolvedValue(undefined);

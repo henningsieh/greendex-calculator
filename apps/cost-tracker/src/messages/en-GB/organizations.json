@@ -63,7 +63,8 @@
       "save": "Save organization",
       "saving": "Saving…",
       "name": "Organization name",
-      "nameRequired": "Enter an organization name."
+      "nameLength": "Enter a name between {min} and {max} characters.",
+      "countryInvalid": "Select an EU country."
     },
     "switcher": {
       "acting": "Acting Organization",

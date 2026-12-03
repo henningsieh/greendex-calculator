@@ -63,7 +63,8 @@
       "save": "Guardar",
       "saving": "Guardando…",
       "name": "Nombre de la organización",
-      "nameRequired": "Introduce un nombre."
+      "nameLength": "Introduce un nombre de entre {min} y {max} caracteres.",
+      "countryInvalid": "Selecciona un país de la UE."
     },
     "switcher": {
       "acting": "Organización activa",

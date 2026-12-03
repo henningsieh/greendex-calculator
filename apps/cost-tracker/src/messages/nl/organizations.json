@@ -63,7 +63,8 @@
       "save": "Opslaan",
       "saving": "Opslaan…",
       "name": "Naam van de organisatie",
-      "nameRequired": "Voer een naam in."
+      "nameLength": "Voer een naam in van {min} tot {max} tekens.",
+      "countryInvalid": "Selecteer een EU-land."
     },
     "switcher": {
       "acting": "Actieve organisatie",

@@ -55,7 +55,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useParticipationLabel } from "@/features/participations/use-participation-label";
+import { useParticipationLabel } from "@/features/breadcrumbs/use-participation-label";
 import {
   getProjectColumnFilters,
   getProjectSortMode,

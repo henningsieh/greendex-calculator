@@ -18,17 +18,15 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
 import type { OrganizationSettingsValues } from "@/features/organizations/types";
-import { OrganizationSettingsInputSchema } from "@/features/organizations/validation-schemas";
+import {
+  ORGANIZATION_NAME_MAX_LENGTH,
+  ORGANIZATION_NAME_MIN_LENGTH,
+  OrganizationSettingsInputSchema,
+} from "@/features/organizations/validation-schemas";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import type { Outputs } from "@/lib/orpc/router";
 
 export function OrganizationSettings() {
-  useSuspenseQuery(
-    orpcQuery.organizations.listMembers.queryOptions({
-      input: {},
-      meta: { costTrackerORPC: true },
-    }),
-  );
   const { data } = useSuspenseQuery(
     orpcQuery.organizations.getSettings.queryOptions({
       meta: { costTrackerORPC: true },
@@ -65,8 +63,8 @@ function SettingsForm({
   });
   const update = useMutation(mutation);
 
-  const { errors, isDirty } = form.formState;
-  const nameError = errors.name;
+  const { defaultValues, errors, isDirty } = form.formState;
+  const { name: nameError, country: countryError } = errors;
 
   return (
     <Card>
@@ -81,7 +79,8 @@ function SettingsForm({
         <form
           onSubmit={form.handleSubmit((values) => {
             if (
-              isDirty &&
+              (values.name !== defaultValues?.name ||
+                values.country !== defaultValues?.country) &&
               !queryClient.isMutating({ mutationKey: mutation.mutationKey })
             )
               update.mutate(values);
@@ -104,11 +103,14 @@ function SettingsForm({
               />
               {nameError && (
                 <FieldError id="organization-name-error">
-                  {t("nameRequired")}
+                  {t("nameLength", {
+                    min: ORGANIZATION_NAME_MIN_LENGTH,
+                    max: ORGANIZATION_NAME_MAX_LENGTH,
+                  })}
                 </FieldError>
               )}
             </Field>
-            <Field>
+            <Field data-invalid={!!countryError}>
               <FieldLabel htmlFor="organization-country">
                 {t("country")}
               </FieldLabel>
@@ -121,6 +123,10 @@ function SettingsForm({
                     data-testid="organization-country"
                     className="w-full max-w-80"
                     aria-required="true"
+                    aria-invalid={!!countryError}
+                    aria-describedby={
+                      countryError ? "organization-country-error" : undefined
+                    }
                     disabled={update.isPending}
                     value={field.value}
                     ref={field.ref}
@@ -131,6 +137,11 @@ function SettingsForm({
                   />
                 )}
               />
+              {countryError && (
+                <FieldError id="organization-country-error">
+                  {t("countryInvalid")}
+                </FieldError>
+              )}
             </Field>
             <Button
               data-testid="save-organization-settings"

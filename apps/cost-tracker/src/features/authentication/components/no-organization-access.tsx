@@ -13,6 +13,10 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import { SignOutButton } from "@/features/authentication/components/sign-out-button";
 import { slugifyOrganizationName as slugify } from "@/features/organizations/slug";
+import {
+  ORGANIZATION_NAME_MAX_LENGTH,
+  ORGANIZATION_NAME_MIN_LENGTH,
+} from "@/features/organizations/validation-schemas";
 import { useRouter } from "@/lib/i18n/routing";
 import { getSafeErrorSituation } from "@/lib/orpc/error-contract";
 import { orpc } from "@/lib/orpc/orpc";
@@ -68,12 +72,12 @@ export function NoOrganizationAccess() {
             <FieldLabel htmlFor="organization-name">{t("nameLabel")}</FieldLabel>
             <Input
               disabled={pending}
-              maxLength={100}
+              maxLength={ORGANIZATION_NAME_MAX_LENGTH}
               aria-describedby={error ? "organization-error" : undefined}
               aria-invalid={Boolean(error)}
               id="organization-name"
               data-testid="organization-name"
-              minLength={2}
+              minLength={ORGANIZATION_NAME_MIN_LENGTH}
               onChange={(event) => setName(event.target.value)}
               required
               value={name}

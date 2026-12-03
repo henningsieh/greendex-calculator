@@ -1,9 +1,14 @@
 import { ORPCError } from "@orpc/client";
 import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
+import {
+  PartnerGuideActionBar,
+  PartnerGuideDialog,
+} from "@/features/partnerships/components/partner-guide-dialog";
 import type { LanguageCode } from "@/lib/i18n/types";
 import { createSituationErrors } from "@/lib/orpc/errors";
 
@@ -90,6 +95,26 @@ describe("ProjectDataErrorBoundary", () => {
     await waitFor(() => {
       expect(screen.getByTestId("project-data-loaded")).toBeTruthy();
     });
+  });
+
+  it("keeps the Partner guide operable when creation options fail", async () => {
+    shouldThrow = true;
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const user = userEvent.setup();
+    render(
+      <PartnerGuideDialog>
+        <ProjectDataErrorBoundary
+          fallbackActions={<PartnerGuideActionBar />}
+          resource="Project Partnerships"
+        >
+          <FailingProjectDataView error={new ORPCError("SERVICE_UNAVAILABLE")} />
+        </ProjectDataErrorBoundary>
+      </PartnerGuideDialog>,
+    );
+
+    expect(screen.getByTestId("retry-project-data")).toBeEnabled();
+    await user.click(screen.getByTestId("partner-guide-trigger"));
+    expect(screen.getByTestId("partner-guide-dialog")).toBeVisible();
   });
 });
 

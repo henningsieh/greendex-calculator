@@ -1,8 +1,6 @@
 import { ParticipantsLink } from "@/features/participations/components/participants-link";
-import type {
-  ParticipantTarget,
-  ProjectListRow,
-} from "@/features/projects/types";
+import type { ParticipantTarget } from "@/features/participations/types";
+import type { ProjectListRow } from "@/features/projects/types";
 
 export function ProjectRegisterParticipantsLink({
   row,

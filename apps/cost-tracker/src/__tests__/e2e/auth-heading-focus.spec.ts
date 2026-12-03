@@ -44,6 +44,18 @@ test("loading the login page never focuses the heading", async ({ page }) => {
   expect(observed.headingFocusVisible).toBe(false);
 });
 
+test("the home link can be activated by keyboard without leaving the locale", async ({
+  page,
+}) => {
+  await page.context().clearCookies();
+  await page.goto("/de/login");
+
+  const home = page.getByTestId("auth-home");
+  await expect(home).toHaveAttribute("href", "/de");
+  await home.press("Enter");
+  await expect(page).toHaveURL(/\/de\/?$/);
+});
+
 test("submitting the sign-up form still moves focus to the new view heading", async ({
   page,
 }) => {
