@@ -75,6 +75,7 @@ export default async function PartnerOrganizationsPage() {
           partnerships={
             <Suspense fallback={<ProjectPartnershipsSkeleton />}>
               <ProjectPartnershipSection
+                canCreate={canCreateProjectPartnership ?? false}
                 canRemove={canRemoveProjectPartnership ?? false}
               />
             </Suspense>

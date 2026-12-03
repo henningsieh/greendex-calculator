@@ -8,7 +8,7 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { MoreHorizontalIcon, SearchIcon, Trash2Icon } from "lucide-react";
-import { useDeferredValue, useMemo, useState } from "react";
+import { Suspense, useDeferredValue, useMemo, useState } from "react";
 
 import { projectPath } from "@/app/paths";
 import { ArchivedActionExplanation } from "@/components/archived-action-explanation";
@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PartnershipShortcutLinks } from "@/features/partnerships/components/partnership-actions";
 import { Link } from "@/lib/i18n/routing";
 import { orpc, orpcQuery } from "@/lib/orpc/orpc";
 import { viewTransitionType } from "@/lib/view-transitions";
@@ -54,8 +55,10 @@ function mutationMessage(error: unknown) {
 }
 
 export function ProjectPartnershipManager({
+  canCreate = false,
   canRemove = false,
 }: {
+  canCreate?: boolean;
   canRemove?: boolean;
 }) {
   const queryClient = useQueryClient();
@@ -180,7 +183,15 @@ export function ProjectPartnershipManager({
             <EntityIcon entity="partner" className="size-5" />
           </EmptyMedia>
           <EmptyHeader>
-            <EmptyDescription>{t("manager.none")}</EmptyDescription>
+            <EmptyDescription>
+              {canCreate ? (
+                <Suspense fallback={t("manager.none")}>
+                  <PartnershipShortcutLinks />
+                </Suspense>
+              ) : (
+                t("manager.none")
+              )}
+            </EmptyDescription>
           </EmptyHeader>
         </Empty>
       ) : groups.length === 0 ? (

@@ -3,7 +3,7 @@
 import { useTranslations } from "@greendex/i18n/client";
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { LinkIcon, MailPlusIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import { AddActionsMenu } from "@/components/add-actions-menu";
 import { PageActionBar } from "@/components/page-action-bar";
@@ -147,25 +147,36 @@ export function PartnershipShortcutLinks({
   });
   const [inviteOpen, setInviteOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
+  const invite = (label: ReactNode) => (
+    <button
+      className="font-medium underline decoration-brand underline-offset-4 hover:decoration-2"
+      data-testid="invite-partnership-link"
+      onClick={() => setInviteOpen(true)}
+      type="button"
+    >
+      {label}
+    </button>
+  );
+  const assign = (label: ReactNode) => (
+    <button
+      className="font-medium underline decoration-brand underline-offset-4 hover:decoration-2"
+      data-testid="assign-partnership-link"
+      onClick={() => setAssignOpen(true)}
+      type="button"
+    >
+      {label}
+    </button>
+  );
   return (
     <>
-      <button
-        className="font-medium underline decoration-brand underline-offset-4 hover:decoration-2"
-        data-testid="invite-partnership-link"
-        onClick={() => setInviteOpen(true)}
-        type="button"
-      >
-        {t("setup.invitePartner")}
-      </button>{" "}
-      {t("setup.orSeparator")}{" "}
-      <button
-        className="font-medium underline decoration-brand underline-offset-4 hover:decoration-2"
-        data-testid="assign-partnership-link"
-        onClick={() => setAssignOpen(true)}
-        type="button"
-      >
-        {t("setup.assignPartner")}
-      </button>
+      {projectId ? (
+        <>
+          {invite(t("setup.invitePartner"))} {t("setup.orSeparator")}{" "}
+          {assign(t("setup.assignPartner"))}
+        </>
+      ) : (
+        t.rich("manager.noneWithActions", { invite, assign })
+      )}
       <CreateSetupLinkDialog
         onOpenChange={setInviteOpen}
         open={inviteOpen}

@@ -52,7 +52,7 @@ vi.mock("@/features/partnerships/components/partnership-actions", () => ({
   ),
 }));
 vi.mock("@/features/partnerships/components/partnership-actions-section", () => ({
-  PartnershipActionsSection: async ({ projectId }: { projectId: string }) => (
+  PartnershipActionsSection: ({ projectId }: { projectId: string }) => (
     <button data-testid="host-partnership-actions" data-project-id={projectId}>
       Add Partner
     </button>
@@ -62,8 +62,18 @@ vi.mock("@/features/partnerships/components/partner-network-guide", () => ({
   PartnerNetworkGuide: () => <p data-testid="partner-network-guide" />,
 }));
 vi.mock("@/features/partnerships/components/project-partnership-section", () => ({
-  ProjectPartnershipSection: ({ canRemove }: { canRemove: boolean }) => (
-    <p data-can-remove={canRemove} data-testid="project-partnership-section">
+  ProjectPartnershipSection: ({
+    canCreate,
+    canRemove,
+  }: {
+    canCreate: boolean;
+    canRemove: boolean;
+  }) => (
+    <p
+      data-can-create={canCreate}
+      data-can-remove={canRemove}
+      data-testid="project-partnership-section"
+    >
       Project Partnership manager
     </p>
   ),
@@ -252,6 +262,10 @@ describe("Cost Tracker Project data routes", () => {
         permission.projectPartnership?.includes("create") ?? false,
     );
     render(<>{await PartnerOrganizationsPage()}</>);
+    expect(screen.getByTestId("project-partnership-section")).toHaveAttribute(
+      "data-can-create",
+      "true",
+    );
     expect(
       screen
         .getByTestId("project-partnership-section")
@@ -265,6 +279,10 @@ describe("Cost Tracker Project data routes", () => {
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
     expect(screen.getByTestId("partner-guide-trigger")).toBeVisible();
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.getByTestId("project-partnership-section")).toHaveAttribute(
+      "data-can-create",
+      "false",
+    );
     expect(
       screen.queryByTestId("partnership-actions-menu"),
     ).not.toBeInTheDocument();
@@ -463,7 +481,9 @@ describe("Cost Tracker Project data routes", () => {
   });
 
   it("prefetches Project Partnership management data", async () => {
-    render(await RealProjectPartnershipSection({ canRemove: true }));
+    render(
+      await RealProjectPartnershipSection({ canCreate: false, canRemove: true }),
+    );
 
     expect(mocks.query).toHaveBeenCalledWith({
       queryKey: ["partnerships", "list"],

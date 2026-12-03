@@ -43,7 +43,9 @@ describe("ProjectPartnershipSection canRemove gate", () => {
   it.each([false, true])(
     "prefetches only the partnership list when canRemove is %s",
     async (canRemove) => {
-      render(await RealProjectPartnershipSection({ canRemove }));
+      render(
+        await RealProjectPartnershipSection({ canCreate: false, canRemove }),
+      );
 
       expect(mocks.query).toHaveBeenCalledTimes(1);
       expect(mocks.query).toHaveBeenCalledWith({

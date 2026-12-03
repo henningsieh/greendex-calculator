@@ -1505,11 +1505,25 @@ test("removes one Project Partnership without removing the same Partner from ano
         country,
       })),
     );
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/${locale}/partners`);
+    const empty = page.getByTestId("partnerships-empty");
+    for (const [actionId, dialogId] of [
+      ["invite-partnership-link", "setup-link-creator"],
+      ["assign-partnership-link", "organization-assignment"],
+    ] as const) {
+      const action = empty.getByTestId(actionId);
+      await action.press("Enter");
+      const dialog = page.getByTestId(dialogId);
+      await expect(dialog).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+    }
+
     await db.insert(partnerships).values([
       { id: removedId, projectId: firstProjectId, organizationId: partnerId },
       { id: retainedId, projectId: secondProjectId, organizationId: partnerId },
     ]);
-    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/${locale}/partners`);
     const firstGroup = page.getByTestId(`partnership-project-${firstProjectId}`);
     const secondGroup = page.getByTestId(

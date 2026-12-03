@@ -7,8 +7,10 @@ import {
 } from "@/lib/tanstack-react-query/hydration";
 
 export async function ProjectPartnershipSection({
+  canCreate,
   canRemove,
 }: {
+  canCreate: boolean;
   canRemove: boolean;
 }) {
   const queryClient = getQueryClient();
@@ -25,7 +27,7 @@ export async function ProjectPartnershipSection({
   // like the Project workspace does.
   return (
     <HydrateClient client={queryClient}>
-      <ProjectPartnershipManager canRemove={canRemove} />
+      <ProjectPartnershipManager canCreate={canCreate} canRemove={canRemove} />
     </HydrateClient>
   );
 }
