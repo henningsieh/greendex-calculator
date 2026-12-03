@@ -1,31 +1,33 @@
 # Cost Tracking
 
-Cost Tracker records journey-ticket costs for Project Participants through Project-specific Partner Organizations. Shared terms are defined in [GLOSSARY.md](../../GLOSSARY.md).
+Cost Tracker records journey-ticket costs for Project Participants through Project-specific Partners. Shared terms are defined in [GLOSSARY.md](../../GLOSSARY.md).
 
 ## Language
 
 **Project Partnership**:
-The assignment of one Partner Organization to one Project, not a global relationship between Organizations. A Project may have zero or more Project Partnerships with distinct Partner Organizations.
+The assignment of one Partner to one Project, not a global relationship between Organizations. A Project may have zero or more Project Partnerships with distinct Partners.
 _Avoid_: Organization Partnership, Organization role
 
 **Hosting Organization**:
 The Organization that owns the Project, not a type or attribute of Organization.
+_UI label (de)_: Gastgeberorganisation.
 _Avoid_: Host Organization, Host
 
-**Partner Organization**:
+**Partner**:
 An Organization assigned to one Project through a Project Partnership. The same Organization may be the Hosting Organization of another Project.
-_UI label_: Partner (plural: Partners). Use Partner Organization when the full domain name is needed in technical documentation. A Partner is not a Partnership.
+_UI labels_: Partner (plural: Partners); German: Partner (plural: Partner). A Partner is the assigned Organization; the Partnership is the assignment.
+_Avoid_: Partner Organization, Partner Organisation, Partnerorganisation
 
 **Hosted Project**:
 A Project viewed from the Organization that owns it.
 _UI label (de)_: Gastgeberprojekt.
 
 **Partner Project**:
-A Project viewed from an Organization assigned to it as a Partner Organization.
+A Project viewed from an Organization assigned to it as a Partner.
 _UI label (de)_: Partnerprojekt.
 
 **Project Participation**:
-The record that one User takes part in one Project, belonging to the Project rather than to a Partner Organization.
+The record that one User takes part in one Project, belonging to the Project rather than to a Partner.
 _UI label_: Participation (plural: Participations); German: Teilnahme (plural: Teilnahmen), short for Projektteilnahme. Use this label when working with Project Participation records, including in the Partner workspace.
 _Avoid_: Partner's participants, Membership, Invitee
 
@@ -46,11 +48,11 @@ The workflow through which an Invitee becomes a Participant in a Project using a
 _Avoid_: Participant Entry (when naming the complete workflow), Organization Onboarding
 
 **Participant Invitation**:
-An app-owned invitation bound to one email address, issued by the Partner Organization administering a Project Partnership.
+An app-owned invitation bound to one email address, issued by the Partner administering a Project Partnership.
 _Avoid_: Participant Registration Link, Organization Invitation, Better Auth invitation
 
 **Participant Registration Link**:
-A shareable, app-owned participant entry point issued by the Partner Organization administering a Project Partnership, not bound to an email address.
+A shareable, app-owned participant entry point issued by the Partner administering a Project Partnership, not bound to an email address.
 _Avoid_: Participant Invitation, Organization Invitation, bearer token
 
 **Organization Invitation**:
@@ -62,7 +64,7 @@ A review work item scoped to one Project Partnership concerning duplicate identi
 _Avoid_: Claim review, inline notice (as storage)
 
 **Claim**:
-One Partner Organization's request for reimbursement of its travel costs within one Project Partnership. It groups Travel Cost Entries, Proof Documents, Cost Allocations, and a Payout Account, and moves through submission, review, approval or rejection, and payment. The Claim carries one EUR amount: the estimated reimbursement while awaiting review, the approved amount once approved. Only a Claim in preparation has no amount. Each Project Partnership has at most one Claim, so a Project may have several Claims.
+One Partner's request for reimbursement of its travel costs within one Project Partnership. It groups Travel Cost Entries, Proof Documents, Cost Allocations, and a Payout Account, and moves through submission, review, approval or rejection, and payment. The Claim carries one EUR amount: the estimated reimbursement while awaiting review, the approved amount once approved. Only a Claim in preparation has no amount. Each Project Partnership has at most one Claim, so a Project may have several Claims.
 _UI label (de)_: Erstattungsantrag (plural: Erstattungsanträge). Navigation uses the short form Anträge.
 _Avoid_: funding request (generic: the Project's own grant application is one too), Cost Submission, Antrag (unqualified, collides with the Erasmus+ payment request), Forderung (an accounting receivable, not a request that can be rejected), Claim Participant, Claimant
 
@@ -83,7 +85,7 @@ The lifecycle-masked value shown in the Cost Tracker Project list: `archived`, `
 _Avoid_: Settlement filter and archive filter as separate facets, stored list status
 
 **Payout Account**:
-A reusable bank account owned by one Partner Organization and selected by a Project Partnership for its Claim.
+A reusable bank account owned by one Partner and selected by a Project Partnership for its Claim.
 _UI label (de)_: Auszahlungskonto (plural: Auszahlungskonten).
 _Avoid_: Claim bank details
 
@@ -107,5 +109,5 @@ _UI label (de)_: Kostenzuordnung (plural: Kostenzuordnungen).
 _Avoid_: Beneficiary, Claimant
 
 **Coordination** (internal, not a domain entity):
-The permission scope an actor holds inside one Project Partnership: the Hosting Organization side or the Partner Organization side. It is an authorization concept only, so schemas and identifiers name the entity whose data they describe instead of reusing this word.
+The permission scope an actor holds inside one Project Partnership: the Hosting Organization side or the Partner side. It is an authorization concept only, so schemas and identifiers name the entity whose data they describe instead of reusing this word.
 _Avoid_: CoordinationId, CoordinationIdSchema, coordination object, coordination helper module
