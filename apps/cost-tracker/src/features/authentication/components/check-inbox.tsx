@@ -135,7 +135,7 @@ export function CheckInbox({
       {decision?.availableActions.map((action) =>
         action.kind === "authenticate" ? (
           <ButtonLink
-            className="mt-4"
+            className="mt-4 h-auto max-w-full whitespace-normal"
             key={action.kind}
             href={`/login?next=${encodeURIComponent(action.returnTo ?? "")}`}
             icon={<EntityIcon entity="account" className="size-4" />}

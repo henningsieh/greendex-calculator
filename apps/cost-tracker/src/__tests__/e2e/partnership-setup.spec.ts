@@ -1430,10 +1430,12 @@ for (const actor of ["H", "A", "X"] as const) {
       ] as const) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(list);
-        const register = page.getByTestId("project-list");
+        const register = page
+          .getByTestId("project-list")
+          .filter({ visible: true });
         await expect(register).toHaveAttribute("data-hydrated", "true");
-        const title = page.getByTestId(`project-link-${projectId}${suffix}`);
-        const directLink = page.getByTestId(
+        const title = register.getByTestId(`project-link-${projectId}${suffix}`);
+        const directLink = register.getByTestId(
           `project-participants-${projectId}${suffix}`,
         );
         await expect(title).toBeVisible();

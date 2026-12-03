@@ -335,10 +335,16 @@ test.describe.serial("Project readiness journey 28 and N2", () => {
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(640);
     await more.press("ArrowDown");
+    await expect(archive).toBeFocused();
     await page.keyboard.press("Enter");
     await page.getByTestId("confirm-dialog-cancel").click();
     await expect(more).toBeFocused();
+    await expect(page.getByTestId("project-workspace")).toHaveAttribute(
+      "data-archived",
+      "false",
+    );
     await more.press("ArrowDown");
+    await expect(archive).toBeFocused();
     await page.keyboard.press("Enter");
     await page.getByTestId("confirm-dialog-execute").click();
     await expect(page.getByTestId("project-workspace")).toHaveAttribute(

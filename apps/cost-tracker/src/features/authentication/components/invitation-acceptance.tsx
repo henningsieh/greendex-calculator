@@ -345,7 +345,7 @@ function InvitationNextSteps({
         error) && (
         <Button
           data-testid="recheck-organization-invitation"
-          className="mt-4"
+          className="mt-4 h-auto min-h-10 max-w-full text-center whitespace-normal"
           disabled={pending}
           onClick={recheck}
           type="button"
@@ -382,6 +382,7 @@ function InvitationNextSteps({
       )}
       {decision?.nextStep === "invitation-recovery" && (
         <ButtonLink
+          className="h-auto max-w-full whitespace-normal"
           href="/projects"
           icon={<EntityIcon entity="project" className="size-4" />}
           testId="invitation-current-access"
