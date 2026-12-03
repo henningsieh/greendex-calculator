@@ -50,9 +50,11 @@ test("the home link can be activated by keyboard without leaving the locale", as
   await page.context().clearCookies();
   await page.goto("/de/login");
 
-  const home = page.getByTestId("auth-home");
+  const home = page.getByRole("link").and(page.getByTestId("auth-home"));
   await expect(home).toHaveAttribute("href", "/de");
-  await home.press("Enter");
+  await home.focus();
+  await expect(home).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/de\/?$/);
 });
 

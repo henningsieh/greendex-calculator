@@ -1072,12 +1072,30 @@ test.describe.serial("Partner Organization setup journey section 2", () => {
       // Preserve the original full-URL match; only the diagnostic receives a boolean.
       await expectPrivateURL(page, /\/projects$/);
       await page.goto("/organization/team");
-      await expect(page.locator('[data-testid="staff-invite"]')).toBeVisible();
       await expect(
         (await staffRow(page, actors.M.id)).getByTestId(
           `staff-role-${ORGANIZATION_ROLES.OrganizationAdmin}`,
         ),
       ).toBeVisible();
+      const invite = page.getByTestId("open-staff-invitation");
+      await expect(invite).toBeVisible();
+      await expect(invite).toBeEnabled();
+      await invite.click();
+      const dialog = page
+        .getByRole("dialog")
+        .and(page.getByTestId("staff-invite"));
+      await expect(dialog).toBeVisible();
+      await dialog.getByTestId("staff-invite-role").click();
+      await expect(
+        page.getByTestId(
+          `staff-invite-role-${ORGANIZATION_ROLES.OrganizationAdmin}`,
+        ),
+      ).toBeVisible();
+      await expect(
+        page.getByTestId(
+          `staff-invite-role-${ORGANIZATION_ROLES.OrganizationOwner}`,
+        ),
+      ).toHaveCount(0);
       await ownerPage.reload();
       await expect(
         (await staffRow(ownerPage, actors.M.id)).getByTestId(

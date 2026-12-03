@@ -148,9 +148,14 @@ async function openPartnership(
     .locator(`a[href$="/projects/${projectId}"]`)
     .filter({ visible: true })
     .click();
-  await page
-    .locator(
-      `a[href$="${destination === "participants" ? participantsURL : claimURL}"]`,
+  const workspace = page
+    .getByTestId("project-workspace")
+    .and(page.locator(`[data-project-id="${projectId}"][data-hydrated="true"]`));
+  await workspace
+    .getByTestId(
+      destination === "participants"
+        ? "coordinate-participants"
+        : "open-claim-workspace",
     )
     .click();
   // The browser URL carries the next-intl locale prefix, so match the route tail.

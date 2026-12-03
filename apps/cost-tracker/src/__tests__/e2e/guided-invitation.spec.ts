@@ -136,16 +136,38 @@ test.describe.serial("guided Organization Invitation", () => {
           staffReads.push(path);
       });
       await page.setViewportSize({ width: 360, height: 800 });
-      await page.goto("/de/organization/team");
       const members = page.getByTestId("staff-tab-members");
       const pending = page.getByTestId("staff-tab-invitations");
       const count = page.getByTestId("staff-invitation-count");
       const invite = page.getByTestId("open-staff-invitation");
+      const tabList = page
+        .getByRole("tablist", { includeHidden: true })
+        .filter({ has: members });
+      const clientScript = /\/_next\/static\/.*\.js(?:\?|$)/;
+      const { promise: bundles, resolve: releaseBundles } =
+        Promise.withResolvers<void>();
+      await page.route(clientScript, async (route) => {
+        await bundles;
+        await route.continue();
+      });
+      try {
+        await page.goto("/de/organization/team", { waitUntil: "commit" });
+        await expect(page.getByTestId("staff-members")).toBeVisible();
+        await expect(members).toBeVisible();
+        await expect(tabList).toHaveAttribute("inert", "");
+        await members.focus();
+        await expect(members).not.toBeFocused();
+      } finally {
+        releaseBundles();
+        await page.unrouteAll({ behavior: "wait" });
+      }
+      await expect(tabList).not.toHaveAttribute("inert", "");
       await expect(members).toHaveAttribute("aria-selected", "true");
       await expect(count).toHaveAttribute("data-count", "2");
       await members.focus();
       await page.keyboard.press("ArrowRight");
       await expect(pending).toBeFocused();
+      await expect(members).toHaveAttribute("aria-selected", "true");
       await page.keyboard.press("Enter");
       await expect(pending).toHaveAttribute("aria-selected", "true");
       const firstRow = page.getByTestId(

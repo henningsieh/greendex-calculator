@@ -10,7 +10,7 @@ import {
   useQueryClient,
   useSuspenseQueries,
 } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
@@ -62,6 +62,11 @@ function roleBadges(role: string, label: (entry: OrganizationRole) => string) {
 export function OrganizationTeam() {
   const queryClient = useQueryClient();
   const t = useTranslations("organizations");
+  const isHydrated = useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false,
+  );
   const { confirm, dialog } = useConfirmDialog();
   const [members, pending] = useSuspenseQueries({
     queries: [staffMembersOptions, staffInvitationsOptions],
@@ -99,7 +104,7 @@ export function OrganizationTeam() {
     <>
       {dialog}
       <SectionTabs defaultValue="members">
-        <SectionTabsList>
+        <SectionTabsList inert={!isHydrated}>
           <SectionTabsTrigger value="members" data-testid="staff-tab-members">
             {t("team.membersTitle")}
           </SectionTabsTrigger>

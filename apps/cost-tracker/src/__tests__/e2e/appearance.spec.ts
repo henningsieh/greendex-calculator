@@ -8,7 +8,11 @@ test("chooses a palette, remembers it, and follows the device when requested", a
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/en-GB/user-settings");
   await expect(page.getByTestId("settings-panel-heading")).toBeVisible();
-  await page.getByTestId("settings-tab-appearance").click();
+  const appearance = page
+    .getByRole("tab")
+    .and(page.getByTestId("settings-tab-appearance"));
+  await expect(appearance).toHaveCount(1);
+  await appearance.click();
   await expect(page.getByTestId("settings-panel-heading")).toBeVisible();
 
   const root = page.locator("html");
@@ -31,7 +35,9 @@ test("chooses a palette, remembers it, and follows the device when requested", a
   }
 
   await page.reload();
-  await page.getByTestId("settings-tab-appearance").click();
+  await expect(appearance).toHaveCount(1);
+  await appearance.click();
+  await expect(appearance).toHaveCount(1);
   await expect(
     page.getByTestId("theme-choice-theme-erasmus-violet"),
   ).toBeChecked();

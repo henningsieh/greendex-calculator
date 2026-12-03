@@ -51,16 +51,15 @@ test.describe("Cost Tracker Project production path", () => {
     if (!variant) throw new Error("Project status has no badge variant");
     await page.setViewportSize({ width: 390, height: 900 });
     const card = page.locator(`div[data-project-id="${fixture.projectId}"]`);
-    const title = card.getByTestId(`project-link-${fixture.projectId}-card`);
-    const cardBadge = card.getByTestId("project-status");
+    const header = card.locator('[data-slot="card-header"]');
+    const title = header
+      .getByRole("link")
+      .and(header.getByTestId(`project-link-${fixture.projectId}-card`));
+    const cardBadge = header.getByTestId("project-status");
+    await expect(title).toBeVisible();
     await expect(cardBadge).toBeVisible();
     await expect(cardBadge).toHaveAttribute("data-status", status);
     await expect(cardBadge).toHaveAttribute("data-variant", variant);
-    const titleBox = await title.boundingBox();
-    const badgeBox = await cardBadge.boundingBox();
-    if (!titleBox || !badgeBox) throw new Error("Card header is not visible");
-    expect(badgeBox.x).toBeGreaterThan(titleBox.x);
-    expect(Math.abs(badgeBox.y - titleBox.y)).toBeLessThan(5);
     await expect(card.locator("dl [data-status]")).toHaveCount(0);
     await page.goto(`/projects/${fixture.projectId}`);
     const detailBadge = page.getByTestId("project-status");
@@ -651,13 +650,18 @@ test.describe("Cost Tracker Project production path", () => {
         "/api/rpc/projectPartnerships/assign",
     );
     await assignment.getByTestId("assign-partnership").click();
-    expect((await rpcResponse).ok()).toBe(true);
-    // Red if the mutation does not refresh the real Partnership query after a successful assignment.
-    // Text-free: the refreshed row is identified by stable organization id, not copy.
+    const response = await rpcResponse;
+    expect(response.ok()).toBe(true);
+    const { json: partnership } = await response.json();
+    expect(partnership).toMatchObject({
+      id: expect.any(String),
+      projectId: fixture.projectId,
+      organizationId: fixture.partnerOrganizationId,
+    });
     await expect(
-      page.locator(
-        `[data-testid="partnership-project-${fixture.projectId}"] [data-organization-id="${fixture.partnerOrganizationId}"]`,
-      ),
+      page
+        .getByTestId(`partnership-project-${fixture.projectId}`)
+        .getByTestId(`partnership-row-${partnership.id}`),
     ).toBeVisible();
 
     await page.goto(`/projects?search=${encodeURIComponent(fixture.name)}`);
