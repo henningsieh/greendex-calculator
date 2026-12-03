@@ -14,7 +14,7 @@
       "partnerOrganization": "Partenaire",
       "current": "Partenariats par projet",
       "none": "Vous n’avez pas encore ajouté de partenaires.",
-      "noneWithActions": "Vous n’avez pas encore ajouté de partenaires. <invite>Invitez un partenaire</invite> ou <assign>affectez une organisation existante</assign> pour commencer.",
+      "noneWithActions": "Vous n’avez pas encore ajouté de partenaires. <invite>Invitez un <strong>nouveau</strong> partenaire</invite> ou <assign>ajoutez un partenaire <strong>existant</strong></assign> pour commencer.",
       "assigning": "Affectation…",
       "assign": "Affecter",
       "cancel": "Annuler",

@@ -14,7 +14,7 @@
       "partnerOrganization": "Partner",
       "current": "Partnerschappen per project",
       "none": "Je hebt nog geen partners toegevoegd.",
-      "noneWithActions": "Je hebt nog geen partners toegevoegd. <invite>Nodig een partner uit</invite> of <assign>wijs een bestaande organisatie toe</assign> om te beginnen.",
+      "noneWithActions": "Je hebt nog geen partners toegevoegd. <invite>Nodig een <strong>nieuwe</strong> partner uit</invite> of <assign>voeg een <strong>bestaande</strong> partner toe</assign> om te beginnen.",
       "assigning": "Toewijzen…",
       "assign": "Toewijzen",
       "cancel": "Annuleren",

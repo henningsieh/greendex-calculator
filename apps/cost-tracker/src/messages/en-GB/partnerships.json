@@ -14,7 +14,7 @@
       "partnerOrganization": "Partner",
       "current": "Partners by project",
       "none": "You haven't added any partners yet.",
-      "noneWithActions": "You haven't added any partners yet. <invite>Invite a partner</invite> or <assign>assign an existing organization</assign> to get started.",
+      "noneWithActions": "You haven't added any partners yet. <invite>Invite a <strong>new</strong> partner</invite> or <assign>add an <strong>existing</strong> partner</assign> to get started.",
       "assigning": "Assigning…",
       "assign": "Assign",
       "cancel": "Cancel",

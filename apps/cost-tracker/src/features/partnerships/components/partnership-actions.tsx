@@ -175,7 +175,11 @@ export function PartnershipShortcutLinks({
           {assign(t("setup.assignPartner"))}
         </>
       ) : (
-        t.rich("manager.noneWithActions", { invite, assign })
+        t.rich("manager.noneWithActions", {
+          invite,
+          assign,
+          strong: (label) => <strong>{label}</strong>,
+        })
       )}
       <CreateSetupLinkDialog
         onOpenChange={setInviteOpen}

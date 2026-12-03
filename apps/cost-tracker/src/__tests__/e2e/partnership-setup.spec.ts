@@ -1513,6 +1513,7 @@ test("removes one Project Partnership without removing the same Partner from ano
       ["assign-partnership-link", "organization-assignment"],
     ] as const) {
       const action = empty.getByTestId(actionId);
+      await expect(action.locator("strong")).toBeVisible();
       await action.press("Enter");
       const dialog = page.getByTestId(dialogId);
       await expect(dialog).toBeVisible();

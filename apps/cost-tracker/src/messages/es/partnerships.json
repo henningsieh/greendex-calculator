@@ -14,7 +14,7 @@
       "partnerOrganization": "Socio",
       "current": "Colaboraciones por proyecto",
       "none": "Todavía no has añadido ningún socio.",
-      "noneWithActions": "Todavía no has añadido ningún socio. <invite>Invita a un socio</invite> o <assign>asigna una organización existente</assign> para empezar.",
+      "noneWithActions": "Todavía no has añadido ningún socio. <invite>Invita a un <strong>nuevo</strong> socio</invite> o <assign>añade un socio <strong>existente</strong></assign> para empezar.",
       "assigning": "Asignando…",
       "assign": "Asignar",
       "cancel": "Cancelar",
