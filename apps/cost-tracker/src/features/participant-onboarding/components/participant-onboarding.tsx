@@ -12,10 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  isPublishedAgreement,
-  type ParticipantAgreementVersion,
-} from "@/features/participant-onboarding/participant-agreement";
+import { isPublishedAgreement } from "@/features/participant-onboarding/participant-agreement";
+import type { ParticipantAgreementVersion } from "@/features/participant-onboarding/types";
 import { useRouter } from "@/lib/i18n/routing";
 import { getSafeErrorSituation } from "@/lib/orpc/error-contract";
 import { orpc } from "@/lib/orpc/orpc";

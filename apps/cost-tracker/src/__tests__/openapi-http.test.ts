@@ -244,24 +244,29 @@ describe("Cost Tracker OpenAPI over real HTTP", () => {
   });
 
   it("preserves permissions and the active tenant", async () => {
+    const storedSettings = () =>
+      db.query.organization.findFirst({
+        columns: { name: true, country: true, slug: true },
+        where: eq(organization.id, host),
+      });
+    const before = await storedSettings();
     const response = await post("organizations/getSettings", {}, cookies[0]);
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ id: host, country: "DE" });
     await expectError(
-      await post("organizations/updateCountry", { country: "FR" }, cookies[1]),
+      await post(
+        "organizations/updateSettings",
+        { name: "Changed", country: "FR" },
+        cookies[1],
+      ),
       403,
       "FORBIDDEN",
     );
+    expect(await storedSettings()).toEqual(before);
     const outsider = await post("organizations/getSettings", {}, cookies[2]);
     expect(outsider.status).toBe(200);
     expect(await outsider.json()).toMatchObject({ id: other, country: "FR" });
-    expect(
-      (
-        await db.query.organization.findFirst({
-          where: eq(organization.id, host),
-        })
-      )?.country,
-    ).toBe("DE");
+    expect(before).toMatchObject({ country: "DE" });
   });
 
   it("coerces ISO dates on create and list but retains domain validation and tenant isolation", async () => {
@@ -353,7 +358,10 @@ describe("Cost Tracker OpenAPI over real HTTP", () => {
       rpc(cookies[0]).organizations.getSettings(),
     ).resolves.toMatchObject({ id: host });
     await expect(
-      rpc(cookies[1]).organizations.updateCountry({ country: "FR" }),
+      rpc(cookies[1]).organizations.updateSettings({
+        name: "Changed",
+        country: "FR",
+      }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(
       rpc(cookies[2]).organizations.getSettings(),
@@ -361,11 +369,24 @@ describe("Cost Tracker OpenAPI over real HTTP", () => {
   });
 
   it("rejects invalid JSON and schema inputs without exposing internal errors", async () => {
-    await expectError(
-      await post("organizations/updateCountry", { country: "XX" }, cookies[0]),
-      400,
-      "BAD_REQUEST",
-    );
+    const storedSettings = () =>
+      db.query.organization.findFirst({
+        columns: { name: true, country: true, slug: true },
+        where: eq(organization.id, host),
+      });
+    const before = await storedSettings();
+    expect(before).toMatchObject({ country: "DE" });
+    for (const input of [
+      { name: "Changed", country: "XX" },
+      { name: "  ", country: "FR" },
+    ]) {
+      await expectError(
+        await post("organizations/updateSettings", input, cookies[0]),
+        400,
+        "BAD_REQUEST",
+      );
+      expect(await storedSettings()).toEqual(before);
+    }
     const response = await fetchWithTimeout(
       `${baseURL}/api/openapi/projects/create`,
       {

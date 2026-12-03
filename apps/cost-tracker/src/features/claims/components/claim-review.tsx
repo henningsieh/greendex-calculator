@@ -22,8 +22,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import {
   claimPanelActions,
-  type ClaimPanelAction,
-  type ClaimStatus,
   MAX_CLAIM_REASON_LENGTH,
 } from "@/features/claims/claim-lifecycle";
 import { ClaimCostRecords } from "@/features/claims/components/claim-cost-records";
@@ -31,6 +29,7 @@ import { PayoutAccountLines } from "@/features/claims/components/claim-document"
 import { ClaimSummary } from "@/features/claims/components/claim-summary";
 import { usePaymentController } from "@/features/claims/payment-controller";
 import type { ClaimDecisionInput } from "@/features/claims/types";
+import type { ClaimPanelAction, ClaimStatus } from "@/features/claims/types";
 import { useReadyOrganizationContext } from "@/features/organizations/organization-switch";
 import { authClient } from "@/lib/auth-client";
 import { orpc, orpcQuery } from "@/lib/orpc/orpc";

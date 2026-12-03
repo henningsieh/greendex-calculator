@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { ArrowUpRightIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import type { AppHref } from "@/app/routes";
 import { buttonVariants } from "@/components/ui/button";
@@ -23,6 +23,18 @@ const densityVariants = {
   default: "h-8 min-h-0 gap-1.5 px-1.5 text-sm",
 } as const;
 
+export function buttonLinkClassName(
+  density: keyof typeof densityVariants,
+  className?: string,
+) {
+  return cn(
+    buttonVariants({ variant: "link" }),
+    "whitespace-nowrap",
+    densityVariants[density],
+    className,
+  );
+}
+
 export function ButtonLink({
   children,
   className,
@@ -30,9 +42,11 @@ export function ButtonLink({
   describedBy,
   href,
   icon,
+  onClick,
+  prefetch,
   testId,
   transitionTypes,
-}: {
+}: Pick<ComponentProps<typeof Link>, "onClick" | "prefetch"> & {
   children: ReactNode;
   className?: string;
   density?: keyof typeof densityVariants;
@@ -47,14 +61,11 @@ export function ButtonLink({
   return (
     <Link
       aria-describedby={describedBy}
-      className={cn(
-        buttonVariants({ variant: "link" }),
-        "whitespace-nowrap",
-        densityVariants[density],
-        className,
-      )}
+      className={buttonLinkClassName(density, className)}
       data-testid={testId}
       href={href}
+      onClick={onClick}
+      prefetch={prefetch}
       transitionTypes={transitionTypes}
     >
       {icon}

@@ -2,6 +2,7 @@ import { NextIntlClientProvider } from "@greendex/i18n/client";
 import { render, type RenderOptions } from "@testing-library/react";
 import type { ReactElement } from "react";
 
+import type { LanguageCode } from "@/lib/i18n/types";
 import german from "@/messages/de";
 import messages from "@/messages/en-GB";
 import slovenian from "@/messages/sl";
@@ -9,7 +10,7 @@ import slovenian from "@/messages/sl";
 export function renderWithMessages(
   ui: ReactElement,
   options?: Omit<RenderOptions, "wrapper"> & {
-    locale?: "en-GB" | "de" | "sl";
+    locale?: LanguageCode;
   },
 ) {
   const { locale = "en-GB", ...renderOptions } = options ?? {};

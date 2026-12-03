@@ -33,13 +33,12 @@ export function LoadingRegion({
  * a mismatched height makes the page jump when the route's header replaces it.
  */
 export function ProtectedPageHeaderLoading({
-  rightButton,
+  actionCount = 0,
 }: {
-  /** Trailing action slot, mirroring `ProtectedPageHeader`'s `rightButton`. */
-  rightButton?: React.ReactNode;
+  actionCount?: number;
 } = {}) {
   return (
-    <header className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <header className="flex min-w-0 flex-col gap-4">
       <div className="max-w-3xl min-w-0">
         <p className="type-ember-eyebrow" aria-hidden="true">
           <span
@@ -61,8 +60,22 @@ export function ProtectedPageHeaderLoading({
           />
         </div>
       </div>
-      {rightButton ? <div className="shrink-0">{rightButton}</div> : null}
+      {actionCount > 0 && <PageActionBarLoading count={actionCount} />}
     </header>
+  );
+}
+
+export function PageActionBarLoading({ count }: { count: number }) {
+  return (
+    <div aria-hidden="true" className="flex flex-wrap gap-2">
+      {Array.from({ length: count }, (_, index) => (
+        <Skeleton
+          key={index}
+          className="h-10 w-40 max-w-full"
+          data-testid="loading-skeleton"
+        />
+      ))}
+    </div>
   );
 }
 

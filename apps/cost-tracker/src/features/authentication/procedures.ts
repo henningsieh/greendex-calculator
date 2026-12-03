@@ -5,12 +5,15 @@ import {
   loadOnboardingFacts,
   loadPublicInvitationEntry,
 } from "@/features/authentication/onboarding-context";
+import { decideOnboarding } from "@/features/authentication/onboarding-decision";
 import {
-  decideOnboarding,
   OnboardingInputSchema,
   OnboardingDecisionSchema,
-} from "@/features/authentication/onboarding-decision";
-import { CreateOrganizationInputSchema } from "@/features/authentication/validation-schemas";
+  OptionalGoogleSignInInputSchema,
+  SignInInputSchema,
+  SignUpInputSchema,
+  CreateOrganizationInputSchema,
+} from "@/features/authentication/validation-schemas";
 import { EditNameSchema } from "@/features/user-settings/validation-schemas";
 import { auth } from "@/lib/auth";
 import {
@@ -22,19 +25,6 @@ import { createSituationErrors } from "@/lib/orpc/errors";
 import { authorized } from "@/lib/orpc/middleware";
 import { safeSignInReturnTo } from "@/lib/session";
 
-const SignInInputSchema = z.object({
-  email: z.email(),
-  password: z.string().min(8),
-});
-
-const SignUpInputSchema = SignInInputSchema.extend({
-  name: EditNameSchema.shape.name,
-  returnTo: z.string().optional(),
-});
-
-const GoogleSignInInputSchema = z.object({
-  returnTo: z.string().optional(),
-});
 const SuccessSchema = z.object({ success: z.literal(true) });
 const SignUpResultSchema = z.object({
   success: z.literal(true),
@@ -152,7 +142,7 @@ export const signUp = base
   });
 
 export const startGoogleSignIn = base
-  .input(GoogleSignInInputSchema.optional())
+  .input(OptionalGoogleSignInInputSchema)
   .output(SocialSignInSchema)
   .meta(
     openapi({

@@ -1,4 +1,4 @@
-import { EU_COUNTRY_CODES } from "@greendex/config/eu-countries";
+import { EU_COUNTRY_CODES, isEUCountry } from "@greendex/config/eu-countries";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -6,7 +6,6 @@ import {
   getCountryData,
   getCountryFlag,
   getEUCountries,
-  isEUCountry,
 } from "@/lib/i18n/countries";
 
 describe("countries utilities", () => {

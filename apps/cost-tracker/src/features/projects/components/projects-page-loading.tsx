@@ -7,7 +7,6 @@ import {
   ProtectedPageHeaderLoading,
 } from "@/components/loading-skeletons";
 import { ProtectedPageFrame } from "@/components/protected-page-layout";
-import { Skeleton } from "@/components/ui/skeleton";
 import { ProjectListLoadingContent } from "@/features/projects/components/project-list-loading";
 
 /**
@@ -18,15 +17,7 @@ export function ProjectsPageLoading() {
   const t = useTranslations("projects.loading");
   return (
     <LoadingRegion label={t("projects")}>
-      <ProtectedPageFrame
-        header={
-          <ProtectedPageHeaderLoading
-            rightButton={
-              <Skeleton className="h-10 w-40" data-testid="loading-skeleton" />
-            }
-          />
-        }
-      >
+      <ProtectedPageFrame header={<ProtectedPageHeaderLoading actionCount={1} />}>
         <ProjectListLoadingContent />
       </ProtectedPageFrame>
     </LoadingRegion>

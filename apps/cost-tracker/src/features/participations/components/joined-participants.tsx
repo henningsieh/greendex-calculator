@@ -5,10 +5,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 
 import { participationPath } from "@/app/paths";
+import { ButtonLink } from "@/components/button-link";
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { CountryValue } from "@/components/country-value";
+import { EntityIcon } from "@/components/entity-icon";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Field,
@@ -21,7 +23,6 @@ import {
   ParticipantCard,
   ParticipantGrid,
 } from "@/features/participations/components/participant-card";
-import { Link } from "@/lib/i18n/routing";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import { isPresentationRefusal } from "@/lib/orpc/presentation-refusal";
 import type { Outputs } from "@/lib/orpc/router";
@@ -206,16 +207,16 @@ export function JoinedParticipants({
           visible.map((participant) => {
             const titleId = `participant-title-${participant.id}`;
             const details = (
-              <Link
+              <ButtonLink
                 key="details"
-                className={buttonVariants({ variant: "outline" })}
-                aria-describedby={titleId}
+                describedBy={titleId}
                 href={participationPath(partnershipId, participant.id)}
-                data-testid={`participant-details-${participant.id}`}
+                icon={<EntityIcon entity="participant" />}
+                testId={`participant-details-${participant.id}`}
                 transitionTypes={[viewTransitionType.forward]}
               >
                 {t("joined.detailsFor")}
-              </Link>
+              </ButtonLink>
             );
             const remove = (
               <Button

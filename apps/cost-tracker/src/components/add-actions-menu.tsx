@@ -3,7 +3,7 @@
 import { ChevronDownIcon, PlusIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,23 +19,9 @@ function AddActionsLabel({ label }: { label: string }) {
   return (
     <>
       <PlusIcon aria-hidden="true" />
-      {label}
+      <span className="min-w-0 wrap-anywhere">{label}</span>
       <ChevronDownIcon aria-hidden="true" />
     </>
-  );
-}
-
-export function AddActionsMenuPlaceholder({ label }: { label: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      data-slot="add-actions-placeholder"
-      className={buttonVariants({
-        className: ["pointer-events-none opacity-50", narrowLabelSizing],
-      })}
-    >
-      <AddActionsLabel label={label} />
-    </span>
   );
 }
 
@@ -69,7 +55,7 @@ export function AddActionsMenu({
             className={
               compact
                 ? // eslint-disable-next-line shadcn/no-restyle -- Keep the compact trigger and its focus ring inside narrow cards.
-                  "max-[400px]:h-auto max-[400px]:min-h-9 max-[400px]:max-w-full max-[400px]:py-2 max-[400px]:whitespace-normal"
+                  "h-auto min-h-9 max-w-full py-2 whitespace-normal"
                 : wrapOnNarrow
                   ? narrowLabelSizing
                   : undefined

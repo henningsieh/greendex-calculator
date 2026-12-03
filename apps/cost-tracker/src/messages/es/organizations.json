@@ -58,10 +58,12 @@
     "settings": {
       "title": "Ajustes de {organization}",
       "country": "País de la organización",
-      "saved": "País de la organización guardado.",
-      "saveError": "No se pudo guardar el país de la organización",
-      "save": "Guardar país de la organización",
-      "saving": "Guardando…"
+      "saved": "Organización guardada.",
+      "saveError": "No se pudo guardar",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "name": "Nombre de la organización",
+      "nameRequired": "Introduce un nombre."
     },
     "switcher": {
       "acting": "Organización activa",

@@ -51,7 +51,7 @@ Application procedures enforce these source-defined limits independently of the 
 | Multipart transport                   | 11 MiB per upload request                                                |
 | Proof Document                        | 10 MiB per file                                                          |
 | Claim                                 | 25 Proof Documents and 100 MiB                                           |
-| Partner Organization uploads          | `DAILY_UPLOAD_BYTES`, 500 MiB per UTC calendar day                       |
+| Partner uploads                       | `DAILY_UPLOAD_BYTES`, 500 MiB per UTC calendar day                       |
 | User and active Organization listings | `LISTING_CALLS_PER_MINUTE`, 120 calls per epoch-aligned 60-second window |
 
 The daily upload allowance is reserved, not charged on success: bytes are

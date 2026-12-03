@@ -19,6 +19,7 @@ import { useQueryStates } from "nuqs";
 import { useState, useSyncExternalStore } from "react";
 
 import { projectPath } from "@/app/paths";
+import { RegisterCard } from "@/components/register-card";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -52,15 +53,17 @@ import {
   claimQueueParsers,
   getClaimQueueQueryOptions,
   normalizeClaimQueueState,
-  type ClaimQueueQueryState,
-  type ClaimQueueState,
 } from "@/features/claims/queue-query-options";
+import type {
+  ClaimQueueQueryState,
+  ClaimQueueState,
+  ClaimQueuePageSize,
+  ClaimQueueSort,
+} from "@/features/claims/types";
 import {
   CLAIM_QUEUE_PAGE_SIZES,
   CLAIM_QUEUE_SORTS,
-  type ClaimQueuePageSize,
-  type ClaimQueueSort,
-} from "@/features/claims/queue-schemas";
+} from "@/features/claims/validation-schemas";
 import { useDebouncedSearchDraft } from "@/hooks/use-debounced-search-draft";
 import { Link } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
@@ -583,48 +586,47 @@ export function ClaimReviewQueue() {
 
           <div className="grid grid-cols-1 gap-3 @2xl/content:grid-cols-2 @4xl/content:hidden">
             {data.rows.map((row) => (
-              <article
-                className="rounded-xl border bg-card px-4 py-3.5"
+              <RegisterCard
                 data-claim-row={row.partnershipId}
                 key={row.partnershipId}
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2">
+                title={
                   <Link
-                    className="min-w-0 font-medium wrap-anywhere link-prose"
+                    className="link-prose"
+                    data-testid={`claim-project-${row.partnershipId}-card`}
                     href={projectPath(row.projectId)}
                     transitionTypes={[viewTransitionType.forward]}
                   >
                     {row.projectName}
                   </Link>
-                  <ClaimStatusBadge status="submitted" />
-                </div>
-                <dl className="mt-2 grid grid-cols-[minmax(5.5rem,0.7fr)_minmax(0,1.3fr)] items-baseline gap-x-4 gap-y-1 border-t pt-2">
-                  <dt className="text-xs text-muted-foreground">
-                    {t("columns.partner")}
-                  </dt>
-                  <dd className="min-w-0 text-right text-xs wrap-anywhere">
-                    {row.organizationName}
-                  </dd>
-                  <dt className="text-xs text-muted-foreground">
-                    {t("columns.submitted")}
-                  </dt>
-                  <dd className="text-right text-xs whitespace-nowrap tabular-nums">
-                    {dateFormat.format(row.submittedAt, "date.medium")}
-                  </dd>
-                  <dt className="text-xs text-muted-foreground">
-                    {t("columns.estimatedReimbursement")}
-                  </dt>
-                  <dd className="text-right text-xs whitespace-nowrap tabular-nums">
-                    {`${row.reimbursementAmountEur} ${t("currencyEur")}`}
-                  </dd>
-                </dl>
-                <div className="mt-2 border-t pt-2 text-right">
+                }
+                status={<ClaimStatusBadge status="submitted" />}
+                details={[
+                  {
+                    id: "partner",
+                    label: t("columns.partner"),
+                    value: row.organizationName,
+                  },
+                  {
+                    id: "submitted",
+                    label: t("columns.submitted"),
+                    value: dateFormat.format(row.submittedAt, "date.medium"),
+                    mono: true,
+                  },
+                  {
+                    id: "reimbursement",
+                    label: t("columns.estimatedReimbursement"),
+                    value: (
+                      <span className="tabular-nums">{`${row.reimbursementAmountEur} ${t("currencyEur")}`}</span>
+                    ),
+                  },
+                ]}
+                footer={
                   <ClaimReviewLink
                     partnershipId={row.partnershipId}
                     testId={`review-claim-${row.partnershipId}-card`}
                   />
-                </div>
-              </article>
+                }
+              />
             ))}
           </div>
 

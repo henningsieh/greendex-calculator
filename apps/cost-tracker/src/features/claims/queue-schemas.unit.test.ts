@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  ClaimQueueRowSchema,
-  type ClaimQueueRow,
-} from "@/features/claims/queue-schemas";
+import type { ClaimQueueRow } from "@/features/claims/types";
+import { ClaimQueueRowSchema } from "@/features/claims/validation-schemas";
 
 const row = {
   partnershipId: "partnership",

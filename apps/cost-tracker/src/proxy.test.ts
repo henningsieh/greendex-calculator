@@ -222,7 +222,7 @@ describe("Cost Tracker anonymous gate", () => {
     "/projects/seed-project",
     "/partnerships/seed-partnership/claim",
     "/organization",
-    "/partner-organizations",
+    "/partners",
     "/claims",
     "/user-settings",
   ])("redirects an anonymous %s to the sign-in", async (path) => {

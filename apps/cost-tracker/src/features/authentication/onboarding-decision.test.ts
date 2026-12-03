@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  decideOnboarding,
-  OnboardingDecisionSchema,
-  type OnboardingFacts,
-} from "@/features/authentication/onboarding-decision";
+import { decideOnboarding } from "@/features/authentication/onboarding-decision";
+import type { OnboardingFacts } from "@/features/authentication/types";
+import { OnboardingDecisionSchema } from "@/features/authentication/validation-schemas";
 
 const invitation = {
   invitationId: "invite-1",

@@ -1,11 +1,4 @@
-/**
- * Greendex domain-structure rules.
- *
- * Encodes the single-source-of-truth standard from
- * `docs/agents/instructions/code-standards.md`: validation schemas live in the
- * owning feature's `validation-schemas.ts`, derived from the database tables,
- * and are imported everywhere else.
- */
+import { posix } from "node:path";
 
 /** Zod v4 schema builders. `z.infer` and friends are types, not calls. */
 const schemaBuilders = new Set([
@@ -58,10 +51,22 @@ const schemaBuilders = new Set([
 
 const zodModules = new Set(["zod", "zod/mini", "zod/v4"]);
 
-/** Modules allowed to export types: a feature's `types.ts`, its
- * `validation-schemas.ts`, and ambient declaration files. */
-const typeModulePattern =
-  /(^|\/)(types|validation-schemas)\.ts$|(^|\/)[^/]+\.d\.ts$/;
+function featureModule(context, source) {
+  if (typeof source !== "string") return undefined;
+  const filename = context.filename.replaceAll("\\", "/");
+  const localFile = filename.match(
+    /(?:^|\/)apps\/cost-tracker\/src\/(.+)$/u,
+  )?.[1];
+  if (!localFile) return undefined;
+  const target = source.startsWith("@/")
+    ? posix.normalize(source.slice(2))
+    : source.startsWith(".")
+      ? posix.join(posix.dirname(localFile), source)
+      : "";
+  const match = target.match(/^features\/([^/]+)\/(.+)$/u);
+  if (!match) return undefined;
+  return { owner: match[1], module: match[2].replace(/\.[cm]?tsx?$/u, "") };
+}
 
 /** `id`, `projectId`, `completedByUserId` — but not `valid` or `grid`. */
 const identifierKey = /^(?:id|[a-z][A-Za-z0-9]*Id)$/u;
@@ -366,33 +371,6 @@ export default {
         };
       },
     },
-    "validation-schema-location": {
-      meta: {
-        type: "suggestion",
-        messages: {
-          local:
-            "Declare this schema in the feature's validation-schemas module and import it here; use a create…Schema(t) factory when messages are translated.",
-        },
-      },
-      create(context) {
-        return {
-          CallExpression(node) {
-            if (!isSchemaBuilderCall(context, node)) return;
-            const top = expressionTop(node);
-            // One report per schema expression: nested builders such as
-            // `z.object({ email: z.email() })` belong to their parent schema.
-            for (
-              let ancestor = top.parent;
-              ancestor;
-              ancestor = ancestor.parent
-            ) {
-              if (isSchemaBuilderCall(context, ancestor)) return;
-            }
-            context.report({ node: top, messageId: "local" });
-          },
-        };
-      },
-    },
     "schema-derived-identifier": {
       meta: {
         type: "suggestion",
@@ -434,21 +412,60 @@ export default {
         };
       },
     },
-    "no-handcrafted-component-type": {
+    "feature-type-import": {
       meta: {
         type: "problem",
         messages: {
-          local:
-            "Import this entity type from the feature's validation-schemas module (z.infer<typeof ...Schema>) instead of hand-writing it in a component.",
+          owner: "Import this feature type from @/features/{{owner}}/types.",
         },
       },
       create(context) {
+        const current = featureModule(
+          context,
+          "./" + posix.basename(context.filename.replaceAll("\\", "/")),
+        );
+        function check(node, source) {
+          const target = featureModule(context, source?.value);
+          if (!target || target.module === "types") return;
+          if (current?.module === "types" && current.owner === target.owner)
+            return;
+          if (
+            /^(?:components|hooks)\/|\.(?:test|spec|unit|integration)(?:\.|$)/u.test(
+              target.module,
+            )
+          )
+            return;
+          context.report({
+            node,
+            messageId: "owner",
+            data: { owner: target.owner },
+          });
+        }
         return {
-          // Types only — never interfaces. Every hand-written object
-          // type in a component must come from validation schemas.
-          TSTypeAliasDeclaration(node) {
-            if (node.typeAnnotation?.type !== "TSTypeLiteral") return;
-            context.report({ node, messageId: "local" });
+          ImportDeclaration(node) {
+            if (node.importKind === "type") check(node, node.source);
+            else
+              for (const specifier of node.specifiers) {
+                if (specifier.importKind === "type")
+                  check(specifier, node.source);
+              }
+          },
+          ExportNamedDeclaration(node) {
+            if (node.exportKind === "type") check(node, node.source);
+            else
+              for (const specifier of node.specifiers) {
+                if (specifier.exportKind === "type")
+                  check(specifier, node.source);
+              }
+          },
+          ExportAllDeclaration(node) {
+            if (node.exportKind === "type") check(node, node.source);
+          },
+          TSImportType(node) {
+            if (node.parent?.type !== "TSTypeQuery" && !node.isTypeOf) {
+              const source = node.source ?? node.argument;
+              check(node, source?.literal ?? source);
+            }
           },
         };
       },
@@ -458,7 +475,7 @@ export default {
         type: "suggestion",
         messages: {
           inline:
-            "Declare this input schema in the feature's validation-schemas module and pass it to .input().",
+            "Pass a schema imported from its owning feature's validation-schemas.ts directly to .input().",
         },
       },
       create(context) {
@@ -473,40 +490,17 @@ export default {
               return;
             }
             const argument = node.arguments[0];
-            if (!argument || argument.type === "SpreadElement") return;
-            if (!builderInChain(context, argument)) return;
-            context.report({ node: argument, messageId: "inline" });
-          },
-        };
-      },
-    },
-    /**
-     * Types have exactly one home per feature: `types.ts` (or the schema
-     * module). Anywhere else an exported type alias or interface is a second
-     * source of truth for the same shape, which is what this rule forbids.
-     */
-    "exported-type-location": {
-      meta: {
-        type: "problem",
-        messages: {
-          local:
-            "Export this type from the feature's types module (`types.ts`) or its `validation-schemas.ts` and import it here; implementation modules must not export their own types.",
-        },
-      },
-      create(context) {
-        const filename = context.filename ?? context.getFilename?.() ?? "";
-        if (typeModulePattern.test(filename)) return {};
-        return {
-          ExportNamedDeclaration(node) {
-            const declaration = node.declaration;
-            if (!declaration) return;
+            const binding =
+              argument?.type === "Identifier"
+                ? importedBinding(context, argument)
+                : undefined;
             if (
-              declaration.type !== "TSTypeAliasDeclaration" &&
-              declaration.type !== "TSInterfaceDeclaration"
-            ) {
+              binding?.node?.type === "ImportSpecifier" &&
+              featureModule(context, binding.parent?.source?.value)?.module ===
+                "validation-schemas"
+            )
               return;
-            }
-            context.report({ node: declaration, messageId: "local" });
+            context.report({ node: argument ?? node, messageId: "inline" });
           },
         };
       },

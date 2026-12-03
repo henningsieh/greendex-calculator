@@ -7,7 +7,7 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { ArrowUpRightIcon, SearchIcon, Trash2Icon } from "lucide-react";
+import { MoreHorizontalIcon, SearchIcon, Trash2Icon } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 
 import { projectPath } from "@/app/paths";
@@ -15,9 +15,8 @@ import { ArchivedActionExplanation } from "@/components/archived-action-explanat
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { EntityIcon } from "@/components/entity-icon";
 import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
-import { OrgAvatar } from "@/components/org-avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardAction,
@@ -25,6 +24,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Empty,
   EmptyDescription,
@@ -48,16 +53,10 @@ function mutationMessage(error: unknown) {
   return <ErrorPresentation error={error} />;
 }
 
-/**
- * Project Partnerships grouped by hosted Project.
- * Readers and assigners share exactly this query; creation lives in the
- * page-header dialogs. Each Project gets one card so a Partner Organization
- * is always read in the context of the Project it contributes to.
- */
 export function ProjectPartnershipManager({
-  canAssign = false,
+  canRemove = false,
 }: {
-  canAssign?: boolean;
+  canRemove?: boolean;
 }) {
   const queryClient = useQueryClient();
   const t = useTranslations("partnerships");
@@ -154,6 +153,7 @@ export function ProjectPartnershipManager({
               <Input
                 /* eslint-disable-next-line shadcn/no-restyle -- Search icon overlay requires matching input inset. */
                 className="w-full pl-9 sm:w-64"
+                data-testid="partnership-filter"
                 id="partnership-filter"
                 onChange={(event) => setFilter(event.target.value)}
                 placeholder={t("manager.searchPlaceholder")}
@@ -184,29 +184,28 @@ export function ProjectPartnershipManager({
           </EmptyHeader>
         </Empty>
       ) : groups.length === 0 ? (
-        <p className="rounded-2xl border p-8 text-center text-muted-foreground">
+        <p
+          data-testid="partnerships-no-results"
+          className="rounded-2xl border p-8 text-center text-muted-foreground"
+        >
           {t("manager.emptySearch")}
         </p>
       ) : (
         <ul className="grid gap-4 lg:grid-cols-2">
           {groups.map((group) => (
             <li key={group.projectId}>
-              <Card>
+              <Card data-testid={`partnership-project-${group.projectId}`}>
                 <CardHeader>
                   <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      aria-hidden="true"
-                      className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted"
-                    >
-                      <EntityIcon
-                        entity="project"
-                        className="size-5 text-muted-foreground"
-                      />
-                    </span>
+                    <EntityIcon
+                      entity="project"
+                      className="size-4 shrink-0 text-muted-foreground"
+                    />
                     <CardTitle as="h3" className="min-w-0">
                       <Link
                         className="block wrap-break-word underline-offset-4 hover:underline hover:decoration-brand hover:decoration-2"
                         href={projectPath(group.projectId)}
+                        data-testid={`open-partnership-project-${group.projectId}`}
                         transitionTypes={[viewTransitionType.forward]}
                       >
                         {group.projectName}
@@ -225,89 +224,90 @@ export function ProjectPartnershipManager({
                   <ul className="grid gap-3">
                     {group.items.map((partnership) => (
                       <li
-                        className="flex flex-col gap-3 rounded-xl border border-border/70 p-4 transition-colors hover:border-primary/40"
-                        data-testid={`partnership-row-${partnership.organizationId}`}
+                        className="flex items-start gap-3"
+                        data-testid={`partnership-row-${partnership.id}`}
                         key={partnership.id}
                       >
-                        <div className="flex items-center gap-3">
-                          <OrgAvatar name={partnership.organizationName} />
-                          <div className="min-w-0 flex-1">
-                            <p className="leading-snug font-semibold wrap-break-word">
-                              {partnership.organizationName}
-                            </p>
-                            <p className="text-sm text-muted-foreground">
-                              {t("manager.since", {
-                                date: dateFormat.format(
-                                  partnership.assignedAt,
-                                  "date.medium",
-                                ),
-                              })}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
-                          {/* Navigation: typographic link with an arrow so it
-                              never reads as a button next to the remove action. */}
-                          <Link
-                            className={buttonVariants({
-                              variant: "link",
-                              size: "sm",
-                            })}
-                            data-testid={`open-partnership-project-${partnership.id}`}
-                            href={projectPath(group.projectId)}
-                            transitionTypes={[viewTransitionType.forward]}
+                        <EntityIcon
+                          entity="partner"
+                          className="mt-1 size-4 shrink-0 text-muted-foreground"
+                        />
+                        <div className="min-w-0 flex-1 sm:flex sm:items-baseline sm:justify-between sm:gap-4">
+                          <p className="font-medium wrap-break-word">
+                            {partnership.organizationName}
+                          </p>
+                          <time
+                            className="block text-sm text-muted-foreground"
+                            dateTime={partnership.assignedAt.toISOString()}
                           >
-                            {t("manager.openProject")}
-                            <ArrowUpRightIcon aria-hidden="true" />
-                          </Link>
-                          {canAssign && (
-                            <>
-                              <Button
-                                disabled={
-                                  removeMutation.isPending ||
-                                  partnership.costTrackerArchived
-                                }
-                                data-testid={`remove-partnership-${partnership.id}`}
-                                onClick={async () => {
-                                  if (
-                                    await confirm({
-                                      title: t(
-                                        "confirmations.removePartnership.title",
-                                      ),
-                                      description: t(
-                                        "confirmations.removePartnership.description",
-                                        {
-                                          organization:
-                                            partnership.organizationName,
-                                          project: partnership.projectName,
-                                        },
-                                      ),
-                                      confirmText: t(
-                                        "confirmations.removePartnership.execute",
-                                      ),
-                                      isDestructive: true,
-                                    })
-                                  ) {
-                                    setFeedback(undefined);
-                                    removeMutation.mutate(partnership.id);
-                                  }
-                                }}
-                                size="sm"
-                                type="button"
-                                variant="outline-destructive"
-                              >
-                                <Trash2Icon aria-hidden="true" />
-                                {removeMutation.isPending &&
-                                removeMutation.variables === partnership.id
-                                  ? t("confirmations.pending")
-                                  : t("manager.remove")}
-                              </Button>
-                              {partnership.costTrackerArchived && (
-                                <ArchivedActionExplanation />
-                              )}
-                            </>
-                          )}
+                            {t("manager.since", {
+                              date: dateFormat.format(
+                                partnership.assignedAt,
+                                "date.medium",
+                              ),
+                            })}
+                          </time>
                         </div>
+                        {canRemove && (
+                          <div className="flex shrink-0 items-center gap-1">
+                            {partnership.costTrackerArchived && (
+                              <ArchivedActionExplanation variant="icon" />
+                            )}
+                            <DropdownMenu>
+                              <DropdownMenuTrigger
+                                render={
+                                  <Button
+                                    aria-label={t("manager.assignmentActions")}
+                                    disabled={removeMutation.isPending}
+                                    data-testid={`partnership-actions-${partnership.id}`}
+                                    size="icon-sm"
+                                    type="button"
+                                    variant="ghost"
+                                  />
+                                }
+                              >
+                                <MoreHorizontalIcon aria-hidden="true" />
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem
+                                  data-testid={`remove-partnership-${partnership.id}`}
+                                  disabled={
+                                    removeMutation.isPending ||
+                                    partnership.costTrackerArchived
+                                  }
+                                  variant="destructive"
+                                  onClick={async () => {
+                                    if (
+                                      await confirm({
+                                        title: t(
+                                          "confirmations.removePartnership.title",
+                                        ),
+                                        description: t(
+                                          "confirmations.removePartnership.description",
+                                          {
+                                            organization:
+                                              partnership.organizationName,
+                                            project: partnership.projectName,
+                                          },
+                                        ),
+                                        confirmText: t(
+                                          "confirmations.removePartnership.execute",
+                                        ),
+                                        isDestructive: true,
+                                      })
+                                    ) {
+                                      setFeedback(undefined);
+                                      removeMutation.mutate(partnership.id);
+                                    }
+                                  }}
+                                >
+                                  <Trash2Icon aria-hidden="true" />
+                                  {t("confirmations.removePartnership.execute")}
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+                        )}
                       </li>
                     ))}
                   </ul>

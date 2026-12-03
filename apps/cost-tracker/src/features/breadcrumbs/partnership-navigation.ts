@@ -1,4 +1,4 @@
-import type { ProjectNavigationContext } from "@/features/breadcrumbs/breadcrumb-routes";
+import type { ProjectNavigationContext } from "@/features/breadcrumbs/types";
 
 export function partnershipNavigation(
   projectId: string,

@@ -5,7 +5,7 @@ import { spanInDays } from "@greendex/i18n/datetime";
 import { useDateFormat } from "@greendex/i18n/datetime/client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CalendarRangeIcon, LoaderCircleIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
@@ -13,6 +13,8 @@ import { projectPath } from "@/app/paths";
 import { DatePicker } from "@/components/date-picker";
 import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
 import { EUCountrySelector } from "@/components/eu-country-selector";
+import { PageActionBar } from "@/components/page-action-bar";
+import type { PageActionTrigger } from "@/components/page-action-bar/types";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,7 +24,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Field,
@@ -54,6 +55,7 @@ export function CreateProjectDialog() {
   const t = useTranslations("projects.create");
   const dateFormat = useDateFormat();
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<PageActionTrigger>(null);
   const [submitError, setSubmitError] = useState<React.ReactNode>(null);
 
   const schema = useMemo(
@@ -129,10 +131,22 @@ export function CreateProjectDialog() {
 
   return (
     <Dialog onOpenChange={handleOpenChange} open={open}>
-      <DialogTrigger data-testid="new-project" render={<Button type="button" />}>
-        {t("submit")}
-      </DialogTrigger>
+      <PageActionBar
+        actions={[
+          {
+            kind: "command",
+            id: "new-project",
+            label: t("submit"),
+            primary: true,
+            onSelect: (trigger) => {
+              triggerRef.current = trigger;
+              handleOpenChange(true);
+            },
+          },
+        ]}
+      />
       <DialogContent
+        finalFocus={() => triggerRef.current?.() ?? false}
         closeLabel={t("close")}
         data-testid="create-project-dialog"
         // Focus the dialog itself, not the first field: the Name input must not

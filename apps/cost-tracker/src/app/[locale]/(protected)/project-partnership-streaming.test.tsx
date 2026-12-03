@@ -186,7 +186,7 @@ vi.mock(
         mocks.realActions ? (
           <actual.PartnershipActions {...props} />
         ) : (
-          <div data-testid="partnership-actions-menu" />
+          <div data-testid="new-setup-link" />
         ),
     };
   },
@@ -199,7 +199,7 @@ vi.mock(
         typeof import("@/features/partnerships/components/project-partnership-manager")
       >();
     return {
-      ProjectPartnershipManager: (props: { canAssign: boolean }) =>
+      ProjectPartnershipManager: (props: { canRemove: boolean }) =>
         mocks.realActions ? (
           <actual.ProjectPartnershipManager {...props} />
         ) : (
@@ -217,7 +217,7 @@ vi.mock("@/features/partnerships/components/setup-link", () => ({
 }));
 
 import LocalizedClaimReviewQueuePage from "@/app/[locale]/(protected)/claims/page";
-import LocalizedPartnerOrganizationsPage from "@/app/[locale]/(protected)/partner-organizations/page";
+import LocalizedPartnerOrganizationsPage from "@/app/[locale]/(protected)/partners/page";
 import LocalizedClaimPage, {
   metadata as LocalizedClaimPageMetadata,
 } from "@/app/[locale]/(protected)/partnerships/[partnershipId]/claim/page";
@@ -275,7 +275,7 @@ const routes = [
     staticHeader: false,
   },
   {
-    path: "/[locale]/partner-organizations",
+    path: "/[locale]/partners",
     Page: LocalizedPartnerOrganizationsPage,
     content: 'data-testid="project-partnership-list"',
     staticHeader: true,
@@ -515,7 +515,7 @@ it("streams the authorized Host action before the deferred report", async () => 
   );
   try {
     await shell;
-    expect(html).toContain('data-testid="partnership-actions-menu"');
+    await expect.poll(() => html).toContain('data-testid="new-setup-link"');
     expect(html).not.toContain("Resolved Hosted report");
     expect(
       mocks.query.mock.calls.map(([options]) => options.queryKey).filter(Boolean),
@@ -703,12 +703,10 @@ it.each([
     await complete;
     expect(errors).toEqual([]);
     expect(html).toContain(">Participations</h1>");
-    expect(html.includes('data-testid="participation-actions-menu"')).toBe(
-      visible,
-    );
+    expect(html.includes('data-testid="add-registered-person"')).toBe(visible);
     if (visible) {
       const button = html.match(
-        /<button[^>]*data-testid="participation-actions-menu"[^>]*>/,
+        /<button[^>]*data-testid="add-registered-person"[^>]*>/,
       )?.[0];
       expect(button).toBeDefined();
       expect(/\sdisabled(?:=|\s|>)/.test(button ?? "")).toBe(disabled);
@@ -973,11 +971,9 @@ it("streams the header, tabs and list independently of pending action options", 
       'data-testid="partner-organizations-tab-partnerships"',
     );
     expect(html).toContain('data-testid="partner-organizations-tab-invitations"');
-    expect(html).toMatch(
-      /<span aria-hidden="true" data-slot="add-actions-placeholder"/,
-    );
-    expect(html).not.toContain('data-testid="partnership-actions-menu"');
-    expect(html).not.toContain('data-testid="partnership-row-partner-1"');
+    expect(html).toMatch(/data-testid="loading-skeleton"/);
+    expect(html).not.toContain('data-testid="new-setup-link"');
+    expect(html).not.toContain('data-testid="partnership-row-partnership-1"');
     await expect
       .poll(() => mocks.query.mock.calls.map(([options]) => options.queryKey))
       .toEqual(
@@ -987,8 +983,8 @@ it("streams the header, tabs and list independently of pending action options", 
     list.resolve();
     await expect
       .poll(() => html)
-      .toContain('data-testid="partnership-row-partner-1"');
-    expect(html).not.toContain('data-testid="partnership-actions-menu"');
+      .toContain('data-testid="partnership-row-partnership-1"');
+    expect(html).not.toContain('data-testid="new-setup-link"');
   } finally {
     list.resolve();
     projects.resolve();
@@ -997,7 +993,7 @@ it("streams the header, tabs and list independently of pending action options", 
   }
   expect(errors).toEqual([]);
   const action = html.match(
-    /<button[^>]*data-testid="partnership-actions-menu"[^>]*>/,
+    /<button[^>]*data-testid="new-setup-link"[^>]*>/,
   )?.[0];
   expect(action).toBeDefined();
   expect(action).not.toMatch(/\s(?:aria-)?disabled(?:=|\s|>)/);
@@ -1038,7 +1034,7 @@ it("continues to the consumer when either optional prefetch fails", async () => 
     { onShellReady: () => pipe(destination) },
   );
   await complete;
-  expect(html).toContain('data-testid="partnership-actions-menu"');
+  expect(html).toContain('data-testid="new-setup-link"');
   expect(html).not.toContain("private");
 });
 

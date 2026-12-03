@@ -63,10 +63,11 @@ vi.mock("@/lib/orpc/orpc", async (importOriginal) => {
 
 import { AssignOrganizationDialog } from "@/features/partnerships/components/project-partnership-assigner";
 import { CreateSetupLinkDialog } from "@/features/partnerships/components/setup-link";
+import type { LanguageCode } from "@/lib/i18n/types";
 import { orpcQuery } from "@/lib/orpc/orpc";
 
 async function renderDialog(
-  locale: "en-GB" | "de" = "en-GB",
+  locale: LanguageCode = "en-GB",
   projects = [{ id: "project-new", name: "New Project" }],
   organizations = [{ id: "organization-new", name: "New Partner" }],
 ) {
@@ -185,7 +186,7 @@ describe("AssignOrganizationDialog", () => {
     );
   });
 
-  it.each(["en-GB", "de"] as const)(
+  it.each(["en-GB", "de"] satisfies LanguageCode[])(
     "translates required fields in %s and blocks assignment",
     async (locale) => {
       const user = userEvent.setup();
@@ -209,7 +210,7 @@ describe("AssignOrganizationDialog", () => {
     },
   );
 
-  it.each(["en-GB", "de"] as const)(
+  it.each(["en-GB", "de"] satisfies LanguageCode[])(
     "blocks overlong identifiers in %s",
     async (locale) => {
       const user = userEvent.setup();

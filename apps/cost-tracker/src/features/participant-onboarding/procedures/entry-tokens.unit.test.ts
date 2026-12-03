@@ -10,11 +10,11 @@ vi.mock("@/lib/orpc/middleware", () => ({ authorized: {} }));
 
 import { call, os } from "@orpc/server";
 
-import {
-  recheckEntryToken,
-  type EntryToken,
-  type EntryTokenTransaction,
-} from "@/features/participant-onboarding/procedures/entry-tokens";
+import { recheckEntryToken } from "@/features/participant-onboarding/procedures/entry-tokens";
+import type {
+  EntryToken,
+  EntryTokenTransaction,
+} from "@/features/participant-onboarding/types";
 import { errorDefinitions } from "@/lib/orpc/error-contract";
 
 const errors: Parameters<typeof recheckEntryToken>[1] = await call(

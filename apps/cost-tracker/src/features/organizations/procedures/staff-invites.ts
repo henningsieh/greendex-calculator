@@ -1,6 +1,6 @@
 import { hasOrganizationRole } from "@greendex/auth";
-import "server-only";
 import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
+import "server-only";
 import { db } from "@greendex/database";
 import {
   invitation,
@@ -13,16 +13,15 @@ import { ORPCError } from "@orpc/server";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { requireCostTrackerRole } from "@/features/organizations/roles";
 import {
-  INVALID_ROLE_MESSAGE,
-  hasInvalidOrganizationRole,
-  requireCostTrackerRole,
-} from "@/features/organizations/roles";
-import {
+  AcceptOrganizationInvitationInputSchema as CancelInputSchema,
+  STAFF_ROLES,
+  StaffRoleSchema,
+  InviteStaffInputSchema as InviteInputSchema,
   AcceptOrganizationInvitationInputSchema,
   OptionalEmptyInputSchema,
 } from "@/features/organizations/validation-schemas";
-import { NormalizedEmailSchema } from "@/features/participant-onboarding/validation-schemas";
 import { auth } from "@/lib/auth";
 import {
   normalizeBetterAuthError,
@@ -31,16 +30,7 @@ import {
 import { createSituationErrors } from "@/lib/orpc/errors";
 import { authorized } from "@/lib/orpc/middleware";
 
-const STAFF_ROLES = [
-  ORGANIZATION_ROLES.OrganizationOwner,
-  ORGANIZATION_ROLES.OrganizationAdmin,
-] as const;
 type StaffRole = (typeof STAFF_ROLES)[number];
-
-const StaffRoleSchema = z
-  .string()
-  .refine((role) => !hasInvalidOrganizationRole(role), INVALID_ROLE_MESSAGE)
-  .pipe(z.enum(STAFF_ROLES));
 
 /** Lower rank outranks: an inviter can only grant their own rank or below. */
 const ROLE_RANK: Record<StaffRole, number> = {
@@ -63,15 +53,6 @@ const PendingInvitationSchema = z.object({
   role: z.string().nullable(),
   expiresAt: z.string(),
   createdAt: z.string(),
-});
-
-const InviteInputSchema = z.object({
-  email: NormalizedEmailSchema,
-  role: StaffRoleSchema,
-});
-
-const CancelInputSchema = z.object({
-  invitationId: z.string().min(1).max(128),
 });
 
 const InviteResultSchema = z.object({

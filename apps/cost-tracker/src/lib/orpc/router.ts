@@ -45,7 +45,7 @@ import {
 import { listMemberships as listOrganizationMemberships } from "@/features/organizations/procedures/memberships";
 import {
   getSettings,
-  updateCountry,
+  updateSettings,
 } from "@/features/organizations/procedures/settings";
 import {
   acceptInvitation as acceptOrganizationInvitation,
@@ -130,7 +130,7 @@ export const router = {
   journeys: { list: listJourneys, save: saveJourney, update: updateJourney },
   organizations: {
     getSettings,
-    updateCountry,
+    updateSettings,
     search: searchOrganizations,
     listOptions: listOrganizationOptions,
     listMine: listMyOrganizations,

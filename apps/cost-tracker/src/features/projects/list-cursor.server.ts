@@ -4,11 +4,11 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 
 import { PROJECT_CURSOR_VERSION } from "@/features/projects/list-cursor-version";
+import type { ProjectStatus } from "@/features/projects/types";
 import {
   canonicalProjectStatuses,
   PROJECT_SORT_FIELDS,
   ProjectSortOrderSchema,
-  type ProjectStatus,
 } from "@/features/projects/validation-schemas";
 
 const CursorVersionSchema = z.object({ version: z.number().int() }).loose();

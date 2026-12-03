@@ -13,7 +13,9 @@ import { type z } from "zod";
 
 import { destinationHref, setupLinkPath, shareableEntryUrl } from "@/app/paths";
 import { ArchivedActionExplanation } from "@/components/archived-action-explanation";
+import { ButtonLink } from "@/components/button-link";
 import { EntityCombobox } from "@/components/entity-combobox";
+import { EntityIcon } from "@/components/entity-icon";
 import {
   ErrorPresentation,
   ErrorReason,
@@ -22,7 +24,7 @@ import {
 import { EUCountrySelector } from "@/components/eu-country-selector";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
@@ -50,17 +52,18 @@ import { env } from "@/env";
 import { CheckInbox } from "@/features/authentication/components/check-inbox";
 import { InvitationAcceptance } from "@/features/authentication/components/invitation-acceptance";
 import { SignOutButton } from "@/features/authentication/components/sign-out-button";
+import type {
+  OnboardingDecision,
+  OnboardingInput,
+} from "@/features/authentication/types";
 import {
+  CreateOrganizationInputSchema,
   OnboardingInputSchema,
-  type OnboardingDecision,
-  type OnboardingInput,
-} from "@/features/authentication/onboarding-decision";
-import { CreateOrganizationInputSchema } from "@/features/authentication/validation-schemas";
+} from "@/features/authentication/validation-schemas";
 import { slugifyOrganizationName } from "@/features/organizations/slug";
 import { CreateSetupLinkInputSchema } from "@/features/partnerships/validation-schemas";
-import type { HostedProjectOption } from "@/features/projects/validation-schemas";
+import type { HostedProjectOption } from "@/features/projects/types";
 import { authClient } from "@/lib/auth-client";
-import { Link } from "@/lib/i18n/routing";
 import { useRouter } from "@/lib/i18n/routing";
 import { getSafeErrorSituation } from "@/lib/orpc/error-contract";
 import { createSituationErrors } from "@/lib/orpc/errors";
@@ -449,6 +452,7 @@ export function SetupLinkList() {
 }
 
 export function CreateSetupLinkDialog({
+  finalFocus,
   projects,
   projectId,
   tone = "primary",
@@ -456,6 +460,7 @@ export function CreateSetupLinkDialog({
   onOpenChange,
   showTrigger = true,
 }: {
+  finalFocus?: () => HTMLElement | null;
   projects: readonly HostedProjectOption[];
   /** Preselects the Hosted Project when the dialog was opened in context. */
   projectId?: SetupLinkFormValues["projectId"];
@@ -492,7 +497,11 @@ export function CreateSetupLinkDialog({
           {t("invite")}…
         </DialogTrigger>
       ) : null}
-      <DialogContent data-testid="setup-link-creator" className="sm:max-w-lg">
+      <DialogContent
+        finalFocus={finalFocus}
+        data-testid="setup-link-creator"
+        className="sm:max-w-lg"
+      >
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
@@ -673,21 +682,21 @@ function SetupOrganizationAccess({
       ))}
     </>
   ) : decision?.nextStep === "continue" ? (
-    <Link
-      data-testid="open-partner-project"
-      className={buttonVariants()}
+    <ButtonLink
       prefetch={false}
       href={destinationHref(decision.availableActions[0].destination)}
+      icon={<EntityIcon entity="project" className="size-4" />}
+      testId="open-partner-project"
     >
       {t("openPartnerProject")}
-    </Link>
+    </ButtonLink>
   ) : decision?.nextStep === "authenticate" ? (
-    <Link
-      className={buttonVariants()}
+    <ButtonLink
       href={`/login?next=${encodeURIComponent(decision.availableActions[0].returnTo ?? returnTo)}`}
+      icon={<EntityIcon entity="account" className="size-4" />}
     >
       {t("signIn")}
-    </Link>
+    </ButtonLink>
   ) : !error ? (
     <output>{t("checking")}</output>
   ) : null;

@@ -8,6 +8,7 @@
       "loading": "Selectieopties laden…"
     },
     "manager": {
+      "assignmentActions": "Toewijzingsacties",
       "assignExisting": "Bestaande organisatie toewijzen",
       "hostedProject": "Gehost project",
       "partnerOrganization": "Partner",
@@ -23,8 +24,7 @@
       "searchLabel": "Partnerschappen filteren",
       "searchPlaceholder": "Filteren op organisatie of project…",
       "emptySearch": "Geen partnerschappen die aan dit filter voldoen.",
-      "removed": "Projectpartnerschap verwijderd.",
-      "openProject": "Project openen"
+      "removed": "Projectpartnerschap verwijderd."
     },
     "setup": {
       "title": "Instellingslink voor partner",

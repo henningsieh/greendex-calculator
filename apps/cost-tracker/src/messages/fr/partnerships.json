@@ -8,6 +8,7 @@
       "loading": "Chargement des options de sélection…"
     },
     "manager": {
+      "assignmentActions": "Actions d’attribution",
       "assignExisting": "Affecter une organisation existante",
       "hostedProject": "Projet hébergé",
       "partnerOrganization": "Partenaire",
@@ -23,8 +24,7 @@
       "searchLabel": "Filtrer les partenariats",
       "searchPlaceholder": "Filtrer par organisation ou projet…",
       "emptySearch": "Aucun partenariat ne correspond à ce filtre.",
-      "removed": "Partenariat de projet supprimé.",
-      "openProject": "Ouvrir le projet"
+      "removed": "Partenariat de projet supprimé."
     },
     "setup": {
       "title": "Lien de configuration du partenaire",

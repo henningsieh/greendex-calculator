@@ -16,25 +16,25 @@ Archive retains the settled-Claim or zero-Partnership requirement and closes set
 
 ## Project Partnership ownership
 
-A Project has one Hosting Organization, derived from the Project's owning Organization, and zero or more Partner Organizations.
+A Project has one Hosting Organization, derived from the Project's owning Organization, and zero or more Partners.
 
 ```text
 Project
 ├── one Hosting Organization
-└── zero or more Partner Organizations
+└── zero or more Partners
 ```
 
-Each Partner Organization assignment belongs only to that Project. The same Organization may host a different Project. A Project Participation's represented Organization must be the host or one assigned partner.
+Each Partner assignment belongs only to that Project. The same Organization may host a different Project. A Project Participation's represented Organization must be the host or one assigned partner.
 
 Each Project Partnership has at most one Claim. The Project therefore may have several Claims, not just one. This preserves ADR-0001 and the Clickdummy's explicit one-to-many model; see the [cardinality evidence review](../archive/project-partner-cardinality-review.md).
 
 ## Project application surfaces
 
 - `/projects` is the bounded, server-authoritative list. It has explicit Hosted and Partner scopes, truthful Project-backed filters and sorts, opaque cursor pagination, whole-scope/current-filter metrics, and links to the canonical workspace.
-- `/projects/[id]` is the relationship-derived workspace. Hosted staff see Project context and assigned Partner Organizations. Partner staff see Project context, Hosting Organization identity and their assignment metadata. Under the approved target, archived workspaces remain readable and display archive as the reason for unavailable actions.
-- `/partner-organizations` manages Project Partnerships for Projects hosted by the active Organization. Assign/remove procedures remain authoritative and refuse foreign Projects, self-Partnerships, duplicates, and removal that would invalidate represented Project Participations.
+- `/projects/[id]` is the relationship-derived workspace. Hosted staff see Project context and assigned Partners. Partner staff see Project context, Hosting Organization identity and their assignment metadata. Under the approved target, archived workspaces remain readable and display archive as the reason for unavailable actions.
+- `/partners` manages Project Partnerships for Projects hosted by the active Organization. Assign/remove procedures remain authoritative and refuse foreign Projects, self-Partnerships, duplicates, and removal that would invalidate represented Project Participations.
 
-The Project detail's Partner projection does not expose financial data, Proof Documents, allocations, Participant identity, or other Partner Organizations. Dedicated Claim and Participant procedures authorize their own reads and writes; these workflows and their persistence are implemented.
+The Project detail's Partner projection does not expose financial data, Proof Documents, allocations, Participant identity, or other Partners. Dedicated Claim and Participant procedures authorize their own reads and writes; these workflows and their persistence are implemented.
 
 ## Approved list behavior
 

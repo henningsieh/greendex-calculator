@@ -52,7 +52,7 @@ export async function canManageOrganization(): Promise<boolean> {
 }
 
 /**
- * Presentation-only gate for the Partner Organizations page and nav entry.
+ * Presentation-only gate for the Partners page and nav entry.
  * Composes the exact checks securing projectPartnerships.list: the same
  * Organization-wide read permission, else an explicit coordinator assignment
  * in the active Organization. No role strings of its own. Fail-closed.

@@ -110,9 +110,7 @@ it.each(["scope", "project", "permission"] as const)(
     expect(alert.querySelector('[data-slot="alert-title"]')).toBeVisible();
     expect(readDiagnostic).not.toHaveBeenCalled();
     expect(header.querySelector('a[href$="/projects/project"]')).toBeNull();
-    expect(
-      screen.queryByTestId("participation-actions-menu"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("add-registered-person")).not.toBeInTheDocument();
 
     mocks.refresh.mockImplementation(async () =>
       view.rerender(await renderPageElement()),
@@ -124,7 +122,7 @@ it.each(["scope", "project", "permission"] as const)(
       "Ljubljana",
     );
     expect(header.querySelector('a[href$="/projects/project"]')).toBeVisible();
-    expect(screen.getByTestId("participation-actions-menu")).toBeEnabled();
+    expect(screen.getByTestId("add-registered-person")).toBeEnabled();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(mocks[step]).toHaveBeenCalledTimes(2);
   },
@@ -144,9 +142,7 @@ it.each(["scope", "project", "permission"] as const)(
     expect(
       within(screen.getByTestId("protected-page-body")).queryByRole("button"),
     ).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId("participation-actions-menu"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("add-registered-person")).not.toBeInTheDocument();
     const section = screen.getByTestId("participants-section");
     expect(section).toBeVisible();
     if (step === "permission") {
@@ -164,9 +160,7 @@ it("keeps an ordinary negative permission check non-mutating and without retry",
     "data-project-location",
     "Ljubljana",
   );
-  expect(
-    screen.queryByTestId("participation-actions-menu"),
-  ).not.toBeInTheDocument();
+  expect(screen.queryByTestId("add-registered-person")).not.toBeInTheDocument();
   expect(
     within(screen.getByTestId("protected-page-body")).queryByRole("button"),
   ).not.toBeInTheDocument();

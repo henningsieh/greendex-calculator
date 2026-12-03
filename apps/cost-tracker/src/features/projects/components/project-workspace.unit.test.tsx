@@ -117,7 +117,8 @@ describe("Project workspace", () => {
 
     expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { level: 1 }).previousElementSibling,
+      screen.getByRole("heading", { level: 1 }).parentElement
+        ?.previousElementSibling,
     ).toHaveClass("type-ember-eyebrow");
     expect(screen.getByTestId("project-workspace")).toHaveAttribute(
       "data-project-id",
@@ -147,7 +148,7 @@ describe("Project workspace", () => {
     expect(screen.queryByTestId("review-claim-partnership-1")).toBeNull();
     expect(screen.queryByTestId("coordinate-participants")).toBeNull();
     expect(
-      within(screen.getByTestId("project-facts")).getByTestId(
+      within(screen.getByTestId("page-action-bar")).getByTestId(
         "hosted-participants",
       ),
     ).toHaveAttribute("href", "/en-GB/projects/project-1/participants");
@@ -339,18 +340,21 @@ describe("Project workspace", () => {
     await user.click(await screen.findByTestId("archive-project"));
     await user.click(await screen.findByTestId("confirm-dialog-cancel"));
     expect(mocks.archive).not.toHaveBeenCalled();
+    expect(screen.getByTestId("archive-project")).toHaveFocus();
     await user.click(screen.getByTestId("archive-project"));
     await user.click(await screen.findByTestId("confirm-dialog-execute"));
     expect(mocks.archive).toHaveBeenCalledWith({ projectId: "project-1" });
     expect(mocks.toastAdd).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ type: "success" }),
     );
-    expect(screen.queryByTestId("archive-project")).toBeNull();
-    // The trigger unmounts with archive capability, so Base UI's finalFocus
-    // points at a detached node. Focus must land on the workspace instead of
-    // falling back to body, or keyboard users lose their place.
-    expect(document.activeElement).not.toBe(document.body);
-    expect(screen.getByTestId("project-workspace")).toHaveFocus();
+    await waitFor(() => {
+      expect(screen.queryByTestId("archive-project")).not.toBeInTheDocument();
+      expect(screen.getByTestId("project-workspace")).toHaveAttribute(
+        "data-archived",
+        "true",
+      );
+      expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+    });
   });
 
   it("hides completion for blocked, completed and Partner Projects", async () => {
@@ -575,7 +579,7 @@ describe("Project workspace", () => {
       screen.queryByTestId("assigned-partner-organizations"),
     ).not.toBeInTheDocument();
     expect(
-      within(screen.getByTestId("project-facts"))
+      within(screen.getByTestId("page-action-bar"))
         .getByTestId("coordinate-participants")
         .getAttribute("href"),
     ).toBe("/en-GB/partnerships/partnership-1/participations");

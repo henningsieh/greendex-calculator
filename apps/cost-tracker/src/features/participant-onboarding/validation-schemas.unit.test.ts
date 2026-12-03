@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
+import { NormalizedEmailSchema } from "@/features/organizations/validation-schemas";
 import {
-  NormalizedEmailSchema,
   ParticipantInvitationEmailInputSchema,
   SetParticipantInvitationOpenInputSchema,
   CreateParticipantRegistrationLinkInputSchema,

@@ -8,7 +8,7 @@ import { ErrorDetail } from "@/components/error-presentation/error-presentation"
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { claimSubmissionAction } from "@/features/claims/claim-lifecycle";
+import type { claimSubmissionAction } from "@/features/claims/types";
 import { useClaimSubmission } from "@/features/claims/use-claim-submission";
 import { ChecklistFieldIssueSchema } from "@/lib/orpc/error-contract";
 import type { Outputs } from "@/lib/orpc/router";

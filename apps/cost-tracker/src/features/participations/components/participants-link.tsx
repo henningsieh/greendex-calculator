@@ -6,7 +6,7 @@ import {
 } from "@/app/paths";
 import { ButtonLink } from "@/components/button-link";
 import { EntityIcon } from "@/components/entity-icon";
-import { useParticipationLabel } from "@/features/breadcrumbs/use-participation-label";
+import { useParticipationLabel } from "@/features/participations/use-participation-label";
 import { viewTransitionType } from "@/lib/view-transitions";
 
 export function ParticipantsLink({

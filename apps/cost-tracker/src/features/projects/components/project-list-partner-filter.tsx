@@ -14,11 +14,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
-import {
-  getProjectPartnerFilterQueryOptions,
-  type ProjectListState,
-} from "@/features/projects/list-query-options";
+import { getProjectPartnerFilterQueryOptions } from "@/features/projects/list-query-options";
 import type { ProjectListQueryState } from "@/features/projects/types";
+import type { ProjectListState } from "@/features/projects/types";
 
 export function ProjectListPartnerFilter({
   state,

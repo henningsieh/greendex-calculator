@@ -33,12 +33,12 @@
     "queue": {
       "eyebrow": "Arbeitsbereich",
       "title": "Erstattungsanträge",
-      "description": "Von Partnerorganisationen eingereichte Erstattungsanträge, die auf die Prüfung durch die Hosting-Organisation warten.",
+      "description": "Von Partnern eingereichte Erstattungsanträge, die auf die Prüfung durch die Gastgeberorganisation warten.",
       "sectionTitle": "Eingereichte Erstattungsanträge",
       "label": "Erstattungsanträge zur Prüfung",
-      "searchLabel": "Projekt oder Partnerorganisation",
+      "searchLabel": "Projekt oder Partner",
       "searchPlaceholder": "Nach Projekt oder Partner suchen…",
-      "partnerFilter": "Partnerorganisation",
+      "partnerFilter": "Partner",
       "allPartners": "Alle Partner",
       "sortLabel": "Sortieren",
       "sort": {
@@ -64,11 +64,11 @@
         "claims": "Zur Prüfung",
         "claimsTotal": "Zur Prüfung ({count} insgesamt)",
         "projects": "Projekte",
-        "partners": "Partnerorganisationen"
+        "partners": "Partner"
       },
       "columns": {
         "project": "Projekt",
-        "partner": "Partnerorganisation",
+        "partner": "Partner",
         "status": "Status",
         "submitted": "Eingereicht",
         "estimatedReimbursement": "Voraussichtliche Erstattung",
@@ -79,7 +79,7 @@
       },
       "showingCount": "{shown} von {total, plural, one {# Erstattungsantrag} other {# Erstattungsanträge}} werden angezeigt",
       "emptyTitle": "Keine eingereichten Erstattungsanträge zur Prüfung",
-      "emptyDescription": "Wenn ein Partner einen Erstattungsantrag einreicht, erscheint er hier zur Prüfung durch die Hosting-Organisation.",
+      "emptyDescription": "Wenn ein Partner einen Erstattungsantrag einreicht, erscheint er hier zur Prüfung durch die Gastgeberorganisation.",
       "noMatchesTitle": "Keine Erstattungsanträge passen zu den Filtern",
       "noMatchesDescription": "Setze die Filter zurück, um alle Erstattungsanträge zu sehen, die auf eine Prüfung warten.",
       "clearFilters": "Filter zurücksetzen",
@@ -182,7 +182,7 @@
       "currencyEur": "EUR",
       "payableHelp": "Der Betrag ist durch deine erfassten Reisekosten und das Reiseförderlimit des Projekts für die Reisenden in diesem Erstattungsantrag begrenzt.",
       "submit": "Erstattungsantrag einreichen",
-      "confirmDescription": "Sende den Erstattungsantrag zur Prüfung an die Hosting-Organisation. Erst wenn sie eine Korrektur anfordert, kannst du den Antrag bearbeiten oder das Auszahlungskonto wechseln.",
+      "confirmDescription": "Sende den Erstattungsantrag zur Prüfung an die Gastgeberorganisation. Erst wenn sie eine Korrektur anfordert, kannst du den Antrag bearbeiten oder das Auszahlungskonto wechseln.",
       "confirm": "Einreichung bestätigen",
       "cancel": "Abbrechen",
       "unavailable": "Erst verfügbar, wenn die Prüfliste erfüllt ist",
@@ -354,8 +354,8 @@
     },
     "summary": {
       "title": "Antragsübersicht",
-      "partner": "Partnerorganisation",
-      "hosting": "Gastgebende Organisation",
+      "partner": "Partner",
+      "hosting": "Gastgeberorganisation",
       "schedule": "Zeitraum",
       "payout": "Auszahlungskonto",
       "submitted": "Eingereicht",

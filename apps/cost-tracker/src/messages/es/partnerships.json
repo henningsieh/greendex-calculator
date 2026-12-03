@@ -8,6 +8,7 @@
       "loading": "Cargando opciones de selección…"
     },
     "manager": {
+      "assignmentActions": "Acciones de asignación",
       "assignExisting": "Asignar organización existente",
       "hostedProject": "Proyecto alojado",
       "partnerOrganization": "Socio",
@@ -23,8 +24,7 @@
       "searchLabel": "Filtrar colaboraciones",
       "searchPlaceholder": "Filtrar por organización o proyecto…",
       "emptySearch": "Ninguna colaboración coincide con este filtro.",
-      "removed": "Colaboración de proyecto eliminada.",
-      "openProject": "Abrir proyecto"
+      "removed": "Colaboración de proyecto eliminada."
     },
     "setup": {
       "title": "Enlace de configuración para socios",

@@ -25,8 +25,8 @@ vi.mock("@/components/query-data-error-boundary", () => ({
     children,
 }));
 vi.mock("@/features/partnerships/components/project-partnership-manager", () => ({
-  ProjectPartnershipManager: ({ canAssign }: { canAssign: boolean }) => (
-    <p data-can-assign={canAssign} data-testid="project-partnership-manager">
+  ProjectPartnershipManager: ({ canRemove }: { canRemove: boolean }) => (
+    <p data-can-remove={canRemove} data-testid="project-partnership-manager">
       Project Partnership manager
     </p>
   ),
@@ -34,24 +34,24 @@ vi.mock("@/features/partnerships/components/project-partnership-manager", () => 
 
 import { ProjectPartnershipSection as RealProjectPartnershipSection } from "@/features/partnerships/components/project-partnership-section";
 
-describe("ProjectPartnershipSection canAssign gate", () => {
+describe("ProjectPartnershipSection canRemove gate", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.query.mockImplementation(() => Promise.resolve(undefined));
   });
 
   it.each([false, true])(
-    "prefetches only the partnership list when canAssign is %s",
-    async (canAssign) => {
-      render(await RealProjectPartnershipSection({ canAssign }));
+    "prefetches only the partnership list when canRemove is %s",
+    async (canRemove) => {
+      render(await RealProjectPartnershipSection({ canRemove }));
 
       expect(mocks.query).toHaveBeenCalledTimes(1);
       expect(mocks.query).toHaveBeenCalledWith({
         queryKey: ["partnerships", "list"],
       });
       expect(screen.getByTestId("project-partnership-manager")).toHaveAttribute(
-        "data-can-assign",
-        String(canAssign),
+        "data-can-remove",
+        String(canRemove),
       );
     },
   );

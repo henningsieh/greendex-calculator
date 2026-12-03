@@ -22,12 +22,14 @@ export interface ClaimReadinessItem {
   detail?: string;
 }
 
+type ClaimReadinessProps = { items: ClaimReadinessItem[] };
+
 /**
  * The submission checklist as a Claim document surface: what the workspace
  * verifies before a Claim can leave the Partnership, and the state of each
  * check. Presentation only — callers own the decision.
  */
-export function ClaimReadiness({ items }: { items: ClaimReadinessItem[] }) {
+export function ClaimReadiness({ items }: ClaimReadinessProps) {
   const t = useTranslations("claims.submission");
   const ready = items.every((item) => item.passed);
 

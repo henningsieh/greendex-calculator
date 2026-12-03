@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
 import { db } from "@greendex/database";
 import {
   invitation,
@@ -97,6 +98,92 @@ test.describe.serial("guided Organization Invitation", () => {
       );
   });
   test.afterAll(async () => fixture.teardown());
+
+  test("German mobile team lists and withdraws pending invitations", async ({
+    browser,
+    baseURL,
+  }) => {
+    const secondId = randomUUID();
+    try {
+      await db.insert(invitation).values({
+        id: secondId,
+        organizationId,
+        inviterId: fixture.actors.H.id,
+        email: `${"a".repeat(64)}@example.org`,
+        role: ORGANIZATION_ROLES.OrganizationAdmin,
+        status: "pending",
+        expiresAt: new Date(Date.now() + 3_600_000),
+      });
+      const context = await fixture.actorContext(browser, "H", baseURL!);
+      const page = await context.newPage();
+      await page.setViewportSize({ width: 360, height: 800 });
+      await page.goto("/de/organization/team");
+      const members = page.getByTestId("staff-tab-members");
+      const pending = page.getByTestId("staff-tab-invitations");
+      const count = page.getByTestId("staff-invitation-count");
+      const invite = page.getByTestId("open-staff-invitation");
+      await expect(members).toHaveAttribute("aria-selected", "true");
+      await expect(count).toHaveAttribute("data-count", "2");
+      await members.focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(pending).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(pending).toHaveAttribute("aria-selected", "true");
+      const firstRow = page.getByTestId(
+        `staff-invitation-${fixture.invitationId}`,
+      );
+      const secondRow = page.getByTestId(`staff-invitation-${secondId}`);
+      await expect(firstRow).toBeVisible();
+      await expect(secondRow).toBeVisible();
+      await expect(invite).toBeVisible();
+      await expect(invite).toBeEnabled();
+      const cell = secondRow.getByRole("cell").first();
+      const geometry = await cell.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const lines = [...range.getClientRects()];
+        const box = element.getBoundingClientRect();
+        return {
+          fits: element.scrollWidth <= element.clientWidth,
+          wrapped: lines.length > 1,
+          withinCell: lines.every(
+            (line) => line.left >= box.left && line.right <= box.right,
+          ),
+        };
+      });
+      expect(geometry).toEqual({ fits: true, wrapped: true, withinCell: true });
+      await page.getByTestId(`cancel-staff-invitation-${secondId}`).click();
+      await page.getByRole("dialog").getByTestId("confirm-dialog-cancel").click();
+      await expect(firstRow).toBeVisible();
+      await expect(secondRow).toBeVisible();
+      await expect(count).toHaveAttribute("data-count", "2");
+      await page.getByTestId(`cancel-staff-invitation-${secondId}`).click();
+      await page
+        .getByRole("dialog")
+        .getByTestId("confirm-dialog-execute")
+        .click();
+      await expect(secondRow).toHaveCount(0);
+      await expect(firstRow).toBeVisible();
+      await expect(count).toHaveAttribute("data-count", "1");
+      const body = page.getByRole("tabpanel").getByRole("table").locator("tbody");
+      await page
+        .getByTestId(`cancel-staff-invitation-${fixture.invitationId}`)
+        .click();
+      await page
+        .getByRole("dialog")
+        .getByTestId("confirm-dialog-execute")
+        .click();
+      await expect(firstRow).toHaveCount(0);
+      await expect(count).toHaveAttribute("data-count", "0");
+      await expect(body.getByRole("row")).toHaveCount(1);
+      await expect(body.getByRole("row").getByRole("cell")).toHaveAttribute(
+        "colspan",
+        "3",
+      );
+    } finally {
+      await db.delete(invitation).where(eq(invitation.id, secondId));
+    }
+  });
 
   test("returning sign-in retains both doors, accepts once and grants access", async ({
     page,
@@ -828,9 +915,26 @@ test.describe.serial("guided Organization Invitation", () => {
       const boundary = await inbox.boundary();
       const host = await fixture.actorContext(browser, "H", baseURL);
       const owner = await host.newPage();
+      await owner.setViewportSize({ width: 360, height: 800 });
       await owner.goto("/organization/team");
+      const members = owner.getByTestId("staff-tab-members");
+      const pending = owner.getByTestId("staff-tab-invitations");
+      const count = owner.getByTestId("staff-invitation-count");
+      await expect(members).toHaveAttribute("aria-selected", "true");
+      await expect(count).toBeVisible();
+      const before = Number(await count.getAttribute("data-count"));
+      await pending.click();
+      const invite = owner.getByTestId("open-staff-invitation");
+      await invite.press("Enter");
       await owner.getByTestId("staff-invite-email").fill(recipient);
       await owner.getByTestId("send-staff-invitation").click();
+      await expect(owner.getByTestId("staff-invite")).toBeHidden();
+      await expect(invite).toBeFocused();
+      await expect(pending).toHaveAttribute("aria-selected", "true");
+      await expect(count).toHaveAttribute("data-count", String(before + 1));
+      expect(
+        await owner.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(360);
       const deliveredInvitation = await inbox.deliveredLink(
         boundary,
         `You're invited to join ${fixture.organizationName}`,

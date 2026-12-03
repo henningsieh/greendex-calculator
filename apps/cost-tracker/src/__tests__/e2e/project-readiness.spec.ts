@@ -310,12 +310,50 @@ test.describe.serial("Project readiness journey 28 and N2", () => {
       page.locator('[data-testid="assigned-partnerships-empty"]'),
     ).toBeVisible();
     await expect(partnerRow(page, ids.partnerA)).toHaveCount(0);
-    await page.getByTestId("archive-project").click();
+    const viewport = page.viewportSize()!;
+    await page.setViewportSize({ width: 1024, height: 950 });
+    await page.goto(`/de${zeroURL}`);
+    await expect(page.getByTestId("project-workspace")).toHaveAttribute(
+      "data-hydrated",
+      "true",
+    );
+    const archive = page.getByTestId("archive-project");
+    const more = page.getByTestId("page-actions-more");
+    await archive.focus();
+    await page.setViewportSize({ width: 640, height: 950 });
+    await page.evaluate(() => {
+      document.body.style.zoom = "2";
+    });
+    await expect(page.getByTestId("hosted-participants")).toBeVisible();
+    await expect(archive).toHaveCount(0);
+    await expect(more).toBeFocused();
+    await more.press("ArrowDown");
+    await expect(archive).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(more).toBeFocused();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(640);
+    await more.press("ArrowDown");
+    await page.keyboard.press("Enter");
     await page.getByTestId("confirm-dialog-cancel").click();
-    await expect(page.getByTestId("archive-project")).toBeEnabled();
-    await page.getByTestId("archive-project").click();
+    await expect(more).toBeFocused();
+    await more.press("ArrowDown");
+    await page.keyboard.press("Enter");
     await page.getByTestId("confirm-dialog-execute").click();
-    await expect(page.getByTestId("reopen-project")).toBeVisible();
+    await expect(page.getByTestId("project-workspace")).toHaveAttribute(
+      "data-archived",
+      "true",
+    );
+    await expect(
+      page
+        .getByTestId("protected-page-header")
+        .getByRole("heading", { level: 1 }),
+    ).toBeFocused();
+    await page.evaluate(() => {
+      document.body.style.zoom = "";
+    });
+    await page.setViewportSize(viewport);
     // The reopen button carries its own reason dialog, so the archived
     // explanation stays hidden while reopening is available.
     await expect(page.getByTestId("archive-explanation-trigger")).toHaveCount(0);
@@ -433,7 +471,7 @@ test.describe.serial("Project readiness journey 28 and N2", () => {
       expiresAt: new Date(Date.now() + 86_400_000),
     });
     const page = await hostContext!.newPage();
-    await page.goto("/partner-organizations");
+    await page.goto("/partners");
     const warmResponse = page.waitForResponse(
       (response) =>
         response.url().includes("/api/rpc/projectPartnerships/listSetupLinks") &&
@@ -451,7 +489,7 @@ test.describe.serial("Project readiness journey 28 and N2", () => {
     await expect(link.getByTestId("close-setup-link")).toBeEnabled();
     await page.evaluate(() => Reflect.set(window, "__warmCacheNavigation", true));
     await page.getByTestId("partner-organizations-tab-partnerships").click();
-    await page.getByRole("link", { name: names.settled, exact: true }).click();
+    await page.getByTestId(`open-partnership-project-${ids.settled}`).click();
     await expect(page.getByTestId("project-workspace")).toHaveAttribute(
       "data-hydrated",
       "true",
@@ -500,13 +538,15 @@ test.describe.serial("Project readiness journey 28 and N2", () => {
     await expect(link.getByTestId("close-setup-link")).toBeDisabled();
     await expect(link.getByTestId("archive-explanation-trigger")).toBeVisible();
     await page.getByTestId("partner-organizations-tab-partnerships").click();
-    const partnership = page
-      .getByTestId(`partnership-row-${ids.partnerA}`)
-      .filter({ has: page.getByTestId(`remove-partnership-${ids.settledA}`) });
+    const partnership = page.getByTestId(`partnership-row-${ids.settledA}`);
+    await partnership.getByTestId(`partnership-actions-${ids.settledA}`).click();
     await expect(
-      partnership.getByTestId(`remove-partnership-${ids.settledA}`),
-    ).toBeDisabled();
-    await expect(partnership.getByRole("link")).toBeVisible();
+      page.getByTestId(`remove-partnership-${ids.settledA}`),
+    ).toHaveAttribute("aria-disabled", "true");
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByTestId(`open-partnership-project-${ids.settled}`),
+    ).toBeVisible();
     await partnership.getByTestId("archive-explanation-trigger").focus();
     await page.keyboard.press("Enter");
     await expect(page.getByTestId("archive-explanation-content")).toBeVisible();
@@ -518,7 +558,7 @@ test.describe.serial("Project readiness journey 28 and N2", () => {
     });
     try {
       const touchPage = await touch.newPage();
-      await touchPage.goto("/partner-organizations");
+      await touchPage.goto("/partners");
       await touchPage
         .getByTestId("partner-organizations-tab-invitations")
         .click();

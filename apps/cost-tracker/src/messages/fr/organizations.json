@@ -58,10 +58,12 @@
     "settings": {
       "title": "Paramètres de {organization}",
       "country": "Pays de l’organisation",
-      "saved": "Pays de l’organisation enregistré.",
-      "saveError": "Impossible d’enregistrer le pays de l’organisation",
-      "save": "Enregistrer le pays de l’organisation",
-      "saving": "Enregistrement…"
+      "saved": "Organisation enregistrée.",
+      "saveError": "Impossible d’enregistrer l’organisation",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "name": "Nom de l’organisation",
+      "nameRequired": "Saisissez un nom."
     },
     "switcher": {
       "acting": "Organisation active",

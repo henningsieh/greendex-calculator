@@ -51,22 +51,15 @@ export async function OrganizationPageSection({
           page === "settings" ? "Organization settings" : "Organization staff"
         }
       >
-        <ProtectedPageLayout
-          header={{
-            page,
-            description: t(
-              page === "team"
-                ? "page.teamDescription"
-                : "page.settingsDescription",
-            ),
-          }}
-        >
-          {page === "settings" ? (
+        {page === "settings" ? (
+          <ProtectedPageLayout
+            header={{ page, description: t("page.settingsDescription") }}
+          >
             <OrganizationSettings />
-          ) : (
-            <OrganizationTeam currentUserEmail={session.user.email} />
-          )}
-        </ProtectedPageLayout>
+          </ProtectedPageLayout>
+        ) : (
+          <OrganizationTeam currentUserEmail={session.user.email} />
+        )}
       </ProjectDataErrorBoundary>
     </HydrateClient>
   );

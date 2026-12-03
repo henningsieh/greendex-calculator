@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
+import type { LanguageCode } from "@/lib/i18n/types";
 import { createSituationErrors } from "@/lib/orpc/errors";
 
 let shouldThrow = true;
@@ -112,7 +113,7 @@ it.each([
   vi.restoreAllMocks();
 });
 
-it.each(["en-GB", "de"] as const)(
+it.each(["en-GB", "de"] satisfies LanguageCode[])(
   "preserves session recovery in %s",
   (locale) => {
     shouldThrow = true;

@@ -7,6 +7,7 @@ import {
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 
+import { OrganizationIdSchema } from "@/features/organizations/validation-schemas";
 import { ProjectIdSchema } from "@/features/projects/validation-schemas";
 import { UserIdSchema } from "@/features/user-settings/validation-schemas";
 
@@ -91,3 +92,16 @@ export const PartnerCoordinatorInputSchema = z.object({
 });
 
 export const DisableSetupLinkInputSchema = z.object({ id: SetupLinkIdSchema });
+
+export const PartnershipWorkspaceInputSchema = PartnershipScopeInputSchema.extend(
+  { review: z.boolean() },
+);
+
+export const SetupLinkRedemptionInputSchema = z.object({
+  id: SetupLinkIdSchema,
+  secret: z.string().min(1),
+});
+
+export const CompleteSetupLinkInputSchema = SetupLinkRedemptionInputSchema.extend(
+  { organizationId: OrganizationIdSchema },
+);

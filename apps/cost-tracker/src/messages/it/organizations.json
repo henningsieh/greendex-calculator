@@ -58,10 +58,12 @@
     "settings": {
       "title": "Impostazioni di {organization}",
       "country": "Paese dell’organizzazione",
-      "saved": "Paese dell’organizzazione salvato.",
-      "saveError": "Impossibile salvare il paese dell’organizzazione",
-      "save": "Salva paese dell’organizzazione",
-      "saving": "Salvataggio…"
+      "saved": "Organizzazione salvata.",
+      "saveError": "Impossibile salvare",
+      "save": "Salva",
+      "saving": "Salvataggio…",
+      "name": "Nome organizzazione",
+      "nameRequired": "Inserisci un nome."
     },
     "switcher": {
       "acting": "Organizzazione attiva",

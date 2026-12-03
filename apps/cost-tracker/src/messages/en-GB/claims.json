@@ -36,9 +36,9 @@
       "description": "Review travel reimbursement claims from project partners.",
       "sectionTitle": "Submitted Claims",
       "label": "Claims awaiting review",
-      "searchLabel": "Project or Partner Organization",
+      "searchLabel": "Project or Partner",
       "searchPlaceholder": "Search by Project or Partner…",
-      "partnerFilter": "Partner Organization",
+      "partnerFilter": "Partner",
       "allPartners": "All Partners",
       "sortLabel": "Sort",
       "sort": {
@@ -64,11 +64,11 @@
         "claims": "Awaiting review",
         "claimsTotal": "Awaiting review ({count} total)",
         "projects": "Projects",
-        "partners": "Partner Organizations"
+        "partners": "Partners"
       },
       "columns": {
         "project": "Project",
-        "partner": "Partner Organization",
+        "partner": "Partner",
         "status": "Status",
         "submitted": "Submitted",
         "estimatedReimbursement": "Estimated reimbursement",
@@ -182,7 +182,7 @@
       "currencyEur": "EUR",
       "payableHelp": "The amount can’t exceed your recorded travel costs or the project’s travel funding limit for the travellers on this claim.",
       "submit": "Submit Claim",
-      "confirmDescription": "Send this claim to the hosting organisation for review. You can only edit the claim or change its payout account if they ask for a correction.",
+      "confirmDescription": "Send this claim to the Hosting Organization for review. You can only edit the claim or change its payout account if they ask for a correction.",
       "confirm": "Confirm submission",
       "cancel": "Cancel",
       "unavailable": "Not available until the checklist passes",
@@ -354,7 +354,7 @@
     },
     "summary": {
       "title": "Claim overview",
-      "partner": "Partner Organization",
+      "partner": "Partner",
       "hosting": "Hosting Organization",
       "schedule": "Schedule",
       "payout": "Payout Account",

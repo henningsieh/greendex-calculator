@@ -36,7 +36,7 @@ export default async function ProjectsPage(
         page: "projects",
         title: t("title"),
         description: t("description"),
-        rightButton: canCreate ? <CreateProjectDialog /> : undefined,
+        actionBar: canCreate ? <CreateProjectDialog /> : undefined,
       }}
     >
       <Suspense fallback={<ProjectListLoading />}>

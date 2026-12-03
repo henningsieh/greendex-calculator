@@ -1,5 +1,9 @@
 {
   "shell": {
+    "pageActions": {
+      "label": "Seitenaktionen",
+      "more": "Mehr"
+    },
     "forbidden": {
       "title": "Kein Zugriff",
       "description": "Du hast keine Berechtigung, diese Seite zu öffnen."
@@ -96,7 +100,7 @@
         },
         "partners": {
           "title": "Partner bleiben abgestimmt",
-          "description": "Gastgebende Organisationen und Partner sehen einen projektspezifischen Datensatz."
+          "description": "Gastgeberorganisationen und Partner sehen einen projektspezifischen Datensatz."
         }
       },
       "cta": {

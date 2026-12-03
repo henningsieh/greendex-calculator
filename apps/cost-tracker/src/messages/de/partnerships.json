@@ -8,27 +8,27 @@
       "loading": "Auswahloptionen werden geladen…"
     },
     "manager": {
+      "assignmentActions": "Zuordnungsaktionen",
       "assignExisting": "Bestehende Organisation zuweisen",
       "hostedProject": "Gehostetes Projekt",
       "partnerOrganization": "Partner",
-      "current": "Partnerschaften nach Projekt",
+      "current": "Partner nach Projekt",
       "none": "Noch sind keine Partner zugewiesen. Lade einen Partner ein oder weise eine bestehende Organisation zu.",
       "assigning": "Wird zugewiesen…",
       "assign": "Zuweisen",
       "cancel": "Abbrechen",
       "remove": "Entfernen",
-      "summary": "{partnershipCount, plural, one {# Partnerschaft} other {# Partnerschaften}}, {projectCount, plural, one {# Projekt} other {# Projekte}}",
+      "summary": "{partnershipCount, plural, one {# Projektpartnerschaft} other {# Projektpartnerschaften}}, {projectCount, plural, one {# Projekt} other {# Projekte}}",
       "since": "Partner seit {date}",
       "partnersCount": "{count, plural, one {# Partner} other {# Partner}}",
-      "searchLabel": "Partnerschaften filtern",
-      "searchPlaceholder": "Nach Organisation oder Projekt filtern…",
-      "emptySearch": "Keine Partnerschaft passt zu diesem Filter.",
-      "removed": "Projektpartnerschaft entfernt.",
-      "openProject": "Projekt öffnen"
+      "searchLabel": "Projektpartnerschaften filtern",
+      "searchPlaceholder": "Nach Partner oder Projekt filtern…",
+      "emptySearch": "Keine Projektpartnerschaft passt zu diesem Filter.",
+      "removed": "Projektpartnerschaft entfernt."
     },
     "setup": {
       "title": "Setup-Link für Partner",
-      "description": "Teile diesen empfängergebundenen Link privat. Er gewährt keinen Zugriff auf die Hosting-Organisation.",
+      "description": "Teile diesen empfängergebundenen Link privat. Er gewährt keinen Zugriff auf die Gastgeberorganisation.",
       "hostedProject": "Gehostetes Projekt",
       "recipientEmail": "E-Mail der empfangenden Person",
       "existingLinks": "Ausstehende Einladungen",
@@ -90,7 +90,7 @@
       "page": {
         "eyebrow": "Arbeitsbereich",
         "title": "Partner",
-        "description": "Lade neue Partner über einen Setup-Link ein oder weise eine Organisation zu, mit der du bereits arbeitest. Jede Partnerschaft verbindet ein gehostetes Projekt mit einem Partner."
+        "description": "Lade neue Partner über einen Setup-Link ein oder weise eine Organisation zu, mit der du bereits arbeitest. Eine Projektpartnerschaft weist einen Partner einem Projekt der Gastgeberorganisation zu."
       },
       "guide": {
         "title": "So funktioniert die Partnerschaft",
@@ -99,12 +99,12 @@
         "joinTitle": "Partner tritt bei",
         "joinText": "Der Partner bestätigt mit der eingeladenen E-Mail-Adresse. Jeder Link ist einmal verwendbar und läuft nach 7 Tagen ab.",
         "collaborateTitle": "Zusammenarbeiten",
-        "collaborateText": "Die Partnerschaft erscheint im Tab „Partnerschaften“ — bereit für Teilnahmen und Abrechnungen.",
+        "collaborateText": "Die Zuordnung erscheint im Tab „Projektpartnerschaften“. Dort ist sie dem jeweiligen Projekt zugeordnet.",
         "dialogTrigger": "So funktioniert's"
       },
       "tabs": {
         "label": "Bereiche der Partner",
-        "partnerships": "Partnerschaften",
+        "partnerships": "Projektpartnerschaften",
         "invitations": "Einladungen"
       }
     },

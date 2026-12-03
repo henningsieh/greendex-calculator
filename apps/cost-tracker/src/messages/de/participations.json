@@ -66,13 +66,13 @@
       "assign": "Zuweisen",
       "update": "Group-Organizer-Aktualisierung",
       "revoke": "Entziehen",
-      "assigned": "Gruppenorganisation für diese Projektpartnerschaft zugewiesen.",
-      "revoked": "Gruppenorganisation entzogen. Die Rollen der Organisationsmitgliedschaft bleiben unverändert."
+      "assigned": "Group Organizer für diese Projektpartnerschaft zugewiesen.",
+      "revoked": "Group Organizer entzogen. Die Rollen der Organisationsmitgliedschaft bleiben unverändert."
     },
     "invitations": {
       "title": "E-Mail-gebundene Teilnehmendeneinladungen",
       "description": "Nur die eingeladene E-Mail-Adresse kann eine Einladung einlösen. Weitergeleitete Links gewähren keinen Zugriff.",
-      "empty": "Für diese Partnerschaft sind keine Einladungen erfasst.",
+      "empty": "Für diese Projektpartnerschaft sind keine Einladungen erfasst.",
       "reissue": "Erneut einladen",
       "close": "Schließen",
       "statusHint": "Der Einladungsstatus zeigt keinen Profil- oder Agreement-Fortschritt.",
@@ -140,8 +140,8 @@
       "hideReviews": "Dublettenprüfungen ausblenden",
       "showReviews": "Dublettenprüfungen anzeigen",
       "searchBy": "Name, E-Mail oder ID",
-      "hosting": "Gastgebende Organisation",
-      "partner": "Partnerorganisation"
+      "hosting": "Gastgeberorganisation",
+      "partner": "Partner"
     },
     "details": {
       "countryFor": "Land für",
@@ -160,7 +160,7 @@
       "projects": "Projekte"
     },
     "app": {
-      "archiveReadOnly": "Dieses Projekt ist archiviert und schreibgeschützt, bis berechtigte Mitarbeitende der veranstaltenden Organisation es wieder öffnen.",
+      "archiveReadOnly": "Dieses Projekt ist archiviert und schreibgeschützt, bis berechtigte Mitarbeitende der Gastgeberorganisation es wieder öffnen.",
       "reportDescription": "Projektweite Teilnehmende nach Organisation.",
       "coordinateDescription": "Teilnahmen für diese Partnerschaft.",
       "participantDetailsDescription": "Lies diese Teilnahme und korrigiere die Daten, die du korrigieren darfst."

@@ -7,10 +7,12 @@ import ProtectedPageHeader from "@/components/protected-page-header";
 import {
   navigationForPage,
   protectedPages,
-  type ProjectNavigationContext,
-  type ProtectedPage,
 } from "@/features/breadcrumbs/breadcrumb-routes";
 import BreadcrumbTrail from "@/features/breadcrumbs/components/breadcrumb-trail";
+import type {
+  ProjectNavigationContext,
+  ProtectedPage,
+} from "@/features/breadcrumbs/types";
 
 export function ProtectedRouteHeader({
   page,

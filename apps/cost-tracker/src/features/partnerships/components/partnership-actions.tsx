@@ -3,9 +3,15 @@
 import { useTranslations } from "@greendex/i18n/client";
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { LinkIcon, MailPlusIcon } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { AddActionsMenu } from "@/components/add-actions-menu";
+import { PageActionBar } from "@/components/page-action-bar";
+import type {
+  PageAction,
+  PageActionTrigger,
+} from "@/components/page-action-bar/types";
+import { usePartnerGuideAction } from "@/features/partnerships/components/partner-guide-dialog";
 import { AssignOrganizationDialog } from "@/features/partnerships/components/project-partnership-assigner";
 import { CreateSetupLinkDialog } from "@/features/partnerships/components/setup-link";
 import { orpcQuery } from "@/lib/orpc/orpc";
@@ -24,6 +30,7 @@ export function PartnershipActions({
   projectId,
   organizationId,
   tone = "primary",
+  pageActions = false,
 }: {
   /** Preselects the Hosted Project (and locks it) for both dialogs. */
   projectId?: string;
@@ -31,6 +38,7 @@ export function PartnershipActions({
   organizationId?: string;
   /** Secondary card contexts use the compact outline trigger. */
   tone?: "primary" | "secondary";
+  pageActions?: boolean;
 } = {}) {
   const t = useTranslations("partnerships");
   const [projects, organizations] = useSuspenseQueries({
@@ -45,31 +53,55 @@ export function PartnershipActions({
   });
   const [inviteOpen, setInviteOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
+  const guide = usePartnerGuideAction();
+  const trigger = useRef<PageActionTrigger>(null);
+  const fallback = useRef<HTMLDivElement>(null);
+  const finalFocus = () => trigger.current?.() ?? fallback.current;
   const small = tone === "secondary";
+  const items = [
+    {
+      label: t("setup.invitePartner"),
+      icon: <MailPlusIcon aria-hidden="true" />,
+      testId: "new-setup-link",
+      onSelect: () => setInviteOpen(true),
+    },
+    {
+      label: t("setup.assignPartner"),
+      icon: <LinkIcon aria-hidden="true" />,
+      testId: "assign-organization",
+      onSelect: () => setAssignOpen(true),
+    },
+  ];
+  const actions = items.map((item, index): PageAction => ({
+    kind: "command",
+    id: item.testId,
+    label: item.label,
+    icon: item.icon,
+    primary: index === 0,
+    onSelect: (element) => {
+      trigger.current = element;
+      item.onSelect();
+    },
+  }));
+  if (guide) actions.push(guide);
 
   return (
     <>
-      <AddActionsMenu
-        label={t("setup.addPartner")}
-        testId="partnership-actions-menu"
-        small={small}
-        wrapOnNarrow={!projectId && !organizationId && !small}
-        items={[
-          {
-            label: t("setup.invitePartner"),
-            icon: <MailPlusIcon aria-hidden="true" />,
-            testId: "new-setup-link",
-            onSelect: () => setInviteOpen(true),
-          },
-          {
-            label: t("setup.assignPartner"),
-            icon: <LinkIcon aria-hidden="true" />,
-            testId: "assign-organization",
-            onSelect: () => setAssignOpen(true),
-          },
-        ]}
-      />
+      {pageActions ? (
+        <div ref={fallback} tabIndex={-1}>
+          <PageActionBar actions={actions} />
+        </div>
+      ) : (
+        <AddActionsMenu
+          label={t("setup.addPartner")}
+          testId="partnership-actions-menu"
+          small={small}
+          wrapOnNarrow={!projectId && !organizationId && !small}
+          items={items}
+        />
+      )}
       <CreateSetupLinkDialog
+        finalFocus={pageActions ? finalFocus : undefined}
         onOpenChange={setInviteOpen}
         open={inviteOpen}
         projectId={projectId}
@@ -77,6 +109,7 @@ export function PartnershipActions({
         showTrigger={false}
       />
       <AssignOrganizationDialog
+        finalFocus={pageActions ? finalFocus : undefined}
         onOpenChange={setAssignOpen}
         open={assignOpen}
         organizationId={organizationId}

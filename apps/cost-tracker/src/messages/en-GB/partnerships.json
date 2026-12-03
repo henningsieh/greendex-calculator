@@ -8,23 +8,23 @@
       "loading": "Loading selection options…"
     },
     "manager": {
+      "assignmentActions": "Assignment actions",
       "assignExisting": "Assign existing organization",
       "hostedProject": "Hosted Project",
       "partnerOrganization": "Partner",
-      "current": "Partnerships by project",
+      "current": "Partners by project",
       "none": "No partners are assigned yet. Invite a partner or assign an existing organization to get started.",
       "assigning": "Assigning…",
       "assign": "Assign",
       "cancel": "Cancel",
       "remove": "Remove",
-      "summary": "{partnershipCount, plural, one {# partnership} other {# partnerships}}, {projectCount, plural, one {# project} other {# projects}}",
+      "summary": "{partnershipCount, plural, one {# Project Partnership} other {# Project Partnerships}}, {projectCount, plural, one {# project} other {# projects}}",
       "since": "Partner since {date}",
       "partnersCount": "{count, plural, one {# Partner} other {# Partners}}",
-      "searchLabel": "Filter partnerships",
-      "searchPlaceholder": "Filter by organization or project…",
-      "emptySearch": "No partnerships match this filter.",
-      "removed": "Project partnership removed.",
-      "openProject": "Open project"
+      "searchLabel": "Filter Project Partnerships",
+      "searchPlaceholder": "Filter by Partner or Project…",
+      "emptySearch": "No Project Partnerships match this filter.",
+      "removed": "Project Partnership removed."
     },
     "setup": {
       "title": "Partner Setup Link",
@@ -90,7 +90,7 @@
       "page": {
         "eyebrow": "Workspace",
         "title": "Partners",
-        "description": "Invite a new partner with a setup link, or assign an organization you already work with. Each partnership connects one hosted project with one partner."
+        "description": "Invite a new partner with a setup link, or assign an organization you already work with. A Project Partnership assigns one Partner to a Project of the Hosting Organization."
       },
       "guide": {
         "title": "How partnering works",
@@ -99,12 +99,12 @@
         "joinTitle": "Partner joins",
         "joinText": "They confirm with the invited email address. Each link is single-use and expires after 7 days.",
         "collaborateTitle": "Collaborate",
-        "collaborateText": "The partnership appears under the Partnerships tab, ready for participants and claims.",
+        "collaborateText": "The assignment appears under its Project on the Project Partnerships tab.",
         "dialogTrigger": "How it works"
       },
       "tabs": {
         "label": "Partner sections",
-        "partnerships": "Partnerships",
+        "partnerships": "Project Partnerships",
         "invitations": "Invitations"
       }
     },

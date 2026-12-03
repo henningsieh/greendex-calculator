@@ -1,5 +1,9 @@
 {
   "shell": {
+    "pageActions": {
+      "label": "Acciones de página",
+      "more": "Más"
+    },
     "forbidden": {
       "title": "Sin acceso",
       "description": "No tienes permiso para ver esta página."

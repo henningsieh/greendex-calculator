@@ -62,8 +62,8 @@ vi.mock("@/features/partnerships/components/partner-network-guide", () => ({
   PartnerNetworkGuide: () => <p data-testid="partner-network-guide" />,
 }));
 vi.mock("@/features/partnerships/components/project-partnership-section", () => ({
-  ProjectPartnershipSection: ({ canAssign }: { canAssign: boolean }) => (
-    <p data-can-assign={canAssign} data-testid="project-partnership-section">
+  ProjectPartnershipSection: ({ canRemove }: { canRemove: boolean }) => (
+    <p data-can-remove={canRemove} data-testid="project-partnership-section">
       Project Partnership manager
     </p>
   ),
@@ -107,8 +107,8 @@ vi.mock("@/features/projects/components/project-workspace-section", () => ({
   ),
 }));
 vi.mock("@/features/partnerships/components/project-partnership-manager", () => ({
-  ProjectPartnershipManager: ({ canAssign }: { canAssign: boolean }) => (
-    <p data-can-assign={canAssign} data-testid="project-partnership-manager">
+  ProjectPartnershipManager: ({ canRemove }: { canRemove: boolean }) => (
+    <p data-can-remove={canRemove} data-testid="project-partnership-manager">
       Project Partnership manager
     </p>
   ),
@@ -211,7 +211,7 @@ vi.mock("@/lib/tanstack-react-query/hydration", () => ({
   swallowPrefetchError: mocks.swallowPrefetchError,
 }));
 
-import PartnerOrganizationsPage from "@/app/[locale]/(protected)/partner-organizations/page";
+import PartnerOrganizationsPage from "@/app/[locale]/(protected)/partners/page";
 import PartnershipParticipantsPage from "@/app/[locale]/(protected)/partnerships/[partnershipId]/participations/page";
 import ProjectPage from "@/app/[locale]/(protected)/projects/[id]/page";
 import HostedParticipantsPage from "@/app/[locale]/(protected)/projects/[id]/participants/page";
@@ -247,14 +247,15 @@ describe("Cost Tracker Project data routes", () => {
       },
       user: { id: "user-1", name: "Viewer", email: "viewer@example.com" },
     });
-    // The page performs a single create-permission check now; the removed
-    // network gate used to consume the first value of a true/false pair.
-    mocks.hasCostTrackerPermissions.mockResolvedValueOnce(false);
+    mocks.hasCostTrackerPermissions.mockImplementation(
+      async (_headers, permission) =>
+        permission.projectPartnership?.includes("create") ?? false,
+    );
     render(<>{await PartnerOrganizationsPage()}</>);
     expect(
       screen
         .getByTestId("project-partnership-section")
-        .getAttribute("data-can-assign"),
+        .getAttribute("data-can-remove"),
     ).toBe("false");
   });
 
@@ -270,7 +271,7 @@ describe("Cost Tracker Project data routes", () => {
     expect(
       screen
         .getByTestId("project-partnership-section")
-        .getAttribute("data-can-assign"),
+        .getAttribute("data-can-remove"),
     ).toBe("false");
   });
   beforeEach(() => {
@@ -462,13 +463,13 @@ describe("Cost Tracker Project data routes", () => {
   });
 
   it("prefetches Project Partnership management data", async () => {
-    render(await RealProjectPartnershipSection({ canAssign: true }));
+    render(await RealProjectPartnershipSection({ canRemove: true }));
 
     expect(mocks.query).toHaveBeenCalledWith({
       queryKey: ["partnerships", "list"],
     });
     expect(screen.getByTestId("project-partnership-manager")).toHaveAttribute(
-      "data-can-assign",
+      "data-can-remove",
       "true",
     );
   });

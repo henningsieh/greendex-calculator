@@ -25,7 +25,7 @@ export const protectedPages = {
   partners: {
     section: "management",
     label: "nav.partnerOrganizations",
-    href: "/partner-organizations",
+    href: "/partners",
   },
   settings: {
     section: "organization",

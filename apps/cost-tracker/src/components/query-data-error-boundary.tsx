@@ -4,6 +4,8 @@ import { useTranslations } from "@greendex/i18n/client";
 import { QueryErrorResetBoundary } from "@tanstack/react-query";
 import { ErrorBoundary, type FallbackProps } from "react-error-boundary";
 
+import { ButtonLink } from "@/components/button-link";
+import { EntityIcon } from "@/components/entity-icon";
 import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
 import {
   Alert,
@@ -11,8 +13,7 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@/components/ui/alert";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Link } from "@/lib/i18n/routing";
+import { Button } from "@/components/ui/button";
 import { getORPCRequestErrorMessage } from "@/lib/orpc/error-message";
 
 interface ProjectDataErrorBoundaryProps {
@@ -40,13 +41,13 @@ function ProjectDataErrorFallback({
       </AlertDescription>
       <AlertAction>
         {errorMessage.sessionExpired ? (
-          <Link
-            data-testid="project-data-sign-in"
-            className={buttonVariants({ size: "sm", variant: "outline" })}
+          <ButtonLink
             href="/login"
+            icon={<EntityIcon entity="account" className="size-4" />}
+            testId="project-data-sign-in"
           >
             {t("common.signIn")}
-          </Link>
+          </ButtonLink>
         ) : (
           <Button
             data-testid="retry-project-data"

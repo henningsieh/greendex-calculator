@@ -139,7 +139,7 @@ describe("protected page access", () => {
 
   it.each([
     ["/claims", "claimQueuePageAccess"],
-    ["/partner-organizations/", "partnershipListPageAccess"],
+    ["/partners/", "partnershipListPageAccess"],
   ] as const)("checks listing access for %s", async (path, method) => {
     client[method].mockRejectedValueOnce(new ORPCError("FORBIDDEN"));
     expect(await isProtectedPageDenied(path, new Headers())).toBe(true);

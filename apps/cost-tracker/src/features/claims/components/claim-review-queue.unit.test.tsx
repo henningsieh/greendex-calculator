@@ -102,12 +102,10 @@ describe("Host submitted Claim queue", () => {
     );
   });
 
-  it("keeps the card review link in its own footer below the data list", async () => {
+  it("keeps the Project and Claim card destinations independently focusable", async () => {
     fixtures.query.mockReset().mockResolvedValue(fixtures.data);
     renderQueue();
 
-    // The destination column carries the review link's own name (claims.json
-    // keys it under `columns.claimReview`), not the generic "Action" slot.
     expect(
       await screen.findByTestId("claim-column-header-claimReview"),
     ).toBeVisible();
@@ -115,9 +113,11 @@ describe("Host submitted Claim queue", () => {
     expect(cardLink.getAttribute("href")).toBe(
       "/en-GB/partnerships/one/claim/review",
     );
-    // Navigation leaves the facts list: the footer separates it from details.
-    expect(cardLink.closest("dl")).toBeNull();
-    expect(cardLink.parentElement).toHaveClass("border-t");
+    const projectLink = screen.getByTestId("claim-project-one-card");
+    projectLink.focus();
+    expect(projectLink).toHaveFocus();
+    cardLink.focus();
+    expect(cardLink).toHaveFocus();
   });
 
   it("renders one empty state when no Claim awaits review", async () => {

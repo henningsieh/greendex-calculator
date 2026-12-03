@@ -2,7 +2,7 @@
 
 import { useTranslations } from "@greendex/i18n/client";
 
-import type { OnboardingDecision } from "@/features/authentication/onboarding-decision";
+import type { OnboardingDecision } from "@/features/authentication/types";
 
 type NamedInvitation = Extract<
   OnboardingDecision,

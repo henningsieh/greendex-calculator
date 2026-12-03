@@ -80,7 +80,7 @@ describe("Organization presentation access failures", () => {
       const controller = new AbortController();
       const sessionIO = makeDynamicHangingPromise(
         controller.signal,
-        "/[locale]/partner-organizations",
+        "/[locale]/partners",
         "`io()`",
       );
       mocks.getSession.mockReturnValue(sessionIO);

@@ -1,17 +1,14 @@
-import { EU_COUNTRY_CODES } from "@greendex/config/eu-countries";
 import { openapi } from "@orpc/openapi";
 import { z } from "zod";
 
+import {
+  OrganizationSettingsInputSchema,
+  OrganizationSettingsSchema,
+} from "@/features/organizations/validation-schemas";
 import { auth } from "@/lib/auth";
 import { normalizeBetterAuthError } from "@/lib/orpc/better-auth-errors";
 import { createSituationErrors } from "@/lib/orpc/errors";
 import { authorized } from "@/lib/orpc/middleware";
-
-const OrganizationSettingsSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  country: z.enum(EU_COUNTRY_CODES),
-});
 
 export const getSettings = authorized
   .output(OrganizationSettingsSchema)
@@ -35,13 +32,13 @@ export const getSettings = authorized
     }
   });
 
-export const updateCountry = authorized
-  .input(OrganizationSettingsSchema.pick({ country: true }))
+export const updateSettings = authorized
+  .input(OrganizationSettingsInputSchema)
   .output(z.object({ success: z.literal(true) }))
   .meta(
     openapi({
       tags: ["Organizations"],
-      summary: "Update the organization country",
+      summary: "Update the organization settings",
     }),
   )
   .handler(async ({ context, input, errors }) => {

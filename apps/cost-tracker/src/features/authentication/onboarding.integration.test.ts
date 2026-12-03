@@ -19,6 +19,8 @@ import { createRouterClient } from "@orpc/server";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { OnboardingDecisionSchema } from "@/features/authentication/validation-schemas";
+
 const mail = vi.hoisted(() => ({
   sendEmailVerificationEmail: vi
     .fn<(input: { url: string }) => Promise<void>>()
@@ -29,7 +31,6 @@ const mail = vi.hoisted(() => ({
 vi.mock("@/lib/email", () => ({ emailSender: mail }));
 vi.mock("server-only", () => ({}));
 
-import { OnboardingDecisionSchema } from "@/features/authentication/onboarding-decision";
 import { auth } from "@/lib/auth";
 import { router } from "@/lib/orpc/router";
 

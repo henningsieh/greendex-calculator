@@ -32,10 +32,12 @@ import {
   normalizeProjectListState,
   projectListParsers,
   resolveProjectListState,
-  type ProjectListScopeAvailability,
-  type ProjectListState,
 } from "@/features/projects/list-query-options";
 import type { ProjectListQueryState } from "@/features/projects/types";
+import type {
+  ProjectListScopeAvailability,
+  ProjectListState,
+} from "@/features/projects/types";
 import { useDebouncedSearchDraft } from "@/hooks/use-debounced-search-draft";
 import type { ProjectVisibility } from "@/lib/ui-preferences/definitions";
 

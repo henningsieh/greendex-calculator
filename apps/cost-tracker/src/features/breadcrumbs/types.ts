@@ -8,3 +8,9 @@ export type ShellMessageKey = MessageKeys<
   ShellMessages,
   NestedKeyOf<ShellMessages>
 >;
+
+export type {
+  ProjectNavigationContext,
+  ProtectedPage,
+  BreadcrumbRouteItem,
+} from "@/features/breadcrumbs/breadcrumb-routes";

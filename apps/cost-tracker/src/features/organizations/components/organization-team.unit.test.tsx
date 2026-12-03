@@ -107,12 +107,20 @@ describe("Organization team", () => {
 
     expect(await screen.findByTestId("staff-member-member-1")).toBeTruthy();
     expect(screen.getByTestId("staff-member-member-2")).toBeTruthy();
-    expect(screen.getByTestId("staff-invitation-invitation-1")).toBeTruthy();
+    expect(
+      screen.queryByTestId("staff-invitation-invitation-1"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("staff-invitation-count")).toHaveAttribute(
+      "data-count",
+      "2",
+    );
     expect(
       within(screen.getByTestId("staff-member-member-2")).getByTestId(
         "staff-role-participant",
       ),
     ).toHaveAttribute("data-role", "participant");
+    await userEvent.click(screen.getByTestId("staff-tab-invitations"));
+    expect(screen.getByTestId("staff-invitation-invitation-1")).toBeVisible();
   });
 
   it("sends an invitation and refreshes the lists", async () => {
@@ -120,9 +128,19 @@ describe("Organization team", () => {
     renderTeam();
     await screen.findByTestId("staff-member-member-1");
 
+    const trigger = screen.getByTestId("open-staff-invitation");
+    const invitations = screen.getByTestId("staff-tab-invitations");
+    await user.click(invitations);
+    expect(screen.getByTestId("open-staff-invitation")).toBe(trigger);
+    await user.click(trigger);
     await user.type(screen.getByTestId("staff-invite-email"), "new@example.org");
     await user.click(screen.getByTestId("send-staff-invitation"));
 
+    await waitFor(() =>
+      expect(screen.queryByTestId("staff-invite")).not.toBeInTheDocument(),
+    );
+    expect(trigger).toHaveFocus();
+    expect(invitations).toHaveAttribute("aria-selected", "true");
     await waitFor(() =>
       expect(mocks.inviteMember).toHaveBeenCalledWith({
         email: "new@example.org",
@@ -142,16 +160,22 @@ describe("Organization team", () => {
     renderTeam();
     await screen.findByTestId("staff-member-member-1");
 
+    await user.click(screen.getByTestId("open-staff-invitation"));
     await user.type(screen.getByTestId("staff-invite-email"), "new@example.org");
     await user.click(screen.getByTestId("send-staff-invitation"));
 
     expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.getByTestId("staff-invite")).toBeVisible();
+    expect(screen.getByTestId("staff-invite-email")).toHaveValue(
+      "new@example.org",
+    );
     expect(mocks.toastAdd).not.toHaveBeenCalled();
   });
 
   it("cancels a pending invitation", async () => {
     const user = userEvent.setup();
     renderTeam();
+    await user.click(await screen.findByTestId("staff-tab-invitations"));
     await screen.findByTestId("staff-invitation-invitation-1");
 
     await user.click(screen.getByTestId("cancel-staff-invitation-invitation-1"));
@@ -182,6 +206,7 @@ describe("Organization team", () => {
         .mockReturnValueOnce(second.promise);
       const user = userEvent.setup();
       renderTeam();
+      await user.click(await screen.findByTestId("staff-tab-invitations"));
       const firstTrigger = await screen.findByTestId(
         "cancel-staff-invitation-invitation-1",
       );
@@ -222,6 +247,7 @@ describe("Organization team", () => {
     mocks.cancelInvitation.mockImplementation(() => new Promise(() => {}));
     const user = userEvent.setup();
     renderTeam();
+    await user.click(await screen.findByTestId("staff-tab-invitations"));
     const trigger = await screen.findByTestId(
       "cancel-staff-invitation-invitation-1",
     );

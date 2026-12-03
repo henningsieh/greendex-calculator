@@ -58,10 +58,12 @@
     "settings": {
       "title": "Nastavitve: {organization}",
       "country": "Država organizacije",
-      "saved": "Država organizacije je shranjena.",
-      "saveError": "Državo organizacije ni mogoče shraniti",
-      "save": "Shrani državo organizacije",
-      "saving": "Shranjevanje…"
+      "saved": "Organizacija shranjena.",
+      "saveError": "Shranjevanje ni uspelo",
+      "save": "Shrani",
+      "saving": "Shranjevanje…",
+      "name": "Ime organizacije",
+      "nameRequired": "Vnesite ime."
     },
     "switcher": {
       "acting": "Aktivna organizacija",

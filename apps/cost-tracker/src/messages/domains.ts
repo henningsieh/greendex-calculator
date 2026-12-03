@@ -44,7 +44,7 @@ export const messageBundleRoutes = [
   ["app/(protected)/@breadcrumb/", "shell"],
   ["app/(protected)/partnerships/[partnershipId]/", "partnerships"],
   ["app/(protected)/organization/", "organizations"],
-  ["app/(protected)/partner-organizations/", "partnerships"],
+  ["app/(protected)/partners/", "partnerships"],
   ["app/(protected)/projects/", "projects"],
   ["app/(protected)/user-settings/", "settings"],
   ["app/(auth)/", "onboarding"],

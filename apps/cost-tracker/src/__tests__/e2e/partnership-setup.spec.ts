@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
 import { SEED_USER } from "@greendex/auth/seed-user";
+import type { EUCountryCode } from "@greendex/config/eu-countries";
 import { db } from "@greendex/database";
 import {
   account,
@@ -26,6 +27,7 @@ import { and, count, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 
 import { SEED_IDS } from "#repo/apps/calculator/scripts/seed-ids";
+import type { LanguageCode } from "@/lib/i18n/types";
 
 import {
   expectPrivateURL,
@@ -245,9 +247,8 @@ async function issueThroughUI(
   projectName: string,
   recipient: string,
 ) {
-  await page.goto("/partner-organizations");
+  await page.goto("/partners");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await page.getByTestId("partnership-actions-menu").click();
   await page.getByTestId("new-setup-link").click();
   const creator = page.getByTestId("setup-link-creator");
   await selectEntity(
@@ -1053,6 +1054,7 @@ test.describe.serial("Partner Organization setup journey section 2", () => {
       const owner = await actorContext(browser, "E", baseURL!);
       const ownerPage = await owner.newPage();
       await ownerPage.goto("/organization/team");
+      await ownerPage.getByTestId("staff-tab-invitations").click();
       await expect(
         ownerPage.getByTestId(`staff-invitation-${invitationId}`),
       ).toBeVisible();
@@ -1156,8 +1158,7 @@ test.describe.serial("Partner Organization setup journey section 2", () => {
   }) => {
     const context = await fixture.actorContext(browser, "H", baseURL!);
     const page = await context.newPage();
-    await page.goto("/partner-organizations");
-    await page.getByTestId("partnership-actions-menu").click();
+    await page.goto("/partners");
     await page.getByTestId("assign-organization").click();
     await expect(
       page.locator('[data-testid="organization-assignment"]'),
@@ -1254,7 +1255,7 @@ test.describe.serial("Partner Organization setup journey section 2", () => {
     }
     const otherHosting = await actorContext(browser, "E", baseURL!);
     const otherPage = await otherHosting.newPage();
-    await otherPage.goto("/partner-organizations");
+    await otherPage.goto("/partners");
     // Text-free: issued-links absence below proves the empty scope (no copy).
     for (const id of issuedLinks)
       await expect(otherPage.locator(`[data-setup-link-id="${id}"]`)).toHaveCount(
@@ -1321,20 +1322,163 @@ test.describe.serial("Partner Organization setup journey section 2", () => {
   });
 });
 
-test("confirms irreversible Project Partnership removal and leaves cancellation unchanged", async ({
+for (const actor of ["H", "A", "X"] as const) {
+  test(`opens the right participation view from each Project register layout for ${actor}`, async ({
+    browser,
+    baseURL,
+  }) => {
+    test.setTimeout(150_000);
+    const registerFixture = new HostingJourneyFixture();
+    const projectId = randomUUID();
+    const projectName = registerFixture.projectNames[0]!;
+    const hostId = randomUUID();
+    const partners = [
+      { actor: "A", organizationId: randomUUID(), partnershipId: randomUUID() },
+      { actor: "X", organizationId: randomUUID(), partnershipId: randomUUID() },
+    ] as const;
+    const orgIds = [
+      hostId,
+      ...partners.map(({ organizationId }) => organizationId),
+    ];
+    const actors = [{ actor: "H", organizationId: hostId }, ...partners] as const;
+    const country: EUCountryCode = "DE";
+
+    try {
+      await registerFixture.setup();
+      await db.insert(organization).values(
+        actors.map(({ actor, organizationId }) => ({
+          id: organizationId,
+          name:
+            actor === "H"
+              ? registerFixture.organizationName
+              : `Register ${organizationId}`,
+          slug: organizationId,
+          country,
+          createdAt: new Date(),
+        })),
+      );
+      await db.insert(member).values(
+        actors.map(({ actor, organizationId }) => ({
+          id: randomUUID(),
+          organizationId,
+          userId: registerFixture.actors[actor].id,
+          role: ORGANIZATION_ROLES.OrganizationOwner,
+          createdAt: new Date(),
+        })),
+      );
+      await db.insert(projectsTable).values({
+        id: projectId,
+        organizationId: hostId,
+        name: projectName,
+        startDate: new Date("2026-09-01"),
+        endDate: new Date("2026-09-03"),
+        location: "Berlin",
+        country: "DE",
+      });
+      await db.insert(partnerships).values(
+        partners.map(({ organizationId, partnershipId }) => ({
+          id: partnershipId,
+          organizationId,
+          projectId,
+        })),
+      );
+
+      const identity = actors.find((item) => item.actor === actor)!;
+      const context = await registerFixture.actorContext(
+        browser,
+        identity.actor,
+        baseURL!,
+        true,
+      );
+      const selected = await context.request.post(
+        "/api/auth/organization/set-active",
+        {
+          headers: { Origin: baseURL! },
+          data: { organizationId: identity.organizationId },
+        },
+      );
+      expect(selected.ok()).toBe(true);
+      const page = await context.newPage();
+      const partner = "partnershipId" in identity;
+      const list = `/de/projects?scope=${partner ? "partner" : "hosted"}&search=${encodeURIComponent(projectName)}`;
+      const project = `/projects/${projectId}`;
+      const destination = partner
+        ? `/partnerships/${identity.partnershipId}/participations`
+        : `${project}/participants`;
+
+      for (const [width, suffix] of [
+        [1440, ""],
+        [390, "-card"],
+      ] as const) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(list);
+        const register = page.getByTestId("project-list");
+        await expect(register).toHaveAttribute("data-hydrated", "true");
+        const title = page.getByTestId(`project-link-${projectId}${suffix}`);
+        const directLink = page.getByTestId(
+          `project-participants-${projectId}${suffix}`,
+        );
+        await expect(title).toBeVisible();
+        await expect(directLink).toBeVisible();
+        await expect(title).toHaveAttribute("href", `/de${project}`);
+        await expect(directLink).toHaveAttribute("href", `/de${destination}`);
+        if (suffix) {
+          await title.tap();
+        } else {
+          await title.focus();
+          await expect(title).toBeFocused();
+          await page.keyboard.press("Enter");
+        }
+        await expect
+          .poll(() => routePath(page.url()), { timeout: 60_000 })
+          .toBe(project);
+        await page.goto(list);
+        await expect(register).toHaveAttribute("data-hydrated", "true");
+        if (suffix) {
+          await directLink.tap();
+        } else {
+          await directLink.focus();
+          await expect(directLink).toBeFocused();
+          await page.keyboard.press("Enter");
+        }
+        await expect
+          .poll(() => routePath(page.url()), { timeout: 60_000 })
+          .toBe(destination);
+        await expect(
+          page.getByTestId(
+            partner ? "project-participations-body" : "hosted-participant-report",
+          ),
+        ).toBeVisible();
+      }
+    } finally {
+      await registerFixture.teardown();
+      await db.delete(member).where(inArray(member.organizationId, orgIds));
+      await db.delete(organization).where(inArray(organization.id, orgIds));
+    }
+  });
+}
+
+test("removes one Project Partnership without removing the same Partner from another Project", async ({
   browser,
   baseURL,
 }) => {
   const removalFixture = new HostingJourneyFixture();
+  const locale: LanguageCode = "de";
+  const country: EUCountryCode = "DE";
   const partnerId = randomUUID();
-  const partnerName = `CT ${removalFixture.suffix} Removal Partner`;
+  const partnerName = `CT ${removalFixture.suffix} Jugendbegegnung Koordinationsgemeinschaft für grenzüberschreitenden Austausch`;
+  const [firstProject, secondProject] = removalFixture.projectNames;
+  const firstProjectId = randomUUID();
+  const secondProjectId = randomUUID();
+  const removedId = randomUUID();
+  const retainedId = randomUUID();
   await removalFixture.setup();
   try {
     await db.insert(organization).values({
       id: partnerId,
       name: partnerName,
       slug: `removal-${removalFixture.suffix}`,
-      country: "DE",
+      country,
       createdAt: new Date(),
     });
     const context = await removalFixture.actorContext(browser, "H", baseURL!);
@@ -1344,46 +1488,75 @@ test("confirms irreversible Project Partnership removal and leaves cancellation 
     await setup
       .locator("#organization-name")
       .fill(removalFixture.organizationName);
-    await selectCountry(setup.locator("#organization-country"), "DE");
+    await selectCountry(setup.locator("#organization-country"), country);
     await setup.getByTestId("create-organization").click();
     await expect(setup).toBeHidden();
-    await db.insert(projectsTable).values({
-      id: randomUUID(),
-      name: removalFixture.projectNames[0]!,
-      organizationId: await entityId(
-        organization,
-        removalFixture.organizationName,
-      ),
-      startDate: new Date("2027-04-01"),
-      endDate: new Date("2027-04-03"),
-      location: "Berlin",
-      country: "DE",
-    });
-    await page.goto("/partner-organizations");
-    await page.getByTestId("partnership-actions-menu").click();
-    await page.getByTestId("assign-organization").click();
-    const section = page.getByTestId("organization-assignment");
-    await selectEntity(
-      page,
-      "hosted-project-picker",
-      await entityId(projectsTable, removalFixture.projectNames[0]!),
-      section,
+    const hostId = await entityId(organization, removalFixture.organizationName);
+    await db.insert(projectsTable).values(
+      [
+        { id: firstProjectId, name: firstProject! },
+        { id: secondProjectId, name: secondProject! },
+      ].map((project): typeof projectsTable.$inferInsert => ({
+        ...project,
+        organizationId: hostId,
+        startDate: new Date("2027-04-01"),
+        endDate: new Date("2027-04-03"),
+        location: "Berlin",
+        country,
+      })),
     );
-    await selectEntity(page, "partner-organization-picker", partnerId, section);
-    await section.getByTestId("assign-partnership").click();
-    const row = page.getByTestId(`partnership-row-${partnerId}`);
-    const trigger = row.getByRole("button");
+    await db.insert(partnerships).values([
+      { id: removedId, projectId: firstProjectId, organizationId: partnerId },
+      { id: retainedId, projectId: secondProjectId, organizationId: partnerId },
+    ]);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/${locale}/partners`);
+    const firstGroup = page.getByTestId(`partnership-project-${firstProjectId}`);
+    const secondGroup = page.getByTestId(
+      `partnership-project-${secondProjectId}`,
+    );
+    const row = firstGroup.getByTestId(`partnership-row-${removedId}`);
+    const retained = secondGroup.getByTestId(`partnership-row-${retainedId}`);
+    await expect(retained).toBeVisible();
+    await expect(firstGroup.getByRole("link")).toHaveCount(1);
+    await expect(secondGroup.getByRole("link")).toHaveCount(1);
+    await expect(secondGroup.getByRole("link")).toHaveAttribute(
+      "href",
+      `/${locale}/projects/${secondProjectId}`,
+    );
+    await expect(retained.locator("time")).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(1440);
+    const filter = page.getByTestId("partnership-filter");
+    await filter.fill(partnerName);
+    await expect(row).toBeVisible();
+    await expect(retained).toBeVisible();
+    await filter.fill("no-partner-matches-this");
+    await expect(page.getByTestId("partnerships-no-results")).toBeVisible();
+    await expect(page.getByTestId("partnerships-empty")).toHaveCount(0);
+    await filter.clear();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(retained).toBeVisible();
+    const partner = await retained.locator("p").boundingBox();
+    const date = await retained.locator("time").boundingBox();
+    expect(date!.y).toBeGreaterThan(partner!.y);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+    const trigger = row.getByTestId(`partnership-actions-${removedId}`);
+    const removeAction = page.getByTestId(`remove-partnership-${removedId}`);
     const confirmation = page.getByRole("dialog").filter({
       has: page.getByTestId("confirm-dialog-execute"),
     });
     await trigger.click();
+    await removeAction.click();
     await confirmation.getByTestId("confirm-dialog-cancel").click();
     await expect(confirmation).toBeHidden();
     await expect(trigger).toBeVisible();
-    expect(
-      await partnershipCount(removalFixture.projectNames[0]!, partnerName),
-    ).toBe(1);
+    expect(await partnershipCount(firstProject!, partnerName)).toBe(1);
     await trigger.click();
+    await removeAction.click();
     await confirmation.getByTestId("confirm-dialog-execute").click();
     await expect(confirmation).toBeHidden();
     await expect(row).toHaveCount(0);
@@ -1391,9 +1564,13 @@ test("confirms irreversible Project Partnership removal and leaves cancellation 
       "data-state",
       "success",
     );
-    expect(
-      await partnershipCount(removalFixture.projectNames[0]!, partnerName),
-    ).toBe(0);
+    expect(await partnershipCount(firstProject!, partnerName)).toBe(0);
+    await expect(retained).toBeVisible();
+    await page.reload();
+    await expect(firstGroup).toHaveCount(0);
+    await expect(retained).toBeVisible();
+    expect(await partnershipCount(secondProject!, partnerName)).toBe(1);
+    expect(await entityId(organization, partnerName)).toBe(partnerId);
   } finally {
     await removalFixture.teardown();
     await db.delete(organization).where(eq(organization.id, partnerId));

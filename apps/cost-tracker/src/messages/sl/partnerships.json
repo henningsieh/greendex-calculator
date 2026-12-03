@@ -8,6 +8,7 @@
       "loading": "Nalaganje možnosti izbire…"
     },
     "manager": {
+      "assignmentActions": "Dejanja dodelitve",
       "assignExisting": "Dodeli obstoječo organizacijo",
       "hostedProject": "Gostovani projekt",
       "partnerOrganization": "Partner",
@@ -23,8 +24,7 @@
       "searchLabel": "Filtriraj partnerstva",
       "searchPlaceholder": "Filtriraj po organizaciji ali projektu…",
       "emptySearch": "Noben partnerstvo ne ustreza temu filtru.",
-      "removed": "Projektno partnerstvo je odstranjeno.",
-      "openProject": "Odpri projekt"
+      "removed": "Projektno partnerstvo je odstranjeno."
     },
     "setup": {
       "title": "Nastavitvena povezava za partnerja",

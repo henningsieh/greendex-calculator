@@ -176,6 +176,7 @@ function RegisteredParticipantDialog({
     | undefined;
 }) {
   const t = useTranslations("participations");
+  const { finalFocus } = useParticipantCoordination();
   return (
     <Dialog
       open={open}
@@ -183,7 +184,7 @@ function RegisteredParticipantDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent>
+      <DialogContent finalFocus={finalFocus}>
         <DialogHeader>
           <DialogTitle>{t("surface.addRegistered")}</DialogTitle>
           <DialogDescription>{t("page.addUserDescription")}</DialogDescription>
@@ -258,7 +259,7 @@ export function ParticipantCoordination({
   const entryAccess = useParticipantEntryAccess(data.entryContext);
   const entryDenial = participantEntryDenialMessage(entryAccess);
   const [tab, setTab] = useState("participations");
-  const { dialog, setDialog } = useParticipantCoordination();
+  const { dialog, setDialog, finalFocus } = useParticipantCoordination();
   const reviews = useQuery(
     orpcQuery.duplicateReviews.list.queryOptions({
       input: { partnershipId },
@@ -497,7 +498,7 @@ export function ParticipantCoordination({
               if (!open) setDialog(null);
             }}
           >
-            <DialogContent>
+            <DialogContent finalFocus={finalFocus}>
               <DialogHeader>
                 <DialogTitle>{t("surface.inviteEmail")}</DialogTitle>
                 <DialogDescription>

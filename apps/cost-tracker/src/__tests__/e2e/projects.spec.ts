@@ -604,12 +604,17 @@ test.describe("Cost Tracker Project production path", () => {
       fixture.projectId,
     );
 
-    await page.goto("/partner-organizations");
+    await page.goto("/partners");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
-    // Text-free hook: the assignment dialog lives in the actions overflow
-    // menu and carries a stable test id.
-    await page.getByTestId("partnership-actions-menu").click();
+    const header = page.getByTestId("protected-page-header");
+    await expect(header.getByTestId("new-setup-link")).toBeVisible();
+    if (await header.getByTestId("page-actions-more").isVisible()) {
+      const directAssignment = header.getByTestId("assign-organization");
+      if (!(await directAssignment.isVisible())) {
+        await header.getByTestId("page-actions-more").click();
+      }
+    }
     await page.getByTestId("assign-organization").click();
     const assignment = page.locator('[data-testid="organization-assignment"]');
     await assignment
@@ -651,7 +656,7 @@ test.describe("Cost Tracker Project production path", () => {
     // Text-free: the refreshed row is identified by stable organization id, not copy.
     await expect(
       page.locator(
-        `[data-testid="partnership-row-${fixture.partnerOrganizationId}"]`,
+        `[data-testid="partnership-project-${fixture.projectId}"] [data-organization-id="${fixture.partnerOrganizationId}"]`,
       ),
     ).toBeVisible();
 
@@ -753,7 +758,11 @@ test("opens Organization settings and Team separately from the sidebar", async (
   );
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByTestId("staff-members")).toBeVisible();
+  const invite = page.getByTestId("open-staff-invitation");
+  await invite.click();
   await expect(page.getByTestId("staff-invite")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(invite).toBeFocused();
   await expect(
     page.getByTestId("organization-country").filter({ visible: true }),
   ).toHaveCount(0);

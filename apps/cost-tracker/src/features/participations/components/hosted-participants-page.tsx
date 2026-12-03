@@ -1,7 +1,11 @@
 import { getTranslations } from "@greendex/i18n/server";
 import { headers } from "next/headers";
 
-import { ProtectedPageLayout } from "@/components/protected-page-layout";
+import { PageActionBarLoading } from "@/components/loading-skeletons";
+import {
+  DeferredPageActions,
+  ProtectedPageLayout,
+} from "@/components/protected-page-layout";
 import { HostedParticipantsSection } from "@/features/participations/components/hosted-participants-section";
 import { HostedParticipantsSkeleton } from "@/features/participations/components/loading-skeletons";
 import { PartnershipActionsSection } from "@/features/partnerships/components/partnership-actions-section";
@@ -40,9 +44,6 @@ export default async function HostedParticipantsPage({
           )
           .catch(() => false)
       : false;
-  const action = canManage
-    ? await PartnershipActionsSection({ projectId: id })
-    : undefined;
   const t = await getTranslations("participations.app");
 
   return (
@@ -53,7 +54,11 @@ export default async function HostedParticipantsPage({
           ? { projectId: hostedProject.id, relationship: "hosted" }
           : undefined,
         description: t("reportDescription"),
-        rightButton: action,
+        actionBar: canManage ? (
+          <DeferredPageActions fallback={<PageActionBarLoading count={2} />}>
+            <PartnershipActionsSection projectId={id} />
+          </DeferredPageActions>
+        ) : undefined,
       }}
       bodyFallback={<HostedParticipantsSkeleton />}
     >

@@ -12,8 +12,8 @@ import {
   isClaimReviewable,
   isPartnerEditLocked,
   isSettledClaimStatus,
-  type ClaimStatus,
 } from "@/features/claims/claim-lifecycle";
+import type { ClaimStatus } from "@/features/claims/types";
 
 const acceptedStates: ClaimStatus[] = [
   "in_preparation",

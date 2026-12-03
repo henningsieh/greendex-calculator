@@ -410,7 +410,6 @@ test.describe.serial("Claim draft and costs journey G1, 20–24", () => {
       // participant rows are asserted by role right after.
       await expect(await participationRow(page, people[0]!.id)).toBeVisible();
       await expect(await participationRow(page, people[1]!.id)).toBeVisible();
-      await page.getByTestId("participation-actions-menu").click();
       await page.getByTestId("add-registered-person").click();
       await page
         .getByTestId("participation-user-picker")
@@ -536,7 +535,6 @@ test.describe.serial("Claim draft and costs journey G1, 20–24", () => {
       ).toHaveLength(0);
       await page.reload();
       await expect(row).toHaveCount(0);
-      await page.getByTestId("participation-actions-menu").click();
       await page.getByTestId("add-registered-person").click();
       await page
         .getByTestId("participation-user-picker")
@@ -605,7 +603,6 @@ test.describe.serial("Claim draft and costs journey G1, 20–24", () => {
         { value: "dismiss", label: "Dismiss" },
       ] as const;
       for (const [index, person] of people.entries()) {
-        await page.getByTestId("participation-actions-menu").click();
         await page.getByTestId("add-registered-person").click();
         await page
           .getByTestId("participation-user-picker")

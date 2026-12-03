@@ -3,7 +3,7 @@
 import { useTranslations } from "@greendex/i18n/client";
 
 import { Badge } from "@/components/ui/badge";
-import type { ClaimStatus } from "@/features/claims/claim-lifecycle";
+import type { ClaimStatus } from "@/features/claims/types";
 import { cn } from "@/lib/utils";
 
 const dotClasses = {

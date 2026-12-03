@@ -55,9 +55,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ParticipantsLink } from "@/features/breadcrumbs/components/participants-link";
-import { useParticipationLabel } from "@/features/breadcrumbs/use-participation-label";
-import { ProjectRegisterCard } from "@/features/projects/components/project-card";
+import { useParticipationLabel } from "@/features/participations/use-participation-label";
 import {
   getProjectColumnFilters,
   getProjectSortMode,
@@ -65,14 +63,16 @@ import {
   isProjectPageSize,
   pushColumnFiltersToUrl,
 } from "@/features/projects/components/project-list-filtering";
+import { ProjectRegisterCard } from "@/features/projects/components/project-register-card";
+import { ProjectRegisterParticipantsLink } from "@/features/projects/components/project-register-participants-link";
 import { ProjectStatusBadge } from "@/features/projects/components/project-status-badge";
 import {
   getProjectListQueryOptions,
   isDefaultProjectStatusSelection,
 } from "@/features/projects/list-query-options";
-import type { ProjectListState } from "@/features/projects/list-query-options";
 import type { ProjectListQueryState } from "@/features/projects/types";
 import type { ProjectListRow } from "@/features/projects/types";
+import type { ProjectListState } from "@/features/projects/types";
 import { Link } from "@/lib/i18n/routing";
 import { writePreference } from "@/lib/ui-preferences/browser";
 import {
@@ -221,7 +221,9 @@ export function ResolvedProjectListResults({
   setUrlState: ProjectListQueryState[1];
 }) {
   const t = useTranslations("projects.list");
-  const participantLabel = useParticipationLabel("participants");
+  const participantLabel = useParticipationLabel(
+    scope === "hosted" ? "participants" : "participations",
+  );
   const dateFormat = useDateFormat();
   const isHydrated = useSyncExternalStore(
     () => () => undefined,
@@ -364,31 +366,14 @@ export function ResolvedProjectListResults({
         ),
         cell: ({ row }) => <CountryValue code={row.original.country} />,
       },
-      // The Hosting Participant view is a Hosting read (ADR-0016), so Partner rows
-      // never link to it; their Partnership workspace keeps its own entry.
-      ...(scope === "hosted"
-        ? [
-            {
-              id: "participants",
-              enableSorting: false,
-              // The link names the column, so the header stays bare on screen
-              // while assistive tech keeps the column name.
-              header: () => <span className="sr-only">{participantLabel}</span>,
-              cell: ({ row }: { row: { original: ProjectListRow } }) => (
-                <ParticipantsLink
-                  density="compact"
-                  projectId={row.original.id}
-                  testId={`project-participants-${row.original.id}`}
-                />
-              ),
-            } satisfies ColumnDef<
-              typeof projectListTableFeatures,
-              ProjectListRow
-            >,
-          ]
-        : []),
+      {
+        id: "participants",
+        enableSorting: false,
+        header: () => <span className="sr-only">{participantLabel}</span>,
+        cell: ({ row }) => <ProjectRegisterParticipantsLink row={row.original} />,
+      },
     ],
-    [scope, t, dateFormat, isHydrated, participantLabel],
+    [t, dateFormat, isHydrated, participantLabel],
   );
   const table = useTable({
     columns,
