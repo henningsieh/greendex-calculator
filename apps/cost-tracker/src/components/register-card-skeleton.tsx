@@ -1,32 +1,36 @@
+import type { ReactNode } from "react";
+
 import { RegisterCard } from "@/components/register-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 /**
- * Shared register-card skeleton, rendered on the real `RegisterCard` frame
- * so title row (`gap-2`), detail grid (`minmax(5.5rem,0.7fr)`, `pt-2`) and
- * footer (`pt-1.5`) match the resolved Projects and Claims cards exactly.
- * Only what is unknowable during loading stays sketched: title length,
- * badge text and row values.
+ * Shared register-card skeleton on the real `RegisterCard` frame, so the
+ * header row (`gap-2`), the detail grid (`minmax(5.5rem,0.7fr)`, `pt-2`)
+ * and the footer (`pt-1.5`) match the resolved Projects and Claims cards.
+ * Status badge and footer link differ per register (`compact` project
+ * badges vs `claim-state` badges, `h-6` vs `h-8` links), so callers pass
+ * those nodes — everything else stays sketched identically.
  */
 export function RegisterCardSkeleton({
   rows = 3,
-  footer = true,
   valueClassName = "max-w-36",
+  status,
+  footer,
 }: {
   /** Detail rows; Projects show four, the Claim queue three. */
   rows?: number;
-  /** Trailing action row, like the resolved card footer. */
-  footer?: boolean;
-  /** Cap for the right-aligned value bars; Claims use `max-w-28`. */
+  /** Cap for the right-aligned detail values; Claims use `max-w-28`. */
   valueClassName?: string;
+  /** Status badge node, e.g. a `BadgeSkeleton` in the register's variant. */
+  status: ReactNode;
+  /** Trailing action node, e.g. an `h-6`/`h-8` bar matching the link density. */
+  footer?: ReactNode;
 }) {
   return (
     <RegisterCard
       title={<Skeleton className="h-5 w-2/3" data-testid="loading-skeleton" />}
-      status={
-        <Skeleton className="h-6 w-20 shrink-0" data-testid="loading-skeleton" />
-      }
+      status={status}
       details={Array.from({ length: rows }, (_, index) => ({
         id: `skeleton-row-${index}`,
         label: <Skeleton className="h-4 w-16" data-testid="loading-skeleton" />,
@@ -37,11 +41,7 @@ export function RegisterCardSkeleton({
           />
         ),
       }))}
-      footer={
-        footer ? (
-          <Skeleton className="ml-auto h-4 w-24" data-testid="loading-skeleton" />
-        ) : undefined
-      }
+      footer={footer}
     />
   );
 }

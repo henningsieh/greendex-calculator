@@ -1,6 +1,6 @@
 import { getTranslations } from "@greendex/i18n/server";
 
-import { PageActionBarLoading } from "@/components/loading-skeletons";
+import { PageActionBarSkeleton } from "@/components/page-action-bar";
 import {
   DeferredPageActions,
   ProtectedPageLayout,
@@ -38,7 +38,19 @@ async function OrganizationPageView({ page }: { page: OrganizationPageKind }) {
         ),
         actionBar:
           page === "team" ? (
-            <DeferredPageActions fallback={<PageActionBarLoading count={1} />}>
+            <DeferredPageActions
+              fallback={
+                <PageActionBarSkeleton
+                  actions={[
+                    {
+                      id: "open-staff-invitation",
+                      label: t("team.inviteTitle"),
+                      variant: "default",
+                    },
+                  ]}
+                />
+              }
+            >
               <StaffInviteActionSection />
             </DeferredPageActions>
           ) : undefined,

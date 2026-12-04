@@ -24,8 +24,13 @@ export function ParticipantCard({
       className="h-full gap-0 pb-3 focus-within:border-primary-border"
     >
       <CardHeader className="flex flex-wrap items-start justify-between gap-2 px-4">
-        <CardTitle id={titleId} as="h3" className="min-w-0 wrap-anywhere">
-          {name}
+        <CardTitle id={titleId} as="h3" className="min-w-0 flex-1">
+          <span
+            className="block truncate"
+            title={typeof name === "string" ? name : undefined}
+          >
+            {name}
+          </span>
         </CardTitle>
         {status}
       </CardHeader>

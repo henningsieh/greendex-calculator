@@ -2,7 +2,7 @@
 
 import { useTranslations } from "@greendex/i18n/client";
 
-import { InvisibleLabelSkeleton } from "@/components/invisible-label-skeleton";
+import { BadgeSkeleton } from "@/components/badge-skeleton";
 import {
   LoadingRegion,
   ProtectedRouteHeaderLoading,
@@ -13,7 +13,6 @@ import {
   SectionTabsContent,
   SectionTabsSkeleton,
 } from "@/components/section-tabs";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardAction, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -138,9 +137,7 @@ function ProjectPartnershipManagerContent() {
                   />
                 </div>
                 <CardAction>
-                  <Badge variant="ember-pill">
-                    <InvisibleLabelSkeleton>0</InvisibleLabelSkeleton>
-                  </Badge>
+                  <BadgeSkeleton variant="ember-pill" label="0" />
                 </CardAction>
               </CardHeader>
               <CardContent>
@@ -153,7 +150,7 @@ function ProjectPartnershipManagerContent() {
                       />
                       <div className="min-w-0 flex-1 sm:flex sm:items-baseline sm:justify-between sm:gap-4">
                         <Skeleton
-                          className="h-6 w-2/3 max-w-full"
+                          className="h-5 w-2/3 max-w-full"
                           data-testid="loading-skeleton"
                         />
                         <Skeleton

@@ -3,8 +3,10 @@
 import { useTranslations } from "@greendex/i18n/client";
 import { EllipsisIcon } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 import { ButtonLink, buttonLinkClassName } from "@/components/button-link";
+import { InvisibleLabelSkeleton } from "@/components/invisible-label-skeleton";
 import type { PageAction } from "@/components/page-action-bar/types";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -270,6 +272,52 @@ export function PageActionBar({ actions }: { actions: readonly PageAction[] }) {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Loading twin of `PageActionBar`: the same single flex bar (`flex
+ * flex-wrap items-center gap-2`) with disabled buttons that keep their real
+ * icon + label rendered invisible and a skeleton bar painted over it, so
+ * every page that defers its header actions reserves the exact same boxes
+ * the resolved bar will take. Optional `children` (e.g. a guide trigger
+ * that never suspends) render after the sketched buttons in the same bar.
+ */
+export function PageActionBarSkeleton({
+  actions,
+  children,
+}: {
+  actions: readonly {
+    id: string;
+    label: ReactNode;
+    icon?: ReactNode;
+    variant: "default" | "outline" | "ghost";
+    align?: "start" | "end";
+  }[];
+  children?: ReactNode;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className="relative flex min-w-0 flex-wrap items-center gap-2"
+    >
+      {actions.map((action) => (
+        <Button
+          key={action.id}
+          // oxlint-disable-next-line shadcn/no-restyle -- Page actions must wrap long labels at high zoom.
+          className={cn(wrap, action.align === "end" && "ml-auto")}
+          disabled
+          type="button"
+          variant={action.variant}
+        >
+          <InvisibleLabelSkeleton className="inline-flex items-center gap-1.5">
+            {action.icon}
+            <span className="min-w-0 wrap-anywhere">{action.label}</span>
+          </InvisibleLabelSkeleton>
+        </Button>
+      ))}
+      {children}
     </div>
   );
 }

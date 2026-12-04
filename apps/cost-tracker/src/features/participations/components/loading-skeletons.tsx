@@ -2,6 +2,7 @@
 
 import { useTranslations } from "@greendex/i18n/client";
 
+import { BadgeSkeleton } from "@/components/badge-skeleton";
 import {
   LoadingRegion,
   ProtectedRouteHeaderLoading,
@@ -107,27 +108,21 @@ export function HostedParticipantsSkeleton() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <Skeleton
-                className="h-6 w-48 max-w-full"
+                className="h-7 w-48 max-w-full"
                 data-testid="loading-skeleton"
               />
               <Skeleton
-                className="mt-1 h-4 w-32 max-w-full"
+                className="mt-1 h-5 w-32 max-w-full"
                 data-testid="loading-skeleton"
               />
             </div>
             <div className="flex flex-wrap gap-2">
-              <Skeleton
-                className="h-6 w-24 max-w-full"
-                data-testid="loading-skeleton"
+              <BadgeSkeleton
+                variant="default"
+                label={t("report.participantCount", { count: 0 })}
               />
-              <Skeleton
-                className="h-6 w-20 max-w-full"
-                data-testid="loading-skeleton"
-              />
-              <Skeleton
-                className="h-6 w-20 max-w-full"
-                data-testid="loading-skeleton"
-              />
+              <BadgeSkeleton variant="secondary" label={t("report.completed")} />
+              <BadgeSkeleton variant="secondary" label={t("report.pending")} />
             </div>
           </div>
           <ParticipantGridSkeleton />
@@ -253,6 +248,7 @@ export function ParticipantDetailsSkeleton() {
  * Name length, badge text and field values stay sketched.
  */
 export function ParticipantGridSkeleton() {
+  const t = useTranslations("participations");
   return (
     <div
       aria-hidden="true"
@@ -263,7 +259,10 @@ export function ParticipantGridSkeleton() {
           key={index}
           name={<Skeleton className="h-7 w-2/3" data-testid="loading-skeleton" />}
           status={
-            <Skeleton className="h-6 w-20" data-testid="loading-skeleton" />
+            <BadgeSkeleton
+              variant="secondary"
+              label={t("report.agreementCompleted")}
+            />
           }
           fields={[0, 1].map((_row) => ({
             label: (

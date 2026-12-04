@@ -1,13 +1,13 @@
 import { getTranslations } from "@greendex/i18n/server";
 import { headers } from "next/headers";
 
-import { PageActionBarLoading } from "@/components/loading-skeletons";
 import {
   DeferredPageActions,
   ProtectedPageLayout,
 } from "@/components/protected-page-layout";
 import { HostedParticipantsSection } from "@/features/participations/components/hosted-participants-section";
 import { HostedParticipantsSkeleton } from "@/features/participations/components/loading-skeletons";
+import { PartnershipActionsSkeleton } from "@/features/partnerships/components/partnership-actions-loading";
 import { PartnershipActionsSection } from "@/features/partnerships/components/partnership-actions-section";
 import { hasCostTrackerPermissions } from "@/lib/orpc/middleware";
 import { orpcQuery } from "@/lib/orpc/orpc";
@@ -55,7 +55,7 @@ export default async function HostedParticipantsPage({
           : undefined,
         description: t("reportDescription"),
         actionBar: canManage ? (
-          <DeferredPageActions fallback={<PageActionBarLoading count={2} />}>
+          <DeferredPageActions fallback={<PartnershipActionsSkeleton />}>
             <PartnershipActionsSection projectId={id} />
           </DeferredPageActions>
         ) : undefined,

@@ -2,8 +2,10 @@
 
 import { useTranslations } from "@greendex/i18n/client";
 
+import { BadgeSkeleton } from "@/components/badge-skeleton";
 import { LoadingRegion } from "@/components/loading-skeletons";
 import { RegisterCardSkeleton } from "@/components/register-card-skeleton";
+import { badgeCompact } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -47,6 +49,7 @@ const TABLE_SKELETON_COLUMNS = [
  * column fewer, which only changes width, not height.
  */
 function TableSkeleton({ rows = 6 }: { rows?: number }) {
+  const t = useTranslations("projects");
   return (
     <div
       className="hidden @4xl/content:block"
@@ -79,20 +82,27 @@ function TableSkeleton({ rows = 6 }: { rows?: number }) {
               {TABLE_SKELETON_COLUMNS.map((width, column) => (
                 <div className={cn("shrink-0 px-2 py-3", width)} key={column}>
                   {/* Row height comes from the tallest cell: the settlement
-                      badge (24px) and the Participants link (24px). Text-only
-                      cells keep the 16px line box. The Participants cell is
+                      badge and the Participants link. Text-only cells keep
+                      the 16px line box. The Participants cell is
                       right-aligned in the real table, so its bar is too. */}
-                  <Skeleton
-                    className={cn(
-                      column === 0 && "h-6 w-20",
-                      column === TABLE_SKELETON_COLUMNS.length - 1 &&
-                        "ml-auto h-6 w-2/3",
-                      column > 0 &&
-                        column < TABLE_SKELETON_COLUMNS.length - 1 &&
-                        "h-4 w-full",
-                    )}
-                    data-testid="loading-skeleton"
-                  />
+                  {column === 0 ? (
+                    <BadgeSkeleton
+                      variant="status-attention"
+                      className={badgeCompact}
+                      label={t("list.status.open")}
+                    />
+                  ) : (
+                    <Skeleton
+                      className={cn(
+                        column === TABLE_SKELETON_COLUMNS.length - 1 &&
+                          "ml-auto h-6 w-2/3",
+                        column > 0 &&
+                          column < TABLE_SKELETON_COLUMNS.length - 1 &&
+                          "h-4 w-full",
+                      )}
+                      data-testid="loading-skeleton"
+                    />
+                  )}
                 </div>
               ))}
             </div>
@@ -109,10 +119,27 @@ function TableSkeleton({ rows = 6 }: { rows?: number }) {
  * card-internal height stays approximate while the outer rhythm is exact.
  */
 function CardsSkeleton({ count = 3 }: { count?: number }) {
+  const t = useTranslations("projects");
   return (
     <div className="grid grid-cols-1 gap-3 @2xl/content:grid-cols-2 @4xl/content:hidden">
       {Array.from({ length: count }, (_, index) => (
-        <RegisterCardSkeleton key={index} rows={4} />
+        <RegisterCardSkeleton
+          key={index}
+          rows={4}
+          status={
+            <BadgeSkeleton
+              variant="status-attention"
+              className={badgeCompact}
+              label={t("list.status.open")}
+            />
+          }
+          footer={
+            <Skeleton
+              className="ml-auto h-6 w-24"
+              data-testid="loading-skeleton"
+            />
+          }
+        />
       ))}
     </div>
   );
@@ -147,9 +174,9 @@ export function ProjectListResultsLoadingContent() {
 
 /** Boundary fallback for the register inside the resolved list. */
 export function ProjectListResultsLoading() {
-  const t = useTranslations("projects.loading");
+  const t = useTranslations("projects");
   return (
-    <LoadingRegion label={t("list")}>
+    <LoadingRegion label={t("loading.list")}>
       <ProjectListResultsLoadingContent />
     </LoadingRegion>
   );

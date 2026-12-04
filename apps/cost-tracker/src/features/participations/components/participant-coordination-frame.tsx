@@ -1,18 +1,16 @@
 "use client";
 
 import { useTranslations } from "@greendex/i18n/client";
-import { LinkIcon, MailPlusIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useRef, useState } from "react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 
-import { PageActionBar } from "@/components/page-action-bar";
 import type { PageActionTrigger } from "@/components/page-action-bar/types";
 import { ProtectedPageLayout } from "@/components/protected-page-layout";
 import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import type { ProjectNavigationContext } from "@/features/breadcrumbs/types";
-import { useReadyOrganizationContext } from "@/features/organizations/organization-switch";
+import { DeferredParticipantCoordinationActions } from "@/features/participations/components/participant-coordination-actions";
 
 type ParticipantDialog = "registered" | "invite" | null;
 
@@ -62,15 +60,9 @@ export function ParticipantCoordinationFrame({
   children: ReactNode;
   bodyFallback?: ReactNode;
 }) {
-  const t = useTranslations("participations");
-  const organization = useReadyOrganizationContext();
   const [dialog, setDialog] = useState<ParticipantDialog>(null);
   const trigger = useRef<PageActionTrigger>(null);
   const frame = useRef<HTMLDivElement>(null);
-  const showAction =
-    action &&
-    organization?.userId === action.userId &&
-    organization.organizationId === action.organizationId;
 
   return (
     <ParticipantCoordinationContext.Provider
@@ -90,35 +82,14 @@ export function ParticipantCoordinationFrame({
           page: "participations",
           context,
           description,
-          actionBar: showAction ? (
-            <PageActionBar
-              actions={[
-                {
-                  kind: "command",
-                  label: t("surface.addRegistered"),
-                  id: "add-registered-person",
-                  primary: true,
-                  disabled: action.archived,
-                  icon: <LinkIcon aria-hidden="true" />,
-                  onSelect: (element) => {
-                    trigger.current = element;
-                    setDialog("registered");
-                  },
-                },
-                {
-                  kind: "command",
-                  label: t("surface.inviteEmail"),
-                  id: "invite-person-email",
-                  disabled: action.archived,
-                  icon: <MailPlusIcon aria-hidden="true" />,
-                  onSelect: (element) => {
-                    trigger.current = element;
-                    setDialog("invite");
-                  },
-                },
-              ]}
+          actionBar: (
+            <DeferredParticipantCoordinationActions
+              action={action}
+              onTrigger={(element) => {
+                trigger.current = element;
+              }}
             />
-          ) : undefined,
+          ),
         }}
         bodyFallback={bodyFallback}
       >

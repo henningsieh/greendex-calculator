@@ -2,6 +2,7 @@
 
 import { useTranslations } from "@greendex/i18n/client";
 
+import { BadgeSkeleton } from "@/components/badge-skeleton";
 import { InvisibleLabelSkeleton } from "@/components/invisible-label-skeleton";
 import {
   LoadingRegion,
@@ -176,9 +177,9 @@ export function OrganizationTeamSkeleton() {
                         />
                       </TableCell>
                       <TableCell>
-                        <Skeleton
-                          className="h-6 w-20 max-w-full"
-                          data-testid="loading-skeleton"
+                        <BadgeSkeleton
+                          variant="secondary"
+                          label={t("roles.owner")}
                         />
                       </TableCell>
                     </TableRow>
