@@ -6,7 +6,10 @@ import {
   ProtectedPageLayout,
 } from "@/components/protected-page-layout";
 import { resolveActiveMembershipRole } from "@/features/organizations/access";
-import { OrganizationSectionSkeleton } from "@/features/organizations/components/organization-loading-states";
+import {
+  OrganizationSettingsSkeleton,
+  OrganizationTeamSkeleton,
+} from "@/features/organizations/components/organization-loading-states";
 import { OrganizationPageSection } from "@/features/organizations/components/organization-page-section";
 import { StaffInviteAction } from "@/features/organizations/components/staff-invite-action";
 import type { OrganizationPageKind } from "@/features/organizations/types";
@@ -40,7 +43,13 @@ async function OrganizationPageView({ page }: { page: OrganizationPageKind }) {
             </DeferredPageActions>
           ) : undefined,
       }}
-      bodyFallback={<OrganizationSectionSkeleton />}
+      bodyFallback={
+        page === "settings" ? (
+          <OrganizationSettingsSkeleton />
+        ) : (
+          <OrganizationTeamSkeleton />
+        )
+      }
     >
       <OrganizationPageSection page={page} />
     </ProtectedPageLayout>

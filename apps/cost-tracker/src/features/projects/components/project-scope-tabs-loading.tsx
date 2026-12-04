@@ -4,9 +4,8 @@ import { useTranslations } from "@greendex/i18n/client";
 
 import {
   SectionTabs,
-  SectionTabsList,
   SectionTabsRow,
-  SectionTabsTrigger,
+  SectionTabsSkeleton,
 } from "@/components/section-tabs";
 import { ProjectListMetricsLoading } from "@/features/projects/components/project-list-metrics-loading";
 
@@ -29,21 +28,12 @@ export function ProjectScopeTabsLoading({
   return (
     <SectionTabsRow>
       <SectionTabs defaultValue="hosted">
-        <SectionTabsList aria-hidden="true">
-          {(["hosted", "partner"] as const).map((scope) => (
-            /* Same inline-flex wrapper the resolved tabs get from their
-                 TooltipTrigger; it keeps the skeleton trigger the same auto
-                 height as the real one. */
-            <span className="inline-flex" key={scope}>
-              <SectionTabsTrigger value={scope} disabled>
-                <span className="relative">
-                  <span className="invisible">{t(scope)}</span>
-                  <span className="absolute inset-0 rounded-sm bg-muted motion-safe:animate-pulse" />
-                </span>
-              </SectionTabsTrigger>
-            </span>
-          ))}
-        </SectionTabsList>
+        <SectionTabsSkeleton
+          tabs={[
+            { value: "hosted", label: t("hosted") },
+            { value: "partner", label: t("partner") },
+          ]}
+        />
       </SectionTabs>
       {showMetrics ? <ProjectListMetricsLoading /> : null}
     </SectionTabsRow>

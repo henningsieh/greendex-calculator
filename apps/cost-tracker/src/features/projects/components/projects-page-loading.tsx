@@ -4,7 +4,7 @@ import { useTranslations } from "@greendex/i18n/client";
 
 import {
   LoadingRegion,
-  ProtectedPageHeaderLoading,
+  ProtectedRouteHeaderLoading,
 } from "@/components/loading-skeletons";
 import { ProtectedPageFrame } from "@/components/protected-page-layout";
 import { ProjectListLoadingContent } from "@/features/projects/components/project-list-loading";
@@ -17,7 +17,11 @@ export function ProjectsPageLoading() {
   const t = useTranslations("projects.loading");
   return (
     <LoadingRegion label={t("projects")}>
-      <ProtectedPageFrame header={<ProtectedPageHeaderLoading actionCount={1} />}>
+      <ProtectedPageFrame
+        header={
+          <ProtectedRouteHeaderLoading breadcrumbSegments={0} actionCount={1} />
+        }
+      >
         <ProjectListLoadingContent />
       </ProtectedPageFrame>
     </LoadingRegion>

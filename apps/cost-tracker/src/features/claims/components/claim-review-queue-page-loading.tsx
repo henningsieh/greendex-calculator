@@ -4,7 +4,7 @@ import { useTranslations } from "@greendex/i18n/client";
 
 import {
   LoadingRegion,
-  ProtectedPageHeaderLoading,
+  ProtectedRouteHeaderLoading,
 } from "@/components/loading-skeletons";
 import { ProtectedPageFrame } from "@/components/protected-page-layout";
 import { ClaimReviewQueueLoadingContent } from "@/features/claims/components/claim-review-queue-loading";
@@ -17,7 +17,9 @@ export function ClaimReviewQueuePageLoading() {
   const t = useTranslations("claims.loading");
   return (
     <LoadingRegion label={t("submitted")}>
-      <ProtectedPageFrame header={<ProtectedPageHeaderLoading />}>
+      <ProtectedPageFrame
+        header={<ProtectedRouteHeaderLoading breadcrumbSegments={0} />}
+      >
         <ClaimReviewQueueLoadingContent />
       </ProtectedPageFrame>
     </LoadingRegion>

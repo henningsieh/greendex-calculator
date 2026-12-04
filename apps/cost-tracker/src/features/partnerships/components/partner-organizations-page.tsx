@@ -1,18 +1,16 @@
 import "@/lib/orpc/client.server";
 import { getTranslations } from "@greendex/i18n/server";
 
-import { PageActionBarLoading } from "@/components/loading-skeletons";
 import {
   DeferredPageActions,
   ProtectedPageLayout,
 } from "@/components/protected-page-layout";
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
-import {
-  PartnerGuideActionBar,
-  PartnerGuideDialog,
-} from "@/features/partnerships/components/partner-guide-dialog";
+import { PartnerGuideDialog } from "@/features/partnerships/components/partner-guide-dialog";
+import { PartnerGuideActionBar } from "@/features/partnerships/components/partner-guide-dialog";
+import { PartnerPageActionsLoading } from "@/features/partnerships/components/partner-page-actions-loading";
 import { PartnershipActionsSection } from "@/features/partnerships/components/partnership-actions-section";
-import { ProjectPartnershipsSkeleton } from "@/features/partnerships/components/partnership-loading-states";
+import { PartnerOrganizationsBodySkeleton } from "@/features/partnerships/components/partnership-loading-states";
 import { ProjectPartnershipSection } from "@/features/partnerships/components/project-partnership-section";
 import { canManagePartnerships } from "@/features/partnerships/management-access";
 import { hasOrganizationMembership } from "@/lib/session";
@@ -31,20 +29,13 @@ export default async function PartnerOrganizationsPage() {
           description: t("partnerOrganizations.page.description"),
           actionBar: (
             <PartnerGuideDialog>
-              <DeferredPageActions
-                fallback={
-                  <>
-                    <PageActionBarLoading count={2} />
-                    <PartnerGuideActionBar />
-                  </>
-                }
-              >
+              <DeferredPageActions fallback={<PartnerPageActionsLoading />}>
                 <PartnerPageActions canCreate={canCreate} />
               </DeferredPageActions>
             </PartnerGuideDialog>
           ),
         }}
-        bodyFallback={<ProjectPartnershipsSkeleton />}
+        bodyFallback={<PartnerOrganizationsBodySkeleton />}
       >
         <ProjectPartnershipSection canCreate={canCreate} />
       </ProtectedPageLayout>
