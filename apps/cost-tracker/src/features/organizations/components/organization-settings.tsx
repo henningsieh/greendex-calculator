@@ -13,7 +13,7 @@ import { Controller, useForm } from "react-hook-form";
 import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
 import { EUCountrySelector } from "@/components/eu-country-selector";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
@@ -67,14 +67,7 @@ function SettingsForm({
   const { name: nameError, country: countryError } = errors;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <span className="wrap-anywhere">
-            {t("title", { organization: organization.name })}
-          </span>
-        </CardTitle>
-      </CardHeader>
+    <Card className="w-full max-w-2xl">
       <CardContent>
         <form
           onSubmit={form.handleSubmit((values) => {
@@ -86,7 +79,7 @@ function SettingsForm({
               update.mutate(values);
           })}
         >
-          <FieldGroup className="max-w-lg gap-4">
+          <FieldGroup className="gap-4">
             <Field data-invalid={!!nameError}>
               <FieldLabel htmlFor="organization-name">{t("name")}</FieldLabel>
               <Input
@@ -121,7 +114,7 @@ function SettingsForm({
                   <EUCountrySelector
                     id="organization-country"
                     data-testid="organization-country"
-                    className="w-full max-w-80"
+                    className="w-full"
                     aria-required="true"
                     aria-invalid={!!countryError}
                     aria-describedby={
