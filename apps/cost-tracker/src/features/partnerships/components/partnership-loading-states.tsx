@@ -2,6 +2,7 @@
 
 import { useTranslations } from "@greendex/i18n/client";
 
+import { InvisibleLabelSkeleton } from "@/components/invisible-label-skeleton";
 import {
   LoadingRegion,
   ProtectedRouteHeaderLoading,
@@ -12,7 +13,8 @@ import {
   SectionTabsContent,
   SectionTabsSkeleton,
 } from "@/components/section-tabs";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardAction, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
@@ -92,11 +94,12 @@ function PartnerOrganizationsBodyContent() {
 }
 
 /**
- * Mirrors `ProjectPartnershipManager` with data: the `text-2xl` section
- * title row with its search field (`h-10`, `sm:w-64`), then the
- * `grid gap-4 lg:grid-cols-2` register. Each card keeps the real `Card`
- * frame: a header row (icon `size-4`, title `h-5`, pill badge `h-7`) and
- * two `flex items-start gap-3` rows (icon + name + date + menu trigger).
+ * Mirrors `ProjectPartnershipManager` on its real frame (`Card`,
+ * `CardHeader`, `CardAction`, real `ember-pill` `Badge`): title bar `h-7`
+ * for the `text-lg` title, name `h-6` for `text-base`, date `h-5` for
+ * `text-sm`, menu `size-9` for the `icon-sm` trigger. The badge keeps its
+ * real frame with an invisible count, so its fractional height matches.
+ * Only wrapping names and the live counts stay sketched.
  */
 function ProjectPartnershipManagerContent() {
   return (
@@ -108,7 +111,7 @@ function ProjectPartnershipManagerContent() {
             data-testid="loading-skeleton"
           />
           <Skeleton
-            className="mt-1 h-4 w-72 max-w-full"
+            className="mt-1 h-5 w-72 max-w-full"
             data-testid="loading-skeleton"
           />
         </div>
@@ -130,16 +133,15 @@ function ProjectPartnershipManagerContent() {
                     data-testid="loading-skeleton"
                   />
                   <Skeleton
-                    className="h-5 w-2/3 max-w-full"
+                    className="h-7 w-2/3 max-w-full"
                     data-testid="loading-skeleton"
                   />
                 </div>
-                <div className="col-start-2 row-span-2 row-start-1 self-start justify-self-end">
-                  <Skeleton
-                    className="h-7 w-20 max-w-full"
-                    data-testid="loading-skeleton"
-                  />
-                </div>
+                <CardAction>
+                  <Badge variant="ember-pill">
+                    <InvisibleLabelSkeleton>0</InvisibleLabelSkeleton>
+                  </Badge>
+                </CardAction>
               </CardHeader>
               <CardContent>
                 <ul className="grid gap-3">
@@ -151,16 +153,16 @@ function ProjectPartnershipManagerContent() {
                       />
                       <div className="min-w-0 flex-1 sm:flex sm:items-baseline sm:justify-between sm:gap-4">
                         <Skeleton
-                          className="h-4 w-2/3 max-w-full"
+                          className="h-6 w-2/3 max-w-full"
                           data-testid="loading-skeleton"
                         />
                         <Skeleton
-                          className="mt-1 h-4 w-24 max-w-full sm:mt-0"
+                          className="h-5 w-24 max-w-full"
                           data-testid="loading-skeleton"
                         />
                       </div>
                       <Skeleton
-                        className="size-7 shrink-0"
+                        className="size-9 shrink-0"
                         data-testid="loading-skeleton"
                       />
                     </li>

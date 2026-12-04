@@ -9,10 +9,10 @@ export function ParticipantCard({
   actions,
   titleId,
 }: {
-  name: string;
+  name: ReactNode;
   titleId?: string;
   status: ReactNode;
-  fields: { label: string; value: ReactNode }[];
+  fields: { label: ReactNode; value: ReactNode }[];
   actions?: [ReactNode] | [ReactNode, ReactNode];
 }) {
   return (
@@ -31,8 +31,8 @@ export function ParticipantCard({
       </CardHeader>
       <CardContent className="mt-2 px-4">
         <dl className="grid grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] items-baseline gap-x-4 gap-y-1 border-t border-border/60 pt-2 text-xs">
-          {fields.map(({ label, value }) => (
-            <Fragment key={label}>
+          {fields.map(({ label, value }, index) => (
+            <Fragment key={index}>
               <dt className="min-w-0 wrap-anywhere text-muted-foreground">
                 {label}
               </dt>
@@ -67,7 +67,7 @@ export function ParticipantGrid({
   return (
     <ul
       aria-label={label}
-      className="grid grid-cols-1 gap-4 @2xl/content:grid-cols-2 @5xl/content:grid-cols-3"
+      className="grid grid-cols-1 gap-4 @2xl/content:grid-cols-2 @4xl/content:grid-cols-3"
     >
       {children}
     </ul>

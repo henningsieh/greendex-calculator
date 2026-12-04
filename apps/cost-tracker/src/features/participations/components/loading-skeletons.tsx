@@ -15,6 +15,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ParticipantCard } from "@/features/participations/components/participant-card";
 
 /**
  * Mirrors `ParticipationProjectHeader` block for block: the same `Card`
@@ -246,25 +247,36 @@ export function ParticipantDetailsSkeleton() {
   );
 }
 
+/**
+ * Participant grid on the real `ParticipantCard` frame (ember, `gap-0`),
+ * so header inset, detail grid and spacing match the resolved cards.
+ * Name length, badge text and field values stay sketched.
+ */
 export function ParticipantGridSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="grid grid-cols-1 gap-4 @2xl/content:grid-cols-2 @5xl/content:grid-cols-3"
+      className="grid grid-cols-1 gap-4 @2xl/content:grid-cols-2 @4xl/content:grid-cols-3"
     >
       {Array.from({ length: 3 }, (_, index) => (
-        <Card key={index}>
-          <CardHeader>
-            <Skeleton
-              className="h-5 w-2/3 max-w-full"
-              data-testid="loading-skeleton"
-            />
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <Skeleton className="h-4 w-full" data-testid="loading-skeleton" />
-            <Skeleton className="h-4 w-2/3" data-testid="loading-skeleton" />
-          </CardContent>
-        </Card>
+        <ParticipantCard
+          key={index}
+          name={<Skeleton className="h-7 w-2/3" data-testid="loading-skeleton" />}
+          status={
+            <Skeleton className="h-6 w-20" data-testid="loading-skeleton" />
+          }
+          fields={[0, 1].map((_row) => ({
+            label: (
+              <Skeleton className="h-4 w-16" data-testid="loading-skeleton" />
+            ),
+            value: (
+              <Skeleton
+                className="ml-auto h-4 w-full max-w-36"
+                data-testid="loading-skeleton"
+              />
+            ),
+          }))}
+        />
       ))}
     </div>
   );

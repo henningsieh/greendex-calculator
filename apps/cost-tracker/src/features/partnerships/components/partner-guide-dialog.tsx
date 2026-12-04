@@ -43,6 +43,8 @@ export function PartnerGuideDialog({ children }: { children?: ReactNode }) {
     id: "partner-guide-trigger",
     label: t("dialogTrigger"),
     icon: <InfoIcon aria-hidden="true" />,
+    variant: "ghost",
+    align: "end",
     onSelect: (element) => {
       trigger.current = element;
       setOpen(true);

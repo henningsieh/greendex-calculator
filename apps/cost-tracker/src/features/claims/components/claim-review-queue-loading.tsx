@@ -1,9 +1,9 @@
 "use client";
 
 import { useTranslations } from "@greendex/i18n/client";
-import { Fragment } from "react";
 
 import { LoadingRegion } from "@/components/loading-skeletons";
+import { RegisterCardSkeleton } from "@/components/register-card-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ClaimReviewQueueFiltersLoading } from "@/features/claims/components/claim-review-queue-filters-loading";
 import { cn } from "@/lib/utils";
@@ -72,31 +72,7 @@ export function ClaimReviewQueueLoadingContent() {
 
       <div className="grid grid-cols-1 gap-3 @2xl/content:grid-cols-2 @4xl/content:hidden">
         {Array.from({ length: 3 }, (_, index) => (
-          <div className="rounded-xl border bg-card px-4 py-3.5" key={index}>
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <Skeleton className="h-5 w-2/3" data-testid="loading-skeleton" />
-              <Skeleton
-                className="h-6 w-20 shrink-0"
-                data-testid="loading-skeleton"
-              />
-            </div>
-            <div className="mt-2 grid grid-cols-[minmax(5.5rem,0.7fr)_minmax(0,1.3fr)] items-baseline gap-x-4 gap-y-1 border-t pt-2">
-              {Array.from({ length: 3 }, (_, detail) => (
-                <Fragment key={detail}>
-                  <Skeleton className="h-4 w-16" data-testid="loading-skeleton" />
-                  <div className="flex justify-end">
-                    <Skeleton
-                      className="h-4 w-full max-w-28"
-                      data-testid="loading-skeleton"
-                    />
-                  </div>
-                </Fragment>
-              ))}
-            </div>
-            <div className="mt-2 flex justify-end border-t pt-2">
-              <Skeleton className="h-4 w-24" data-testid="loading-skeleton" />
-            </div>
-          </div>
+          <RegisterCardSkeleton key={index} rows={3} valueClassName="max-w-28" />
         ))}
       </div>
 

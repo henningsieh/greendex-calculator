@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Link } from "@/lib/i18n/routing";
+import { cn } from "@/lib/utils";
 
 export function visiblePageActionCount(
   widths: readonly number[],
@@ -140,9 +141,13 @@ export function PageActionBar({ actions }: { actions: readonly PageAction[] }) {
     </>
   );
   const variant = (action: PageAction) =>
-    action === ordered[0] && action.kind === "command" && action.primary
-      ? "default"
-      : "outline";
+    action.kind === "command" && action.variant
+      ? action.variant
+      : action === ordered[0] && action.kind === "command" && action.primary
+        ? "default"
+        : "outline";
+  const align = (action: PageAction) =>
+    action.kind === "command" && action.align === "end" ? "ml-auto" : undefined;
   const resolveTrigger = (id: string) => () => {
     const container = bar.current;
     return container
@@ -174,7 +179,7 @@ export function PageActionBar({ actions }: { actions: readonly PageAction[] }) {
           <Button
             key={action.id}
             // oxlint-disable-next-line shadcn/no-restyle -- Page actions must wrap long labels at high zoom.
-            className={wrap}
+            className={cn(wrap, align(action))}
             data-testid={action.id}
             disabled={action.disabled}
             onClick={() => action.onSelect(resolveTrigger(action.id))}

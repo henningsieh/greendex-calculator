@@ -1,9 +1,9 @@
 "use client";
 
 import { useTranslations } from "@greendex/i18n/client";
-import { Fragment } from "react";
 
 import { LoadingRegion } from "@/components/loading-skeletons";
+import { RegisterCardSkeleton } from "@/components/register-card-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -104,39 +104,15 @@ function TableSkeleton({ rows = 6 }: { rows?: number }) {
 }
 
 /**
- * Below wide: project cards (rounded-xl, px-4 py-3.5) with title row, a
- * four-row detail grid and a trailing action row. Counts are sketched, so
+ * Below wide: project cards with a four-row detail grid and a trailing
+ * action row, on the real `RegisterCard` frame. Counts are sketched, so
  * card-internal height stays approximate while the outer rhythm is exact.
  */
 function CardsSkeleton({ count = 3 }: { count?: number }) {
   return (
     <div className="grid grid-cols-1 gap-3 @2xl/content:grid-cols-2 @4xl/content:hidden">
       {Array.from({ length: count }, (_, index) => (
-        <div className="rounded-xl border bg-card px-4 py-3.5" key={index}>
-          <div className="flex items-start justify-between gap-3">
-            <Skeleton className="h-5 w-2/3" data-testid="loading-skeleton" />
-            <Skeleton
-              className="h-6 w-20 shrink-0"
-              data-testid="loading-skeleton"
-            />
-          </div>
-          <div className="mt-2 grid grid-cols-[minmax(5.5rem,0.7fr)_minmax(0,1.3fr)] items-baseline gap-x-4 gap-y-1 border-t pt-2">
-            {Array.from({ length: 4 }, (_, detail) => (
-              <Fragment key={detail}>
-                <Skeleton className="h-4 w-16" data-testid="loading-skeleton" />
-                <div className="flex justify-end">
-                  <Skeleton
-                    className="h-4 w-full max-w-36"
-                    data-testid="loading-skeleton"
-                  />
-                </div>
-              </Fragment>
-            ))}
-          </div>
-          <div className="mt-2 flex justify-end border-t pt-2">
-            <Skeleton className="h-4 w-24" data-testid="loading-skeleton" />
-          </div>
-        </div>
+        <RegisterCardSkeleton key={index} rows={4} />
       ))}
     </div>
   );
