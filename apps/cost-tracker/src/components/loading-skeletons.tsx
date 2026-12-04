@@ -1,3 +1,9 @@
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbList,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -65,9 +71,71 @@ export function ProtectedPageHeaderLoading({
   );
 }
 
+/**
+ * Mirrors `BreadcrumbTrail` geometry: the `text-xs` list keeps a 16px line
+ * box, so each bar is `h-4`. The wrapper keeps the shell's `space-y-4`
+ * rhythm, so the page header below does not shift down when the real
+ * breadcrumb resolves.
+ */
+export function BreadcrumbTrailLoading({
+  segments = 2,
+}: {
+  segments?: number;
+} = {}) {
+  return (
+    <Breadcrumb className="min-w-0" aria-hidden="true">
+      <BreadcrumbList>
+        {Array.from({ length: segments }, (_, index) => (
+          <span key={index} className="contents">
+            <BreadcrumbItem className="max-w-full min-w-0">
+              <Skeleton
+                className="h-4 w-20 max-w-full"
+                data-testid="loading-skeleton"
+              />
+            </BreadcrumbItem>
+            <BreadcrumbSeparator>
+              <span
+                className="block size-3.5 rounded-sm bg-muted motion-safe:animate-pulse"
+                data-testid="loading-skeleton"
+              />
+            </BreadcrumbSeparator>
+          </span>
+        ))}
+        <BreadcrumbItem>
+          <Skeleton
+            className="h-4 w-28 max-w-full"
+            data-testid="loading-skeleton"
+          />
+        </BreadcrumbItem>
+      </BreadcrumbList>
+    </Breadcrumb>
+  );
+}
+
+/**
+ * Mirrors `ProtectedRouteHeader`: the same `min-w-0 space-y-4` frame with
+ * a breadcrumb skeleton above the page-header skeleton. Every route
+ * fallback must use this (not `ProtectedPageHeaderLoading` alone), or the
+ * header jumps down by the breadcrumb height + gap when the route resolves.
+ */
+export function ProtectedRouteHeaderLoading({
+  actionCount = 0,
+  breadcrumbSegments = 2,
+}: {
+  actionCount?: number;
+  breadcrumbSegments?: number;
+} = {}) {
+  return (
+    <div className="min-w-0 space-y-4">
+      <BreadcrumbTrailLoading segments={breadcrumbSegments} />
+      <ProtectedPageHeaderLoading actionCount={actionCount} />
+    </div>
+  );
+}
+
 export function PageActionBarLoading({ count }: { count: number }) {
   return (
-    <div aria-hidden="true" className="flex flex-wrap gap-2">
+    <div aria-hidden="true" className="flex min-w-0 flex-wrap items-center gap-2">
       {Array.from({ length: count }, (_, index) => (
         <Skeleton
           key={index}
