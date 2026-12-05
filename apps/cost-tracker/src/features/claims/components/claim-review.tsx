@@ -1,6 +1,5 @@
 "use client";
 
-import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
 import { PROJECT_PARTICIPATION_CREATE } from "@greendex/auth/project-authorization";
 import { useFormatter, useTranslations } from "@greendex/i18n/client";
 import { useDateFormat } from "@greendex/i18n/datetime/client";
@@ -8,13 +7,15 @@ import {
   useQueryClient,
   useSuspenseQueries,
   useSuspenseQuery,
+  type UseSuspenseQueryResult,
 } from "@tanstack/react-query";
+import { cn } from "cn";
 
 import { ArchivedActionExplanation } from "@/components/archived-action-explanation";
 import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
 import { ReasonFieldError } from "@/components/reason-field-error";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -30,7 +31,7 @@ import { ClaimSummary } from "@/features/claims/components/claim-summary";
 import { usePaymentController } from "@/features/claims/payment-controller";
 import type { ClaimDecisionInput } from "@/features/claims/types";
 import type { ClaimPanelAction, ClaimStatus } from "@/features/claims/types";
-import { useReadyOrganizationContext } from "@/features/organizations/organization-switch";
+import { useOrganizationContextState } from "@/features/organizations/organization-switch";
 import { authClient } from "@/lib/auth-client";
 import { orpc, orpcQuery } from "@/lib/orpc/orpc";
 import type { Outputs } from "@/lib/orpc/router";
@@ -40,6 +41,7 @@ type History = Outputs["claims"]["getHistory"];
 type ReviewDetails = Outputs["claims"]["getReviewDetails"];
 type Decision = ClaimPanelAction;
 type DecisionInput = ClaimDecisionInput;
+type DecisionAccess = "hidden" | "checking" | "ready";
 
 const statusKeys = {
   approved: "approved",
@@ -165,19 +167,20 @@ export function ClaimDecisionPanel({
   partnershipId,
   status,
   reimbursementAmountEur,
-  canReview,
+  access,
   archived = false,
   onDecision,
 }: {
   partnershipId: string;
   status: Claim["status"];
   reimbursementAmountEur: string | null;
-  canReview: boolean;
+  access: DecisionAccess;
   archived?: boolean;
   onDecision: (decision: Decision, input: DecisionInput) => Promise<void>;
 }) {
   const t = useTranslations("claims.review");
   const format = useFormatter();
+  const canReview = access === "ready";
   const {
     intent: confirming,
     reasonAction,
@@ -209,32 +212,47 @@ export function ClaimDecisionPanel({
           reimbursementAmountEur={reimbursementAmountEur}
           status={status}
         />
-        {canReview &&
+        {access !== "hidden" &&
           !confirming &&
-          controls.map((action) => (
-            <Button
-              className="w-full"
-              data-testid={`claim-decision-${action}`}
-              disabled={pending || archived}
-              key={action}
-              onClick={() => begin(action)}
-              ref={(button) => {
-                if (button && returnFocus.current === action) {
-                  returnFocus.current = null;
-                  button.focus();
-                }
-              }}
-              size="lg"
-              type="button"
-              variant={
+          controls.map((action) => {
+            const appearance = {
+              className: "w-full",
+              size: "lg",
+              variant:
                 action === "approve" || action === "markPaid"
                   ? "default"
-                  : "outline"
-              }
-            >
-              {t(`actions.${action}`)}
-            </Button>
-          ))}
+                  : "outline",
+            } as const;
+            const label = t(`actions.${action}`);
+            return canReview ? (
+              <Button
+                {...appearance}
+                data-testid={`claim-decision-${action}`}
+                disabled={pending || archived}
+                key={action}
+                onClick={() => begin(action)}
+                ref={(button) => {
+                  if (button && returnFocus.current === action) {
+                    returnFocus.current = null;
+                    button.focus();
+                  }
+                }}
+                type="button"
+              >
+                {label}
+              </Button>
+            ) : (
+              <span
+                aria-hidden="true"
+                className={cn(buttonVariants(appearance), "invisible")}
+                data-testid={`claim-decision-space-${action}`}
+                inert
+                key={action}
+              >
+                {label}
+              </span>
+            );
+          })}
         {canReview && archived && controls.length > 0 && (
           <ArchivedActionExplanation />
         )}
@@ -505,17 +523,76 @@ export function ClaimReviewDetails({
   );
 }
 
+function getDecisionAccess(
+  {
+    data: reviewer,
+    isError,
+    isFetching,
+    isStale,
+  }: Pick<
+    UseSuspenseQueryResult<Outputs["claims"]["reviewerAccess"]>,
+    "data" | "isError" | "isFetching" | "isStale"
+  >,
+  {
+    ready,
+    session,
+    organization,
+    switchBlocked,
+  }: ReturnType<typeof useOrganizationContextState>,
+): DecisionAccess {
+  if (isError || !reviewer.canReview || !reviewer.activeOrganizationId)
+    return "hidden";
+
+  const role = organization.data?.members.find(
+    (member) => member.userId === reviewer.userId,
+  )?.role;
+  const mayReview =
+    role &&
+    authClient.organization.checkRolePermission({
+      role,
+      permissions: PROJECT_PARTICIPATION_CREATE,
+    });
+  if (
+    mayReview &&
+    !isFetching &&
+    reviewer.userId === ready?.userId &&
+    reviewer.activeOrganizationId === ready.organizationId
+  )
+    return "ready";
+
+  if (
+    reviewer.projectArchived ||
+    isStale ||
+    switchBlocked ||
+    session.error ||
+    organization.error
+  )
+    return "hidden";
+
+  // A fresh server grant can size inert rows while client checks catch up.
+  const sessionMatches = session.data
+    ? session.data.user.id === reviewer.userId &&
+      session.data.session?.activeOrganizationId === reviewer.activeOrganizationId
+    : session.isPending;
+  const organizationMatches = organization.data
+    ? organization.data.id === reviewer.activeOrganizationId && mayReview
+    : organization.isPending;
+  const checking = [
+    session.isPending,
+    session.isRefetching,
+    organization.isPending,
+    organization.isRefetching,
+    isFetching,
+  ].some(Boolean);
+  return checking && sessionMatches && organizationMatches
+    ? "checking"
+    : "hidden";
+}
+
 export function ClaimReview({ partnershipId }: { partnershipId: string }) {
   const t = useTranslations("claims.review");
   const client = useQueryClient();
-  const context = useReadyOrganizationContext();
-  const role = context?.role;
-  const mayReview =
-    Boolean(role) &&
-    authClient.organization.checkRolePermission({
-      role: role ?? ORGANIZATION_ROLES.Participant,
-      permissions: PROJECT_PARTICIPATION_CREATE,
-    });
+  const organization = useOrganizationContextState();
   const input = { partnershipId };
   const options = { input, meta: { costTrackerORPC: true } } as const;
   const [claimQuery, historyQuery, reviewerQuery, detailsQuery] =
@@ -530,6 +607,7 @@ export function ClaimReview({ partnershipId }: { partnershipId: string }) {
   const claim = claimQuery.data;
   const history = historyQuery.data;
   const reviewer = reviewerQuery.data;
+  const access = getDecisionAccess(reviewerQuery, organization);
   const details = detailsQuery.data;
   const project = useSuspenseQuery(
     orpcQuery.projects.get.queryOptions({
@@ -616,15 +694,8 @@ export function ClaimReview({ partnershipId }: { partnershipId: string }) {
             </Card>
           ) : (
             <ClaimDecisionPanel
+              access={access}
               archived={reviewer.projectArchived}
-              canReview={Boolean(
-                mayReview &&
-                !reviewerQuery.isFetching &&
-                !reviewerQuery.isError &&
-                reviewer.canReview &&
-                reviewer.userId === context?.userId &&
-                reviewer.activeOrganizationId === context?.organizationId,
-              )}
               onDecision={decide}
               partnershipId={partnershipId}
               reimbursementAmountEur={claim.reimbursementAmountEur}

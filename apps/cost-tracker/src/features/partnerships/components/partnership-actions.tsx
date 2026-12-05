@@ -5,7 +5,10 @@ import { useSuspenseQueries } from "@tanstack/react-query";
 import { LinkIcon, MailPlusIcon } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 
-import { AddActionsMenu } from "@/components/add-actions-menu";
+import {
+  AddActionsMenu,
+  SmallAddActionsMenuSkeleton,
+} from "@/components/add-actions-menu";
 import { PageActionBar } from "@/components/page-action-bar";
 import type {
   PageAction,
@@ -14,6 +17,18 @@ import type {
 import { AssignOrganizationDialog } from "@/features/partnerships/components/project-partnership-assigner";
 import { CreateSetupLinkDialog } from "@/features/partnerships/components/setup-link";
 import { orpcQuery } from "@/lib/orpc/orpc";
+
+const addPartnerLabel = "setup.addPartner";
+
+export function SecondaryPartnershipActionsSkeleton() {
+  const t = useTranslations("partnerships");
+  return (
+    <SmallAddActionsMenuSkeleton
+      label={t(addPartnerLabel)}
+      testId="partnership-actions-menu-loading"
+    />
+  );
+}
 
 /**
  * Partnership actions menu: one menu button carrying both setup dialogs.
@@ -90,7 +105,7 @@ export function PartnershipActions({
         </div>
       ) : (
         <AddActionsMenu
-          label={t("setup.addPartner")}
+          label={t(addPartnerLabel)}
           testId="partnership-actions-menu"
           small={small}
           wrapOnNarrow={!projectId && !organizationId && !small}

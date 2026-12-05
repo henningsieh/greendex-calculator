@@ -13,7 +13,7 @@ import {
   HostedParticipantsSkeleton,
 } from "@/features/participations/components/loading-skeletons";
 import {
-  ProjectPartnershipsSkeleton,
+  ProjectPartnershipsLoading,
   PartnerOrganizationsSkeleton,
 } from "@/features/partnerships/components/partnership-loading-states";
 import { ProjectWorkspaceLoading } from "@/features/projects/components/project-workspace-loading";
@@ -25,8 +25,8 @@ describe("Cost Tracker Project loading states", () => {
     (Fallback) => {
       const { container } = render(<Fallback />);
       expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
-      const metrics = screen.getByTestId("claim-queue-metrics");
-      expect(metrics.closest("section")?.children).toHaveLength(3);
+      expect(screen.getByRole("heading", { level: 2 })).toBeVisible();
+      expect(screen.queryByTestId("claim-queue-metrics")).not.toBeInTheDocument();
       expect(screen.getByRole("textbox")).toBeDisabled();
       expect(screen.queryByRole("table")).not.toBeInTheDocument();
       expect(container.querySelector('[data-slot="card"]')).toBeNull();
@@ -34,11 +34,8 @@ describe("Cost Tracker Project loading states", () => {
     },
   );
 
-  it.each([
-    ["Projects", <ProjectsPageLoading key="projects" />],
-    ["Partners", <PartnerOrganizationsSkeleton key="partner-organizations" />],
-  ])("renders an accessible %s skeleton", (_name, skeleton) => {
-    render(skeleton);
+  it("renders an accessible Projects skeleton", () => {
+    render(<ProjectsPageLoading />);
 
     expect(screen.getByRole("status")).toBeTruthy();
     expect(screen.getAllByTestId("loading-skeleton").length).toBeGreaterThan(2);
@@ -51,7 +48,6 @@ const workspaceLoadingStates = [
   ["Partnership Participations", PartnershipParticipantsSkeleton],
   ["Participation details", ParticipantDetailsSkeleton],
   ["Hosted Participations", HostedParticipantsSkeleton],
-  ["Project Partnerships", ProjectPartnershipsSkeleton],
   ["Project workspace", ProjectWorkspaceLoading],
 ] as const;
 
@@ -145,7 +141,6 @@ it.each([
 
 it.each([
   ["Projects", ProjectsPageLoading],
-  ["Partners", PartnerOrganizationsSkeleton],
   ["Organization", OrganizationPageSkeleton],
   ["Claims", ClaimReviewQueuePageLoading],
 ])("uses the shared header and body seam for %s loading", (_name, Skeleton) => {
@@ -155,4 +150,31 @@ it.each([
   expect(header.nextElementSibling).toBe(body);
   expect(header.parentElement).toHaveClass("gap-6");
   expect(body.querySelector('[data-slot="skeleton"]')).toBeTruthy();
+});
+
+it.each([PartnerOrganizationsSkeleton, ProjectPartnershipsLoading])(
+  "announces pending Partnerships without guessing tabs or cards",
+  (Fallback) => {
+    const { container } = render(<Fallback />);
+    const results = screen.getByTestId("partnerships-results-loading");
+    expect(within(results).getByRole("status")).toHaveAttribute(
+      "aria-live",
+      "polite",
+    );
+    expect(
+      screen.queryByRole("tablist", { hidden: true }),
+    ).not.toBeInTheDocument();
+    expect(container.querySelector('[data-slot="card"]')).toBeNull();
+  },
+);
+
+it("keeps the Partners loading region in the shared page frame", () => {
+  render(<PartnerOrganizationsSkeleton />);
+  const header = screen.getByTestId("protected-page-header");
+  const body = screen.getByTestId("protected-page-body");
+  expect(header.nextElementSibling).toBe(body);
+  expect(header.parentElement).toHaveClass("gap-6");
+  expect(body).toContainElement(
+    screen.getByTestId("partnerships-results-loading"),
+  );
 });

@@ -1,5 +1,10 @@
 "use client";
 
+import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
+import {
+  PROJECT_PARTICIPATION_CREATE,
+  evaluateProjectScopeAccess,
+} from "@greendex/auth/project-authorization";
 import {
   EU_COUNTRY_CODES,
   type EUCountryCode,
@@ -27,10 +32,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import {
-  participantEntryDenialMessage,
-  useParticipantEntryAccess,
-} from "@/features/participant-onboarding/hooks/use-participant-entry-access";
+import { useOrganizationContextState } from "@/features/organizations/organization-switch";
+import { participantEntryDenialMessage } from "@/features/participant-onboarding/hooks/use-participant-entry-access";
+import { authClient } from "@/lib/auth-client";
 import { orpc, orpcQuery } from "@/lib/orpc/orpc";
 
 /** The single EU set a `country` may hold, shared with the server's input schema. */
@@ -51,12 +55,14 @@ function CountryCorrection({
   displayName,
   country,
   archived,
+  checking,
 }: {
   partnershipId: string;
   participationId: string;
   displayName: string;
   country: string | null;
   archived: boolean;
+  checking: boolean;
 }) {
   const queryClient = useQueryClient();
   const t = useTranslations("participations.details");
@@ -95,14 +101,19 @@ function CountryCorrection({
     },
     onError: (error) => setFeedback(countrySaveFailedFeedback(error)),
   });
+  const disabled = checking || archived || update.isPending;
   return (
-    <div className="space-y-4">
+    <div
+      aria-hidden={checking || undefined}
+      className={checking ? "invisible space-y-4" : "space-y-4"}
+      inert={checking}
+    >
       <div className="space-y-2">
         <Label htmlFor="participation-country">
           {t("countryFor")} {displayName}
         </Label>
         <EUCountrySelector
-          disabled={archived || update.isPending}
+          disabled={disabled}
           id="participation-country"
           optional
           onValueChange={(value) => {
@@ -114,8 +125,9 @@ function CountryCorrection({
       </div>
       <Button
         data-testid="participation-country-save"
-        disabled={archived || update.isPending}
+        disabled={disabled}
         onClick={() => {
+          if (disabled) return;
           setFeedback(undefined);
           update.mutate();
         }}
@@ -139,6 +151,42 @@ function CountryCorrection({
   );
 }
 
+function shouldReserveCountryCorrection(
+  {
+    ready,
+    session,
+    organization,
+    switchBlocked,
+  }: ReturnType<typeof useOrganizationContextState>,
+  scope: { userId: string; partnerOrganizationId: string },
+  permitted: boolean,
+  { isError, isStale }: { isError: boolean; isStale: boolean },
+) {
+  // The details read already requires Partner coordination. Its fresh response
+  // can size the form, but only the ready client decision can enable it.
+  const sessionMatches = session.data
+    ? session.data.user.id === scope.userId &&
+      session.data.session?.activeOrganizationId === scope.partnerOrganizationId
+    : session.isPending;
+  const organizationMatches = organization.data
+    ? permitted
+    : organization.isPending;
+  return (
+    !ready &&
+    !switchBlocked &&
+    !isError &&
+    !isStale &&
+    !session.error &&
+    !organization.error &&
+    sessionMatches &&
+    organizationMatches &&
+    (session.isPending ||
+      session.isRefetching ||
+      organization.isPending ||
+      organization.isRefetching)
+  );
+}
+
 /**
  * One Project Participation, read and — for the Partner Organization only —
  * corrected here (ADR-0016). The page holds no role matrix: the shared
@@ -152,15 +200,38 @@ export function ParticipantDetails({
   partnershipId: string;
   participationId: string;
 }) {
-  const { data } = useSuspenseQuery(
+  const { data, isError, isStale } = useSuspenseQuery(
     orpcQuery.participations.get.queryOptions({
       input: { partnershipId, id: participationId },
       meta: { costTrackerORPC: true },
     }),
   );
-  const correction = useParticipantEntryAccess(data.correctionContext);
-  const denial = participantEntryDenialMessage(correction);
-  const { participation } = data;
+  const organizationContext = useOrganizationContextState();
+  const { ready, organization } = organizationContext;
+  const { participation, correctionContext: scope } = data;
+  const role = organization.data?.members.find(
+    (member) => member.userId === scope.userId,
+  )?.role;
+  const correction = evaluateProjectScopeAccess({
+    ...scope,
+    role,
+    activeOrganizationId: organization.data?.id,
+    mayCreateParticipation: authClient.organization.checkRolePermission({
+      role: role ?? ORGANIZATION_ROLES.Participant,
+      permissions: PROJECT_PARTICIPATION_CREATE,
+    }),
+  });
+  const decision =
+    ready?.userId === scope.userId
+      ? correction
+      : ({ permitted: false, reason: "MISSING_ACTIVE_ORGANIZATION" } as const);
+  const denial = participantEntryDenialMessage(decision);
+  const checking = shouldReserveCountryCorrection(
+    organizationContext,
+    scope,
+    correction.permitted,
+    { isError, isStale },
+  );
   const t = useTranslations("participations.details");
   return (
     <section
@@ -191,13 +262,15 @@ export function ParticipantDetails({
           <CardDescription>{t("correctCountryDescription")}</CardDescription>
         </CardHeader>
         <CardContent>
-          {correction.permitted ? (
+          {decision.permitted || checking ? (
             <CountryCorrection
+              key={checking ? "checking" : "permitted"}
               partnershipId={partnershipId}
               participationId={participation.id}
               displayName={participation.displayName}
               country={participation.country}
               archived={data.projectArchived}
+              checking={checking}
             />
           ) : (
             <p className="text-sm text-muted-foreground">

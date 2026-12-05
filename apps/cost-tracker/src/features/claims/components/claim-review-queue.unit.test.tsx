@@ -85,6 +85,7 @@ describe("Host submitted Claim queue", () => {
     renderQueue();
 
     expect(await screen.findByRole("status")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2 })).toBeVisible();
     const search = screen.getByRole("textbox");
     const filters = screen.getAllByRole("combobox");
     expect(filters).toHaveLength(3);
@@ -92,14 +93,8 @@ describe("Host submitted Claim queue", () => {
       expect(control).toBeDisabled();
       expect(control).toHaveAccessibleName();
     }
-    const pendingMetrics = screen.getByTestId("claim-queue-metrics");
-    const unknownValues =
-      within(pendingMetrics).getAllByTestId("loading-skeleton");
-    expect(unknownValues).toHaveLength(3);
-    for (const value of unknownValues) {
-      expect(value).toBeEmptyDOMElement();
-      expect(value.closest('[aria-hidden="true"]')).not.toBeNull();
-    }
+    expect(screen.queryByTestId("claim-queue-results")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("claim-queue-metrics")).not.toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.queryByTestId("review-queue-empty")).not.toBeInTheDocument();
@@ -110,12 +105,20 @@ describe("Host submitted Claim queue", () => {
     pending.resolve(fixtures.data);
     const ready = await screen.findByTestId("review-queue");
     expect(within(ready).getByRole("textbox")).toBeEnabled();
-    const readyMetrics = within(ready).getByTestId("claim-queue-metrics");
+    const results = within(ready).getByTestId("claim-queue-results");
+    expect(results).not.toContainElement(
+      within(ready).getByRole("heading", { level: 2 }),
+    );
+    expect(results).not.toContainElement(within(ready).getByRole("textbox"));
+    expect(results).not.toContainElement(
+      within(ready).getByTestId("refresh-claim-queue"),
+    );
+    const readyMetrics = within(results).getByTestId("claim-queue-metrics");
     expect(readyMetrics.querySelectorAll("dt")).toHaveLength(3);
     expect(within(readyMetrics).queryByTestId("loading-skeleton")).toBeNull();
-    expect(within(ready).getAllByTestId("claim-status")).toHaveLength(2);
+    expect(within(results).getAllByTestId("claim-status")).toHaveLength(2);
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
-    expect(screen.getByTestId("next-claim-page")).toBeDisabled();
+    expect(within(results).getByTestId("next-claim-page")).toBeDisabled();
     expect(screen.queryByTestId("previous-claim-page")).not.toBeInTheDocument();
 
     const refresh = screen.getByTestId("refresh-claim-queue");
@@ -207,13 +210,19 @@ describe("Host submitted Claim queue", () => {
     renderQueue("?search=unmatched", onUrlUpdate);
 
     const empty = await screen.findByTestId("review-queue-empty");
+    const results = screen.getByTestId("claim-queue-results");
+    expect(results).toContainElement(empty);
+    expect(within(results).getByTestId("claim-queue-metrics")).toBeVisible();
+    expect(within(results).queryByTestId("next-claim-page")).toBeNull();
     expect(empty.querySelector('[data-message="noMatchesTitle"]')).toBeVisible();
     await userEvent.click(within(empty).getByTestId("claim-queue-clear-filters"));
     expect(onUrlUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ queryString: "" }),
     );
-    expect(screen.queryByTestId("review-queue-empty")).toBeNull();
+    expect(screen.queryByTestId("claim-queue-results")).toBeNull();
     unfiltered.resolve(fixtures.data);
-    expect(await screen.findByTestId("review-claim-one")).toBeVisible();
+    const ready = await screen.findByTestId("claim-queue-results");
+    expect(within(ready).getByTestId("review-claim-one")).toBeVisible();
+    expect(within(ready).getByTestId("claim-queue-metrics")).toBeVisible();
   });
 });

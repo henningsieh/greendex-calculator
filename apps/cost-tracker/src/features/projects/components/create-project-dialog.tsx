@@ -35,6 +35,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { useOrganizationSwitchBlocked } from "@/features/organizations/organization-switch";
 import {
   PROJECT_LOCATION_MAX_LENGTH,
   PROJECT_NAME_MAX_LENGTH,
@@ -51,6 +52,7 @@ type Details = z.input<typeof ProjectCreateInputSchema>;
 
 export function CreateProjectDialog() {
   const router = useRouter();
+  const switchBlocked = useOrganizationSwitchBlocked();
   const isMobile = useIsMobile();
   const t = useTranslations("projects.create");
   const dateFormat = useDateFormat();
@@ -122,6 +124,7 @@ export function CreateProjectDialog() {
   });
 
   const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen && switchBlocked) return;
     setOpen(nextOpen);
     if (!nextOpen && !isSubmitting) {
       setSubmitError(undefined);
@@ -136,6 +139,7 @@ export function CreateProjectDialog() {
           {
             kind: "command",
             id: "new-project",
+            disabled: switchBlocked,
             label: t("submit"),
             primary: true,
             onSelect: (trigger) => {
@@ -185,7 +189,13 @@ export function CreateProjectDialog() {
         <form
           className="flex min-h-0 flex-1 flex-col"
           noValidate
-          onSubmit={submit}
+          onSubmit={(event) => {
+            if (switchBlocked) {
+              event.preventDefault();
+              return;
+            }
+            return submit(event);
+          }}
         >
           <div className="min-h-0 flex-1 overflow-y-auto p-6">
             <FieldGroup className="gap-6">
@@ -424,7 +434,7 @@ export function CreateProjectDialog() {
               </DialogClose>
               <Button
                 data-testid="create-project"
-                disabled={isSubmitting}
+                disabled={isSubmitting || switchBlocked}
                 type="submit"
               >
                 {isSubmitting ? (

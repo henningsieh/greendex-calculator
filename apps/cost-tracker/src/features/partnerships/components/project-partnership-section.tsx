@@ -2,7 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { Suspense } from "react";
 
 import { PartnerOrganizationsTabs } from "@/features/partnerships/components/partner-organizations-tabs";
-import { ProjectPartnershipsSkeleton } from "@/features/partnerships/components/partnership-loading-states";
+import { ProjectPartnershipsLoading } from "@/features/partnerships/components/partnership-loading-states";
 import { ProjectPartnershipManager } from "@/features/partnerships/components/project-partnership-manager";
 import { SetupLinkList } from "@/features/partnerships/components/setup-link";
 import { canManagePartnerships } from "@/features/partnerships/management-access";
@@ -34,7 +34,7 @@ export async function ProjectPartnershipSection({
     <PartnerOrganizationsTabs
       showInvitations={showInvitations}
       partnerships={
-        <Suspense fallback={<ProjectPartnershipsSkeleton />}>
+        <Suspense fallback={<ProjectPartnershipsLoading />}>
           <HydratedPartnerships
             client={queryClient}
             canCreate={showInvitations}

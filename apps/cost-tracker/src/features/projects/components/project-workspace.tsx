@@ -27,8 +27,10 @@ import {
 import { ClaimReviewLink } from "@/features/claims/components/claim-review-link";
 import { ClaimStatusBadge } from "@/features/claims/components/claim-status-badge";
 import type { ClaimStatus } from "@/features/claims/types";
-import { PartnershipActions } from "@/features/partnerships/components/partnership-actions";
-import { ProjectOptionsLoading } from "@/features/partnerships/components/project-options-loading";
+import {
+  PartnershipActions,
+  SecondaryPartnershipActionsSkeleton,
+} from "@/features/partnerships/components/partnership-actions";
 import { AssignedPartnersEmpty } from "@/features/projects/components/assigned-partners-empty";
 import { ProjectLifecycleActions } from "@/features/projects/components/project-lifecycle-actions";
 import { ProjectMetrics } from "@/features/projects/components/project-metrics";
@@ -96,7 +98,7 @@ function AssignedPartnersCard({
           </Badge>
         </div>
         {!archived && showDialogs ? (
-          <Suspense fallback={<ProjectOptionsLoading />}>
+          <Suspense fallback={<SecondaryPartnershipActionsSkeleton />}>
             <PartnershipActions projectId={projectId} tone="secondary" />
           </Suspense>
         ) : null}

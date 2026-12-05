@@ -19,11 +19,21 @@ const browserSession = vi.hoisted(() => ({
   userId: "user-1",
   activeOrganizationId: "partner-1" as string | null,
   role: null as string | null,
+  organizationPending: false,
 }));
 
 vi.mock("@/lib/auth-client", async () => {
   const { createAuthClientMock } = await import("@/__tests__/auth-client-mock");
-  return { authClient: createAuthClientMock(browserSession) };
+  const authClient = createAuthClientMock(browserSession);
+  return {
+    authClient: {
+      ...authClient,
+      useActiveOrganization: () =>
+        browserSession.organizationPending
+          ? { data: null, isPending: true }
+          : authClient.useActiveOrganization(),
+    },
+  };
 });
 
 vi.mock("@/lib/orpc/orpc", () => ({
@@ -54,6 +64,7 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
   browserSession.activeOrganizationId = "partner-1";
   browserSession.role = ORGANIZATION_ROLES.OrganizationOwner;
+  browserSession.organizationPending = false;
   mocks.update.mockResolvedValue({ success: true });
   mocks.get.mockResolvedValue({
     projectName: "Workshop",
@@ -74,20 +85,52 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 async function renderDetails() {
-  render(
-    <QueryClientProvider client={createQueryClient()}>
+  const client = createQueryClient();
+  const view = () => (
+    <QueryClientProvider client={client}>
       <Suspense fallback={null}>
         <ParticipantDetails
           partnershipId="partnership-1"
           participationId="person-1"
         />
       </Suspense>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const { rerender } = render(view());
   await screen.findByTestId("participant-details");
+  return () => rerender(view());
 }
 
 describe("ParticipantDetails country correction", () => {
+  it("reserves the country controls while matching Organization access loads", async () => {
+    browserSession.organizationPending = true;
+    const user = userEvent.setup();
+    const refresh = await renderDetails();
+    const save = screen.getByTestId("participation-country-save");
+    expect(save).toBeDisabled();
+    expect(save.closest("[inert]")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    await user.click(save);
+    expect(mocks.update).not.toHaveBeenCalled();
+
+    browserSession.organizationPending = false;
+    refresh();
+    expect(screen.getByRole("combobox")).toBeEnabled();
+    expect(screen.getByTestId("participation-country-save")).toBeEnabled();
+  });
+
+  it("does not reserve correction after the session switches away from the Partner", async () => {
+    const refresh = await renderDetails();
+    expect(screen.getByRole("combobox")).toBeEnabled();
+
+    browserSession.activeOrganizationId = "host-1";
+    browserSession.organizationPending = true;
+    refresh();
+    expect(
+      screen.queryByTestId("participation-country-save"),
+    ).not.toBeInTheDocument();
+  });
+
   it("disables country correction on an archived Project and explains why", async () => {
     const data = await mocks.get();
     mocks.get.mockResolvedValue({ ...data, projectArchived: true });

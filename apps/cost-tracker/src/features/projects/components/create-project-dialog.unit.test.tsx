@@ -1,8 +1,10 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { renderWithMessages as render } from "@/__tests__/render-with-messages";
+import { renderWithMessages } from "@/__tests__/render-with-messages";
+import { organizationSwitchKey } from "@/features/organizations/organization-switch";
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
@@ -21,6 +23,26 @@ import { CreateProjectDialog } from "@/features/projects/components/create-proje
 import messages from "@/messages/en-GB";
 
 const countryName = new Intl.DisplayNames(["en"], { type: "region" }).of("DE")!;
+
+function renderDialog() {
+  const client = new QueryClient();
+  renderWithMessages(
+    <QueryClientProvider client={client}>
+      <CreateProjectDialog />
+    </QueryClientProvider>,
+  );
+  return client;
+}
+
+function holdOrganizationSwitch(client: QueryClient) {
+  const gate = Promise.withResolvers<void>();
+  const mutation = client.getMutationCache().build(client, {
+    mutationKey: organizationSwitchKey,
+    mutationFn: () => gate.promise,
+  });
+  const done = mutation.execute(undefined);
+  return { gate, done };
+}
 
 async function selectDate(
   user: ReturnType<typeof userEvent.setup>,
@@ -65,9 +87,36 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("New project dialog", { timeout: 60_000 }, () => {
+  it("keeps the trigger visible but out of the tab order until reload after a successful switch", async () => {
+    const user = userEvent.setup();
+    const client = renderDialog();
+    const trigger = screen.getByTestId("new-project");
+    await user.tab();
+    expect(trigger).toHaveFocus();
+
+    const { gate, done } = holdOrganizationSwitch(client);
+    try {
+      await waitFor(() => expect(trigger).toBeDisabled());
+      expect(trigger).toBeVisible();
+      trigger.blur();
+      await user.tab();
+      expect(trigger).not.toHaveFocus();
+      await user.click(trigger);
+      expect(
+        screen.queryByTestId("create-project-dialog"),
+      ).not.toBeInTheDocument();
+    } finally {
+      await act(async () => {
+        gate.resolve();
+        await done;
+      });
+    }
+    expect(trigger).toBeDisabled();
+  });
+
   it("labels all details, exposes field errors, and navigates after success", async () => {
     const user = userEvent.setup();
-    render(<CreateProjectDialog />);
+    renderDialog();
     await user.click(screen.getByTestId("new-project"));
     expect(screen.getByTestId("create-project-dialog")).toBeTruthy();
     expect(document.querySelector('[data-slot="dialog-overlay"]')).toHaveClass(
@@ -162,7 +211,7 @@ describe("New project dialog", { timeout: 60_000 }, () => {
     });
   });
 
-  it("keeps the dialog open and announces server errors", async () => {
+  it("blocks an open form during a switch and preserves error handling after the switch fails", async () => {
     let rejectCreate!: (error: Error) => void;
     mocks.create.mockImplementationOnce(
       () =>
@@ -171,7 +220,7 @@ describe("New project dialog", { timeout: 60_000 }, () => {
         }),
     );
     const user = userEvent.setup();
-    render(<CreateProjectDialog />);
+    const client = renderDialog();
     await user.click(screen.getByTestId("new-project"));
     fireEvent.change(screen.getByTestId("new-project-name"), {
       target: { value: "Workshop" },
@@ -185,7 +234,26 @@ describe("New project dialog", { timeout: 60_000 }, () => {
       screen.getByRole("combobox", { name: messages.projects.create.country }),
     );
     await user.click(await screen.findByRole("option", { name: countryName }));
-    await user.click(screen.getByTestId("create-project"));
+    const submit = screen.getByTestId<HTMLButtonElement>("create-project");
+    const form = submit.form;
+    if (!form) throw new Error("Expected the submit button to belong to a form");
+    const { gate, done } = holdOrganizationSwitch(client);
+    const failed = expect(done).rejects.toThrow("Switch failed");
+    try {
+      await waitFor(() => expect(submit).toBeDisabled());
+      expect(screen.getByTestId("create-project-dialog")).toBeVisible();
+      await act(async () => {
+        expect(fireEvent.submit(form)).toBe(false);
+      });
+      expect(mocks.create).not.toHaveBeenCalled();
+    } finally {
+      await act(async () => {
+        gate.reject(new Error("Switch failed"));
+        await failed;
+      });
+    }
+    await waitFor(() => expect(submit).toBeEnabled());
+    await user.click(submit);
     await waitFor(() =>
       expect(
         screen.getByRole("combobox", { name: messages.projects.create.country }),

@@ -9,7 +9,7 @@ import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary
 import { PartnerGuideDialog } from "@/features/partnerships/components/partner-guide-dialog";
 import { PartnershipActionsSkeleton } from "@/features/partnerships/components/partnership-actions-loading";
 import { PartnershipActionsSection } from "@/features/partnerships/components/partnership-actions-section";
-import { PartnerOrganizationsBodySkeleton } from "@/features/partnerships/components/partnership-loading-states";
+import { ProjectPartnershipsLoading } from "@/features/partnerships/components/partnership-loading-states";
 import { ProjectPartnershipSection } from "@/features/partnerships/components/project-partnership-section";
 import { canManagePartnerships } from "@/features/partnerships/management-access";
 import { hasOrganizationMembership } from "@/lib/session";
@@ -34,7 +34,7 @@ export default async function PartnerOrganizationsPage() {
             </PartnerGuideDialog>
           ),
         }}
-        bodyFallback={<PartnerOrganizationsBodySkeleton />}
+        bodyFallback={<ProjectPartnershipsLoading />}
       >
         <ProjectPartnershipSection canCreate={canCreate} />
       </ProtectedPageLayout>

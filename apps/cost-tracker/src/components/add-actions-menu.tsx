@@ -3,7 +3,8 @@
 import { ChevronDownIcon, PlusIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
+import { InvisibleLabelSkeleton } from "@/components/invisible-label-skeleton";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,14 +15,50 @@ import {
 
 const narrowLabelSizing =
   "max-[400px]:h-auto max-[400px]:min-h-10 max-[400px]:max-w-full max-[400px]:whitespace-normal";
+const smallAppearance = { size: "xs", variant: "outline" } as const;
 
-function AddActionsLabel({ label }: { label: string }) {
+function AddActionsLabel({
+  label,
+  pending = false,
+  small = false,
+}: {
+  label: string;
+  pending?: boolean;
+  small?: boolean;
+}) {
+  const iconClassName = small ? "size-3" : undefined;
+
   return (
     <>
-      <PlusIcon aria-hidden="true" />
-      <span className="min-w-0 wrap-anywhere">{label}</span>
-      <ChevronDownIcon aria-hidden="true" />
+      <PlusIcon aria-hidden="true" className={iconClassName} />
+      <span className="min-w-0 wrap-anywhere">
+        {pending ? (
+          <InvisibleLabelSkeleton>{label}</InvisibleLabelSkeleton>
+        ) : (
+          label
+        )}
+      </span>
+      <ChevronDownIcon aria-hidden="true" className={iconClassName} />
     </>
+  );
+}
+
+export function SmallAddActionsMenuSkeleton({
+  label,
+  testId,
+}: {
+  label: string;
+  testId: string;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={buttonVariants(smallAppearance)}
+      data-testid={testId}
+      inert
+    >
+      <AddActionsLabel label={label} pending small />
+    </span>
   );
 }
 
@@ -61,14 +98,14 @@ export function AddActionsMenu({
                   : undefined
             }
             data-testid={testId}
-            size={small ? "xs" : compact ? "sm" : "default"}
+            size={small ? smallAppearance.size : compact ? "sm" : "default"}
             type="button"
-            variant={small ? "outline" : "default"}
+            variant={small ? smallAppearance.variant : "default"}
             disabled={disabled}
           />
         }
       >
-        <AddActionsLabel label={label} />
+        <AddActionsLabel label={label} small={small} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-max max-w-[calc(100vw-2rem)]">
         <DropdownMenuGroup>

@@ -284,6 +284,7 @@ const routes = [
     path: "/[locale]/partners",
     Page: LocalizedPartnerOrganizationsPage,
     content: 'data-testid="project-partnership-list"',
+    pending: 'data-testid="partnerships-results-loading"',
     staticHeader: true,
   },
   {
@@ -904,8 +905,8 @@ it("logs an unexpected Claim review context failure", async () => {
 });
 
 it.each(routes.filter(({ staticHeader }) => staticHeader))(
-  "$path streams a loading skeleton before request data resolves",
-  async ({ Page, content }) => {
+  "$path streams a loading region before request data resolves",
+  async ({ Page, content, pending = 'data-slot="skeleton"' }) => {
     let resolveData!: (value: undefined) => void;
     const data = new Promise<undefined>((resolve) => {
       resolveData = resolve;
@@ -941,7 +942,7 @@ it.each(routes.filter(({ staticHeader }) => staticHeader))(
       },
     );
     try {
-      await expect.poll(() => html).toContain('data-slot="skeleton"');
+      await expect.poll(() => html).toContain(pending);
       expect(html.match(/<h1\b/g)).toHaveLength(1);
       expect(html).not.toContain(content);
     } finally {
@@ -1074,11 +1075,15 @@ it.each(["rows", "actions"])(
       },
     );
     try {
-      await expect.poll(() => html).toContain('data-slot="skeleton"');
+      await expect
+        .poll(() => html)
+        .toContain('data-testid="partnerships-results-loading"');
       expect(html).toContain('data-testid="protected-page-header"');
       expect(html).toContain('data-testid="protected-page-body"');
       expect(html.match(/<h1\b/g)).toHaveLength(1);
       expect(html).toContain('data-testid="partner-guide-trigger"');
+      expect(html).not.toContain('role="tablist"');
+      expect(html).not.toContain('data-slot="card"');
       expect(html).not.toContain(
         'data-testid="partner-organizations-tab-invitations"',
       );
@@ -1095,10 +1100,13 @@ it.each(["rows", "actions"])(
       expect(html).toContain(
         'data-testid="partner-organizations-tab-partnerships"',
       );
-      expect(html).toContain(
-        'data-testid="partner-organizations-tab-invitations"',
-      );
-      expect(html).toMatch(/data-testid="loading-skeleton"/);
+      await expect
+        .poll(() => html)
+        .toMatch(
+          /data-testid="partner-organizations-tabs"[\s\S]*data-testid="partnerships-results-loading"/,
+        );
+      expect(html).not.toContain('data-slot="card"');
+      expect(html).not.toContain('data-testid="partnership-filter"');
       expect(html).not.toContain('data-testid="new-setup-link"');
       expect(html).not.toContain('data-testid="partnership-row-partnership-1"');
       await expect
@@ -1129,6 +1137,8 @@ it.each(["rows", "actions"])(
       await complete;
     }
     expect(errors).toEqual([]);
+    expect(html).toContain('data-testid="partnership-project-workshop"');
+    expect(html).toContain('data-testid="partnership-filter"');
     const action = html.match(
       /<button[^>]*data-testid="new-setup-link"[^>]*>/,
     )?.[0];

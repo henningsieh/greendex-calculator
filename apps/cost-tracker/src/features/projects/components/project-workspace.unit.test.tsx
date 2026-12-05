@@ -2,13 +2,14 @@ import { ORPCError } from "@orpc/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Suspense } from "react";
+import { Suspense, use } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
 
 const mocks = vi.hoisted(() => ({
   detail: {} as Record<string, unknown>,
+  actionsReady: undefined as Promise<void> | undefined,
   archive: vi.fn(),
   reopen: vi.fn(),
   toastAdd: vi.fn(),
@@ -43,9 +44,10 @@ vi.mock(
     ...(await importOriginal<
       typeof import("@/features/partnerships/components/partnership-actions")
     >()),
-    PartnershipActions: ({ projectId }: { projectId?: string }) => (
-      <p data-project-id={projectId} data-testid="partnership-actions" />
-    ),
+    PartnershipActions: ({ projectId }: { projectId?: string }) => {
+      if (mocks.actionsReady) use(mocks.actionsReady);
+      return <p data-project-id={projectId} data-testid="partnership-actions" />;
+    },
     PartnershipShortcutLinks: ({ projectId }: { projectId?: string }) => (
       <p data-project-id={projectId} data-testid="invite-partnership-link" />
     ),
@@ -92,6 +94,7 @@ function renderWorkspace({
 
 beforeEach(() => {
   mocks.detail = {};
+  mocks.actionsReady = undefined;
   mocks.archive.mockReset();
   mocks.reopen.mockReset();
   mocks.toastAdd.mockReset();
@@ -207,6 +210,48 @@ describe("Project workspace", () => {
     expect(screen.getByTestId("partnership-shortcut-intro")).toBeInTheDocument();
   });
 
+  it("keeps the assigned Partners list visible while the menu is pending", async () => {
+    const actions = Promise.withResolvers<void>();
+    mocks.actionsReady = actions.promise;
+    mocks.detail = {
+      ...baseProject,
+      relationship: "hosted",
+      partnerOrganizations: [
+        {
+          id: "partnership-1",
+          organizationId: "partner-1",
+          organizationName: "Mobility Group",
+          claimStatus: null,
+          assignedAt: new Date("2026-05-01T10:00:00.000Z"),
+        },
+      ],
+    };
+    renderWorkspace({ canManagePartnerships: true });
+
+    const card = within(
+      await screen.findByTestId("assigned-partner-organizations"),
+    );
+    try {
+      expect(card.getByRole("listitem")).toHaveAttribute(
+        "data-partnership-id",
+        "partnership-1",
+      );
+      const pending = card.getByTestId("partnership-actions-menu-loading");
+      expect(pending).toHaveAttribute("aria-hidden", "true");
+      expect(pending).toHaveAttribute("inert");
+      expect(
+        card.queryByRole("button", { hidden: true }),
+      ).not.toBeInTheDocument();
+    } finally {
+      actions.resolve();
+    }
+
+    expect(await card.findByTestId("partnership-actions")).toBeInTheDocument();
+    expect(
+      card.queryByTestId("partnership-actions-menu-loading"),
+    ).not.toBeInTheDocument();
+  });
+
   it("hides the partnership dialogs without the management permission", async () => {
     mocks.detail = {
       ...baseProject,
@@ -216,6 +261,9 @@ describe("Project workspace", () => {
     renderWorkspace();
     await screen.findByTestId("project-workspace");
     expect(screen.queryByTestId("partnership-actions")).toBeNull();
+    expect(
+      screen.queryByTestId("partnership-actions-menu-loading"),
+    ).not.toBeInTheDocument();
     expect(screen.getByTestId("assigned-partnerships-empty")).toBeInTheDocument();
     expect(screen.queryByTestId("partnership-shortcut-intro")).toBeNull();
     expect(screen.queryByTestId("invite-partnership-link")).toBeNull();
@@ -238,6 +286,10 @@ describe("Project workspace", () => {
       "data-status",
       "archived",
     );
+    expect(screen.queryByTestId("partnership-actions")).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("partnership-actions-menu-loading"),
+    ).not.toBeInTheDocument();
     expect(screen.queryByTestId("partnership-shortcut-intro")).toBeNull();
     expect(screen.queryByTestId("invite-partnership-link")).toBeNull();
   });

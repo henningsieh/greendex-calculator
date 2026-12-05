@@ -2,7 +2,7 @@
 
 /* eslint-disable shadcn/no-restyle -- This dense review register owns sentence-case sorting controls and compact data-cell typography. */
 
-import { useTranslations } from "@greendex/i18n/client";
+import { useFormatter, useTranslations } from "@greendex/i18n/client";
 import { useDateFormat } from "@greendex/i18n/datetime/client";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
@@ -283,6 +283,7 @@ function ClaimQueueFilters({
 
 export function ClaimReviewQueue() {
   const t = useTranslations("claims.queue");
+  const format = useFormatter();
   const dateFormat = useDateFormat();
   const [urlState, setUrlState] = useQueryStates(claimQueueParsers, {
     history: "push",
@@ -312,6 +313,27 @@ export function ClaimReviewQueue() {
   if (!data) return <ClaimReviewQueueLoading />;
   const filtered = data.metrics.filtered;
   const whole = data.metrics.whole;
+  const hasRows = data.rows.length > 0;
+  const metrics = [
+    {
+      key: "claims",
+      label:
+        filtered.claimCount !== whole.claimCount
+          ? t("metrics.claimsTotal", { count: format.number(whole.claimCount) })
+          : t("metrics.claims"),
+      value: filtered.claimCount,
+    },
+    {
+      key: "projects",
+      label: t("metrics.projects"),
+      value: filtered.projectCount,
+    },
+    {
+      key: "partners",
+      label: t("metrics.partners"),
+      value: filtered.partnerOrganizationCount,
+    },
+  ];
   const hasActiveFilters = Boolean(state.search || state.partnerOrganizationId);
   const hasNoMatches =
     hasActiveFilters && filtered.claimCount === 0 && whole.claimCount > 0;
@@ -367,9 +389,7 @@ export function ClaimReviewQueue() {
       data-hydrated={isHydrated ? "true" : undefined}
       data-testid="review-queue"
     >
-      <ClaimReviewQueueHeading
-        metrics={{ ...filtered, totalClaimCount: whole.claimCount }}
-      />
+      <ClaimReviewQueueHeading />
 
       <ClaimQueueFilters
         onSearchChange={updateSearch}
@@ -391,129 +411,151 @@ export function ClaimReviewQueue() {
         }}
       />
 
-      {data.rows.length === 0 ? (
-        !isPlaceholderData && emptyState
-      ) : (
-        <>
-          <div className="hidden @4xl/content:block">
-            <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
-              <Table aria-label={t("label")} className="table-fixed">
-                <TableHeader className="bg-muted/40">
-                  <TableRow>
-                    <TableHead className="w-[18%] whitespace-nowrap">
-                      <SortHeader
-                        currentSort={state.sort}
-                        disabled={!isHydrated}
-                        field="project"
-                        label={t("columns.project")}
-                        onSort={onSort}
-                        testId="sort-claim-project"
-                      />
-                    </TableHead>
-                    <TableHead className="w-[20%] px-2 whitespace-nowrap">
-                      <SortHeader
-                        currentSort={state.sort}
-                        disabled={!isHydrated}
-                        field="partner"
-                        label={t("columns.partner")}
-                        onSort={onSort}
-                        testId="sort-claim-partner"
-                      />
-                    </TableHead>
-                    <TableHead className="w-[17%] px-2 tracking-normal whitespace-nowrap normal-case">
-                      {t("columns.status")}
-                    </TableHead>
-                    <TableHead className="w-[13%] px-2 whitespace-nowrap">
-                      <SortHeader
-                        currentSort={state.sort}
-                        disabled={!isHydrated}
-                        field="submitted"
-                        label={t("columns.submitted")}
-                        onSort={onSort}
-                        testId="sort-claim-submitted"
-                      />
-                    </TableHead>
-                    {/* The fixed register gives this column less width than its
+      {(hasRows || !isPlaceholderData) && (
+        <div
+          className="flex min-w-0 flex-col gap-4"
+          data-testid="claim-queue-results"
+        >
+          <dl
+            className="flex w-full min-w-0 flex-wrap justify-start gap-x-6 gap-y-1 text-start"
+            data-testid="claim-queue-metrics"
+          >
+            {metrics.map(({ key, label, value }) => (
+              <div className="flex items-baseline gap-2 text-base" key={key}>
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="font-semibold tabular-nums">
+                  {format.number(value)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {hasRows ? (
+            <>
+              <div className="hidden @4xl/content:block">
+                <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
+                  <Table aria-label={t("label")} className="table-fixed">
+                    <TableHeader className="bg-muted/40">
+                      <TableRow>
+                        <TableHead className="w-[18%] whitespace-nowrap">
+                          <SortHeader
+                            currentSort={state.sort}
+                            disabled={!isHydrated}
+                            field="project"
+                            label={t("columns.project")}
+                            onSort={onSort}
+                            testId="sort-claim-project"
+                          />
+                        </TableHead>
+                        <TableHead className="w-[20%] px-2 whitespace-nowrap">
+                          <SortHeader
+                            currentSort={state.sort}
+                            disabled={!isHydrated}
+                            field="partner"
+                            label={t("columns.partner")}
+                            onSort={onSort}
+                            testId="sort-claim-partner"
+                          />
+                        </TableHead>
+                        <TableHead className="w-[17%] px-2 tracking-normal whitespace-nowrap normal-case">
+                          {t("columns.status")}
+                        </TableHead>
+                        <TableHead className="w-[13%] px-2 whitespace-nowrap">
+                          <SortHeader
+                            currentSort={state.sort}
+                            disabled={!isHydrated}
+                            field="submitted"
+                            label={t("columns.submitted")}
+                            onSort={onSort}
+                            testId="sort-claim-submitted"
+                          />
+                        </TableHead>
+                        {/* The fixed register gives this column less width than its
                         one-line label needs, so the header wraps instead of
                         overflowing the column. */}
-                    <TableHead className="w-[14%] px-2 text-right tracking-normal whitespace-normal normal-case">
-                      {t("columns.estimatedReimbursement")}
-                    </TableHead>
-                    <TableHead
-                      className="w-[18%] px-2 text-right tracking-normal whitespace-nowrap normal-case"
-                      data-testid="claim-column-header-claimReview"
-                    >
-                      {/* The link's label is the column's meaning, so the
+                        <TableHead className="w-[14%] px-2 text-right tracking-normal whitespace-normal normal-case">
+                          {t("columns.estimatedReimbursement")}
+                        </TableHead>
+                        <TableHead
+                          className="w-[18%] px-2 text-right tracking-normal whitespace-nowrap normal-case"
+                          data-testid="claim-column-header-claimReview"
+                        >
+                          {/* The link's label is the column's meaning, so the
                           header stays bare on screen; assistive tech still
                           gets the column name. */}
-                      <span className="sr-only">{t("columns.claimReview")}</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.rows.map((row) => (
-                    <TableRow
-                      data-claim-row={row.partnershipId}
-                      key={row.partnershipId}
-                    >
-                      <TableCell className="min-w-0 px-2 text-xs">
-                        <Link
-                          className="block truncate font-medium link-prose"
-                          href={projectPath(row.projectId)}
-                          title={row.projectName}
-                          transitionTypes={[viewTransitionType.forward]}
+                          <span className="sr-only">
+                            {t("columns.claimReview")}
+                          </span>
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {data.rows.map((row) => (
+                        <TableRow
+                          data-claim-row={row.partnershipId}
+                          key={row.partnershipId}
                         >
-                          {row.projectName}
-                        </Link>
-                      </TableCell>
-                      <TableCell
-                        className="min-w-0 truncate px-2 text-xs"
-                        title={row.organizationName}
-                      >
-                        {row.organizationName}
-                      </TableCell>
-                      <TableCell className="px-2 text-xs">
-                        <ClaimStatusBadge status="submitted" />
-                      </TableCell>
-                      <TableCell className="px-2 text-xs whitespace-nowrap tabular-nums">
-                        {dateFormat.format(row.submittedAt, "date.medium")}
-                      </TableCell>
-                      <TableCell className="px-2 text-right text-xs whitespace-nowrap tabular-nums">
-                        {`${row.reimbursementAmountEur} ${t("currencyEur")}`}
-                      </TableCell>
-                      <TableCell className="px-2 text-right text-xs">
-                        <ClaimReviewLink
-                          density="compact"
-                          partnershipId={row.partnershipId}
-                          testId={`review-claim-${row.partnershipId}`}
-                        />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </div>
+                          <TableCell className="min-w-0 px-2 text-xs">
+                            <Link
+                              className="block truncate font-medium link-prose"
+                              href={projectPath(row.projectId)}
+                              title={row.projectName}
+                              transitionTypes={[viewTransitionType.forward]}
+                            >
+                              {row.projectName}
+                            </Link>
+                          </TableCell>
+                          <TableCell
+                            className="min-w-0 truncate px-2 text-xs"
+                            title={row.organizationName}
+                          >
+                            {row.organizationName}
+                          </TableCell>
+                          <TableCell className="px-2 text-xs">
+                            <ClaimStatusBadge status="submitted" />
+                          </TableCell>
+                          <TableCell className="px-2 text-xs whitespace-nowrap tabular-nums">
+                            {dateFormat.format(row.submittedAt, "date.medium")}
+                          </TableCell>
+                          <TableCell className="px-2 text-right text-xs whitespace-nowrap tabular-nums">
+                            {`${row.reimbursementAmountEur} ${t("currencyEur")}`}
+                          </TableCell>
+                          <TableCell className="px-2 text-right text-xs">
+                            <ClaimReviewLink
+                              density="compact"
+                              partnershipId={row.partnershipId}
+                              testId={`review-claim-${row.partnershipId}`}
+                            />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
 
-          <div className="grid grid-cols-1 gap-3 @2xl/content:grid-cols-2 @4xl/content:hidden">
-            {data.rows.map((row) => (
-              <ClaimReviewQueueCard key={row.partnershipId} row={row} />
-            ))}
-          </div>
+              <div className="grid grid-cols-1 gap-3 @2xl/content:grid-cols-2 @4xl/content:hidden">
+                {data.rows.map((row) => (
+                  <ClaimReviewQueueCard key={row.partnershipId} row={row} />
+                ))}
+              </div>
 
-          <ClaimReviewQueuePaginationFrame
-            page={{
-              shown: data.rows.length,
-              total: filtered.claimCount,
-              previous: data.previousCursor
-                ? () => void setUrlState({ cursor: data.previousCursor })
-                : undefined,
-              next: data.nextCursor
-                ? () => void setUrlState({ cursor: data.nextCursor })
-                : undefined,
-            }}
-          />
-        </>
+              <ClaimReviewQueuePaginationFrame
+                page={{
+                  shown: data.rows.length,
+                  total: filtered.claimCount,
+                  previous: data.previousCursor
+                    ? () => void setUrlState({ cursor: data.previousCursor })
+                    : undefined,
+                  next: data.nextCursor
+                    ? () => void setUrlState({ cursor: data.nextCursor })
+                    : undefined,
+                }}
+              />
+            </>
+          ) : (
+            emptyState
+          )}
+        </div>
       )}
     </section>
   );
