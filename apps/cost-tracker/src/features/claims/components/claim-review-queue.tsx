@@ -69,6 +69,7 @@ import {
 } from "@/features/claims/validation-schemas";
 import { useDebouncedSearchDraft } from "@/hooks/use-debounced-search-draft";
 import { Link } from "@/lib/i18n/routing";
+import { cn } from "@/lib/utils";
 import { viewTransitionType } from "@/lib/view-transitions";
 
 type SortField = "submitted" | "project" | "partner";
@@ -416,12 +417,21 @@ export function ClaimReviewQueue() {
           className="flex min-w-0 flex-col gap-4"
           data-testid="claim-queue-results"
         >
+          {/* The filtered-total label is longer than the unfiltered label.
+              Below the content lg breakpoint, the two-row grid keeps the
+              result boundary fixed when that label wraps. */}
           <dl
-            className="flex w-full min-w-0 flex-wrap justify-start gap-x-6 gap-y-1 text-start"
+            className="grid w-full min-w-0 grid-cols-2 justify-start gap-x-6 gap-y-1 text-start @lg/content:flex @lg/content:flex-wrap"
             data-testid="claim-queue-metrics"
           >
-            {metrics.map(({ key, label, value }) => (
-              <div className="flex items-baseline gap-2 text-base" key={key}>
+            {metrics.map(({ key, label, value }, index) => (
+              <div
+                className={cn(
+                  "flex items-baseline gap-2 text-base",
+                  index === 0 && "col-span-2",
+                )}
+                key={key}
+              >
                 <dt className="text-muted-foreground">{label}</dt>
                 <dd className="font-semibold tabular-nums">
                   {format.number(value)}
