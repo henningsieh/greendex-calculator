@@ -109,7 +109,7 @@ export function SectionTabsSkeleton({
   }[];
 }) {
   return (
-    <SectionTabsList aria-hidden="true">
+    <SectionTabsList aria-hidden="true" inert>
       {tabs.map((tab) => (
         /* Same inline-flex wrapper the resolved tabs get from their
            TooltipTrigger; it keeps the skeleton trigger the same auto
