@@ -13,7 +13,7 @@ export interface AgentGuidancePattern {
 }
 
 export const instructionLineBudget = 180;
-export const rootRouterLineBudget = 125;
+export const rootRouterLineBudget = 70;
 
 export const expectedScopes: Record<string, string> = {
   "architecture.md":
@@ -150,10 +150,6 @@ export const requiredRepositoryPaths = [
   "docs/agents/agent-workflows.md",
   "docs/agents/instructions",
   "docs/agents/integrations.md",
-  ".agents/skills/better-auth-best-practices/SKILL.md",
-  ".agents/skills/shadcn/SKILL.md",
-  ".agents/skills/turborepo/SKILL.md",
-  "skills-lock.json",
   "packages/config/src/languages.ts",
   "packages/database/src/schemas/auth-schema.ts",
   "packages/email/src/templates",
@@ -272,12 +268,6 @@ export const retiredPointerPatterns: AgentGuidancePattern[] = [
       "point Next.js docs at the single root-resolvable node_modules/next/dist/docs",
   },
 ];
-
-export const officialSkillSources = {
-  "better-auth-best-practices": "better-auth/skills",
-  shadcn: "shadcn-ui/ui",
-  turborepo: "vercel/turborepo",
-};
 
 /** App-level agent files are forbidden; the root AGENTS.md is the only one. */
 export const appAgentFileNames = [

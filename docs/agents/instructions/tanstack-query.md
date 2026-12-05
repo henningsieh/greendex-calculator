@@ -16,7 +16,7 @@ For every Query change:
 4. Compare examples with Greendex source and installed declarations; source and installed types win.
 5. Finish when every changed Query concern has an authoritative source.
 
-No dedicated Query skill is installed; use the versioned official pages and installed declarations. The [integration registry](../integrations.md#tanstack-query) is only the aggregate navigation surface.
+Use the versioned official pages and installed declarations. The [integration registry](../integrations.md#tanstack-query) is only the aggregate navigation surface.
 
 ## Project sources of truth
 

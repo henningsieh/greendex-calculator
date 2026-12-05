@@ -205,11 +205,7 @@ export function isClaimReviewable(
   return status != null && status !== "in_preparation";
 }
 
-/**
- * The one settled-status rule (ADR-0011): a Claim is settled when it is either
- * paid or rejected. A correction-requested Claim is still unsettled, as is an
- * approved Claim awaiting payment.
- */
+/** The one settled-status rule; see ADR-0011 and the lifecycle tests. */
 export const settledClaimStatuses = [
   "paid",
   "rejected",

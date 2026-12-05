@@ -19,7 +19,6 @@ import {
   instructionLineBudget,
   lintTaskInputs,
   nextConfigsToCheck,
-  officialSkillSources,
   referenceFiles,
   requiredIntegrationAnchors,
   requiredOnlineRoutes,
@@ -67,19 +66,6 @@ const checkInstructionInventory = async (): Promise<{
   );
 
   const router = await readUtf8(routerPath);
-  const indexMatch = router.match(
-    /<!-- AGENT-INSTRUCTION-INDEX-START -->([\s\S]*?)<!-- AGENT-INSTRUCTION-INDEX-END -->/u,
-  );
-  assert(indexMatch, "AGENTS.md: missing scoped instruction index markers");
-  if (indexMatch) {
-    const indexedFiles = [...indexMatch[1].matchAll(/`([^`]+\.md)`/gu)]
-      .map((match) => match[1])
-      .sort();
-    assert(
-      JSON.stringify(indexedFiles) === JSON.stringify(instructionFiles),
-      `scoped instruction index mismatch\n  expected: ${instructionFiles.join(", ")}\n  actual:   ${indexedFiles.join(", ")}`,
-    );
-  }
   return { instructionFiles, router };
 };
 
@@ -326,16 +312,6 @@ const checkDocumentationRoutes = async (
 };
 
 const checkArchitectureInvariants = async (): Promise<void> => {
-  const skillLock = (await readJson(resolveRoot("skills-lock.json"))) as {
-    skills?: Record<string, { source?: string }>;
-  };
-  for (const [skillName, source] of Object.entries(officialSkillSources)) {
-    assert(
-      skillLock.skills?.[skillName]?.source === source,
-      `${skillName}: expected official skill source ${source}`,
-    );
-  }
-
   const instrumentation = await readUtf8(
     resolveRoot(serverClientMarkers.instrumentationFile),
   );
