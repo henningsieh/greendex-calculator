@@ -87,7 +87,7 @@ Query `/_next/mcp` on the configured Cost Tracker dev port before edits and afte
 changes, including `get_routes` and `get_compilation_issues`. Cross-check the live
 browser's fallback-to-content transition and hydration with `next-dev-loop`;
 a successful build or mocked stream alone does not verify browser behavior. See
-the [route audit](prefetch-suspense-audit.md) for coverage and remaining checks.
+the [route audit](archive/prefetch-suspense-audit.md) for coverage and remaining checks.
 
 ## Navigation chrome
 

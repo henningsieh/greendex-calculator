@@ -36,10 +36,7 @@ Application runtime database access belongs in owning feature procedures. Route 
 
 ## Cost Tracker motion contract
 
-- Protected routes render one `ProtectedPageLayout` before any native element or `Suspense`. In a feature `*-page.tsx` that delegates, return the page component directly. Put layout markup and deferred content inside the frame; use `bodyFallback` for loading. Keep the route entrance single-layer: the header, sidebar, and toast viewport stay pinned, and loading replacements stay silent.
-- Preserve `viewTransitionType.forward` and `.back` on links and router calls when moving or rewriting navigation. Keep the shared enter-only slide and reduced-motion behavior in `globals.css`; use the shared transition rather than adding a page-specific one.
-- Section tabs keep one visible Base UI `TabsIndicator` that glides to the active tab. Use Base UI's measured position and size so the same underline follows wrapped rows. Keep wrapping and the reduced-motion snap; do not replace the indicator with per-tab decorations.
-- Run the existing `protected-page-composition` lint rule after changing a protected route, navigation entry, or section tabs. Animation playback is browser-controlled and can be skipped under load, so no e2e asserts that an animation ran; the gate is correct transition types, the single route boundary, and reduced-motion behavior.
+Protected routes render one `ProtectedPageLayout` before native elements or `Suspense`; put layout markup and deferred content inside the frame and use `bodyFallback` for loading. Preserve typed forward/back transitions and the shared enter-only slide and reduced-motion behavior in `globals.css`. Section tabs keep one measured `TabsIndicator`. `greendex-domain/protected-page-composition` enforces the route boundary; animation playback is browser-controlled and is not asserted by e2e.
 
 ## Critical SSR oRPC invariant
 

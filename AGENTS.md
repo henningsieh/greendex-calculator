@@ -1,32 +1,17 @@
 # Agent Instructions
 
-**Greendex Calculator** — Next.js 16 monorepo (calculator + cost-tracker + documentation apps, shared packages) for carbon-footprint calculations. pnpm, Node.js 22+, ESM, Oxc, Vitest + Playwright.
+**Greendex Calculator** — Next.js 16 monorepo (calculator + cost-tracker + documentation apps, shared packages) for carbon-footprint calculations. pnpm, Node.js 22+, ESM, Oxc, Vitest + Playwright. Manifests, `.node-version`, and `package.json` scripts are authoritative.
 
-## 🚨 Critical Rules
+## Critical Rules
 
-- Before writing or editing tests, read [Tests](docs/agents/instructions/code-standards.md#tests). Assert UI behavior without depending on display copy.
-- Always start a dev server when needed (`pnpm run dev`, `npm run dev`, `yarn dev` — one often runs already on the respective app's port). Never run destructive git commands (`push --force`, `reset --hard`, …).
-- Also allowed: `pnpm run build` / `start` / `lint` / `format` / `test…`, read-only git plus `add` / `commit` / `checkout -b`, file reads and searches. Builds and deploys are Coolify-managed — see the [Coolify runbook](docs/agents/instructions/coolify.md) and never hand-edit generated compose output. Never commit credentials.
-
-- The project currently has no live system, users, or business data. Development data consists entirely of disposable canonical seeds and test fixtures. When schema or domain rules change, update seeds and fixtures to the target model. Agents may reset or reseed `greendex_development` at `188.245.144.137:5489` without further approval or warnings; coordinate with other writers and tests first. This authorization does not cover production, staging, or unknown targets. Do not build historical-data preservation, backfills, reconciliation, backward compatibility, or legacy-data test matrices unless the operator explicitly requests them. Applied migration history remains immutable.
+- Before writing or editing tests, read [Tests](docs/agents/instructions/code-standards.md#tests). Assert UI behavior without display copy.
+- Never run destructive git commands (`push --force`, `reset --hard`, …). Read-only git plus `add` / `commit` / `checkout -b`, file reads, and searches are allowed.
+- Builds and deploys are Coolify-managed — see the [Coolify runbook](docs/agents/instructions/coolify.md); never hand-edit generated compose output. Never commit credentials.
+- Development data is disposable: update seeds and fixtures with schema or domain-rule changes. `greendex_development` may be reset or reseeded; staging, production, and unknown targets are excluded. Applied migration history remains immutable. Do not build backfills, reconciliation, or legacy-data matrices unless the operator requests them.
 
 ## Contexts
 
-Before changing app code, read the shared [glossary](GLOSSARY.md) and the owning app glossary. [GLOSSARY-MAP.md](GLOSSARY-MAP.md) identifies contexts, relationships, and behavior routes.
-
-## Agent skills
-
-### Issue tracker
-
-Issues and specs live on GitHub. Follow [issue-tracker rules](docs/agents/issue-tracker.md), including keeping implementation tickets open until merged.
-
-### Triage labels
-
-Use the five default roles mapped in [triage labels](docs/agents/triage-labels.md).
-
-### Domain docs
-
-Multi-context: shared root glossary plus app glossaries, discovered through [GLOSSARY-MAP.md](GLOSSARY-MAP.md). Read [domain rules](docs/agents/domain.md) when changing language, relationships, business rules, or persistence.
+Before changing app code, read the shared [glossary](GLOSSARY.md) and the owning app glossary. [GLOSSARY-MAP.md](GLOSSARY-MAP.md) routes contexts, relationships, and behavior. Issues and specs live on GitHub under the [issue-tracker rules](docs/agents/issue-tracker.md); use the five [triage labels](docs/agents/triage-labels.md). Read [domain rules](docs/agents/domain.md) when changing language, relationships, business rules, or persistence.
 
 ## Where Does a Statement Belong?
 
@@ -40,9 +25,7 @@ Documentation has five kinds with different rules. Placing a statement in the wr
 | **Open work**   | Mutable. Needs a decision or an implementation.                                                     | [GitHub issues](docs/agents/issue-tracker.md)                                          | What still needs doing                |
 | **Archive**     | Frozen. Never follow as instructions.                                                               | app `docs/archive/`                                                                    | What was true at a past review        |
 
-Rules that follow from this:
-
-- An archived document states what was true at its review. It is not a decision record and never regains authority. When its content describes a codebase that no longer exists, move it to `archive/` and link the live replacement from the index.
+- An archived document states what was true at its review. It is not a decision record and never regains authority. Move stale content to `archive/` and link the live replacement from the index.
 - A "Q" numbered entry in an archived review is a closed decision unless the surrounding section says otherwise. Do not read a binding decision log as a work list.
 - Deferred work belongs in an issue, never inside an archived file.
 - Never link from a live document to a file that does not exist on the current branch. Check directory links too, not only file links.
@@ -68,15 +51,13 @@ Follow the authoritative [two-loop testing policy](docs/agents/instructions/conv
 
 ## Delegation
 
-Direct work and authorized delegation are both valid. Follow the [delegation guide](docs/agents/delegation.md) for repository constraints on assignments, handoffs, and acceptance. The main agent retains authority over scope, decisions, and final acceptance. Keep one writer per worktree, including formatting and lint fixes.
+Follow the [delegation guide](docs/agents/delegation.md) for repository constraints on assignments, handoffs, and acceptance. The main agent retains scope, decisions, and final acceptance. Keep one writer per worktree, including formatting and lint fixes.
 
 ## Commit Conventions
 
 Conventional Commits 1.0.0: `<type>[optional scope]: <description>`, imperative, no trailing period. One logical change per commit; breaking changes take `!` plus a `BREAKING CHANGE:` footer.
 
-Before every commit, run `pnpm run format && pnpm run lint` from the repository root and ensure both pass. These commands can modify files; review their changes before committing.
-
-Never bypass the pre-commit hook with `HUSKY=0` or `git commit --no-verify`. Always commit normally so the hook runs; if it fails, fix the reported issue and commit again. The manual `format`/`lint` run does not replace the hook — the hook additionally runs the drift guard, the copy-assertion scan, and re-stages formatted files.
+Run `pnpm run format && pnpm run lint` before every commit. Never bypass the pre-commit hook with `HUSKY=0` or `git commit --no-verify`; the hook additionally runs the drift guard, the copy-assertion scan, and re-stages formatted files.
 
 ## Scoped Instruction Index
 
@@ -108,13 +89,12 @@ The instruction files below live under [`docs/agents/instructions/`](docs/agents
 
 Before final delivery (the main agent owns these gates after shared-worktree children finish; children run their assigned focused checks):
 
-- [ ] No forbidden commands were executed
 - [ ] Only the matching scoped instruction(s) were read — no speculative pre-reading
 - [ ] Tests updated for changed functionality; focused selection, rationale, runtime target, evidence, and blockers reported
 - [ ] Coordinator-owned final existing-environment suites and independent Standards/Spec review completed under the two-loop policy; planned tooling is not a passed gate
 - [ ] `pnpm run format && pnpm run lint` executed and passing
-- [ ] Pre-commit hook ran un-bypassed (no `HUSKY=0`, no `--no-verify`)
 - [ ] `pnpm run check:agent-instructions` passes after instruction changes
+- [ ] Pre-commit hook ran un-bypassed (no `HUSKY=0`, no `--no-verify`)
 
 **The developer is always in control. Agents are assistants, not controllers.**
 

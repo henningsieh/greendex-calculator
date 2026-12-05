@@ -272,7 +272,9 @@
     {
       "files": ["apps/cost-tracker/**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
       "rules": {
-        "complexity": ["error", 25]
+        "complexity": ["error", 25],
+        "greendex-domain/banned-domain-identifier": "error",
+        "greendex-domain/runtime-env-seam": "error"
       }
     },
     {
