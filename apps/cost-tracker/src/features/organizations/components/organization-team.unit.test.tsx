@@ -19,12 +19,17 @@ vi.mock("@/components/ui/toast", () => ({
 vi.mock("@/lib/orpc/orpc", () => ({
   orpc: {
     organizations: {
-      inviteMember: mocks.inviteMember,
       cancelInvitation: mocks.cancelInvitation,
     },
   },
   orpcQuery: {
     organizations: {
+      inviteMember: {
+        mutationOptions: (options: object) => ({
+          mutationFn: (input: unknown) => mocks.inviteMember(input),
+          ...options,
+        }),
+      },
       listMembers: {
         queryOptions: () => ({
           queryKey: ["organizations", "listMembers"],
@@ -197,6 +202,36 @@ describe("Organization team", () => {
       expect(
         screen.queryByTestId("staff-invite-role-owner"),
       ).not.toBeInTheDocument();
+  });
+
+  it("resets the email and grant role after a successful invitation", async () => {
+    const user = userEvent.setup();
+    renderTeam();
+    const trigger = await screen.findByTestId("open-staff-invitation");
+    await user.click(trigger);
+    await user.type(screen.getByTestId("staff-invite-email"), "new@example.org");
+    await user.click(screen.getByTestId("staff-invite-role"));
+    await user.click(await screen.findByTestId("staff-invite-role-owner"));
+    await user.click(screen.getByTestId("send-staff-invitation"));
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(mocks.inviteMember).toHaveBeenNthCalledWith(1, {
+      email: "new@example.org",
+      role: ORGANIZATION_ROLES.OrganizationOwner,
+    });
+
+    await user.click(trigger);
+    expect(screen.getByTestId("staff-invite-email")).toHaveValue("");
+    await user.type(
+      screen.getByTestId("staff-invite-email"),
+      "another@example.org",
+    );
+    await user.click(screen.getByTestId("send-staff-invitation"));
+    await waitFor(() =>
+      expect(mocks.inviteMember).toHaveBeenNthCalledWith(2, {
+        email: "another@example.org",
+        role: ORGANIZATION_ROLES.OrganizationAdmin,
+      }),
+    );
   });
 
   it.each(["participant", "project-coordinator"])(

@@ -63,6 +63,7 @@ import {
   isProjectPageSize,
   pushColumnFiltersToUrl,
 } from "@/features/projects/components/project-list-filtering";
+import { ProjectListMetrics } from "@/features/projects/components/project-list-metrics";
 import { ProjectRegisterCard } from "@/features/projects/components/project-register-card";
 import { ProjectRegisterParticipantsLink } from "@/features/projects/components/project-register-participants-link";
 import { ProjectStatusBadge } from "@/features/projects/components/project-status-badge";
@@ -147,61 +148,6 @@ function SortHeader({
         </span>
       )}
     </Button>
-  );
-}
-
-function ListMetric({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="flex items-baseline gap-2 text-base">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-semibold tabular-nums">{value}</dd>
-    </div>
-  );
-}
-
-/**
- * Data-driven list body: metrics, partner filter, refresh row, table, and
- * pagination. Suspends below the tabs and filters, so only this section
- * falls back to the skeleton while a new scope or filter set loads.
- */
-export function ProjectListMetrics({
-  scope,
-  state,
-}: {
-  scope: "hosted" | "partner";
-  state: ProjectListState;
-}) {
-  const t = useTranslations("projects.list");
-  const [{ data }] = useSuspenseQueries({
-    queries: [getProjectListQueryOptions(scope, state)],
-  });
-  const filtered = data.metrics.filtered;
-  const whole = data.metrics.whole;
-
-  return (
-    <dl className="flex flex-wrap gap-x-6 gap-y-1">
-      <ListMetric
-        label={
-          filtered.projectCount === whole.projectCount
-            ? t("metrics.projects")
-            : t("metrics.projectsTotal", { count: whole.projectCount })
-        }
-        value={filtered.projectCount}
-      />
-      {data.scope === "hosted" && (
-        <ListMetric
-          label={
-            data.metrics.filtered.partnerOrganizationCount ===
-            data.metrics.whole.partnerOrganizationCount
-              ? t("metrics.partners")
-              : t("metrics.partnersTotal", {
-                  count: data.metrics.whole.partnerOrganizationCount,
-                })
-          }
-          value={data.metrics.filtered.partnerOrganizationCount}
-        />
-      )}
-    </dl>
   );
 }
 
@@ -491,6 +437,7 @@ export function ResolvedProjectListResults({
       data-project-count={whole.projectCount}
       data-filtered-project-count={filtered.projectCount}
     >
+      <ProjectListMetrics data={data} />
       <div className="flex flex-col gap-2 @4xl/content:flex-row @4xl/content:items-center @4xl/content:justify-between">
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Popover>

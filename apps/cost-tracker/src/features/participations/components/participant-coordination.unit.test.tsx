@@ -1370,6 +1370,14 @@ describe("ParticipantCoordination", () => {
       registrationLinks: [],
     });
     await renderCoordination();
+    const participantsTab = screen.getByTestId(
+      "participation-tab-participations",
+    );
+    const organizersTab = screen.getByTestId("participation-tab-organizers");
+    const badge = organizersTab.querySelector('[data-slot="badge"]');
+    expect(participantsTab.querySelector('[data-count="0"]')).toBeVisible();
+    expect(badge?.closest('[aria-hidden="true"]')).toBeInTheDocument();
+    expect(badge).not.toHaveAttribute("data-count");
     await userEvent.click(screen.getByTestId("participation-tab-invitations"));
     expect(screen.getByTestId("participant-invitation-invite-1")).toHaveAttribute(
       "data-invitation-status",

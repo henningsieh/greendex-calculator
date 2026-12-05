@@ -17,18 +17,20 @@ export function reloadOrganizationPage() {
   window.location.reload();
 }
 
-export function useReadyOrganizationContext() {
+export function useReadyOrganizationContext({
+  allowBackgroundRefetch = false,
+}: { allowBackgroundRefetch?: boolean } = {}) {
   const switchBlocked = useOrganizationSwitchBlocked();
   const session = authClient.useSession();
   const organization = authClient.useActiveOrganization();
   if (
     switchBlocked ||
     session.isPending ||
-    session.isRefetching ||
     session.error ||
     organization.isPending ||
-    organization.isRefetching ||
-    organization.error
+    organization.error ||
+    (!allowBackgroundRefetch &&
+      (session.isRefetching || organization.isRefetching))
   )
     return null;
 

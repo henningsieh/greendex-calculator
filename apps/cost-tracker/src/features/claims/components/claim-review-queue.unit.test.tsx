@@ -79,6 +79,57 @@ describe("Host submitted Claim queue", () => {
     partnerOrganizationCount: 0,
   };
 
+  it("shows labelled filters without enabling actions or publishing counts before data arrives", async () => {
+    const pending = Promise.withResolvers<typeof fixtures.data>();
+    fixtures.query.mockReset().mockReturnValue(pending.promise);
+    renderQueue();
+
+    expect(await screen.findByRole("status")).toBeInTheDocument();
+    const search = screen.getByRole("textbox");
+    const filters = screen.getAllByRole("combobox");
+    expect(filters).toHaveLength(3);
+    for (const control of [search, ...filters]) {
+      expect(control).toBeDisabled();
+      expect(control).toHaveAccessibleName();
+    }
+    const pendingMetrics = screen.getByTestId("claim-queue-metrics");
+    const unknownValues =
+      within(pendingMetrics).getAllByTestId("loading-skeleton");
+    expect(unknownValues).toHaveLength(3);
+    for (const value of unknownValues) {
+      expect(value).toBeEmptyDOMElement();
+      expect(value.closest('[aria-hidden="true"]')).not.toBeNull();
+    }
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("review-queue-empty")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("claim-status")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("refresh-claim-queue")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("next-claim-page")).not.toBeInTheDocument();
+
+    pending.resolve(fixtures.data);
+    const ready = await screen.findByTestId("review-queue");
+    expect(within(ready).getByRole("textbox")).toBeEnabled();
+    const readyMetrics = within(ready).getByTestId("claim-queue-metrics");
+    expect(readyMetrics.querySelectorAll("dt")).toHaveLength(3);
+    expect(within(readyMetrics).queryByTestId("loading-skeleton")).toBeNull();
+    expect(within(ready).getAllByTestId("claim-status")).toHaveLength(2);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByTestId("next-claim-page")).toBeDisabled();
+    expect(screen.queryByTestId("previous-claim-page")).not.toBeInTheDocument();
+
+    const refresh = screen.getByTestId("refresh-claim-queue");
+    const refreshed = Promise.withResolvers<typeof fixtures.data>();
+    fixtures.query.mockReturnValue(refreshed.promise);
+    expect(refresh).toBeEnabled();
+    expect(refresh).toHaveAccessibleName();
+    await userEvent.click(refresh);
+    await waitFor(() => expect(refresh).toBeDisabled());
+    expect(screen.getByTestId("review-claim-one")).toBeVisible();
+    refreshed.resolve(fixtures.data);
+    await waitFor(() => expect(refresh).toBeEnabled());
+  });
+
   it("requests the queue from the first typed character", async () => {
     fixtures.query.mockReset().mockResolvedValue(fixtures.data);
     fixtures.inputs.length = 0;
@@ -110,10 +161,14 @@ describe("Host submitted Claim queue", () => {
       await screen.findByTestId("claim-column-header-claimReview"),
     ).toBeVisible();
     const cardLink = await screen.findByTestId("review-claim-one-card");
-    expect(cardLink.getAttribute("href")).toBe(
+    expect(cardLink).toHaveAttribute(
+      "href",
       "/en-GB/partnerships/one/claim/review",
     );
+    expect(cardLink).toHaveAccessibleName();
     const projectLink = screen.getByTestId("claim-project-one-card");
+    expect(projectLink).toHaveAttribute("href", "/en-GB/projects/project-one");
+    expect(projectLink).toHaveAccessibleName();
     projectLink.focus();
     expect(projectLink).toHaveFocus();
     cardLink.focus();

@@ -103,7 +103,7 @@ function SettingsForm({
                 </FieldError>
               )}
             </Field>
-            <Field data-invalid={!!countryError}>
+            <Field className="max-w-xs" data-invalid={!!countryError}>
               <FieldLabel htmlFor="organization-country">
                 {t("country")}
               </FieldLabel>

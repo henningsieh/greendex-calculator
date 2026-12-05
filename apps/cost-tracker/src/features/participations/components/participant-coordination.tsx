@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslations } from "@greendex/i18n/client";
-import { useDateFormat } from "@greendex/i18n/datetime/client";
 import { ORPCError } from "@orpc/client";
 import {
   useMutation,
@@ -13,18 +12,10 @@ import { useState } from "react";
 
 import { participantRegistrationLinkPath, shareableEntryUrl } from "@/app/paths";
 import { ArchivedActionExplanation } from "@/components/archived-action-explanation";
-import { CountryValue } from "@/components/country-value";
 import { EntityCombobox } from "@/components/entity-combobox";
 import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
-import {
-  SectionTabs,
-  SectionTabsContent,
-  SectionTabsList,
-  SectionTabsTrigger,
-  SectionTabsWrapper,
-} from "@/components/section-tabs";
+import { SectionTabsContent } from "@/components/section-tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -47,12 +38,14 @@ import {
   ParticipantRegistrationLinks,
 } from "@/features/participations/components/participant-invitation-sections";
 import { ReviewTasks } from "@/features/participations/components/participant-review-tasks";
-import { ParticipationProjectHeader } from "@/features/participations/components/participation-project-header";
+import { ParticipationTabs } from "@/features/participations/components/participation-tabs";
 import { PartnerCoordinatorControls } from "@/features/participations/components/partner-coordinator-controls";
-import { ProjectArchiveBadge } from "@/features/projects/components/project-status-badge";
+import {
+  PartnerParticipationProjectHeader,
+  type PartnerParticipationProject,
+} from "@/features/participations/components/partner-participation-project-header";
 import { getSafeErrorSituation } from "@/lib/orpc/error-contract";
 import { orpc, orpcQuery } from "@/lib/orpc/orpc";
-import type { Outputs } from "@/lib/orpc/router";
 
 /** Copy for a refused Participation creation; the decision itself stays server-side. */
 function createFeedback(
@@ -115,41 +108,6 @@ function invitationDeliveryFeedback(
           title: t("feedback.deliveryFailed"),
           description: t("feedback.deliveryFailedDescription"),
         };
-}
-
-function ParticipationTabTriggers({
-  counts,
-}: {
-  counts: Record<
-    "participations" | "invitations" | "organizers" | "duplicates",
-    number | null | undefined
-  >;
-}) {
-  const t = useTranslations("participations");
-  const tabs = [
-    "participations",
-    "invitations",
-    "organizers",
-    "duplicates",
-  ] as const;
-  return (
-    <SectionTabsList aria-label={t("page.label")}>
-      {tabs.map((item) => (
-        <SectionTabsTrigger
-          key={item}
-          value={item}
-          data-testid={`participation-tab-${item}`}
-        >
-          {t(`surface.tabs.${item}`)}
-          {counts[item] != null && (
-            <Badge variant="secondary" data-count={counts[item]}>
-              {counts[item]}
-            </Badge>
-          )}
-        </SectionTabsTrigger>
-      ))}
-    </SectionTabsList>
-  );
 }
 
 function RegisteredParticipantDialog({
@@ -238,13 +196,9 @@ export function ParticipantCoordination({
   project,
 }: {
   partnershipId: string;
-  project?: Pick<
-    Outputs["projects"]["get"],
-    "country" | "location" | "startDate" | "endDate"
-  >;
+  project?: PartnerParticipationProject;
 }) {
   const t = useTranslations("participations");
-  const dateFormat = useDateFormat();
   const queryClient = useQueryClient();
   const { data } = useSuspenseQuery(
     orpcQuery.participations.listPartnership.queryOptions({
@@ -443,39 +397,14 @@ export function ParticipantCoordination({
       aria-label={t("page.label")}
       data-entry-denial={entryAccess.permitted ? undefined : entryAccess.reason}
     >
-      <div className="space-y-4">
-        <ParticipationProjectHeader
-          name={data.projectName}
-          organizations={[
-            {
-              label: t("page.hosting"),
-              names: [data.organizationNames.host],
-              kind: "host",
-            },
-          ]}
-          location={
-            project && (
-              <CountryValue code={project.country} place={project.location} />
-            )
-          }
-          period={
-            project &&
-            dateFormat.range(project.startDate, project.endDate, "date.long")
-          }
-          status={
-            <ProjectArchiveBadge
-              status={data.projectArchived ? "archived" : "active"}
-            />
-          }
-          metrics={[]}
-        />
-        {data.projectArchived && (
-          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <span>{t("app.archiveReadOnly")}</span>
-            {archivedExplanation(data.projectArchived, entryAccess.permitted)}
-          </div>
+      <PartnerParticipationProjectHeader
+        project={project}
+        roster={data}
+        archiveExplanation={archivedExplanation(
+          data.projectArchived,
+          entryAccess.permitted,
         )}
-      </div>
+      />
       {entryAccess.permitted && (
         <>
           <RegisteredParticipantDialog
@@ -544,150 +473,146 @@ export function ParticipantCoordination({
           </Dialog>
         </>
       )}
-      <SectionTabsWrapper>
-        <SectionTabs
-          value={tab}
-          onValueChange={(value) => {
-            if (value) setTab(value);
-          }}
-        >
-          <ParticipationTabTriggers counts={counts} />
-          <SectionTabsContent value="participations">
-            {feedback && dialog === null && (
+      <ParticipationTabs
+        counts={counts}
+        value={tab}
+        onValueChange={(value) => {
+          if (value) setTab(value);
+        }}
+      >
+        <SectionTabsContent value="participations">
+          {feedback && dialog === null && (
+            <Alert
+              data-feedback-outcome={
+                "outcome" in feedback ? feedback.outcome : undefined
+              }
+            >
+              <AlertTitle>{feedback.title}</AlertTitle>
+              <AlertDescription>{feedback.description}</AlertDescription>
+            </Alert>
+          )}
+          <JoinedParticipants
+            key={String(data.projectArchived)}
+            data={data}
+            partnershipId={partnershipId}
+            entryAccess={entryAccess}
+            archived={data.projectArchived}
+            removeParticipation={removeParticipation}
+            setFeedback={setFeedback}
+          />
+        </SectionTabsContent>
+        <SectionTabsContent value="invitations">
+          <div className="space-y-4">
+            {entryFeedback && (
               <Alert
-                data-feedback-outcome={
-                  "outcome" in feedback ? feedback.outcome : undefined
+                data-reissue-delivery={reissueInvitation.data?.delivery}
+                data-link-creation-status={createLink.status}
+                data-entry-outcome={
+                  "outcome" in entryFeedback ? entryFeedback.outcome : undefined
                 }
               >
-                <AlertTitle>{feedback.title}</AlertTitle>
-                <AlertDescription>{feedback.description}</AlertDescription>
+                <AlertTitle>{entryFeedback.title}</AlertTitle>
+                <AlertDescription>{entryFeedback.description}</AlertDescription>
               </Alert>
             )}
-            <JoinedParticipants
-              key={String(data.projectArchived)}
-              data={data}
-              partnershipId={partnershipId}
-              entryAccess={entryAccess}
-              archived={data.projectArchived}
-              removeParticipation={removeParticipation}
-              setFeedback={setFeedback}
-            />
-          </SectionTabsContent>
-          <SectionTabsContent value="invitations">
-            <div className="space-y-4">
-              {entryFeedback && (
-                <Alert
-                  data-reissue-delivery={reissueInvitation.data?.delivery}
-                  data-link-creation-status={createLink.status}
-                  data-entry-outcome={
-                    "outcome" in entryFeedback ? entryFeedback.outcome : undefined
-                  }
-                >
-                  <AlertTitle>{entryFeedback.title}</AlertTitle>
-                  <AlertDescription>{entryFeedback.description}</AlertDescription>
-                </Alert>
-              )}
-              <div className="space-y-8 divide-y divide-border">
-                <fieldset className="pb-8" disabled={data.projectArchived}>
-                  <ParticipantInvitations
-                    data={data}
-                    entryAccess={entryAccess}
-                    reissueInvitation={reissueInvitation}
-                    closeInvitation={closeInvitation}
-                    entryDenial={entryDenial}
-                  />
-                </fieldset>
-                <ParticipantRegistrationLinks
+            <div className="space-y-8 divide-y divide-border">
+              <fieldset className="pb-8" disabled={data.projectArchived}>
+                <ParticipantInvitations
                   data={data}
-                  entryAccess={{
-                    permitted: entryAccess.permitted && !data.projectArchived,
-                  }}
-                  closeLink={closeLink}
-                  reopenLink={reopenLink}
+                  entryAccess={entryAccess}
+                  reissueInvitation={reissueInvitation}
+                  closeInvitation={closeInvitation}
                   entryDenial={entryDenial}
-                  setEntryFeedback={setEntryFeedback}
-                >
-                  {entryAccess.permitted && (
-                    <Button
-                      data-testid="create-registration-link"
-                      type="button"
-                      variant="outline"
-                      disabled={createLink.isPending || data.projectArchived}
-                      onClick={() => {
-                        setEntryFeedback(undefined);
-                        createLink.mutate();
-                      }}
-                    >
-                      {t("page.createLink")}
-                    </Button>
-                  )}
-                  {createdLink?.partnershipId === partnershipId && (
-                    <Field className="min-w-0">
-                      <FieldLabel htmlFor="new-participant-link">
-                        {t("page.newLink")}
-                      </FieldLabel>
-                      <div className="flex flex-wrap gap-2">
-                        <Input
-                          id="new-participant-link"
-                          data-testid="new-registration-link"
-                          className="flex-1"
-                          translate="no"
-                          readOnly
-                          value={createdLink.url}
-                          onFocus={(event) => event.currentTarget.select()}
-                        />
-                        <Button
-                          data-testid="copy-new-registration-link"
-                          type="button"
-                          variant="outline"
-                          onClick={async () => {
-                            try {
-                              await navigator.clipboard.writeText(
-                                createdLink.url,
-                              );
-                              setEntryFeedback({
-                                title: t("surface.copied"),
-                                description: "",
-                              });
-                            } catch {
-                              setEntryFeedback({
-                                title: t("surface.copyFailed"),
-                                description: t("surface.copyManually"),
-                              });
-                            }
-                          }}
-                        >
-                          {t("surface.copy")}
-                        </Button>
-                      </div>
-                    </Field>
-                  )}
-                </ParticipantRegistrationLinks>
-              </div>
+                />
+              </fieldset>
+              <ParticipantRegistrationLinks
+                data={data}
+                entryAccess={{
+                  permitted: entryAccess.permitted && !data.projectArchived,
+                }}
+                closeLink={closeLink}
+                reopenLink={reopenLink}
+                entryDenial={entryDenial}
+                setEntryFeedback={setEntryFeedback}
+              >
+                {entryAccess.permitted && (
+                  <Button
+                    data-testid="create-registration-link"
+                    type="button"
+                    variant="outline"
+                    disabled={createLink.isPending || data.projectArchived}
+                    onClick={() => {
+                      setEntryFeedback(undefined);
+                      createLink.mutate();
+                    }}
+                  >
+                    {t("page.createLink")}
+                  </Button>
+                )}
+                {createdLink?.partnershipId === partnershipId && (
+                  <Field className="min-w-0">
+                    <FieldLabel htmlFor="new-participant-link">
+                      {t("page.newLink")}
+                    </FieldLabel>
+                    <div className="flex flex-wrap gap-2">
+                      <Input
+                        id="new-participant-link"
+                        data-testid="new-registration-link"
+                        className="flex-1"
+                        translate="no"
+                        readOnly
+                        value={createdLink.url}
+                        onFocus={(event) => event.currentTarget.select()}
+                      />
+                      <Button
+                        data-testid="copy-new-registration-link"
+                        type="button"
+                        variant="outline"
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(createdLink.url);
+                            setEntryFeedback({
+                              title: t("surface.copied"),
+                              description: "",
+                            });
+                          } catch {
+                            setEntryFeedback({
+                              title: t("surface.copyFailed"),
+                              description: t("surface.copyManually"),
+                            });
+                          }
+                        }}
+                      >
+                        {t("surface.copy")}
+                      </Button>
+                    </div>
+                  </Field>
+                )}
+              </ParticipantRegistrationLinks>
             </div>
-          </SectionTabsContent>
-          <SectionTabsContent value="organizers">
-            {entryAccess.permitted && data.organizerCount != null ? (
-              <PartnerCoordinatorControls
-                key={String(data.projectArchived)}
-                partnershipId={partnershipId}
-                archived={data.projectArchived}
-              />
-            ) : (
-              <p data-testid="group-organizer-unavailable">
-                {entryDenial ?? t("groupOrganizer.unavailable")}
-              </p>
-            )}
-          </SectionTabsContent>
-          <SectionTabsContent value="duplicates">
-            <ReviewTasks
+          </div>
+        </SectionTabsContent>
+        <SectionTabsContent value="organizers">
+          {entryAccess.permitted && data.organizerCount != null ? (
+            <PartnerCoordinatorControls
+              key={String(data.projectArchived)}
               partnershipId={partnershipId}
-              canMutate={entryAccess.permitted}
               archived={data.projectArchived}
             />
-          </SectionTabsContent>
-        </SectionTabs>
-      </SectionTabsWrapper>
+          ) : (
+            <p data-testid="group-organizer-unavailable">
+              {entryDenial ?? t("groupOrganizer.unavailable")}
+            </p>
+          )}
+        </SectionTabsContent>
+        <SectionTabsContent value="duplicates">
+          <ReviewTasks
+            partnershipId={partnershipId}
+            canMutate={entryAccess.permitted}
+            archived={data.projectArchived}
+          />
+        </SectionTabsContent>
+      </ParticipationTabs>
     </section>
   );
 }

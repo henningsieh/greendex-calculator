@@ -2,19 +2,9 @@
 
 import { useTranslations } from "@greendex/i18n/client";
 import { InfoIcon, Link2Icon, MailPlusIcon, UserCheckIcon } from "lucide-react";
-import {
-  createContext,
-  useContext,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useRef, useState, type ReactNode } from "react";
 
-import { PageActionBar } from "@/components/page-action-bar";
-import type {
-  PageAction,
-  PageActionTrigger,
-} from "@/components/page-action-bar/types";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -22,34 +12,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-const GuideActionContext = createContext<PageAction | null>(null);
-
-export function usePartnerGuideAction() {
-  return useContext(GuideActionContext);
-}
-
-export function PartnerGuideActionBar() {
-  const action = usePartnerGuideAction();
-  return action && <PageActionBar actions={[action]} />;
-}
-
 export function PartnerGuideDialog({ children }: { children?: ReactNode }) {
   const t = useTranslations("partnerships.partnerOrganizations.guide");
   const [open, setOpen] = useState(false);
-  const trigger = useRef<PageActionTrigger>(null);
-  const fallback = useRef<HTMLDivElement>(null);
-  const action: PageAction = {
-    kind: "command",
-    id: "partner-guide-trigger",
-    label: t("dialogTrigger"),
-    icon: <InfoIcon aria-hidden="true" />,
-    variant: "ghost",
-    align: "end",
-    onSelect: (element) => {
-      trigger.current = element;
-      setOpen(true);
-    },
-  };
+  const trigger = useRef<HTMLButtonElement>(null);
   const steps = [
     { icon: MailPlusIcon, title: t("inviteTitle"), text: t("inviteText") },
     { icon: UserCheckIcon, title: t("joinTitle"), text: t("joinText") },
@@ -61,13 +27,30 @@ export function PartnerGuideDialog({ children }: { children?: ReactNode }) {
   ];
 
   return (
-    <GuideActionContext.Provider value={action}>
-      <div ref={fallback} tabIndex={-1}>
-        {children ?? <PartnerGuideActionBar />}
+    <>
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        {children && (
+          <div className="hidden min-w-0 basis-full has-[>:not(template,script,[hidden])]:block sm:flex-1 sm:basis-0">
+            {children}
+          </div>
+        )}
+        <Button
+          ref={trigger}
+          // oxlint-disable-next-line shadcn/no-restyle -- Page actions must wrap long labels at high zoom.
+          className="ml-auto h-auto min-h-10 max-w-full text-start whitespace-normal"
+          data-testid="partner-guide-trigger"
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+          type="button"
+          variant="ghost"
+        >
+          <InfoIcon aria-hidden="true" />
+          <span className="min-w-0 wrap-anywhere">{t("dialogTrigger")}</span>
+        </Button>
       </div>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
-          finalFocus={() => trigger.current?.() ?? fallback.current}
+          finalFocus={trigger}
           className="sm:max-w-lg"
           data-testid="partner-guide-dialog"
         >
@@ -100,6 +83,6 @@ export function PartnerGuideDialog({ children }: { children?: ReactNode }) {
           </ol>
         </DialogContent>
       </Dialog>
-    </GuideActionContext.Provider>
+    </>
   );
 }

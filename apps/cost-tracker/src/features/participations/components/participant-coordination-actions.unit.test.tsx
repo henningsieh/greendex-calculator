@@ -1,10 +1,11 @@
 "use client";
 
 import { QueryClientProvider } from "@tanstack/react-query";
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
+import { organizationSwitchKey } from "@/features/organizations/organization-switch";
 import { ParticipantCoordinationFrame } from "@/features/participations/components/participant-coordination-frame";
 import { createQueryClient } from "@/lib/tanstack-react-query/client";
 
@@ -48,9 +49,9 @@ const action = {
   archived: false,
 };
 
-function renderFrame() {
+function renderFrame(client = createQueryClient()) {
   return render(
-    <QueryClientProvider client={createQueryClient()}>
+    <QueryClientProvider client={client}>
       <ParticipantCoordinationFrame description="" action={action}>
         {null}
       </ParticipantCoordinationFrame>
@@ -107,5 +108,35 @@ describe("ParticipantCoordinationFrame header actions", () => {
     expect(screen.getByTestId("invite-person-email")).toBeVisible();
     expect(screen.queryByTestId("loading-skeleton")).not.toBeInTheDocument();
     authState.refetching = false;
+  });
+
+  it("removes both controls during a switch while auth still reports the previous Organization", async () => {
+    const client = createQueryClient();
+    const gate = Promise.withResolvers<void>();
+    renderFrame(client);
+    expect(await screen.findByTestId("add-registered-person")).toBeEnabled();
+    expect(screen.getByTestId("invite-person-email")).toBeEnabled();
+
+    const mutation = client.getMutationCache().build(client, {
+      mutationKey: organizationSwitchKey,
+      mutationFn: () => gate.promise,
+    });
+    const done = mutation.execute(undefined);
+    try {
+      await waitFor(() => {
+        expect(
+          screen.queryByTestId("add-registered-person"),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.queryByTestId("invite-person-email"),
+        ).not.toBeInTheDocument();
+      });
+    } finally {
+      await act(async () => {
+        gate.resolve();
+        await done;
+      });
+    }
+    expect(screen.queryByTestId("add-registered-person")).not.toBeInTheDocument();
   });
 });

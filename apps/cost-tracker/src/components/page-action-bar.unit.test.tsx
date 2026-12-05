@@ -7,7 +7,10 @@ import {
   PageActionBar,
   visiblePageActionCount,
 } from "@/components/page-action-bar";
-import type { PageActionTrigger } from "@/components/page-action-bar/types";
+import type {
+  PageAction,
+  PageActionTrigger,
+} from "@/components/page-action-bar/types";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -24,69 +27,81 @@ describe("page actions", () => {
     expect(visiblePageActionCount([75, 110, 95], available, 64, 8)).toBe(count);
   });
 
-  it("keeps the primary visible and moves focus when controls cross the overflow boundary", async () => {
-    let available = 300;
-    let measure: () => void = () => undefined;
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        constructor(private readonly update: () => void) {}
-        observe(element: HTMLElement) {
-          if (element.dataset.testid === "page-action-bar") measure = this.update;
-        }
-        unobserve() {}
-        disconnect() {}
-      },
-    );
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-      function (this: HTMLElement) {
-        const width =
-          this.dataset.testid === "page-action-bar"
-            ? available
-            : this.children.length === 4
-              ? 344
-              : 80;
-        return new DOMRect(0, 0, width, 40);
-      },
-    );
-    render(
-      <PageActionBar
-        actions={[
-          {
-            kind: "command",
-            id: "secondary",
-            label: "Archivieren",
-            onSelect: vi.fn(),
-          },
-          {
-            kind: "command",
-            id: "primary",
-            label: "Einladen",
-            primary: true,
-            onSelect: vi.fn(),
-          },
-          { kind: "command", id: "third", label: "Zuweisen", onSelect: vi.fn() },
-        ]}
-      />,
-    );
-    const secondary = screen.getByTestId("secondary");
-    secondary.focus();
-    available = 180;
-    act(() => measure());
+  it.each([2, 3])(
+    "keeps the primary mounted and moves focus across the overflow boundary with %i actions",
+    async (count) => {
+      let available = 300;
+      let measure: () => void = () => undefined;
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(private readonly update: () => void) {}
+          observe(element: HTMLElement) {
+            if (element.dataset.testid === "page-action-bar")
+              measure = this.update;
+          }
+          unobserve() {}
+          disconnect() {}
+        },
+      );
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+        function (this: HTMLElement) {
+          const width =
+            this.dataset.testid === "page-action-bar"
+              ? available
+              : this.hasAttribute("inert")
+                ? count === 2
+                  ? 200
+                  : 344
+                : 80;
+          return new DOMRect(0, 0, width, 40);
+        },
+      );
+      const actions: PageAction[] = [
+        {
+          kind: "command",
+          id: "secondary",
+          label: "Archivieren",
+          onSelect: vi.fn(),
+        },
+        {
+          kind: "command",
+          id: "primary",
+          label: "Einladen",
+          primary: true,
+          onSelect: vi.fn(),
+        },
+      ];
+      if (count === 3) {
+        actions.push({
+          kind: "command",
+          id: "third",
+          label: "Zuweisen",
+          onSelect: vi.fn(),
+        });
+      }
+      render(<PageActionBar actions={actions} />);
+      const primary = screen.getByTestId("primary");
+      const secondary = screen.getByTestId("secondary");
+      secondary.focus();
+      available = 180;
+      act(() => measure());
 
-    expect(screen.getByTestId("primary")).toBeVisible();
-    expect(secondary).not.toBeInTheDocument();
-    const more = screen.getByTestId("page-actions-more");
-    expect(more).toHaveFocus();
-    await userEvent.keyboard("{ArrowDown}");
-    const menuAction = await screen.findByTestId("secondary");
-    expect(menuAction).toHaveFocus();
+      expect(screen.getByTestId("primary")).toBe(primary);
+      expect(secondary).not.toBeInTheDocument();
+      const more = screen.getByTestId("page-actions-more");
+      expect(more).toHaveFocus();
+      await userEvent.keyboard("{ArrowDown}");
+      const menuAction = await screen.findByTestId("secondary");
+      expect(menuAction).toHaveFocus();
 
-    available = 300;
-    act(() => measure());
-    expect(more).not.toBeInTheDocument();
-    expect(screen.getByTestId("secondary")).toHaveFocus();
-  });
+      available = 300;
+      act(() => measure());
+      expect(more).not.toBeInTheDocument();
+      expect(screen.getByTestId("secondary")).toHaveFocus();
+      expect(screen.getByTestId("primary")).toBe(primary);
+    },
+  );
 
   it("omits an empty bar and leaves a single wide action directly usable", async () => {
     const select = vi.fn((resolveTrigger: PageActionTrigger) => resolveTrigger());

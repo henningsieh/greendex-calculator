@@ -1,6 +1,5 @@
 import "@/lib/orpc/client.server";
 import { getTranslations } from "@greendex/i18n/server";
-import type { ReactNode } from "react";
 
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
 import { PartnershipActions } from "@/features/partnerships/components/partnership-actions";
@@ -14,8 +13,7 @@ import {
 
 export async function PartnershipActionsSection({
   projectId,
-  fallbackActions,
-}: { projectId?: string; fallbackActions?: ReactNode } = {}) {
+}: { projectId?: string } = {}) {
   const t = await getTranslations("partnerships.partnerOrganizations.page");
   const session = await requireSession();
   const queryClient = getQueryClient();
@@ -41,7 +39,6 @@ export async function PartnershipActionsSection({
       <ProjectDataErrorBoundary
         key={session.session.activeOrganizationId}
         resource={t("title")}
-        fallbackActions={fallbackActions}
       >
         <PartnershipActions projectId={projectId} pageActions />
       </ProjectDataErrorBoundary>

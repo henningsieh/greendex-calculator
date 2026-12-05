@@ -22,6 +22,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -57,39 +58,37 @@ export function OrganizationSectionSkeleton() {
   return <OrganizationSettingsSkeleton />;
 }
 
-/**
- * Mirrors `OrganizationSettings` (Card max-w-2xl, no header): the same
- * `Card` + `CardContent` + `FieldGroup gap-4` frame with a label bar
- * (`h-5`, like `FilterFieldSkeleton`) and an `h-10` control per field,
- * plus the `h-10` save action. Both controls are `w-full` so name and
- * country share the card's content width.
- */
 export function OrganizationSettingsSkeleton() {
   const t = useTranslations("organizations");
   return (
     <LoadingRegion label={t("loading.label")}>
       <Card className="w-full max-w-2xl" aria-hidden="true">
         <CardContent>
-          <div className="flex w-full flex-col gap-4">
-            <div className="flex w-full flex-col gap-3">
-              <Skeleton
-                className="h-5 w-32 max-w-full"
-                data-testid="loading-skeleton"
-              />
+          <FieldGroup className="gap-4">
+            <Field>
+              <FieldLabel>
+                <InvisibleLabelSkeleton>
+                  {t("settings.name")}
+                </InvisibleLabelSkeleton>
+              </FieldLabel>
               <Skeleton className="h-10 w-full" data-testid="loading-skeleton" />
-            </div>
-            <div className="flex w-full flex-col gap-3">
+            </Field>
+            <Field className="max-w-xs">
+              <FieldLabel>
+                <InvisibleLabelSkeleton>
+                  {t("settings.country")}
+                </InvisibleLabelSkeleton>
+              </FieldLabel>
               <Skeleton
-                className="h-5 w-32 max-w-full"
-                data-testid="loading-skeleton"
+                className="h-10 w-full"
+                data-testid="organization-country-loading"
               />
-              <Skeleton className="h-10 w-full" data-testid="loading-skeleton" />
-            </div>
+            </Field>
             <Skeleton
               className="h-10 w-36 max-w-full"
               data-testid="loading-skeleton"
             />
-          </div>
+          </FieldGroup>
         </CardContent>
       </Card>
     </LoadingRegion>

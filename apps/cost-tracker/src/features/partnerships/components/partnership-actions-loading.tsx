@@ -2,30 +2,22 @@
 
 import { useTranslations } from "@greendex/i18n/client";
 import { LinkIcon, MailPlusIcon } from "lucide-react";
-import type { ReactNode } from "react";
 
 import { PageActionBarSkeleton } from "@/components/page-action-bar";
 
-/**
- * Shared skeleton for the partnership action bar (invite + assign): the
- * same single bar the resolved `PageActionBar` renders, with both labels
- * kept invisible so the boxes match in every locale. Pages that also show
- * an always-live action (like the partners guide) pass it as a child.
- */
 export function PartnershipActionsSkeleton({
-  children,
-}: {
-  children?: ReactNode;
-}) {
+  measureOnly,
+}: { measureOnly?: boolean } = {}) {
   const t = useTranslations("partnerships");
   return (
     <PageActionBarSkeleton
+      measureOnly={measureOnly}
       actions={[
         {
           id: "new-setup-link",
           label: t("setup.invitePartner"),
           icon: <MailPlusIcon aria-hidden="true" />,
-          variant: "default",
+          primary: true,
         },
         {
           id: "assign-organization",
@@ -34,8 +26,6 @@ export function PartnershipActionsSkeleton({
           variant: "outline",
         },
       ]}
-    >
-      {children}
-    </PageActionBarSkeleton>
+    />
   );
 }

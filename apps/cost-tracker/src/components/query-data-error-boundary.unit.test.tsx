@@ -5,10 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
-import {
-  PartnerGuideActionBar,
-  PartnerGuideDialog,
-} from "@/features/partnerships/components/partner-guide-dialog";
+import { PartnerGuideDialog } from "@/features/partnerships/components/partner-guide-dialog";
 import type { LanguageCode } from "@/lib/i18n/types";
 import { createSituationErrors } from "@/lib/orpc/errors";
 
@@ -103,10 +100,7 @@ describe("ProjectDataErrorBoundary", () => {
     const user = userEvent.setup();
     render(
       <PartnerGuideDialog>
-        <ProjectDataErrorBoundary
-          fallbackActions={<PartnerGuideActionBar />}
-          resource="Project Partnerships"
-        >
+        <ProjectDataErrorBoundary resource="Project Partnerships">
           <FailingProjectDataView error={new ORPCError("SERVICE_UNAVAILABLE")} />
         </ProjectDataErrorBoundary>
       </PartnerGuideDialog>,

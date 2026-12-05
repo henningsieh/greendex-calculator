@@ -1,11 +1,13 @@
 "use client";
 
 import { useTranslations } from "@greendex/i18n/client";
+import { ArrowUpRightIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 
 import { partnershipClaimReviewPath } from "@/app/paths";
-import { ButtonLink } from "@/components/button-link";
+import { ButtonLink, buttonLinkClassName } from "@/components/button-link";
 import { EntityIcon } from "@/components/entity-icon";
+import { Skeleton } from "@/components/ui/skeleton";
 import { viewTransitionType } from "@/lib/view-transitions";
 
 /**
@@ -20,16 +22,37 @@ export function ClaimReviewLink({
   className,
   density = "default",
   describedBy,
+  loading,
   partnershipId,
   testId,
 }: {
   className?: string;
   density?: ComponentProps<typeof ButtonLink>["density"];
   describedBy?: string;
-  partnershipId: string;
   testId?: string;
-}) {
+} & (
+  | { loading: true; partnershipId?: never }
+  | { loading?: false; partnershipId: string }
+)) {
   const t = useTranslations("claims.link");
+  const icon = <EntityIcon className="size-3.5 shrink-0" entity="claim" />;
+  const label = t("claimReview");
+
+  if (loading) {
+    return (
+      <span
+        aria-hidden="true"
+        className={buttonLinkClassName(density, "relative")}
+      >
+        <span className="invisible contents">
+          {icon}
+          {label}
+          <ArrowUpRightIcon className="size-3.5 shrink-0" />
+        </span>
+        <Skeleton className="absolute inset-0" data-testid="loading-skeleton" />
+      </span>
+    );
+  }
 
   return (
     <ButtonLink
@@ -37,11 +60,11 @@ export function ClaimReviewLink({
       density={density}
       describedBy={describedBy}
       href={partnershipClaimReviewPath(partnershipId)}
-      icon={<EntityIcon className="size-3.5 shrink-0" entity="claim" />}
+      icon={icon}
       testId={testId}
       transitionTypes={[viewTransitionType.forward]}
     >
-      {t("claimReview")}
+      {label}
     </ButtonLink>
   );
 }

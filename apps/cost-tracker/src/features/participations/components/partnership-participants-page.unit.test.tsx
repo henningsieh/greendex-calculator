@@ -1,6 +1,6 @@
 import { ORPCError } from "@orpc/client";
 import { QueryClient } from "@tanstack/react-query";
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { notFound, redirect } from "next/navigation";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -80,6 +80,11 @@ const renderPage = () =>
     params: Promise.resolve({ partnershipId: "partnership" }),
   });
 const renderPageElement = async () => <>{await renderPage()}</>;
+const renderView = async () => {
+  const view = renderWithMessages(<></>);
+  await act(async () => view.rerender(await renderPageElement()));
+  return view;
+};
 
 beforeEach(() => {
   mocks.membership.mockReset().mockResolvedValue(true);
@@ -88,21 +93,27 @@ beforeEach(() => {
     id: "project",
     relationship: "partner",
     partnership: { id: "partnership" },
+    name: "Workshop",
+    country: "SI",
     location: "Ljubljana",
+    startDate: new Date("2026-03-10T00:00:00Z"),
+    endDate: new Date("2026-03-15T00:00:00Z"),
+    hostingOrganization: { id: "host", name: "Hosting Organization" },
+    participantCount: 2,
     archived: false,
   });
   mocks.permission.mockReset().mockResolvedValue(true);
   mocks.refresh.mockReset();
 });
 
-it.each(["scope", "project", "permission"] as const)(
+it.each(["scope", "project"] as const)(
   "keeps the heading and retries server preparation after a %s failure",
   async (step) => {
     const failure = new Error();
     const readDiagnostic = vi.fn(() => "private diagnostic");
     Object.defineProperty(failure, "message", { get: readDiagnostic });
     mocks[step].mockRejectedValueOnce(failure);
-    const view = renderWithMessages(await renderPageElement());
+    const view = await renderView();
     const header = screen.getByTestId("protected-page-header");
     const body = screen.getByTestId("protected-page-body");
     const alert = within(body).getByRole("alert");
@@ -112,27 +123,57 @@ it.each(["scope", "project", "permission"] as const)(
     expect(header.querySelector('a[href$="/projects/project"]')).toBeNull();
     expect(screen.queryByTestId("add-registered-person")).not.toBeInTheDocument();
 
-    mocks.refresh.mockImplementation(async () =>
-      view.rerender(await renderPageElement()),
-    );
-    await userEvent.click(within(alert).getByRole("button"));
+    const recovered = await renderPageElement();
+    mocks.refresh.mockImplementation(() => view.rerender(recovered));
+    await act(async () => userEvent.click(within(alert).getByRole("button")));
 
     expect(await screen.findByTestId("participants-section")).toHaveAttribute(
       "data-project-location",
       "Ljubljana",
     );
     expect(header.querySelector('a[href$="/projects/project"]')).toBeVisible();
-    expect(screen.getByTestId("add-registered-person")).toBeEnabled();
+    expect(await screen.findByTestId("add-registered-person")).toBeEnabled();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(mocks[step]).toHaveBeenCalledTimes(2);
   },
 );
 
+it("renders the heading and authorized body while the optional create permission is pending", async () => {
+  const gate = Promise.withResolvers<boolean>();
+  mocks.permission.mockReturnValueOnce(gate.promise);
+  await renderView();
+
+  const header = screen.getByTestId("protected-page-header");
+  expect(within(header).getByRole("heading", { level: 1 })).toBeVisible();
+  expect(header.querySelector('a[href$="/projects/project"]')).toBeVisible();
+  expect(screen.getByTestId("participants-section")).toBeVisible();
+  expect(screen.queryByTestId("add-registered-person")).not.toBeInTheDocument();
+  expect(within(header).queryByRole("button")).not.toBeInTheDocument();
+
+  await act(async () => gate.resolve(true));
+  expect(await screen.findByTestId("add-registered-person")).toBeEnabled();
+});
+
+it("retries a failed optional permission without replacing the authorized body or breadcrumbs", async () => {
+  mocks.permission.mockRejectedValueOnce(new Error());
+  const view = await renderView();
+  const header = screen.getByTestId("protected-page-header");
+  const alert = await within(header).findByRole("alert");
+  expect(header.querySelector('a[href$="/projects/project"]')).toBeVisible();
+  expect(screen.getByTestId("participants-section")).toBeVisible();
+  expect(screen.queryByTestId("add-registered-person")).not.toBeInTheDocument();
+  const recovered = await renderPageElement();
+  mocks.refresh.mockImplementation(() => view.rerender(recovered));
+  await act(async () => userEvent.click(within(alert).getByRole("button")));
+  expect(await screen.findByTestId("add-registered-person")).toBeEnabled();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
 it.each(["scope", "project", "permission"] as const)(
   "does not offer a frame retry when %s refuses access",
   async (step) => {
     mocks[step].mockRejectedValueOnce(new ORPCError("FORBIDDEN"));
-    renderWithMessages(await renderPageElement());
+    await renderView();
 
     expect(
       within(screen.getByTestId("protected-page-header")).getByRole("heading", {
@@ -155,12 +196,15 @@ it.each(["scope", "project", "permission"] as const)(
 
 it("keeps an ordinary negative permission check non-mutating and without retry", async () => {
   mocks.permission.mockResolvedValue(false);
-  renderWithMessages(await renderPageElement());
+  await renderView();
   expect(screen.getByTestId("participants-section")).toHaveAttribute(
     "data-project-location",
     "Ljubljana",
   );
   expect(screen.queryByTestId("add-registered-person")).not.toBeInTheDocument();
+  expect(
+    within(screen.getByTestId("protected-page-header")).queryByRole("button"),
+  ).not.toBeInTheDocument();
   expect(
     within(screen.getByTestId("protected-page-body")).queryByRole("button"),
   ).not.toBeInTheDocument();
@@ -178,7 +222,7 @@ it.each([
 ] as const)(
   "lets Next handle navigation during preparation",
   async (navigate, digest) => {
-    mocks.permission.mockImplementation(navigate);
+    mocks.scope.mockImplementation(navigate);
     await expect(renderPage()).rejects.toMatchObject({ digest });
   },
 );

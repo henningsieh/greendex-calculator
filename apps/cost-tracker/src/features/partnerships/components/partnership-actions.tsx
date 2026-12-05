@@ -11,7 +11,6 @@ import type {
   PageAction,
   PageActionTrigger,
 } from "@/components/page-action-bar/types";
-import { usePartnerGuideAction } from "@/features/partnerships/components/partner-guide-dialog";
 import { AssignOrganizationDialog } from "@/features/partnerships/components/project-partnership-assigner";
 import { CreateSetupLinkDialog } from "@/features/partnerships/components/setup-link";
 import { orpcQuery } from "@/lib/orpc/orpc";
@@ -53,7 +52,6 @@ export function PartnershipActions({
   });
   const [inviteOpen, setInviteOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
-  const guide = usePartnerGuideAction();
   const trigger = useRef<PageActionTrigger>(null);
   const fallback = useRef<HTMLDivElement>(null);
   const finalFocus = () => trigger.current?.() ?? fallback.current;
@@ -83,7 +81,6 @@ export function PartnershipActions({
       item.onSelect();
     },
   }));
-  if (guide) actions.push(guide);
 
   return (
     <>

@@ -39,11 +39,23 @@ export function ProtectedPageLayout({
 export function DeferredPageActions({
   children,
   fallback,
+  measure,
 }: {
   children: ReactElement;
-  fallback: ReactElement;
+  fallback?: ReactNode;
+  measure?: ReactElement;
 }) {
-  return <Suspense fallback={fallback}>{children}</Suspense>;
+  const actions = <Suspense fallback={fallback}>{children}</Suspense>;
+  return measure ? (
+    <div className="grid min-w-0 grid-cols-1 items-start">
+      <div aria-hidden="true" inert className="invisible col-start-1 row-start-1">
+        {measure}
+      </div>
+      <div className="col-start-1 row-start-1 min-w-0">{actions}</div>
+    </div>
+  ) : (
+    actions
+  );
 }
 
 type FrameProps = Pick<ComponentProps<"div">, "ref" | "tabIndex"> & {

@@ -30,7 +30,7 @@ import { ROLE_MESSAGE_KEYS } from "@/features/organizations/components/organizat
 import { staffInvitationGrantRoles } from "@/features/organizations/staff-invitation-policy";
 import { staffInvitationsOptions } from "@/features/organizations/staff-query-options";
 import type { StaffRole } from "@/features/organizations/types";
-import { orpc } from "@/lib/orpc/orpc";
+import { orpcQuery } from "@/lib/orpc/orpc";
 
 export function StaffInviteAction({
   membershipRole,
@@ -48,33 +48,33 @@ export function StaffInviteAction({
   const [formError, setFormError] = useState<React.ReactNode>(null);
   const availableRoles = staffInvitationGrantRoles(membershipRole);
 
-  const invite = useMutation({
-    mutationFn: (input: { email: string; role: StaffRole }) =>
-      orpc.organizations.inviteMember(input),
-    onSuccess: async (result) => {
-      setInviteOpen(false);
-      setEmail("");
-      setRole(ORGANIZATION_ROLES.OrganizationAdmin);
-      setFormError("");
-      toast.add({
-        title: t("team.invitationSent", { email: result.email }),
-        type: "success",
-      });
-      const { queryKey } = staffInvitationsOptions;
-      if (queryClient.getQueryState(queryKey)?.status === "success") {
-        await queryClient.invalidateQueries({ queryKey, refetchType: "all" });
-      } else {
-        // The header can send an invite before the body hydrates its list.
-        await queryClient.cancelQueries({ queryKey });
-        await queryClient
-          .query({ ...staffInvitationsOptions, staleTime: 0 })
-          .catch(() => undefined);
-      }
-    },
-    onError: (error) => {
-      setFormError(<ErrorPresentation error={error} />);
-    },
-  });
+  const invite = useMutation(
+    orpcQuery.organizations.inviteMember.mutationOptions({
+      onSuccess: async (result) => {
+        setInviteOpen(false);
+        setEmail("");
+        setRole(ORGANIZATION_ROLES.OrganizationAdmin);
+        setFormError("");
+        toast.add({
+          title: t("team.invitationSent", { email: result.email }),
+          type: "success",
+        });
+        const { queryKey } = staffInvitationsOptions;
+        if (queryClient.getQueryState(queryKey)?.status === "success") {
+          await queryClient.invalidateQueries({ queryKey, refetchType: "all" });
+        } else {
+          // The header can send an invite before the body hydrates its list.
+          await queryClient.cancelQueries({ queryKey });
+          await queryClient
+            .query({ ...staffInvitationsOptions, staleTime: 0 })
+            .catch(() => undefined);
+        }
+      },
+      onError: (error) => {
+        setFormError(<ErrorPresentation error={error} />);
+      },
+    }),
+  );
 
   if (availableRoles.length === 0) return null;
 

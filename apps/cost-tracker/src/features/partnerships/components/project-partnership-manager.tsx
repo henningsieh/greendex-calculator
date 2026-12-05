@@ -244,7 +244,7 @@ export function ProjectPartnershipManager({
                           className="mt-1 size-4 shrink-0 text-muted-foreground"
                         />
                         <div className="min-w-0 flex-1 sm:flex sm:items-baseline sm:justify-between sm:gap-4">
-                          <p className="font-medium wrap-break-word">
+                          <p className="min-w-0 font-medium wrap-anywhere sm:flex-1">
                             {partnership.organizationName}
                           </p>
                           <time

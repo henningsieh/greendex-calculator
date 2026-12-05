@@ -6,11 +6,19 @@ import { createContext, useContext, useRef, useState } from "react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 
 import type { PageActionTrigger } from "@/components/page-action-bar/types";
-import { ProtectedPageLayout } from "@/components/protected-page-layout";
+import {
+  DeferredPageActions,
+  ProtectedPageLayout,
+} from "@/components/protected-page-layout";
 import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import type { ProjectNavigationContext } from "@/features/breadcrumbs/types";
-import { DeferredParticipantCoordinationActions } from "@/features/participations/components/participant-coordination-actions";
+import {
+  ParticipantCoordinationActionSkeleton,
+  ParticipantCoordinationActions,
+  type ParticipantCoordinationAction,
+  type ParticipantCoordinationActionResult,
+} from "@/features/participations/components/participant-coordination-actions";
 
 type ParticipantDialog = "registered" | "invite" | null;
 
@@ -56,7 +64,9 @@ export function ParticipantCoordinationFrame({
 }: {
   context?: ProjectNavigationContext;
   description: string;
-  action?: { userId: string; organizationId: string; archived: boolean };
+  action?:
+    | ParticipantCoordinationAction
+    | Promise<ParticipantCoordinationActionResult>;
   children: ReactNode;
   bodyFallback?: ReactNode;
 }) {
@@ -82,14 +92,18 @@ export function ParticipantCoordinationFrame({
           page: "participations",
           context,
           description,
-          actionBar: (
-            <DeferredParticipantCoordinationActions
-              action={action}
-              onTrigger={(element) => {
-                trigger.current = element;
-              }}
-            />
-          ),
+          actionBar: action ? (
+            <DeferredPageActions
+              measure={<ParticipantCoordinationActionSkeleton measureOnly />}
+            >
+              <ParticipantCoordinationActions
+                action={action}
+                onTrigger={(element) => {
+                  trigger.current = element;
+                }}
+              />
+            </DeferredPageActions>
+          ) : undefined,
         }}
         bodyFallback={bodyFallback}
       >

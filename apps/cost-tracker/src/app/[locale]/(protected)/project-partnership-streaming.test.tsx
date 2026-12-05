@@ -149,7 +149,10 @@ vi.mock("@/features/claims/components/claim-review-queue", () => ({
 }));
 vi.mock("@/features/participations/components/participant-coordination", () => ({
   ParticipantCoordination: ({ project }: { project?: { location: string } }) => (
-    <p>Resolved Participations {project?.location}</p>
+    <div
+      data-testid="project-participations-body"
+      data-project-location={project?.location}
+    />
   ),
 }));
 vi.mock("@/features/participations/components/participant-details", () => ({
@@ -166,7 +169,7 @@ vi.mock("@/features/participations/components/hosted-participant-report", () => 
       archived: boolean;
     };
   }) => (
-    <div>
+    <div data-testid="hosted-report-result">
       {project && <h2>{project.name}</h2>}
       Resolved Hosted report {project?.name} {project?.location}{" "}
       {project?.country} {project?.archived ? "archived" : "active"}
@@ -262,7 +265,7 @@ const routes = [
   {
     path: "/[locale]/partnerships/[partnershipId]/participations",
     Page: LocalizedPartnershipParticipantsPage,
-    content: "Resolved Participations",
+    content: 'data-testid="project-participations-body"',
     staticHeader: false,
   },
   {
@@ -339,14 +342,36 @@ it.each([
   },
 );
 
+const hostedProjectContext = {
+  id: "project-9",
+  relationship: "hosted",
+  name: "Workshop",
+  country: "FR",
+  location: "Paris",
+  startDate: new Date("2026-03-10T00:00:00Z"),
+  endDate: new Date("2026-03-15T00:00:00Z"),
+  partnerOrganizations: [{ organizationName: "Alpha Mobility" }],
+  archived: false,
+};
+
+const partnerProjectContext = {
+  id: "project-9",
+  relationship: "partner",
+  partnership: { id: "partner-9" },
+  name: "Workshop",
+  country: "FR",
+  location: "Paris",
+  startDate: new Date("2026-03-10T00:00:00Z"),
+  endDate: new Date("2026-03-15T00:00:00Z"),
+  hostingOrganization: { id: "host-9", name: "Hosting Organization" },
+  archived: false,
+};
+
 it("streams the Hosted report with authorized Project context", async () => {
+  mocks.permissions.mockResolvedValue(true);
   mocks.query
     .mockResolvedValueOnce({
-      id: "project-9",
-      relationship: "hosted",
-      name: "Workshop",
-      country: "FR",
-      location: "Paris",
+      ...hostedProjectContext,
       archived: true,
     })
     .mockResolvedValueOnce({ projectId: "project-9" });
@@ -378,18 +403,13 @@ it("streams the Hosted report with authorized Project context", async () => {
   expect(html).toContain("FR");
   expect(html).toContain("Resolved Hosted report");
   expect(html).toContain("archived");
+  expect(html).not.toContain('data-testid="new-setup-link"');
+  expect(html).toContain('data-testid="protected-page-header"');
 });
 
 it("keeps one page heading when the initial Hosted report fails and recovers", async () => {
   mocks.query
-    .mockResolvedValueOnce({
-      id: "project-9",
-      relationship: "hosted",
-      name: "Workshop",
-      country: "FR",
-      location: "Paris",
-      archived: false,
-    })
+    .mockResolvedValueOnce(hostedProjectContext)
     .mockRejectedValueOnce(new Error("temporary failure"));
   const destination = new PassThrough();
   let html = "";
@@ -422,9 +442,7 @@ it("streams the real Host header while the report remains pending", async () => 
   let resolveReport!: (value: unknown) => void;
   mocks.query
     .mockResolvedValueOnce({
-      id: "project-9",
-      relationship: "hosted",
-      name: "Workshop",
+      ...hostedProjectContext,
       archived: true,
     })
     .mockReturnValueOnce(
@@ -474,20 +492,15 @@ it("streams the real Host header while the report remains pending", async () => 
   expect(html).toContain("Resolved Hosted report");
 });
 
-it("streams the authorized Host action before the deferred report", async () => {
+it("streams the Host heading before create permission, then the granted action before the report", async () => {
   mocks.realActions = true;
-  mocks.permissions.mockResolvedValue(true);
+  const create = Promise.withResolvers<boolean>();
+  mocks.permissions.mockReturnValueOnce(create.promise);
   let resolveReport!: (value: unknown) => void;
   let calls = 0;
   mocks.query.mockImplementation((options) => {
     if (options.queryKey) return Promise.resolve([]);
-    if (calls++ === 0)
-      return Promise.resolve({
-        id: "project-9",
-        relationship: "hosted",
-        name: "Workshop",
-        archived: false,
-      });
+    if (calls++ === 0) return Promise.resolve(hostedProjectContext);
     return new Promise((resolve) => {
       resolveReport = resolve;
     });
@@ -518,74 +531,139 @@ it("streams the authorized Host action before the deferred report", async () => 
   );
   try {
     await shell;
+    expect(html).toContain('data-testid="protected-page-header"');
+    expect(html).toMatch(/<h1\b/);
+    expect(html).not.toContain('data-testid="new-setup-link"');
+    expect(html).not.toContain('data-testid="page-actions-more"');
+    create.resolve(true);
     await expect.poll(() => html).toContain('data-testid="new-setup-link"');
     expect(html).not.toContain("Resolved Hosted report");
     expect(
       mocks.query.mock.calls.map(([options]) => options.queryKey).filter(Boolean),
     ).toEqual([["hosted-options"], ["organization-options"]]);
   } finally {
+    create.resolve(false);
     resolveReport({ projectId: "project-9" });
     await complete;
   }
   expect(errors).toEqual([]);
 });
 
-it("streams the real Participations heading while the list is pending", async () => {
-  let resolveList!: (value: unknown) => void;
-  mocks.query
-    .mockResolvedValueOnce({ projectId: "project-9" })
-    .mockResolvedValueOnce({
-      id: "project-9",
-      relationship: "partner",
-      partnership: { id: "partner-9" },
-      location: "Paris",
-      archived: false,
-    })
-    .mockReturnValueOnce(
-      new Promise((resolve) => {
-        resolveList = resolve;
-      }),
-    );
-  const destination = new PassThrough();
-  let html = "";
-  const shell = new Promise<void>((resolve) => {
+it.each(["denied", "unavailable"])(
+  "keeps Host read results when setup permission is %s",
+  async (result) => {
+    mocks.permissions.mockImplementationOnce(async () => {
+      if (result === "unavailable") throw new Error();
+      return false;
+    });
+    mocks.query
+      .mockResolvedValueOnce(hostedProjectContext)
+      .mockResolvedValueOnce({ projectId: "project-9" });
+    const destination = new PassThrough();
+    let html = "";
     destination.setEncoding("utf8");
     destination.on("data", (chunk: string) => {
       html += chunk;
-      if (
-        html.includes(messages.participations.loading.projectParticipations) &&
-        html.includes('data-slot="skeleton"')
-      )
-        resolve();
     });
-  });
-  const complete = new Promise<void>((resolve) => destination.on("end", resolve));
-  const errors: unknown[] = [];
-  const { pipe } = renderToPipeableStream(
-    <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="UTC">
-      <LocalizedPartnershipParticipantsPage
-        params={Promise.resolve({ partnershipId: "partner-9" })}
-      />
-    </NextIntlClientProvider>,
-    {
-      onShellReady: () => pipe(destination),
-      onError: (error) => {
-        errors.push(error);
+    const complete = new Promise<void>((resolve) =>
+      destination.on("end", resolve),
+    );
+    const errors: unknown[] = [];
+    const { pipe } = renderToPipeableStream(
+      <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="UTC">
+        <LocalizedHostedParticipantsPage
+          params={Promise.resolve({ id: "project-9" })}
+        />
+      </NextIntlClientProvider>,
+      {
+        onShellReady: () => pipe(destination),
+        onError: (error) => {
+          errors.push(error);
+        },
       },
-    },
-  );
-  try {
-    await shell;
-    expect(html).toContain(">Participations</h1>");
-    expect(html.match(/<h1\b/g)).toHaveLength(1);
-    expect(html).not.toContain("Resolved Participations");
-  } finally {
-    resolveList({ projectId: "project-9" });
+    );
     await complete;
-  }
-  expect(errors).toEqual([]);
-  expect(html).toContain("Resolved Participations <!-- -->Paris");
-});
+    expect(errors).toEqual([]);
+    expect(html).toContain('data-testid="protected-page-header"');
+    expect(html).toContain('data-testid="hosted-report-result"');
+    expect(html).not.toContain('data-testid="new-setup-link"');
+    expect(html).not.toContain('data-page-action-placeholder="new-setup-link"');
+    expect(html).not.toContain('data-testid="page-actions-more"');
+    expect(
+      mocks.query.mock.calls.map(([options]) => options.queryKey).filter(Boolean),
+    ).toEqual([]);
+  },
+);
+
+it.each([2, 7])(
+  "streams authorized Project facts and Joined layout with %i Participations before the list resolves",
+  async (participantCount) => {
+    let resolveList!: (value: unknown) => void;
+    mocks.query
+      .mockResolvedValueOnce({ projectId: "project-9" })
+      .mockResolvedValueOnce({
+        ...partnerProjectContext,
+        participantCount,
+      })
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveList = resolve;
+        }),
+      );
+    const destination = new PassThrough();
+    let html = "";
+    const shell = new Promise<void>((resolve) => {
+      destination.setEncoding("utf8");
+      destination.on("data", (chunk: string) => {
+        html += chunk;
+        if (
+          html.includes('data-testid="joined-participants"') &&
+          html.includes('data-variant="ember"')
+        )
+          resolve();
+      });
+    });
+    const complete = new Promise<void>((resolve) =>
+      destination.on("end", resolve),
+    );
+    const errors: unknown[] = [];
+    const { pipe } = renderToPipeableStream(
+      <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="UTC">
+        <LocalizedPartnershipParticipantsPage
+          params={Promise.resolve({ partnershipId: "partner-9" })}
+        />
+      </NextIntlClientProvider>,
+      {
+        onShellReady: () => pipe(destination),
+        onError: (error) => {
+          errors.push(error);
+        },
+      },
+    );
+    try {
+      await shell;
+      expect(html).toContain('data-testid="protected-page-header"');
+      expect(html.match(/<h1\b/g)).toHaveLength(1);
+      expect(html).toContain('data-project-name="Workshop"');
+      expect(html).toContain('data-host-name="Hosting Organization"');
+      expect(html).toContain('data-place="Paris"');
+      expect(html).toContain('data-testid="project-active-status"');
+      expect(html).toContain(`data-count="${participantCount}"`);
+      expect(html).toContain('data-testid="joined-participations-count"');
+      expect(html.includes('data-testid="joined-participant-filters"')).toBe(
+        participantCount > 6,
+      );
+      expect(html).not.toContain('data-testid="project-participations-body"');
+    } finally {
+      resolveList({ projectId: "project-9" });
+      await complete;
+    }
+    expect(errors).toEqual([]);
+    expect(html).toContain(
+      'data-testid="project-participations-body" data-project-location="Paris"',
+    );
+  },
+);
 
 it.each([
   {
@@ -674,10 +752,10 @@ it.each([
     );
     if (scope)
       mocks.query.mockResolvedValueOnce({
-        id: "project-9",
-        relationship: "partner",
+        ...partnerProjectContext,
         partnership: { id: partnership },
         archived,
+        participantCount: 0,
       });
     mocks.query.mockResolvedValueOnce({ projectId: "project-9" });
     const destination = new PassThrough();
@@ -1275,12 +1353,7 @@ it("streams the ready Host heading while the report is pending", async () => {
     resolveReport = resolve;
   });
   mocks.query
-    .mockResolvedValueOnce({
-      id: "project-9",
-      relationship: "hosted",
-      name: "Workshop",
-      archived: false,
-    })
+    .mockResolvedValueOnce(hostedProjectContext)
     .mockReturnValueOnce(report);
   const page = await LocalizedHostedParticipantsPage({
     params: Promise.resolve({ id: "project-9" }),
@@ -1291,7 +1364,7 @@ it("streams the ready Host heading while the report is pending", async () => {
     destination.setEncoding("utf8");
     destination.on("data", (chunk: string) => {
       html += chunk;
-      if (html.includes("Loading Participants")) resolve();
+      if (html.includes('data-testid="report-organization-loading"')) resolve();
     });
   });
   const complete = new Promise<void>((resolve) => destination.on("end", resolve));
@@ -1311,6 +1384,9 @@ it("streams the ready Host heading while the report is pending", async () => {
     await shell;
     expect(html).toContain(">Participants</h1>");
     expect(html).toContain('data-testid="protected-page-header"');
+    expect(html).toContain('data-project-name="Workshop"');
+    expect(html).toContain('data-place="Paris"');
+    expect(html).toContain('data-partner-name="Alpha Mobility"');
     expect(html.split('data-testid="protected-page-body"')[0]).not.toContain(
       'data-slot="skeleton"',
     );

@@ -7,8 +7,7 @@ import {
 } from "@/components/protected-page-layout";
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
 import { PartnerGuideDialog } from "@/features/partnerships/components/partner-guide-dialog";
-import { PartnerGuideActionBar } from "@/features/partnerships/components/partner-guide-dialog";
-import { PartnerPageActionsLoading } from "@/features/partnerships/components/partner-page-actions-loading";
+import { PartnershipActionsSkeleton } from "@/features/partnerships/components/partnership-actions-loading";
 import { PartnershipActionsSection } from "@/features/partnerships/components/partnership-actions-section";
 import { PartnerOrganizationsBodySkeleton } from "@/features/partnerships/components/partnership-loading-states";
 import { ProjectPartnershipSection } from "@/features/partnerships/components/project-partnership-section";
@@ -29,7 +28,7 @@ export default async function PartnerOrganizationsPage() {
           description: t("partnerOrganizations.page.description"),
           actionBar: (
             <PartnerGuideDialog>
-              <DeferredPageActions fallback={<PartnerPageActionsLoading />}>
+              <DeferredPageActions>
                 <PartnerPageActions canCreate={canCreate} />
               </DeferredPageActions>
             </PartnerGuideDialog>
@@ -49,8 +48,8 @@ async function PartnerPageActions({
   canCreate: Promise<boolean>;
 }) {
   return (await canCreate) ? (
-    <PartnershipActionsSection fallbackActions={<PartnerGuideActionBar />} />
-  ) : (
-    <PartnerGuideActionBar />
-  );
+    <DeferredPageActions fallback={<PartnershipActionsSkeleton />}>
+      <PartnershipActionsSection />
+    </DeferredPageActions>
+  ) : null;
 }

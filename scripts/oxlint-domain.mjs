@@ -273,90 +273,194 @@ function derivesOrganizationWriteFields(context, initializer) {
 }
 
 const participationTypes = "@/features/participations/types";
+const participantsLink = "@/features/participations/components/participants-link";
 
-function usesType(context, node, name, source) {
-  return (
-    node?.type === "TSTypeReference" &&
-    !node.typeArguments &&
-    usesImport(context, node.typeName, name, source)
+function* typeParts(context, node, followUnions = false, seen = new Set()) {
+  if (!node || seen.has(node)) return;
+  seen.add(node);
+  if (
+    node.type === "TSIntersectionType" ||
+    (followUnions && node.type === "TSUnionType")
+  ) {
+    for (const part of node.types)
+      yield* typeParts(context, part, followUnions, seen);
+  } else if (node.type === "TSTypeAliasDeclaration") {
+    if (!node.typeParameters)
+      yield* typeParts(context, node.typeAnnotation, followUnions, seen);
+  } else if (node.type === "TSInterfaceDeclaration") {
+    yield* node.body.body;
+    for (const base of node.extends)
+      yield* typeParts(context, base, followUnions, seen);
+  } else if (node.type === "TSTypeLiteral") {
+    yield* node.members;
+  } else if (node.type === "TSNeverKeyword") {
+    yield node;
+  } else if (!node.typeArguments) {
+    const name =
+      node.type === "TSTypeReference"
+        ? node.typeName
+        : node.type === "TSInterfaceHeritage"
+          ? node.expression
+          : undefined;
+    if (name?.type !== "Identifier") return;
+    yield name;
+    for (const { type, node: declaration } of bindingFor(context, name)?.defs ??
+      []) {
+      if (type === "Type")
+        yield* typeParts(context, declaration, followUnions, seen);
+    }
+  }
+}
+
+function usesParticipantTarget(context, annotation) {
+  const parts = [...typeParts(context, annotation)];
+  return parts.some((part) =>
+    usesImport(context, part, "ParticipantTarget", participationTypes),
   );
 }
 
-function usesParticipantTarget(context, node) {
-  return usesType(context, node, "ParticipantTarget", participationTypes);
+const participantTargetSources = {
+  projectId: ["ProjectId", "@/features/projects/types"],
+  partnershipId: ["ProjectPartnershipId", "@/features/partnerships/types"],
+};
+
+function derivesParticipantTarget(context, declaration) {
+  const parts = [...typeParts(context, declaration, true)];
+  return Object.entries(participantTargetSources).every(([key, source]) => {
+    const fields = parts.filter(
+      (part) => part.type === "TSPropertySignature" && propertyKey(part) === key,
+    );
+    const sources = fields.map((field) => [
+      ...typeParts(context, field.typeAnnotation?.typeAnnotation),
+    ]);
+    const fromOwner = (part) => usesImport(context, part, ...source);
+    return (
+      sources.some((parts) => parts.some(fromOwner)) &&
+      sources.every((parts) =>
+        parts.some((part) => part.type === "TSNeverKeyword" || fromOwner(part)),
+      )
+    );
+  });
 }
 
-const participantTargetArms = [
-  {
-    key: "projectId",
-    excluded: "partnershipId",
-    id: "ProjectId",
-    owner: "projects",
-  },
-  {
-    key: "partnershipId",
-    excluded: "projectId",
-    id: "ProjectPartnershipId",
-    owner: "partnerships",
-  },
-];
+function constBinding(context, reference) {
+  if (reference?.type !== "Identifier" && reference?.type !== "JSXIdentifier")
+    return undefined;
+  const definition = bindingFor(context, reference)?.defs[0];
+  if (
+    definition?.type === "Variable" &&
+    definition.parent?.kind === "const" &&
+    definition.node.id.type === "Identifier"
+  )
+    return definition.node;
+}
 
-function derivesParticipantTarget(context, node) {
+function* valueAliases(context, expression) {
+  const seen = new Set();
+  while (expression && !seen.has(expression)) {
+    seen.add(expression);
+    yield expression;
+    if (expression.type === "TSSatisfiesExpression") {
+      expression = expression.expression;
+    } else {
+      expression = constBinding(context, expression)?.init;
+    }
+  }
+}
+
+function isParticipantTargetValue(context, expression) {
+  return [...valueAliases(context, expression)].some((value) =>
+    usesParticipantTarget(
+      context,
+      value.type === "TSSatisfiesExpression"
+        ? value.typeAnnotation
+        : constBinding(context, value)?.id.typeAnnotation?.typeAnnotation,
+    ),
+  );
+}
+
+function isDisplaySpread(context, expression) {
+  const value = [...valueAliases(context, expression)].at(-1);
+  const object =
+    value?.type === "TSAsExpression" &&
+    value.typeAnnotation.typeName?.name === "const"
+      ? value.expression
+      : value;
   return (
-    node?.type === "TSUnionType" &&
-    node.types.length === participantTargetArms.length &&
-    participantTargetArms.every(({ key, excluded, id, owner }) =>
-      node.types.some((arm) => {
-        if (arm.type !== "TSTypeLiteral" || arm.members.length !== 2)
-          return false;
-        const field = arm.members.find((member) => propertyKey(member) === key);
-        const absent = arm.members.find(
-          (member) => propertyKey(member) === excluded,
-        );
-        return (
-          field?.type === "TSPropertySignature" &&
-          !field.optional &&
-          usesType(
-            context,
-            field.typeAnnotation?.typeAnnotation,
-            id,
-            `@/features/${owner}/types`,
-          ) &&
-          absent?.type === "TSPropertySignature" &&
-          absent.optional &&
-          absent.typeAnnotation?.typeAnnotation?.type === "TSNeverKeyword"
-        );
-      }),
-    )
+    object?.type === "ObjectExpression" &&
+    object.properties.every((property) => {
+      const key = propertyKey(property);
+      return key !== undefined && !Object.hasOwn(participantTargetSources, key);
+    })
   );
 }
 
 function spreadsParticipantTarget(context, opening) {
-  if (
-    !usesImport(
-      context,
-      opening?.name,
-      "ParticipantsLink",
-      "@/features/participations/components/participants-link",
-    ) ||
-    opening.attributes.some(
-      (attribute) =>
-        attribute.type === "JSXAttribute" &&
-        participantTargetArms.some(({ key }) => attribute.name.name === key),
+  let targets = 0;
+  for (const attribute of opening.attributes) {
+    if (attribute.type === "JSXAttribute") {
+      if (Object.hasOwn(participantTargetSources, attribute.name.name))
+        return false;
+    } else if (isParticipantTargetValue(context, attribute.argument)) {
+      targets++;
+    } else if (!isDisplaySpread(context, attribute.argument)) {
+      return false;
+    }
+  }
+  return targets === 1;
+}
+
+function exportedComponent(context, program, name) {
+  let declaration = exportedDeclaration(program, name);
+  if (!declaration) {
+    const alias = program.body
+      .filter((node) => node.type === "ExportNamedDeclaration" && !node.source)
+      .flatMap((node) => node.specifiers)
+      .find((specifier) => specifier.exported.name === name);
+    declaration = alias && bindingFor(context, alias.local)?.defs[0]?.node;
+  }
+  return declaration?.type === "VariableDeclarator"
+    ? declaration.init
+    : declaration;
+}
+
+function* componentLinks(context, component) {
+  const seen = new Set();
+  function* walk(node, rendered) {
+    if (!node) return;
+    if (rendered) {
+      if (seen.has(node)) return;
+      seen.add(node);
+    }
+    if (
+      node.type === "FunctionDeclaration" ||
+      node.type === "ArrowFunctionExpression" ||
+      node.type === "FunctionExpression"
     )
-  )
-    return false;
-  const spreads = opening.attributes.filter(
-    (attribute) => attribute.type === "JSXSpreadAttribute",
-  );
-  const argument = spreads[0]?.argument;
-  if (spreads.length !== 1 || argument?.type !== "Identifier") return false;
-  const binding = bindingFor(context, argument)?.defs[0];
-  return (
-    binding?.type === "Variable" &&
-    binding.parent?.kind === "const" &&
-    usesParticipantTarget(context, binding.node.id.typeAnnotation?.typeAnnotation)
-  );
+      return;
+    if (node.type === "ReturnStatement") {
+      yield* walk(node.argument, true);
+    } else if (rendered && node.type === "Identifier") {
+      yield* walk(constBinding(context, node)?.init, true);
+    } else if (rendered && node.type === "JSXOpeningElement") {
+      if (
+        [...valueAliases(context, node.name)].some((name) =>
+          usesImport(context, name, "ParticipantsLink", participantsLink),
+        )
+      )
+        yield node;
+    } else {
+      for (const key of context.sourceCode.visitorKeys[node.type] ?? []) {
+        const children = node[key];
+        if (Array.isArray(children)) {
+          for (const child of children) yield* walk(child, rendered);
+        } else {
+          yield* walk(children, rendered);
+        }
+      }
+    }
+  }
+  yield* walk(component?.body, component?.body?.type !== "BlockStatement");
 }
 
 function isSchemaBuilderCall(context, node) {
@@ -730,10 +834,10 @@ export default {
         type: "problem",
         messages: {
           target:
-            "Export ParticipantTarget as the exclusive union of ProjectId and ProjectPartnershipId from their public feature types.",
+            "Source ParticipantTarget IDs from ProjectId and ProjectPartnershipId in their public feature types.",
           link: "Include ParticipantTarget from the Participations feature in ParticipantsLink props.",
           register:
-            "Spread one value typed as the Participations feature's ParticipantTarget into ParticipantsLink in ProjectRegisterParticipantsLink, without overriding its target.",
+            "Supply the Participations feature's ParticipantTarget to its ParticipantsLink in ProjectRegisterParticipantsLink without overriding target fields.",
         },
       },
       create(context) {
@@ -742,32 +846,27 @@ export default {
           Program(node) {
             if (file === "types.ts") {
               const target = exportedDeclaration(node, "ParticipantTarget");
-              if (!derivesParticipantTarget(context, target?.typeAnnotation))
+              if (!derivesParticipantTarget(context, target))
                 context.report({ node: target ?? node, messageId: "target" });
             } else if (file === "participants-link.tsx") {
-              const link = exportedDeclaration(node, "ParticipantsLink");
+              const link = exportedComponent(context, node, "ParticipantsLink");
               const props = link?.params?.[0]?.typeAnnotation?.typeAnnotation;
-              const parts =
-                props?.type === "TSIntersectionType" ? props.types : [props];
-              if (!parts.some((part) => usesParticipantTarget(context, part)))
+              if (!usesParticipantTarget(context, props))
                 context.report({
                   node: props ?? link ?? node,
                   messageId: "link",
                 });
             } else {
-              const register = exportedDeclaration(
+              const register = exportedComponent(
+                context,
                 node,
                 "ProjectRegisterParticipantsLink",
               );
-              const returns = register?.body?.body?.filter(
-                (statement) => statement.type === "ReturnStatement",
-              );
+              const links = [...componentLinks(context, register)];
               if (
-                !returns?.length ||
-                !returns.every(
-                  ({ argument }) =>
-                    argument?.type === "JSXElement" &&
-                    spreadsParticipantTarget(context, argument.openingElement),
+                !links.length ||
+                !links.every((opening) =>
+                  spreadsParticipantTarget(context, opening),
                 )
               )
                 context.report({ node: register ?? node, messageId: "register" });

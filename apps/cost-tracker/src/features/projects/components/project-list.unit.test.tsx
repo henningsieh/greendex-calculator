@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Suspense } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -158,15 +158,15 @@ describe("Project list", { timeout: 20_000 }, () => {
         { timeout: 10_000 },
       ),
     ).toBeTruthy();
-    // Counts moved into the results module (project-list-results.tsx): the
-    // section keeps data-testid="project-list" while the inner results node
-    // carries the data-project-count attributes.
-    const counts = screen
-      .getByTestId("project-list")
-      .querySelector("[data-project-count]");
-    expect(counts).toBeTruthy();
-    expect(counts).toHaveAttribute("data-project-count", "3");
-    expect(counts).toHaveAttribute("data-filtered-project-count", "1");
+    const metrics = screen.getByTestId("project-list-metrics");
+    const results = metrics.closest("[data-project-count]");
+    expect(results).toHaveAttribute("data-project-count", "3");
+    expect(results).toHaveAttribute("data-filtered-project-count", "1");
+    expect(within(metrics).getAllByRole("definition")).toHaveLength(2);
+    expect(results).toContainElement(
+      screen.getByTestId("project-link-project-1"),
+    );
+    expect(results).toContainElement(screen.getByTestId("next-project-page"));
     expect(screen.queryByTestId("project-window-project-1")).toBeNull();
     expect(screen.getByTestId("project-column-header-startDate")).toBeVisible();
     expect(screen.getByTestId("project-column-header-endDate")).toBeVisible();

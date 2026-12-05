@@ -434,53 +434,6 @@ describe("Cost Tracker Project data routes", () => {
     expect(screen.getByTestId("hosted-participant-report")).toBeInTheDocument();
   });
 
-  it.each([
-    { archived: false, permission: true, visible: true },
-    { archived: false, permission: false, visible: false },
-    { archived: true, permission: true, visible: false },
-  ])(
-    "gates Host setup by lifecycle and permission",
-    async ({ archived, permission, visible }) => {
-      mocks.hasCostTrackerPermissions.mockResolvedValue(permission);
-      mocks.query.mockResolvedValueOnce({
-        id: "project-9",
-        relationship: "hosted",
-        archived,
-      });
-      render(
-        <>
-          {await HostedParticipantsPage({
-            params: Promise.resolve({ id: "project-9" }),
-          })}
-        </>,
-      );
-      const action = screen.queryByTestId("host-partnership-actions");
-      if (visible) expect(action).toHaveAttribute("data-project-id", "project-9");
-      else expect(action).not.toBeInTheDocument();
-    },
-  );
-
-  it("hides Host setup if the permission check fails", async () => {
-    mocks.query.mockResolvedValueOnce({
-      id: "project-9",
-      relationship: "hosted",
-      archived: false,
-    });
-    mocks.hasCostTrackerPermissions.mockRejectedValueOnce(
-      new Error("unavailable"),
-    );
-    render(
-      <>
-        {await HostedParticipantsPage({
-          params: Promise.resolve({ id: "project-9" }),
-        })}
-      </>,
-    );
-    expect(
-      screen.queryByTestId("host-partnership-actions"),
-    ).not.toBeInTheDocument();
-  });
-
   it("does not use Partner metadata as Host context", async () => {
     mocks.query.mockResolvedValueOnce({
       id: "project-9",
