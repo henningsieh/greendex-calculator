@@ -241,7 +241,8 @@ const checkScopedInstructions = async (
       frontmatter.applyTo === expectedScopes[fileName],
       `${fileName}: applyTo drifted\n  expected: ${expectedScopes[fileName]}\n  actual:   ${frontmatter.applyTo ?? "<missing>"}`,
     );
-    const lineCount = content.split("\n").length;
+    const lineCount =
+      content.split("\n").length - (content.endsWith("\n") ? 1 : 0);
     assert(
       lineCount <= instructionLineBudget,
       `${fileName}: ${lineCount} lines exceeds the ${instructionLineBudget}-line instruction budget`,
@@ -261,7 +262,7 @@ const checkScopedInstructions = async (
 };
 
 const checkRootRouterBudget = (router: string): void => {
-  const lineCount = router.split("\n").length;
+  const lineCount = router.split("\n").length - (router.endsWith("\n") ? 1 : 0);
   assert(
     lineCount <= rootRouterLineBudget,
     `AGENTS.md: ${lineCount} lines exceeds the ${rootRouterLineBudget}-line root budget; move detail to a scoped instruction or an executable check`,

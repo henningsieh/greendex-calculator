@@ -34,7 +34,7 @@ Review generated dependencies and code before retaining them.
 
 ## Design-system lint
 
-`@shadcn/lint` runs as a root Oxlint JS plugin; `.oxlintrc.json` is authoritative. `pnpm run lint` includes it, `pnpm run lint:check` is check-only, and staged commits use the same config. Cost Tracker enforces `shadcn/no-restyle` as an error with layout classes allowed; `check-agent-instructions` guards the override shape and the plugin version. Use a variant or a documented contract instead of a caller override, and never edit component internals to silence a caller-side finding.
+`@shadcn/lint` runs as a root Oxlint JS plugin; `.oxlintrc.json` is authoritative. `pnpm run lint` includes it, `pnpm run lint:check` is check-only, and staged commits use the same config. Cost Tracker enforces `shadcn/no-restyle` as an error with layout classes allowed; `check-agent-instructions` guards the override shape and the root plugin declaration. Use a variant or a documented contract instead of a caller override, and never edit component internals to silence a caller-side finding.
 
 ## Composition
 
