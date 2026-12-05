@@ -8,7 +8,7 @@ applyTo: "apps/documentation/src/**/*.ts,apps/documentation/src/**/*.tsx,apps/do
 
 ## Official documentation
 
-Confirm installed Fumadocs versions in `apps/documentation/package.json` and `pnpm-lock.yaml`. Start with the official [Fumadocs `llms.txt` index](https://fumadocs.vercel.app/llms.txt), fetch only the needed pages, and compare them with installed declarations and Greendex source. A generic site-reading skill is not Fumadocs API authority and is not installed.
+Confirm installed Fumadocs versions in `apps/documentation/package.json` and `pnpm-lock.yaml`. Start with the official [Fumadocs `llms.txt` index](https://fumadocs.vercel.app/llms.txt), fetch only the needed pages, and compare them with installed declarations and Greendex source.
 
 Greendex owns documentation source loading, locale integration, layouts, navigation, search, and LLM-facing routes in `apps/documentation/`. Preserve these application boundaries; do not copy Fumadocs tutorials into this repository.
 

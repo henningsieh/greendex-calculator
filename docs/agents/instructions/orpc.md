@@ -16,7 +16,7 @@ For every oRPC change:
 4. Compare examples with Greendex source and installed declarations; source and installed types win.
 5. Finish when every changed oRPC concern has an authoritative source.
 
-No official oRPC project skill is adopted. Use the versioned official pages and installed declarations. The [integration registry](../integrations.md#orpc) is only the aggregate navigation surface.
+Use the versioned official pages and installed declarations. The [integration registry](../integrations.md#orpc) is only the aggregate navigation surface.
 
 ## Project sources of truth
 

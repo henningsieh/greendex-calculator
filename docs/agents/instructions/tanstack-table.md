@@ -1,6 +1,6 @@
 ---
 name: "TanStack Table"
-description: "Greendex TanStack Table v9 ownership, bundled package skills, and table-change verification"
+description: "Greendex TanStack Table v9 ownership, installed declarations, and table-change verification"
 applyTo: "apps/calculator/src/features/**/components/**/*table*.ts,apps/calculator/src/features/**/components/**/*table*.tsx,apps/calculator/src/features/**/__tests__/**/*table*.ts,apps/calculator/src/features/**/__tests__/**/*table*.tsx,apps/cost-tracker/src/features/**/components/**/*list*.tsx,apps/cost-tracker/src/features/**/components/**/*table*.tsx,apps/cost-tracker/src/features/**/__tests__/**/*table*.tsx"
 ---
 
