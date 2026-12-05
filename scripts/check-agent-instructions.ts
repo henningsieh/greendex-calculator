@@ -27,6 +27,7 @@ import {
   retiredAgentGuidancePaths,
   retiredDocumentationRoots,
   retiredPointerPatterns,
+  rootRouterLineBudget,
   serverClientMarkers,
   stalePatterns,
   turboWildcardEnvTasks,
@@ -273,6 +274,14 @@ const checkScopedInstructions = async (
   return scannedFiles;
 };
 
+const checkRootRouterBudget = (router: string): void => {
+  const lineCount = router.split("\n").length;
+  assert(
+    lineCount <= rootRouterLineBudget,
+    `AGENTS.md: ${lineCount} lines exceeds the ${rootRouterLineBudget}-line root budget; move detail to a scoped instruction or an executable check`,
+  );
+};
+
 const checkDocumentationRoutes = async (
   scannedFiles: string[],
 ): Promise<void> => {
@@ -459,6 +468,7 @@ const main = async (): Promise<void> => {
   const { instructionFiles, router } = await checkInstructionInventory();
   await checkRepositoryPaths();
   await checkNextJsSetup(router);
+  checkRootRouterBudget(router);
   const scannedFiles = await checkScopedInstructions(instructionFiles);
   await checkDocumentationRoutes(scannedFiles);
   await checkArchitectureInvariants();

@@ -67,27 +67,10 @@ Use the Cost Tracker Claim lifecycle and its payment dialog as the first domain 
 
 ## Tests
 
-### Assert UI behavior without display copy
+Follow the authoritative [two-loop testing policy](conventions.md#two-verification-loops) for selection, runtime targets, and final acceptance.
 
-Apply this rule to UI assertions and locators in app and package unit and integration tests, browser E2E and merge suites, and their test helpers. A copy edit or locale change must not break a behavior test.
-
-- Use a stable `data-testid` that identifies an element by purpose or domain ID. Use a semantic role without a copy filter when the role is unique in its container. Keep user-facing labels and accessible names in the UI.
-- Assert the outcome of the action. Check that the dialog opens or closes, the control becomes enabled or disabled, the tab becomes selected, the record persists after reload, or navigation reaches the expected URL. Assert structure or a count when it is the outcome under test.
-- Do not locate UI by display copy. Do not use `getByText` or its variants, `text=` selectors, `hasText`, or roles filtered by a copy-based `name`. Do not match labels, placeholders, titles, alt text, or displayed input values to find elements.
-- Do not assert display copy. Do not compare rendered text through `toHaveText`, `toContainText`, `toHaveTextContent`, `textContent`, or `innerText`. Translation lookups, variables that hold copy, and regular expressions do not make a copy match text-free.
-- Assert domain values and contracts as data. Compare a procedure result with a fixture name, check a typed error code, or assert a form value on a control found by test ID. Do not use the fixture name as a locator for its rendered label or assert that label's wording.
-
-Run `pnpm run check:no-copy-assertions` from the repository root right after test edits, before slower checks. The scan is part of root lint and runs in the pre-commit hook when test files are staged. It detects known source patterns in the files it scans. A pass does not prove that tests are independent of copy because the scan does not trace values through variables or translation lookups.
-
-### Select and run checks
-
-Follow the authoritative [two-loop testing policy](conventions.md#two-verification-loops) for focused selection, dev/MCP runtime checks, production-only exceptions, and coordinator-owned final acceptance. Report selected checks and rationale, runtime mode/target, evidence, and blockers. Shared-boundary changes require broader affected coverage, not an unrelated full suite per implementer.
-
-- Add regression coverage for bug fixes at the lowest level that reproduces the failure.
-- Use Vitest for units/integrations and Playwright for browser-visible routing and interaction.
-- Keep tests isolated and deterministic; clean up rows created by integration/E2E fixtures.
-- Do not commit `.only()` or unconditional `.skip()` calls.
-- Assert observable behavior and error contracts rather than implementation trivia.
+- Assert UI behavior without display copy. Locate by stable test ID or a unique semantic role; assert the action's outcome, persisted data, or typed error. Run `pnpm run check:no-copy-assertions` right after test edits; the scan is a known-pattern guard, not a proof.
+- Add regression coverage at the lowest level that reproduces the failure. Use Vitest for units/integrations and Playwright for browser flows. Keep tests isolated and deterministic; clean up run-owned fixtures. Do not commit `.only()` or unconditional `.skip()` calls.
 - For SSR routing changes, run the owning app's SSR regression coverage; Calculator uses `apps/calculator/src/__tests__/e2e/project-routing.spec.ts`.
 
 ## Documentation

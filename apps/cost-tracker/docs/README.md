@@ -24,7 +24,7 @@ Open only when the task touches them; not required reading.
 - [Confirm an action](confirm-dialog.md)
 - [HTTP API and real-HTTP test prerequisites](openapi.md)
 - [Live email verification for both managed apps](live-email-verification.md)
-- [Prefetch and Suspense route audit](prefetch-suspense-audit.md) — consult when changing server-prefetched Cost Tracker routes
+- [Prefetch and Suspense route audit](archive/prefetch-suspense-audit.md) — consult when changing server-prefetched Cost Tracker routes
 - [Clickdummy use-case traceability](clickdummy/requirements-traceability.md)
 - [Garage S3 infrastructure](infrastructure/garage.md)
 - [Manual pair-testing (journey script, run logs, session protocol)](manual-testing/)

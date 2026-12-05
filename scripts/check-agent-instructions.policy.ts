@@ -13,6 +13,7 @@ export interface AgentGuidancePattern {
 }
 
 export const instructionLineBudget = 180;
+export const rootRouterLineBudget = 125;
 
 export const expectedScopes: Record<string, string> = {
   "architecture.md":

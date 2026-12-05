@@ -21,6 +21,7 @@ Keeping them beside the live documentation made them look authoritative. A reade
 | [Phase 0 – kurze Erklärung](phase-0-erklaerung.md)                                        | German-language note on the missing Phase 0 coordination record. States that no product-code change is missing, and that the record cannot honestly be reconstructed after the fact. |
 | [Maintenance architecture](maintenance-architecture.md)                                   | Approved Cost Tracker capability-ownership refactor plan and #329 cleanup scope. Implemented; kept here as a point-in-time record.                                                   |
 | [Design explorations](design/)                                                            | Archived mini-site, prototypes, and screenshots.                                                                                                                                     |
+| [Prefetch, hydration, and Suspense audit](prefetch-suspense-audit.md)                     | Point-in-time inventory of server-prefetched Cost Tracker routes and their boundaries. Superseded by the live architecture and TanStack Query rules.                                 |
 
 ## Where the live material went
 
