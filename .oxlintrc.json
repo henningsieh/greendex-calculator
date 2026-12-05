@@ -272,14 +272,14 @@
     {
       "files": ["apps/cost-tracker/**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
       "rules": {
-        "complexity": ["error", 25],
-        "greendex-domain/banned-domain-identifier": "error",
-        "greendex-domain/runtime-env-seam": "error"
+        "complexity": ["error", 25]
       }
     },
     {
       "files": ["apps/cost-tracker/src/**"],
       "rules": {
+        "greendex-domain/banned-domain-identifier": "error",
+        "greendex-domain/runtime-env-seam": "error",
         "shadcn/no-restyle": [
           "error",
           {
