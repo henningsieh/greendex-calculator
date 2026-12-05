@@ -143,12 +143,8 @@ export function OrganizationTeam() {
                       key={entry.id}
                       data-testid={`staff-member-${entry.id}`}
                     >
-                      <TableCell className="wrap-anywhere whitespace-normal">
-                        {entry.name}
-                      </TableCell>
-                      <TableCell className="wrap-anywhere whitespace-normal">
-                        {entry.email}
-                      </TableCell>
+                      <TableCell>{entry.name}</TableCell>
+                      <TableCell>{entry.email}</TableCell>
                       <TableCell>
                         <span className="flex flex-wrap gap-1">
                           {roleBadges(entry.role, (entry) =>
