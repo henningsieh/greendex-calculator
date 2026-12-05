@@ -7,7 +7,7 @@
 - Before writing or editing tests, read [Tests](docs/agents/instructions/code-standards.md#tests). Assert UI behavior without display copy.
 - Never run destructive git commands (`push --force`, `reset --hard`, …). Read-only git plus `add` / `commit` / `checkout -b`, file reads, and searches are allowed.
 - Builds and deploys are Coolify-managed — see the [Coolify runbook](docs/agents/instructions/coolify.md); never hand-edit generated compose output. Never commit credentials.
-- Development data is disposable: update seeds and fixtures with schema or domain-rule changes. `greendex_development` may be reset or reseeded; staging, production, and unknown targets are excluded. Applied migration history remains immutable.
+- Development data is disposable: update seeds and fixtures with schema or domain-rule changes. Only `greendex_development` at `188.245.144.137:5489` may be reset or reseeded, and only after coordinating with active writers and integration tests. Staging, production, and unknown targets are excluded. Applied migration history remains immutable.
 
 ## Contexts
 

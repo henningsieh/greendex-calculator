@@ -986,24 +986,44 @@ export default {
           context.getFilename?.() ??
           ""
         ).replaceAll("\\", "/");
+        const marker = "apps/cost-tracker/src/";
+        const relative = filename.includes(marker)
+          ? filename.split(marker).at(-1)
+          : undefined;
         const allowed =
-          /\/(?:env|environment-schemas|instrumentation)\.ts$/u.test(filename) ||
+          ["env.ts", "environment-schemas.ts", "instrumentation.ts"].includes(
+            relative,
+          ) ||
           /(?:^|\/)(?:__tests__|test)\//u.test(filename) ||
           /\.(?:test|spec)\.[cm]?[jt]sx?$/u.test(filename);
         if (allowed) return {};
+        const isProcessEnv = (node) =>
+          node?.type === "MemberExpression" &&
+          node.object.type === "Identifier" &&
+          node.object.name === "process" &&
+          ((!node.computed &&
+            node.property.type === "Identifier" &&
+            node.property.name === "env") ||
+            (node.property.type === "Literal" && node.property.value === "env"));
         return {
           MemberExpression(node) {
-            if (
-              node.object.type !== "Identifier" ||
-              node.object.name !== "process"
-            )
-              return;
-            const isEnv =
-              (!node.computed &&
-                node.property.type === "Identifier" &&
-                node.property.name === "env") ||
-              (node.property.type === "Literal" && node.property.value === "env");
-            if (isEnv) context.report({ node, messageId: "seam" });
+            if (isProcessEnv(node)) {
+              context.report({ node, messageId: "seam" });
+            }
+          },
+          VariableDeclarator(node) {
+            if (node.id.type !== "ObjectPattern") return;
+            const fromProcessEnv = isProcessEnv(node.init);
+            const extractsEnv =
+              node.init?.type === "Identifier" &&
+              node.init.name === "process" &&
+              node.id.properties.some(
+                (property) =>
+                  property.type === "Property" && propertyKey(property) === "env",
+              );
+            if (fromProcessEnv || extractsEnv) {
+              context.report({ node, messageId: "seam" });
+            }
           },
         };
       },
