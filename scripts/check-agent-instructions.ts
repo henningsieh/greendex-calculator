@@ -19,7 +19,6 @@ import {
   instructionLineBudget,
   lintTaskInputs,
   nextConfigsToCheck,
-  officialSkillSources,
   referenceFiles,
   requiredIntegrationAnchors,
   requiredOnlineRoutes,
@@ -27,6 +26,7 @@ import {
   retiredAgentGuidancePaths,
   retiredDocumentationRoots,
   retiredPointerPatterns,
+  rootRouterLineBudget,
   serverClientMarkers,
   stalePatterns,
   turboWildcardEnvTasks,
@@ -66,19 +66,6 @@ const checkInstructionInventory = async (): Promise<{
   );
 
   const router = await readUtf8(routerPath);
-  const indexMatch = router.match(
-    /<!-- AGENT-INSTRUCTION-INDEX-START -->([\s\S]*?)<!-- AGENT-INSTRUCTION-INDEX-END -->/u,
-  );
-  assert(indexMatch, "AGENTS.md: missing scoped instruction index markers");
-  if (indexMatch) {
-    const indexedFiles = [...indexMatch[1].matchAll(/`([^`]+\.md)`/gu)]
-      .map((match) => match[1])
-      .sort();
-    assert(
-      JSON.stringify(indexedFiles) === JSON.stringify(instructionFiles),
-      `scoped instruction index mismatch\n  expected: ${instructionFiles.join(", ")}\n  actual:   ${indexedFiles.join(", ")}`,
-    );
-  }
   return { instructionFiles, router };
 };
 
@@ -254,7 +241,8 @@ const checkScopedInstructions = async (
       frontmatter.applyTo === expectedScopes[fileName],
       `${fileName}: applyTo drifted\n  expected: ${expectedScopes[fileName]}\n  actual:   ${frontmatter.applyTo ?? "<missing>"}`,
     );
-    const lineCount = content.split("\n").length;
+    const lineCount =
+      content.split("\n").length - (content.endsWith("\n") ? 1 : 0);
     assert(
       lineCount <= instructionLineBudget,
       `${fileName}: ${lineCount} lines exceeds the ${instructionLineBudget}-line instruction budget`,
@@ -271,6 +259,14 @@ const checkScopedInstructions = async (
     );
   }
   return scannedFiles;
+};
+
+const checkRootRouterBudget = (router: string): void => {
+  const lineCount = router.split("\n").length - (router.endsWith("\n") ? 1 : 0);
+  assert(
+    lineCount <= rootRouterLineBudget,
+    `AGENTS.md: ${lineCount} lines exceeds the ${rootRouterLineBudget}-line root budget; move detail to a scoped instruction or an executable check`,
+  );
 };
 
 const checkDocumentationRoutes = async (
@@ -317,16 +313,6 @@ const checkDocumentationRoutes = async (
 };
 
 const checkArchitectureInvariants = async (): Promise<void> => {
-  const skillLock = (await readJson(resolveRoot("skills-lock.json"))) as {
-    skills?: Record<string, { source?: string }>;
-  };
-  for (const [skillName, source] of Object.entries(officialSkillSources)) {
-    assert(
-      skillLock.skills?.[skillName]?.source === source,
-      `${skillName}: expected official skill source ${source}`,
-    );
-  }
-
   const instrumentation = await readUtf8(
     resolveRoot(serverClientMarkers.instrumentationFile),
   );
@@ -459,6 +445,7 @@ const main = async (): Promise<void> => {
   const { instructionFiles, router } = await checkInstructionInventory();
   await checkRepositoryPaths();
   await checkNextJsSetup(router);
+  checkRootRouterBudget(router);
   const scannedFiles = await checkScopedInstructions(instructionFiles);
   await checkDocumentationRoutes(scannedFiles);
   await checkArchitectureInvariants();

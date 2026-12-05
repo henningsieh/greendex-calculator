@@ -73,11 +73,7 @@ resolve together before the transition commits. Permission-dependent actions
 remain absent until authorization resolves. Claim grouping, Cost Allocation,
 and payout procedures are unchanged.
 
-For changes to these routes, use the installed
-[Cache Components adoption skill](../../../.agents/skills/next-cache-components-adoption/SKILL.md)
-and [Next dev-loop skill](../../../.agents/skills/next-dev-loop/SKILL.md), plus the
-[shadcn skill](../../../.agents/skills/shadcn/SKILL.md) for skeleton composition.
-Resolve `next/package.json` from this workspace with `require.resolve`, then read
+For changes to these routes, resolve `next/package.json` from this workspace with `require.resolve`, then read
 the matching guides under the single installed `next/dist/docs/`: migrating to
 Cache Components, authentication with Cache Components, streaming, `connection`,
 and `partialPrefetching`. Do not download another per-app documentation corpus or
@@ -87,7 +83,7 @@ Query `/_next/mcp` on the configured Cost Tracker dev port before edits and afte
 changes, including `get_routes` and `get_compilation_issues`. Cross-check the live
 browser's fallback-to-content transition and hydration with `next-dev-loop`;
 a successful build or mocked stream alone does not verify browser behavior. See
-the [route audit](prefetch-suspense-audit.md) for coverage and remaining checks.
+the [route audit](archive/prefetch-suspense-audit.md) for coverage and remaining checks.
 
 ## Navigation chrome
 

@@ -13,7 +13,7 @@ applyTo: "packages/database/src/**/*.ts,packages/database/drizzle.config.ts,apps
 3. Fetch only the pages needed for the current change.
 4. Compare them with `packages/database/`; local schema, migration history, and installed declarations win.
 
-No official Drizzle project skill is adopted. These official pages and installed declarations are the authorities. The [integration registry](../integrations.md#drizzle-orm-and-kit) is only the aggregate navigation surface.
+These official pages and installed declarations are the authorities. The [integration registry](../integrations.md#drizzle-orm-and-kit) is only the aggregate navigation surface.
 
 ## Greendex workflow
 

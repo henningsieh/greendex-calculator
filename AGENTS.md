@@ -1,120 +1,44 @@
 # Agent Instructions
 
-**Greendex Calculator** — Next.js 16 monorepo (calculator + cost-tracker + documentation apps, shared packages) for carbon-footprint calculations. pnpm, Node.js 22+, ESM, Oxc, Vitest + Playwright.
+**Greendex Calculator** — Next.js 16 monorepo (calculator + cost-tracker + documentation apps, shared packages) for carbon-footprint calculations. pnpm, Node.js 22+, ESM, Oxc, Vitest + Playwright. Manifests, `.node-version`, and `package.json` scripts are authoritative.
 
-## 🚨 Critical Rules
+## Critical Rules
 
-- Before writing or editing tests, read [Tests](docs/agents/instructions/code-standards.md#tests). Assert UI behavior without depending on display copy.
-- Always start a dev server when needed (`pnpm run dev`, `npm run dev`, `yarn dev` — one often runs already on the respective app's port). Never run destructive git commands (`push --force`, `reset --hard`, …).
-- Also allowed: `pnpm run build` / `start` / `lint` / `format` / `test…`, read-only git plus `add` / `commit` / `checkout -b`, file reads and searches. Builds and deploys are Coolify-managed — see the [Coolify runbook](docs/agents/instructions/coolify.md) and never hand-edit generated compose output. Never commit credentials.
-
-- The project currently has no live system, users, or business data. Development data consists entirely of disposable canonical seeds and test fixtures. When schema or domain rules change, update seeds and fixtures to the target model. Agents may reset or reseed `greendex_development` at `188.245.144.137:5489` without further approval or warnings; coordinate with other writers and tests first. This authorization does not cover production, staging, or unknown targets. Do not build historical-data preservation, backfills, reconciliation, backward compatibility, or legacy-data test matrices unless the operator explicitly requests them. Applied migration history remains immutable.
+- Before writing or editing tests, read [Tests](docs/agents/instructions/code-standards.md#tests). Assert UI behavior without display copy.
+- Never run destructive git commands (`push --force`, `reset --hard`, …). Read-only git plus `add` / `commit` / `checkout -b`, file reads, and searches are allowed.
+- Builds and deploys are Coolify-managed — see the [Coolify runbook](docs/agents/instructions/coolify.md); never hand-edit generated compose output. Never commit credentials.
+- Development data is disposable: update seeds and fixtures with schema or domain-rule changes. Only `greendex_development` at `188.245.144.137:5489` may be reset or reseeded, and only after coordinating with active writers and integration tests. Staging, production, and unknown targets are excluded. Applied migration history remains immutable.
 
 ## Contexts
 
-Before changing app code, read the shared [glossary](GLOSSARY.md) and the owning app glossary. [GLOSSARY-MAP.md](GLOSSARY-MAP.md) identifies contexts, relationships, and behavior routes.
+Before changing app code, read the shared [glossary](GLOSSARY.md) and the owning app glossary. [GLOSSARY-MAP.md](GLOSSARY-MAP.md) routes contexts and behavior. Issues and specs live on GitHub under the [issue-tracker rules](docs/agents/issue-tracker.md); read [domain rules](docs/agents/domain.md) for language, relationships, business rules, or persistence.
 
-## Agent skills
+## Read Only What the Task Touches
 
-### Issue tracker
-
-Issues and specs live on GitHub. Follow [issue-tracker rules](docs/agents/issue-tracker.md), including keeping implementation tickets open until merged.
-
-### Triage labels
-
-Use the five default roles mapped in [triage labels](docs/agents/triage-labels.md).
-
-### Domain docs
-
-Multi-context: shared root glossary plus app glossaries, discovered through [GLOSSARY-MAP.md](GLOSSARY-MAP.md). Read [domain rules](docs/agents/domain.md) when changing language, relationships, business rules, or persistence.
-
-## Where Does a Statement Belong?
-
-Documentation has five kinds with different rules. Placing a statement in the wrong kind is the most common way this repo gets confusing, so pick deliberately before writing.
-
-| Kind            | Rule                                                                                                | Lives in                                                                               | Answers                               |
-| --------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------- |
-| **Decision**    | Immutable. Reversal means a new ADR that supersedes the old one.                                    | [`docs/adr/`](docs/adr/README.md)                                                      | Why this shape, and what was rejected |
-| **Instruction** | Mutable current rules. Rewrite when the practice changes.                                           | [`docs/agents/instructions/`](docs/agents/instructions/)                               | How to work here now                  |
-| **Model**       | Mutable domain descriptions: glossaries define names; behavior docs describe rules and persistence. | [Glossaries](GLOSSARY-MAP.md), [shared Projects](docs/projects/README.md), app `docs/` | What the things are                   |
-| **Open work**   | Mutable. Needs a decision or an implementation.                                                     | [GitHub issues](docs/agents/issue-tracker.md)                                          | What still needs doing                |
-| **Archive**     | Frozen. Never follow as instructions.                                                               | app `docs/archive/`                                                                    | What was true at a past review        |
-
-Rules that follow from this:
-
-- An archived document states what was true at its review. It is not a decision record and never regains authority. When its content describes a codebase that no longer exists, move it to `archive/` and link the live replacement from the index.
-- A "Q" numbered entry in an archived review is a closed decision unless the surrounding section says otherwise. Do not read a binding decision log as a work list.
-- Deferred work belongs in an issue, never inside an archived file.
-- Never link from a live document to a file that does not exist on the current branch. Check directory links too, not only file links.
-
-## Read Conditionally (Default: Read Nothing Up Front)
-
-Do not pre-read documentation. Open only what the task touches, when you need it:
-
-- Code under `apps/<app>/` → read the shared `GLOSSARY.md` and that app's `GLOSSARY.md` first; use [the map](GLOSSARY-MAP.md) for behavior routes.
-- Domain language, relationships, or persistence → [domain](docs/agents/domain.md).
-- Files match a row of the scoped index below → read only that instruction file.
-- Unfamiliar or cross-cutting work → [task routes](docs/agents/agent-workflows.md) or the [documentation index](docs/README.md).
-- Vendor APIs → [integrations](docs/agents/integrations.md): confirm the installed version, then fetch only the smallest relevant official page.
-- Next.js behavior → version-matched docs in the single catalog-resolved install at `node_modules/next/dist/docs/`, not model memory.
-- Touching the SSR/oRPC seam → [oRPC](docs/agents/instructions/orpc.md): preserve both `@/lib/orpc/client.server` imports and their evaluation order.
-- UI components → [UI components](docs/agents/instructions/shadcn.md) (`@shadcn/lint` rules in the root `.oxlintrc.json`).
-- Issue-tracked work → [issue tracker](docs/agents/issue-tracker.md), [triage labels](docs/agents/triage-labels.md).
-- Delegation or child recovery → [delegation policy](docs/agents/delegation.md).
+- Scoped engineering runbooks live in [`docs/agents/instructions/`](docs/agents/instructions/); open only the file matching the task. Task routes are in [agent-workflows](docs/agents/agent-workflows.md), vendor routes in [integrations](docs/agents/integrations.md).
+- Vendor APIs: confirm the installed version, then fetch only the smallest official page. Next.js behavior: version-matched docs in `node_modules/next/dist/docs/`, not model memory.
+- UI components: follow the `@shadcn/lint` rules in `.oxlintrc.json` and `greendex-domain/protected-page-composition`.
+- Documentation kinds: decisions are ADRs, mutable rules are instructions, domain models are glossaries and behavior docs, open work is GitHub issues, and app `docs/archive/` is frozen history.
 
 ## Verification
 
-Follow the authoritative [two-loop testing policy](docs/agents/instructions/conventions.md#two-verification-loops). Use focused checks during implementation and centrally owned verification after writers finish. The four root commands are `test:unit`, `test:integration`, `test:e2e`, and `test:full`. Tests borrow existing environments; the operator owns production build/start.
+Follow the authoritative [two-loop testing policy](docs/agents/instructions/conventions.md#two-verification-loops). Use focused checks during implementation and centrally owned verification after writers finish. Root commands: `test:unit`, `test:integration`, `test:e2e`, `test:full`. Tests borrow existing environments; the operator owns production build/start.
 
 ## Delegation
 
-Direct work and authorized delegation are both valid. Follow the [delegation guide](docs/agents/delegation.md) for repository constraints on assignments, handoffs, and acceptance. The main agent retains authority over scope, decisions, and final acceptance. Keep one writer per worktree, including formatting and lint fixes.
+Follow the [delegation guide](docs/agents/delegation.md) for assignments, handoffs, and acceptance. The main agent retains scope, decisions, and final acceptance. Keep one writer per worktree, including formatting and lint fixes.
 
 ## Commit Conventions
 
-Conventional Commits 1.0.0: `<type>[optional scope]: <description>`, imperative, no trailing period. One logical change per commit; breaking changes take `!` plus a `BREAKING CHANGE:` footer.
+Conventional Commits 1.0.0: `<type>[optional scope]: <description>`, imperative, no trailing period. One logical change per commit. Run `pnpm run format && pnpm run lint` before every commit; never bypass the pre-commit hook with `HUSKY=0` or `git commit --no-verify`.
 
-Before every commit, run `pnpm run format && pnpm run lint` from the repository root and ensure both pass. These commands can modify files; review their changes before committing.
+## Checklist
 
-Never bypass the pre-commit hook with `HUSKY=0` or `git commit --no-verify`. Always commit normally so the hook runs; if it fails, fix the reported issue and commit again. The manual `format`/`lint` run does not replace the hook — the hook additionally runs the drift guard, the copy-assertion scan, and re-stages formatted files.
-
-## Scoped Instruction Index
-
-The instruction files below live under [`docs/agents/instructions/`](docs/agents/instructions/).
-
-<!-- AGENT-INSTRUCTION-INDEX-START -->
-
-| Instruction            | Read before changing                                              | Scope summary                           |
-| ---------------------- | ----------------------------------------------------------------- | --------------------------------------- |
-| `architecture.md`      | Module placement, workspace boundaries, SSR/server-client flow    | App and package sources                 |
-| `better-auth.md`       | Authentication, organizations, sessions, permissions, auth schema | Auth/organization code and auth schema  |
-| `code-standards.md`    | TypeScript, React, persistence, errors, tests                     | App, package, and script sources        |
-| `conventions.md`       | Manifests, configuration, environment, quality workflow           | Repo config and lint tooling            |
-| `coolify.md`           | Deployment resources, environment values, managed databases       | Deployment config and ops docs          |
-| `documentation-app.md` | Fumadocs application ownership and integration                    | Documentation app source                |
-| `drizzle.md`           | Schemas, migrations, and Drizzle ORM/Kit usage                    | Database source and auth schema         |
-| `email.md`             | Templates, localization, delivery, and SMTP injection             | Email package and calculator adapter    |
-| `i18n.md`              | Messages, locale routing/navigation, country presentation         | i18n package and localized routes       |
-| `nuqs.md`              | URL search-parameter state, parsers, Next.js adapter              | Provider, pages, and feature components |
-| `orpc.md`              | Procedures, middleware, router, OpenAPI, SSR clients              | Procedures, routes, and SSR seam        |
-| `shadcn.md`            | Shared/feature components, forms, accessibility                   | Components and design-system lint       |
-| `tanstack-query.md`    | Query caching, options, mutations, prefetching, SSR, hydration    | Query integration surfaces              |
-| `tanstack-table.md`    | Table v9 features, state, columns, and table tests                | Feature tables and table tests          |
-| `workspace.md`         | Dependencies, catalog, workspace packages, Turbo tasks/env        | Manifests and Turbo config              |
-
-<!-- AGENT-INSTRUCTION-INDEX-END -->
-
-## Agent Checklist
-
-Before final delivery (the main agent owns these gates after shared-worktree children finish; children run their assigned focused checks):
-
-- [ ] No forbidden commands were executed
-- [ ] Only the matching scoped instruction(s) were read — no speculative pre-reading
-- [ ] Tests updated for changed functionality; focused selection, rationale, runtime target, evidence, and blockers reported
-- [ ] Coordinator-owned final existing-environment suites and independent Standards/Spec review completed under the two-loop policy; planned tooling is not a passed gate
+- [ ] Only the matching scoped instruction was read; no speculative pre-reading
+- [ ] Tests updated; focused selection, rationale, runtime target, evidence, and blockers reported
 - [ ] `pnpm run format && pnpm run lint` executed and passing
-- [ ] Pre-commit hook ran un-bypassed (no `HUSKY=0`, no `--no-verify`)
 - [ ] `pnpm run check:agent-instructions` passes after instruction changes
+- [ ] Pre-commit hook ran un-bypassed
 
 **The developer is always in control. Agents are assistants, not controllers.**
 

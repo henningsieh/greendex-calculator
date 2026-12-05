@@ -1,6 +1,9 @@
 reviews:
   request_changes_workflow: true
   path_filters:
+    # Vendor skill bundles are verbatim upstream copies. Patch them upstream,
+    # not in this repository; they are kept only as installed bundles.
+    - "!.agents/skills/**"
     # Generated Drizzle artefacts: the repository forbids hand-editing these,
     # so they add review volume without review signal.
     - "!packages/database/src/migrations/meta/*_snapshot.json"
