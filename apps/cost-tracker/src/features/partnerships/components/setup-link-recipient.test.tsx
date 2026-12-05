@@ -5,7 +5,6 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
-import type { OnboardingDecision } from "@/features/authentication/onboarding-decision";
 import messages from "@/messages/en-GB";
 
 const countryLabel = messages.partnerships.setup.organizationCountry;
@@ -42,7 +41,9 @@ vi.mock("@/features/authentication/components/sign-out-button", () => ({
   SignOutButton: () => <button type="button">Sign out</button>,
 }));
 
+import type { OnboardingDecision } from "@/features/authentication/types";
 import { SetupLinkRecipient } from "@/features/partnerships/components/setup-link";
+import type { LanguageCode } from "@/lib/i18n/types";
 
 const choose: OnboardingDecision = {
   entryContext: "partner-setup",
@@ -105,7 +106,7 @@ beforeEach(() => {
 function recipient(
   userId = "user-1",
   secret: string | undefined = "private-secret",
-  locale: "en-GB" | "de" = "en-GB",
+  locale: LanguageCode = "en-GB",
 ) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -415,7 +416,7 @@ it.each([
 it.each(["SETUP_LINK_EXPIRED", "SETUP_LINK_USED", "SETUP_LINK_DISABLED"])(
   "renders server recovery %s in English and German with no creation action",
   async (reason) => {
-    for (const locale of ["en-GB", "de"] as const) {
+    for (const locale of ["en-GB", "de"] satisfies LanguageCode[]) {
       mocks.next.mockResolvedValue({
         nextStep: "setup-recovery",
         entryContext: "partner-setup",
@@ -443,7 +444,7 @@ it.each(["SETUP_LINK_EXPIRED", "SETUP_LINK_USED", "SETUP_LINK_DISABLED"])(
 );
 
 it("falls back to a safe alert for malformed recovery reasons in English and German", async () => {
-  for (const locale of ["en-GB", "de"] as const) {
+  for (const locale of ["en-GB", "de"] satisfies LanguageCode[]) {
     mocks.next.mockResolvedValue({
       nextStep: "setup-recovery",
       entryContext: "partner-setup",

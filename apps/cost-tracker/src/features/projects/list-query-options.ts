@@ -14,6 +14,7 @@ import type {
   HostedProjectList,
   PartnerProjectList,
 } from "@/features/projects/types";
+import type { ProjectStatus } from "@/features/projects/types";
 import {
   canonicalProjectStatuses,
   normalizeProjectStatuses,
@@ -22,7 +23,6 @@ import {
   PROJECT_STATUSES,
   DEFAULT_PROJECT_SORT,
   ProjectSortOrderSchema,
-  type ProjectStatus,
 } from "@/features/projects/validation-schemas";
 import { orpcQuery } from "@/lib/orpc/orpc";
 

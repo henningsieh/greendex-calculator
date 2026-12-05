@@ -1,6 +1,5 @@
-import { hasOrganizationRole } from "@greendex/auth";
-import "server-only";
 import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
+import "server-only";
 import { db } from "@greendex/database";
 import {
   invitation,
@@ -10,19 +9,21 @@ import {
 } from "@greendex/database/schema";
 import { openapi } from "@orpc/openapi";
 import { ORPCError } from "@orpc/server";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, gt } from "drizzle-orm";
 import { z } from "zod";
 
+import { requireCostTrackerRole } from "@/features/organizations/roles";
 import {
-  INVALID_ROLE_MESSAGE,
-  hasInvalidOrganizationRole,
-  requireCostTrackerRole,
-} from "@/features/organizations/roles";
+  canManageStaffInvitations,
+  staffInvitationGrantRoles,
+} from "@/features/organizations/staff-invitation-policy";
 import {
+  AcceptOrganizationInvitationInputSchema as CancelInputSchema,
+  StaffRoleSchema,
+  InviteStaffInputSchema as InviteInputSchema,
   AcceptOrganizationInvitationInputSchema,
   OptionalEmptyInputSchema,
 } from "@/features/organizations/validation-schemas";
-import { NormalizedEmailSchema } from "@/features/participant-onboarding/validation-schemas";
 import { auth } from "@/lib/auth";
 import {
   normalizeBetterAuthError,
@@ -30,23 +31,6 @@ import {
 } from "@/lib/orpc/better-auth-errors";
 import { createSituationErrors } from "@/lib/orpc/errors";
 import { authorized } from "@/lib/orpc/middleware";
-
-const STAFF_ROLES = [
-  ORGANIZATION_ROLES.OrganizationOwner,
-  ORGANIZATION_ROLES.OrganizationAdmin,
-] as const;
-type StaffRole = (typeof STAFF_ROLES)[number];
-
-const StaffRoleSchema = z
-  .string()
-  .refine((role) => !hasInvalidOrganizationRole(role), INVALID_ROLE_MESSAGE)
-  .pipe(z.enum(STAFF_ROLES));
-
-/** Lower rank outranks: an inviter can only grant their own rank or below. */
-const ROLE_RANK: Record<StaffRole, number> = {
-  [ORGANIZATION_ROLES.OrganizationOwner]: 0,
-  [ORGANIZATION_ROLES.OrganizationAdmin]: 1,
-};
 
 const MemberSchema = z.object({
   id: z.string(),
@@ -63,15 +47,6 @@ const PendingInvitationSchema = z.object({
   role: z.string().nullable(),
   expiresAt: z.string(),
   createdAt: z.string(),
-});
-
-const InviteInputSchema = z.object({
-  email: NormalizedEmailSchema,
-  role: StaffRoleSchema,
-});
-
-const CancelInputSchema = z.object({
-  invitationId: z.string().min(1).max(128),
 });
 
 const InviteResultSchema = z.object({
@@ -92,16 +67,11 @@ function requireActiveOrganization(
   return activeOrganizationId;
 }
 
-/**
- * Loads the actor's membership and enforces owner/admin management scope.
- * Combined roles (for example "admin,participant") pass through
- * hasOrganizationRole semantics; assignment-only roles never grant access.
- */
 async function requireOrganizationManager(
   userId: string,
   organizationId: string,
   errors: ProcedureErrors["errors"],
-): Promise<StaffRole> {
+): Promise<string> {
   const [membership] = await db
     .select({ role: member.role })
     .from(member)
@@ -114,10 +84,7 @@ async function requireOrganizationManager(
     throw createSituationErrors(errors).notMember();
   }
 
-  if (hasOrganizationRole(membership.role, ORGANIZATION_ROLES.OrganizationOwner))
-    return ORGANIZATION_ROLES.OrganizationOwner;
-  if (hasOrganizationRole(membership.role, ORGANIZATION_ROLES.OrganizationAdmin))
-    return ORGANIZATION_ROLES.OrganizationAdmin;
+  if (canManageStaffInvitations(membership.role)) return membership.role;
 
   throw createSituationErrors(errors).organizationManagementRequired();
 }
@@ -200,6 +167,7 @@ export const listPendingInvitations = authorized
         and(
           eq(invitation.organizationId, organizationId),
           eq(invitation.status, "pending"),
+          gt(invitation.expiresAt, new Date()),
         ),
       )
       .orderBy(desc(invitation.createdAt), asc(invitation.id));
@@ -233,7 +201,7 @@ export const inviteMember = authorized
       errors,
     );
 
-    if (ROLE_RANK[input.role] < ROLE_RANK[actorRole]) {
+    if (!staffInvitationGrantRoles(actorRole).includes(input.role)) {
       throw createSituationErrors(errors).staffInvitationRoleTooHigh();
     }
 

@@ -35,9 +35,9 @@ import {
   isDefaultProjectStatusSelection,
   PROJECT_PAGE_SIZES,
   PROJECT_STATUSES,
-  type ProjectListState,
 } from "@/features/projects/list-query-options";
 import type { ProjectListQueryState } from "@/features/projects/types";
+import type { ProjectListState } from "@/features/projects/types";
 import { canonicalProjectStatuses } from "@/features/projects/validation-schemas";
 
 /**

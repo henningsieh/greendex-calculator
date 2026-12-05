@@ -6,7 +6,12 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { CalendarDaysIcon, MapPinIcon } from "lucide-react";
 import { Suspense, useRef, useSyncExternalStore } from "react";
 
-import { partnershipClaimPath } from "@/app/paths";
+import {
+  partnershipClaimPath,
+  partnershipParticipationsPath,
+  projectParticipantsPath,
+} from "@/app/paths";
+import { ArchivedActionExplanation } from "@/components/archived-action-explanation";
 import { ButtonLink } from "@/components/button-link";
 import { CountryValue } from "@/components/country-value";
 import { EntityIcon } from "@/components/entity-icon";
@@ -14,17 +19,18 @@ import { OrgAvatar } from "@/components/org-avatar";
 import { ProtectedPageLayout } from "@/components/protected-page-layout";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ParticipantsLink } from "@/features/breadcrumbs/components/participants-link";
 import { useParticipationLabel } from "@/features/breadcrumbs/use-participation-label";
 import {
-  type ClaimStatus,
   isClaimAwaitingReview,
   isClaimReviewable,
 } from "@/features/claims/claim-lifecycle";
 import { ClaimReviewLink } from "@/features/claims/components/claim-review-link";
 import { ClaimStatusBadge } from "@/features/claims/components/claim-status-badge";
-import { PartnershipActions } from "@/features/partnerships/components/partnership-actions";
-import { ProjectOptionsLoading } from "@/features/partnerships/components/project-options-loading";
+import type { ClaimStatus } from "@/features/claims/types";
+import {
+  PartnershipActions,
+  SecondaryPartnershipActionsSkeleton,
+} from "@/features/partnerships/components/partnership-actions";
 import { AssignedPartnersEmpty } from "@/features/projects/components/assigned-partners-empty";
 import { ProjectLifecycleActions } from "@/features/projects/components/project-lifecycle-actions";
 import { ProjectMetrics } from "@/features/projects/components/project-metrics";
@@ -34,7 +40,7 @@ import {
   ProjectStatusBadge,
 } from "@/features/projects/components/project-status-badge";
 import { projectStatus } from "@/features/projects/project-lifecycle";
-import type { ProjectPartnershipSummary } from "@/features/projects/validation-schemas";
+import type { ProjectPartnershipSummary } from "@/features/projects/types";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import { viewTransitionType } from "@/lib/view-transitions";
 
@@ -92,7 +98,7 @@ function AssignedPartnersCard({
           </Badge>
         </div>
         {!archived && showDialogs ? (
-          <Suspense fallback={<ProjectOptionsLoading />}>
+          <Suspense fallback={<SecondaryPartnershipActionsSkeleton />}>
             <PartnershipActions projectId={projectId} tone="secondary" />
           </Suspense>
         ) : null}
@@ -236,6 +242,7 @@ export function ProjectWorkspace({
 }) {
   const t = useTranslations("projects.workspace");
   const participantLabel = useParticipationLabel("participants");
+  const participationLabel = useParticipationLabel("participations");
   const dateFormat = useDateFormat();
   const isHydrated = useSyncExternalStore(
     () => () => undefined,
@@ -248,9 +255,7 @@ export function ProjectWorkspace({
       meta: { costTrackerORPC: true },
     }),
   );
-  // Archiving unmounts its own trigger, so this container is the deliberate
-  // focus landing place instead of a detached node or body.
-  const workspace = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
   const isHosted = project.relationship === "hosted";
 
@@ -280,8 +285,6 @@ export function ProjectWorkspace({
         "data-project-id": project.id,
         "data-relationship": project.relationship,
         "data-testid": "project-workspace",
-        ref: workspace,
-        tabIndex: -1,
       }}
       header={{
         page: "project",
@@ -290,8 +293,9 @@ export function ProjectWorkspace({
           relationship: project.relationship,
         },
         title: project.name,
-        rightButton: (
-          <div className="flex flex-wrap items-center gap-3">
+        titleRef,
+        status: (
+          <>
             {project.relationship === "hosted" ? (
               <ProjectStatusBadge
                 status={projectStatus(
@@ -306,11 +310,28 @@ export function ProjectWorkspace({
                 status={project.archived ? "archived" : "active"}
               />
             )}
-            <ProjectLifecycleActions
-              focusAfterArchive={workspace}
-              projectId={project.id}
-            />
-          </div>
+            {project.relationship === "hosted" &&
+              project.archived &&
+              !project.canReopen && <ArchivedActionExplanation variant="icon" />}
+          </>
+        ),
+        actionBar: (
+          <ProjectLifecycleActions
+            focusAfterTransition={titleRef}
+            projectId={project.id}
+            destination={{
+              kind: "link",
+              id: isHosted ? "hosted-participants" : "coordinate-participants",
+              label: isHosted ? participantLabel : participationLabel,
+              href: isHosted
+                ? projectParticipantsPath(project.id)
+                : partnershipParticipationsPath(project.partnership.id),
+              icon: (
+                <EntityIcon className="size-3.5 shrink-0" entity="participants" />
+              ),
+              transitionTypes: [viewTransitionType.forward],
+            }}
+          />
         ),
       }}
     >
@@ -350,17 +371,6 @@ export function ProjectWorkspace({
               </dd>
             </div>
           </dl>
-          {project.relationship === "hosted" ? (
-            <ParticipantsLink
-              projectId={project.id}
-              className="max-w-full whitespace-normal"
-            />
-          ) : (
-            <ParticipantsLink
-              partnershipId={project.partnership.id}
-              className="max-w-full whitespace-normal"
-            />
-          )}
         </section>
 
         {statsReady ? (

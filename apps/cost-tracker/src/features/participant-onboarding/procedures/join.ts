@@ -1,6 +1,6 @@
 import { addOrganizationRole } from "@greendex/auth";
-import "server-only";
 import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
+import "server-only";
 import { db } from "@greendex/database";
 import {
   member,
@@ -24,13 +24,15 @@ import {
   resolveEntryToken,
 } from "@/features/participant-onboarding/procedures/entry-tokens";
 import {
-  agreementInput,
-  profileInput,
   success,
   shouldGrantParticipantRole,
-  joinInput,
-  type RequirePublishedAgreement,
 } from "@/features/participant-onboarding/procedures/shared";
+import type { RequirePublishedAgreement } from "@/features/participant-onboarding/types";
+import {
+  ParticipantAgreementInputSchema,
+  ParticipantProfileInputSchema,
+  ParticipantJoinInputSchema,
+} from "@/features/participant-onboarding/validation-schemas";
 import { lockActiveProject } from "@/features/projects/procedures/project-lock";
 import { createJoinTransactionAuth } from "@/lib/auth";
 import {
@@ -55,7 +57,7 @@ async function isGrantRoleStale(response: Response): Promise<boolean> {
 
 export function buildJoin(requirePublishedAgreement: RequirePublishedAgreement) {
   const join = authorized
-    .input(joinInput)
+    .input(ParticipantJoinInputSchema)
     .output(z.object({ participationId: z.string() }))
     .meta(
       openapi({
@@ -286,7 +288,7 @@ export function buildJoin(requirePublishedAgreement: RequirePublishedAgreement) 
 
 export function buildSaveProfile() {
   const saveProfile = authorized
-    .input(profileInput)
+    .input(ParticipantProfileInputSchema)
     .output(success)
     .meta(
       openapi({
@@ -311,7 +313,7 @@ export function buildAcceptAgreement(
   requirePublishedAgreement: RequirePublishedAgreement,
 ) {
   const acceptAgreement = authorized
-    .input(agreementInput)
+    .input(ParticipantAgreementInputSchema)
     .output(z.object({ version: z.string() }))
     .meta(
       openapi({

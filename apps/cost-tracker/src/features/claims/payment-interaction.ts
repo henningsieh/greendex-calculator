@@ -1,4 +1,4 @@
-import type { ClaimPanelAction } from "@/features/claims/claim-lifecycle";
+import type { ClaimPanelAction } from "@/features/claims/types";
 
 type PaymentIntent = Extract<ClaimPanelAction, "markPaid" | "correctPayment">;
 

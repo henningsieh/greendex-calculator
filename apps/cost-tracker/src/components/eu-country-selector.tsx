@@ -106,7 +106,11 @@ export function EUCountrySelector({
         <ComboboxEmpty>{t("noMatches")}</ComboboxEmpty>
         <ComboboxList>
           {(country: EUCountryOption) => (
-            <ComboboxItem key={country.code} value={country}>
+            <ComboboxItem
+              key={country.code}
+              value={country}
+              data-testid={`country-option-${country.code}`}
+            >
               <CountryPresentation country={country} />
             </ComboboxItem>
           )}

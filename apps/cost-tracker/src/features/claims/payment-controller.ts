@@ -3,18 +3,18 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
 import { toast } from "@/components/ui/toast";
-import {
-  MAX_CLAIM_REASON_LENGTH,
-  type ClaimPanelAction,
-  type ClaimReviewDecision,
-} from "@/features/claims/claim-lifecycle";
+import { MAX_CLAIM_REASON_LENGTH } from "@/features/claims/claim-lifecycle";
 import {
   evaluatePaymentInteraction,
   isPaymentIntent,
-  type PaymentEvent,
-  type PaymentInteraction,
 } from "@/features/claims/payment-interaction";
-import type { ClaimDecisionInput } from "@/features/claims/types";
+import type {
+  ClaimDecisionInput,
+  ClaimPanelAction,
+  ClaimReviewDecision,
+  PaymentEvent,
+  PaymentInteraction,
+} from "@/features/claims/types";
 
 export function usePaymentController({
   partnershipId,

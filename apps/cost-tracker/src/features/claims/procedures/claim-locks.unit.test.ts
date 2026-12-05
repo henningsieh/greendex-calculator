@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { lockClaimScope } from "@/features/claims/procedures/claim-locks";
-import type { ClaimLockCoverage } from "@/features/claims/procedures/claim-locks";
+import type { ClaimLockCoverage } from "@/features/claims/types";
 
 const tableNames = new Map<unknown, string>([
   [projects, "projects"],

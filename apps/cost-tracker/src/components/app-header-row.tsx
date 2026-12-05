@@ -22,7 +22,7 @@ export function AppHeaderRow({
   return (
     <div
       className={cn(
-        "mx-auto flex h-18 w-full max-w-7xl items-center",
+        "@container/app-header mx-auto flex h-18 w-full max-w-7xl items-center",
         leading ? "pe-(--frame-end)" : "px-5 sm:px-8 lg:px-10",
       )}
     >
@@ -31,7 +31,12 @@ export function AppHeaderRow({
           {leading}
         </div>
       )}
-      <SiteBrand href={brandHref} />
+      <SiteBrand
+        href={brandHref}
+        wordmarkClassName={
+          leading ? "@max-[20rem]/app-header:sr-only" : undefined
+        }
+      />
       <div className="ms-auto flex items-center">{children}</div>
     </div>
   );

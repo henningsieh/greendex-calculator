@@ -10,7 +10,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import type { BreadcrumbRouteItem } from "@/features/breadcrumbs/breadcrumb-routes";
+import type { BreadcrumbRouteItem } from "@/features/breadcrumbs/types";
 import { Link } from "@/lib/i18n/routing";
 import { viewTransitionType } from "@/lib/view-transitions";
 

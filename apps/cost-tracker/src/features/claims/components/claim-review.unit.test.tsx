@@ -15,8 +15,14 @@ const access = vi.hoisted(() => ({
   role: "coordinator",
   canReview: true,
   pending: false,
+  organizationPending: false,
+  switching: false,
   refetching: false,
   error: false,
+  reviewerFetching: false,
+  reviewerError: false,
+  reviewerStale: false,
+  archived: false,
   hintOrganization: "host",
   status: "submitted" as "submitted" | "rejected" | "correction_requested",
 }));
@@ -30,26 +36,31 @@ vi.mock("@/lib/auth-client", async (importOriginal) => {
       ...authClient,
       organization: authClient.organization,
       useSession: () => ({
-        data: {
-          user: { id: "reviewer" },
-          session: { activeOrganizationId: "host" },
-        },
+        data: access.pending
+          ? null
+          : {
+              user: { id: "reviewer" },
+              session: { activeOrganizationId: "host" },
+            },
         isPending: access.pending,
         isRefetching: access.refetching,
         error: access.error,
       }),
       useActiveOrganization: () => ({
-        data: {
-          id: "host",
-          members: [{ userId: "reviewer", role: access.role }],
-        },
+        isPending: access.organizationPending,
+        data: access.organizationPending
+          ? null
+          : {
+              id: "host",
+              members: [{ userId: "reviewer", role: access.role }],
+            },
       }),
     },
   };
 });
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/react-query")>()),
-  useMutationState: () => [],
+  useMutationState: () => (access.switching ? ["pending"] : []),
   useQueryClient: () => ({}),
   useSuspenseQueries: () => [
     { data: { status: access.status, reimbursementAmountEur: "726.00" } },
@@ -57,9 +68,13 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
     {
       data: {
         canReview: access.canReview,
+        projectArchived: access.archived,
         userId: "reviewer",
         activeOrganizationId: access.hintOrganization,
       },
+      isFetching: access.reviewerFetching,
+      isError: access.reviewerError,
+      isStale: access.reviewerStale,
     },
     {
       data: {
@@ -92,8 +107,14 @@ beforeEach(() => {
   access.role = "coordinator";
   access.canReview = true;
   access.pending = false;
+  access.organizationPending = false;
+  access.switching = false;
   access.refetching = false;
   access.error = false;
+  access.reviewerFetching = false;
+  access.reviewerError = false;
+  access.reviewerStale = false;
+  access.archived = false;
   access.hintOrganization = "host";
   access.status = "submitted";
 });
@@ -121,7 +142,7 @@ const history = [
 
 const base = {
   partnershipId: "partner",
-  canReview: true,
+  access: "ready" as const,
   status: "submitted" as const,
   reimbursementAmountEur: "726.00",
   onDecision: vi.fn().mockResolvedValue(undefined),
@@ -236,6 +257,54 @@ describe("Claim decisions", () => {
     render(<ClaimReview partnershipId="partner" />);
     expect(screen.queryByTestId("claim-decision-approve")).toBeNull();
   });
+  it("reserves the authorized action rows on first render without making them actionable", () => {
+    access.pending = true;
+    access.organizationPending = true;
+    const { rerender } = render(<ClaimReview partnershipId="partner" />);
+    const panel = within(screen.getByTestId("claim-decision-panel"));
+    for (const action of ["requestCorrection", "approve", "reject"]) {
+      expect(panel.getByTestId(`claim-decision-space-${action}`)).toHaveAttribute(
+        "inert",
+      );
+    }
+    expect(panel.queryByRole("button", { hidden: true })).toBeNull();
+
+    access.pending = false;
+    access.organizationPending = false;
+    access.reviewerFetching = true;
+    rerender(<ClaimReview partnershipId="partner" />);
+    expect(panel.getByTestId("claim-decision-space-approve")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    expect(panel.queryByRole("button", { hidden: true })).toBeNull();
+
+    access.reviewerFetching = false;
+    rerender(<ClaimReview partnershipId="partner" />);
+    expect(panel.queryAllByTestId(/^claim-decision-space-/)).toHaveLength(0);
+    expect(panel.getAllByRole("button")).toHaveLength(3);
+    expect(panel.getByTestId("claim-decision-approve")).toBeEnabled();
+  });
+  it.each([
+    ["server refusal", { canReview: false }],
+    ["organization switch", { switching: true }],
+    ["client error", { error: true }],
+    ["reviewer error", { reviewerError: true }],
+    ["stale reviewer query", { reviewerStale: true, reviewerFetching: true }],
+    ["known client denial", { role: "participant" }],
+    ["stale org hint", { hintOrganization: "previous-host" }],
+    ["no status actions", { status: "correction_requested" }],
+    ["archived project", { archived: true }],
+  ])(
+    "does not reserve action rows during pending verification for %s",
+    (_, overrides) => {
+      Object.assign(access, { pending: true }, overrides);
+      render(<ClaimReview partnershipId="partner" />);
+      const panel = within(screen.getByTestId("claim-decision-panel"));
+      expect(panel.queryAllByTestId(/^claim-decision-space-/)).toHaveLength(0);
+      expect(panel.queryByRole("button", { hidden: true })).toBeNull();
+    },
+  );
   it.each(["pending", "refetching", "error"] as const)(
     "hides controls when session is %s",
     (state) => {
@@ -332,7 +401,7 @@ describe("Claim decisions", () => {
     );
   });
   it("hides every decision from unauthorized viewers", () => {
-    render(<ClaimDecisionPanel {...base} canReview={false} />);
+    render(<ClaimDecisionPanel {...base} access="hidden" />);
     expect(screen.queryByRole("button")).toBeNull();
   });
 

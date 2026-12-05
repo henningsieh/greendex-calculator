@@ -3,11 +3,11 @@ import { is, Param, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import {
-  INVALID_ROLE_MESSAGE,
   costTrackerOrganizationHooks,
   memberHasParticipantAccess,
   requireCostTrackerRole,
 } from "@/features/organizations/roles";
+import { INVALID_ROLE_MESSAGE } from "@/features/organizations/validation-schemas";
 
 describe("Cost Tracker role validation", () => {
   it.each([

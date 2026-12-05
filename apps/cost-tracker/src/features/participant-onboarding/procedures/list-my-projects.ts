@@ -14,7 +14,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 
 import { memberHasParticipantAccess } from "@/features/organizations/roles";
-import { type RequirePublishedAgreement } from "@/features/participant-onboarding/procedures/shared";
+import type { RequirePublishedAgreement } from "@/features/participant-onboarding/types";
 import { createSituationErrors } from "@/lib/orpc/errors";
 import { authorized } from "@/lib/orpc/middleware";
 

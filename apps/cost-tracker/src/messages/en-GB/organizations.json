@@ -58,10 +58,13 @@
     "settings": {
       "title": "{organization} settings",
       "country": "Organization country",
-      "saved": "Organization country saved.",
-      "saveError": "Could not save Organization country",
-      "save": "Save Organization country",
-      "saving": "Saving…"
+      "saved": "Organization saved.",
+      "saveError": "Could not save organization",
+      "save": "Save organization",
+      "saving": "Saving…",
+      "name": "Organization name",
+      "nameLength": "Enter a name between {min} and {max} characters.",
+      "countryInvalid": "Select an EU country."
     },
     "switcher": {
       "acting": "Acting Organization",

@@ -617,7 +617,7 @@ async function ensureOnboardingProgressScenario(db: SeedDatabase): Promise<void>
     }
     {
       const rows = [host, partner, other].map((id) => ({
-        country: "DE" as const,
+        country: "DE",
         id,
         name: id,
         slug: id,

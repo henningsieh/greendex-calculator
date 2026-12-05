@@ -4,6 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
+import {
+  CreateSetupLinkDialog,
+  SetupLinkList,
+} from "@/features/partnerships/components/setup-link";
+import type { LanguageCode } from "@/lib/i18n/types";
 import { createQueryClient } from "@/lib/tanstack-react-query/client";
 import german from "@/messages/de/apiErrors.json";
 import english from "@/messages/en-GB/apiErrors.json";
@@ -96,11 +101,6 @@ vi.mock("@/lib/orpc/orpc", async (importOriginal) => {
   };
 });
 
-import {
-  CreateSetupLinkDialog,
-  SetupLinkList,
-} from "@/features/partnerships/components/setup-link";
-
 beforeEach(() => {
   vi.resetAllMocks();
   localStorage.clear();
@@ -148,7 +148,7 @@ afterEach(() => {
 });
 
 function page(
-  locale: "en-GB" | "de" = "en-GB",
+  locale: LanguageCode = "en-GB",
   projects = [{ id: "project-1", name: "Hosted Example" }],
 ) {
   const client = createQueryClient();
@@ -162,7 +162,7 @@ function page(
   );
 }
 
-function listOnly(locale: "en-GB" | "de" = "en-GB") {
+function listOnly(locale: LanguageCode = "en-GB") {
   const client = createQueryClient();
   client.setDefaultOptions({ queries: { retry: false } });
   return render(
@@ -281,7 +281,7 @@ describe("Setup Link UI", () => {
     );
   });
 
-  it.each(["en-GB", "de"] as const)(
+  it.each(["en-GB", "de"] satisfies LanguageCode[])(
     "translates invalid setup fields in %s",
     async (locale) => {
       const user = userEvent.setup();
@@ -317,7 +317,7 @@ describe("Setup Link UI", () => {
     },
   );
 
-  it.each(["en-GB", "de"] as const)(
+  it.each(["en-GB", "de"] satisfies LanguageCode[])(
     "shows a translated Project field error and refuses an overlong ID in %s",
     async (locale) => {
       const user = userEvent.setup();
@@ -346,14 +346,14 @@ describe("Setup Link UI", () => {
     },
   );
 
-  it.each(["en-GB", "de"] as const)(
+  it.each(["en-GB", "de"] satisfies LanguageCode[])(
     "shows the copy fallback alert in %s when the clipboard write fails",
     async (locale) => {
       const user = userEvent.setup();
       vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(
         new Error("denied"),
       );
-      page(locale as "en-GB" | "de");
+      page(locale);
       const dialog = await openDialog(user);
       await waitFor(() => expect(mocks.listSetupLinks).toHaveBeenCalledTimes(1));
       await user.click(dialog.getByTestId("entity-combobox-trigger"));

@@ -1,6 +1,5 @@
-import "server-only";
-import { EU_COUNTRY_CODES } from "@greendex/config/eu-countries";
 import { db } from "@greendex/database";
+import "server-only";
 import {
   costAllocationsTable as allocations,
   duplicateReviewTasksTable as reviewTasks,
@@ -36,22 +35,25 @@ import { memberHasParticipantAccess } from "@/features/organizations/roles";
 import {
   CURRENT_PARTICIPANT_AGREEMENT_VERSION,
   isPublishedAgreement,
-  type ParticipantAgreementVersion,
 } from "@/features/participant-onboarding/participant-agreement";
 import {
   isPartnerCoordinatorAssigned,
   requirePartnerScopeAuthority,
 } from "@/features/participant-onboarding/procedures/participant-entry";
+import type { ParticipantAgreementVersion } from "@/features/participant-onboarding/types";
+import { groupHostedParticipants } from "@/features/participations/hosted-participant-report";
+import type { HostedParticipantRow } from "@/features/participations/types";
 import {
-  groupHostedParticipants,
-  type HostedParticipantRow,
-} from "@/features/participations/hosted-participant-report";
-import { ProjectParticipationIdSchema } from "@/features/participations/validation-schemas";
+  ParticipationDetailInputSchema,
+  ParticipationUserSearchInputSchema,
+  AddParticipationUserInputSchema,
+  SetParticipationCountryInputSchema,
+  ParticipationScopeInputSchema as scopeInput,
+  ParticipationRowInputSchema as rowInput,
+} from "@/features/participations/validation-schemas";
 import { requirePartnerCoordination } from "@/features/partnerships/procedures/coordination";
-import { ProjectPartnershipIdSchema } from "@/features/partnerships/validation-schemas";
 import { requireHostCoordination } from "@/features/projects/procedures/coordination";
 import { ProjectDetailInputSchema } from "@/features/projects/validation-schemas";
-import { UserIdSchema } from "@/features/user-settings/validation-schemas";
 import {
   createSituationErrors,
   type ScopeErrorConstructors,
@@ -86,8 +88,6 @@ const scopeContext = z.object({
   hostOrganizationId: z.string(),
   assignedCoordinator: z.boolean(),
 });
-const scopeInput = z.object({ partnershipId: ProjectPartnershipIdSchema });
-const rowInput = scopeInput.extend({ id: ProjectParticipationIdSchema });
 
 /**
  * The Hosting Participant view (ADR-0016): one group per
@@ -205,7 +205,7 @@ export function createParticipationProcedures(
     CURRENT_PARTICIPANT_AGREEMENT_VERSION,
 ) {
   const workspaceAccess = authorized
-    .input(scopeInput.extend({ id: ProjectParticipationIdSchema.optional() }))
+    .input(ParticipationDetailInputSchema)
     .output(z.object({ allowed: z.boolean() }))
     .meta(
       openapi({
@@ -396,7 +396,7 @@ export function createParticipationProcedures(
     });
 
   const searchOnboarded = authorized
-    .input(scopeInput.extend({ search: z.string().trim().min(1).max(128) }))
+    .input(ParticipationUserSearchInputSchema)
     .output(z.array(z.object({ id: z.string(), name: z.string() })).max(20))
     .meta(
       openapi({
@@ -453,7 +453,7 @@ export function createParticipationProcedures(
     });
 
   const create = authorized
-    .input(scopeInput.extend({ userId: UserIdSchema }))
+    .input(AddParticipationUserInputSchema)
     .output(participation)
     .meta(
       openapi({
@@ -622,7 +622,7 @@ export function createParticipationProcedures(
     });
 
   const update = authorized
-    .input(rowInput.extend({ country: z.enum(EU_COUNTRY_CODES).nullable() }))
+    .input(SetParticipationCountryInputSchema)
     .output(participation)
     .meta(
       openapi({

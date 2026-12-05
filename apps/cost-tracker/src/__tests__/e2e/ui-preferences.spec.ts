@@ -238,7 +238,7 @@ test.describe("UI preferences", () => {
     await page.reload();
     await expectColumnVisibility(page, "location", false);
     expect(page.url()).toBe(originalURL);
-    await page.goto("/partner-organizations");
+    await page.goto("/partners");
     await page.goto("/projects");
     await expectColumnVisibility(page, "location", false);
     await expect(page.locator('[data-slot="sidebar"]').first()).toHaveAttribute(

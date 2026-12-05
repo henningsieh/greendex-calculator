@@ -2,22 +2,8 @@
 
 import { useTranslations } from "@greendex/i18n/client";
 
+import { FilterFieldSkeleton } from "@/components/filter-field-loading";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
-
-function FilterFieldSkeleton({ wide = false }: { wide?: boolean }) {
-  return (
-    <div
-      className={cn(
-        "flex min-w-0 flex-col gap-2",
-        wide && "@4xl/content:col-span-2",
-      )}
-    >
-      <Skeleton className="h-5 w-20" data-testid="loading-skeleton" />
-      <Skeleton className="h-10 w-full" data-testid="loading-skeleton" />
-    </div>
-  );
-}
 
 /**
  * Mirrors ProjectListFilters cell for cell: search (col-span-2 on wide),

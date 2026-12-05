@@ -2,7 +2,9 @@ import { useTranslations } from "@greendex/i18n/client";
 import { CalendarDaysIcon, MapPinIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { BadgeSkeleton } from "@/components/badge-skeleton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { FieldLineSkeleton } from "@/features/participations/components/field-line-skeleton";
 
 export function ParticipationProjectHeader({
   name,
@@ -12,24 +14,31 @@ export function ParticipationProjectHeader({
   status,
   metrics,
 }: {
-  name: string;
+  name: string | null;
   period?: ReactNode;
   location?: ReactNode;
   organizations: {
     label: string;
-    names: string[];
+    names: string[] | null;
     kind: "host" | "partner";
     empty?: string;
   }[];
   status?: ReactNode;
-  metrics: { label: string; value: number }[];
+  metrics: { label: string; value: number | null }[];
 }) {
   const t = useTranslations("projects");
   return (
-    <Card data-testid="participation-project-header">
+    <Card
+      data-testid="participation-project-header"
+      aria-hidden={name === null || undefined}
+    >
       <CardHeader>
-        <CardTitle as="h2" data-project-name={name} className="wrap-anywhere">
-          {name}
+        <CardTitle
+          as="h2"
+          data-project-name={name ?? undefined}
+          className="wrap-anywhere"
+        >
+          {name ?? <FieldLineSkeleton className="w-56" />}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -67,26 +76,37 @@ export function ParticipationProjectHeader({
             <div key={kind} className="min-w-0">
               <dt className="text-xs text-muted-foreground">{label}</dt>
               <dd className="mt-1 text-sm font-medium wrap-anywhere">
-                {names.length
-                  ? names.map((name, index) => (
-                      <div
-                        key={`${name}-${index}`}
-                        data-host-name={kind === "host" ? name : undefined}
-                        data-partner-name={kind === "partner" ? name : undefined}
-                      >
-                        {name}
-                      </div>
-                    ))
-                  : empty}
+                {names === null ? (
+                  <FieldLineSkeleton className="w-36" />
+                ) : names.length ? (
+                  names.map((name, index) => (
+                    <div
+                      key={`${name}-${index}`}
+                      data-host-name={kind === "host" ? name : undefined}
+                      data-partner-name={kind === "partner" ? name : undefined}
+                    >
+                      {name}
+                    </div>
+                  ))
+                ) : (
+                  empty
+                )}
               </dd>
             </div>
           ))}
-          {status && (
+          {status !== undefined && (
             <div className="min-w-0">
               <dt className="text-xs text-muted-foreground">
                 {t("list.statusFilter")}
               </dt>
-              <dd className="mt-1">{status}</dd>
+              <dd className="mt-1">
+                {status ?? (
+                  <BadgeSkeleton
+                    variant="outline"
+                    label={t("workspace.active")}
+                  />
+                )}
+              </dd>
             </div>
           )}
         </dl>
@@ -103,9 +123,9 @@ export function ParticipationProjectHeader({
                   <dt className="text-xs text-muted-foreground">{label}</dt>
                   <dd
                     className="text-sm font-medium tabular-nums"
-                    data-metric-value={value}
+                    data-metric-value={value ?? undefined}
                   >
-                    {value}
+                    {value ?? <FieldLineSkeleton className="w-[2ch]" />}
                   </dd>
                 </div>
               ))}

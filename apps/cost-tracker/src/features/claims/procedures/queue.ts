@@ -28,15 +28,17 @@ import {
   decodeClaimQueueCursor,
   encodeClaimQueueCursor,
   getClaimQueueFingerprint,
-  type ClaimQueueCursor,
 } from "@/features/claims/queue-cursor.server";
+import type {
+  ClaimQueueCursor,
+  ClaimQueueInput,
+  ClaimQueueRow,
+  ClaimQueueSort,
+} from "@/features/claims/types";
 import {
   ClaimQueueInputSchema,
   ClaimQueueOutputSchema,
-  type ClaimQueueInput,
-  type ClaimQueueRow,
-  type ClaimQueueSort,
-} from "@/features/claims/queue-schemas";
+} from "@/features/claims/validation-schemas";
 import { assignedHostProjectIds } from "@/features/projects/procedures/assigned-host-projects";
 import { enforceListingLimit } from "@/features/quotas/procedures/counters";
 import { createSituationErrors } from "@/lib/orpc/errors";

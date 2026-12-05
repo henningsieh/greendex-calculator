@@ -13,7 +13,6 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import {
   getProjectColumnFilters,
@@ -21,10 +20,7 @@ import {
   pushColumnFiltersToUrl,
 } from "@/features/projects/components/project-list-filtering";
 import { ProjectListFilters } from "@/features/projects/components/project-list-filters";
-import {
-  ProjectListMetrics,
-  ResolvedProjectListResults,
-} from "@/features/projects/components/project-list-results";
+import { ResolvedProjectListResults } from "@/features/projects/components/project-list-results";
 import { ProjectListResultsLoading } from "@/features/projects/components/project-list-results-loading";
 import { ProjectScopeTabs } from "@/features/projects/components/project-scope-tabs";
 import { getProjectAvailableScopesQueryOptions } from "@/features/projects/list-query-options";
@@ -32,10 +28,12 @@ import {
   normalizeProjectListState,
   projectListParsers,
   resolveProjectListState,
-  type ProjectListScopeAvailability,
-  type ProjectListState,
 } from "@/features/projects/list-query-options";
 import type { ProjectListQueryState } from "@/features/projects/types";
+import type {
+  ProjectListScopeAvailability,
+  ProjectListState,
+} from "@/features/projects/types";
 import { useDebouncedSearchDraft } from "@/hooks/use-debounced-search-draft";
 import type { ProjectVisibility } from "@/lib/ui-preferences/definitions";
 
@@ -239,16 +237,6 @@ function ResolvedProjectList({
           availableScopes={availableScopes}
           updateListState={updateListState}
         />
-        <Suspense
-          fallback={
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-              <Skeleton className="h-5 w-32" />
-              <Skeleton className="h-5 w-36" />
-            </div>
-          }
-        >
-          <ProjectListMetrics scope={scope} state={state} />
-        </Suspense>
       </SectionTabsRow>
       <ProjectListFilters
         onSearchChange={updateSearchDraft}

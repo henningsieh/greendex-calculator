@@ -10,7 +10,7 @@ export const AGREEMENT_COPY = `DRAFT — DEVELOPMENT ONLY — NOT AN OPERATIVE P
 Counsel and programme approval required before any real Participant uses this app. This fictional draft is for testing the Cost Tracker onboarding flow only.
 
 1. Parties and scope
-You are the User accepting this app-wide Participant Agreement for Cost Tracker. Your Participant Invitations or Participant Registration Links relate to a named Project and its Hosting Organization and Partner Organization. Joining creates a Project Participation; it does not make you a member of the Partner Organization. This app record does not replace a signed action-specific participant grant agreement or learning agreement. The applicable signed grant terms and programme rules control funding and participation duties.
+You are the User accepting this app-wide Participant Agreement for Cost Tracker. Your Participant Invitations or Participant Registration Links relate to a named Project and its Hosting Organization and Partner. Joining creates a Project Participation; it does not make you a member of the Partner. This app record does not replace a signed action-specific participant grant agreement or learning agreement. The applicable signed grant terms and programme rules control funding and participation duties.
 
 2. Participation and conduct
 Provide your correct full name and accurate participation details; correct errors promptly. Follow the Project organizer's instructions, applicable safety and nondiscrimination rules, and the activity and reporting requirements in your actual grant terms. This draft does not define a universal conduct code.
@@ -19,7 +19,7 @@ Provide your correct full name and accurate participation details; correct error
 A Partner-side Group Organizer records one Participant Journey per Project Participation: your real origin, destination, one-way or round-trip type, and the Erasmus Distance-Calculator distance. Notify the organizer when travel plans change or are cancelled. The funding distance band uses the calculator's one-way origin-to-venue distance, not ticket mileage or doubled round-trip kilometres; action-specific itinerant rules may differ.
 
 4. Travel funding and eligibility
-The Project's applicable action, year, funding rules, and distance band determine the displayed app cap. Displayed estimates are not promises of payment. Erasmus+ standard travel support is generally a unit-cost contribution, not automatically reimbursement of ticket receipts or a legal ticket-price ceiling. Cost Tracker separately records actual EUR Travel Cost Entries, Cost Allocations, and a capped Claim for a Partner Organization. Exceptional real-cost support requires its own approval conditions. Eligibility and any payment follow the actual grant and organizer terms.
+The Project's applicable action, year, funding rules, and distance band determine the displayed app cap. Displayed estimates are not promises of payment. Erasmus+ standard travel support is generally a unit-cost contribution, not automatically reimbursement of ticket receipts or a legal ticket-price ceiling. Cost Tracker separately records actual EUR Travel Cost Entries, Cost Allocations, and a capped Claim for a Partner. Exceptional real-cost support requires its own approval conditions. Eligibility and any payment follow the actual grant and organizer terms.
 
 5. Claims and evidence
 Provide genuine, journey-related information and requested Proof Documents, such as tickets, invoices, payment or attendance evidence, where required by the applicable action and organizer. Do not submit duplicate costs; correct mistakes and cooperate with checks. A receipt alone does not establish eligibility, and unit-cost support does not universally require proof of exact expenditure.
@@ -41,9 +41,9 @@ Accepting stores this version ID, content hash, and time as historical evidence.
 
 export const CURRENT_PARTICIPANT_AGREEMENT_VERSION: ParticipantAgreementVersion =
   {
-    id: "eu-erasmus-dev-v1",
+    id: "eu-erasmus-dev-v2",
     contentHash:
-      "2840424522baaee27f36aa3e79181d49b8d548067d24d505b3ee58f01ef2763f",
+      "7c29c12ebbd9f36dccd9618e2e462cf32c89c6b3dab04ac0b278cbef5b097050",
   };
 
 export function isPublishedAgreement(version: ParticipantAgreementVersion) {

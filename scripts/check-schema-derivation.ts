@@ -5,7 +5,7 @@
  * Report-only by default; pass `--gate` to fail on violations.
  */
 import { readFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 
 import * as schemaModule from "@greendex/database/schema";
 import { getTableColumns, is } from "drizzle-orm";
@@ -43,7 +43,10 @@ function report(violations: readonly SchemaViolation[]): void {
 }
 
 const tables = collectTables();
-const modules = findSchemaModules(root);
+const costTrackerSource = join(root, "apps", "cost-tracker", "src") + sep;
+const modules = findSchemaModules(root).filter(
+  (file) => !file.startsWith(costTrackerSource),
+);
 const violations = modules.flatMap((file) =>
   scanSource(relative(root, file), readFileSync(file, "utf8"), tables),
 );

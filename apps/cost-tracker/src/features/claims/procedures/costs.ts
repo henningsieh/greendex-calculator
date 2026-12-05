@@ -1,5 +1,5 @@
-import "server-only";
 import { db } from "@greendex/database";
+import "server-only";
 import {
   claimsTable as claims,
   costAllocationsTable as allocations,
@@ -13,13 +13,12 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { isPartnerEditLocked } from "@/features/claims/claim-lifecycle";
-import { CostSaveInputSchema } from "@/features/claims/cost-validation";
 import { lockClaimScope } from "@/features/claims/procedures/claim-locks";
 import { equalAllocation } from "@/features/claims/reimbursement";
 import {
+  LinkClaimDocumentInputSchema,
+  CostSaveInputSchema,
   ClaimScopeInputSchema,
-  ProofDocumentIdSchema,
-  TravelCostEntryIdSchema,
 } from "@/features/claims/validation-schemas";
 import { requirePartnerCoordination } from "@/features/partnerships/procedures/coordination";
 import { createSituationErrors } from "@/lib/orpc/errors";
@@ -250,12 +249,7 @@ export const save = authorized
   });
 
 export const linkDocument = authorized
-  .input(
-    ClaimScopeInputSchema.extend({
-      entryId: TravelCostEntryIdSchema,
-      proofDocumentId: ProofDocumentIdSchema,
-    }),
-  )
+  .input(LinkClaimDocumentInputSchema)
   .output(z.object({ linked: z.literal(true) }))
   .meta(
     openapi({

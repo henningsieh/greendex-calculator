@@ -8,14 +8,12 @@ type ReadyHeader = ComponentProps<typeof ProtectedRouteHeader>;
 
 export function ProtectedPageLayout({
   header,
-  deferredAction,
   bodyFallback,
   frameProps,
   narrow,
   children,
 }: {
   header: ReadyHeader;
-  deferredAction?: { content: ReactElement; fallback?: ReactElement };
   bodyFallback?: ReactNode;
   frameProps?: FrameProps;
   narrow?: boolean;
@@ -24,23 +22,7 @@ export function ProtectedPageLayout({
   return (
     <RouteTransition>
       <ProtectedPageFrame
-        header={
-          <ProtectedRouteHeader
-            {...header}
-            rightButton={
-              deferredAction ? (
-                <div className="flex flex-col items-stretch gap-2">
-                  <Suspense fallback={deferredAction.fallback}>
-                    {deferredAction.content}
-                  </Suspense>
-                  {header.rightButton}
-                </div>
-              ) : (
-                header.rightButton
-              )
-            }
-          />
-        }
+        header={<ProtectedRouteHeader {...header} />}
         frameProps={frameProps}
         narrow={narrow}
       >
@@ -51,6 +33,28 @@ export function ProtectedPageLayout({
         )}
       </ProtectedPageFrame>
     </RouteTransition>
+  );
+}
+
+export function DeferredPageActions({
+  children,
+  fallback,
+  measure,
+}: {
+  children: ReactElement;
+  fallback?: ReactNode;
+  measure?: ReactElement;
+}) {
+  const actions = <Suspense fallback={fallback}>{children}</Suspense>;
+  return measure ? (
+    <div className="grid min-w-0 grid-cols-1 items-start">
+      <div aria-hidden="true" inert className="invisible col-start-1 row-start-1">
+        {measure}
+      </div>
+      <div className="col-start-1 row-start-1 min-w-0">{actions}</div>
+    </div>
+  ) : (
+    actions
   );
 }
 

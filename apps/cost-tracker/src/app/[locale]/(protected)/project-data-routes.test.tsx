@@ -52,7 +52,7 @@ vi.mock("@/features/partnerships/components/partnership-actions", () => ({
   ),
 }));
 vi.mock("@/features/partnerships/components/partnership-actions-section", () => ({
-  PartnershipActionsSection: async ({ projectId }: { projectId: string }) => (
+  PartnershipActionsSection: ({ projectId }: { projectId: string }) => (
     <button data-testid="host-partnership-actions" data-project-id={projectId}>
       Add Partner
     </button>
@@ -60,13 +60,6 @@ vi.mock("@/features/partnerships/components/partnership-actions-section", () => 
 }));
 vi.mock("@/features/partnerships/components/partner-network-guide", () => ({
   PartnerNetworkGuide: () => <p data-testid="partner-network-guide" />,
-}));
-vi.mock("@/features/partnerships/components/project-partnership-section", () => ({
-  ProjectPartnershipSection: ({ canAssign }: { canAssign: boolean }) => (
-    <p data-can-assign={canAssign} data-testid="project-partnership-section">
-      Project Partnership manager
-    </p>
-  ),
 }));
 vi.mock(
   "@/features/participations/components/partnership-participants-section",
@@ -104,13 +97,6 @@ vi.mock("@/features/participations/components/hosted-participant-report", () => 
 vi.mock("@/features/projects/components/project-workspace-section", () => ({
   ProjectWorkspaceSection: () => (
     <p data-testid="project-workspace-section">Project workspace section</p>
-  ),
-}));
-vi.mock("@/features/partnerships/components/project-partnership-manager", () => ({
-  ProjectPartnershipManager: ({ canAssign }: { canAssign: boolean }) => (
-    <p data-can-assign={canAssign} data-testid="project-partnership-manager">
-      Project Partnership manager
-    </p>
   ),
 }));
 vi.mock("@/features/participations/components/participant-coordination", () => ({
@@ -163,7 +149,6 @@ vi.mock("@/lib/orpc/orpc", () => ({
           queryKey: ["scope", input.partnershipId],
         }),
       },
-      list: { queryOptions: () => ({ queryKey: ["partnerships", "list"] }) },
     },
     participations: {
       listPartnership: {
@@ -211,7 +196,6 @@ vi.mock("@/lib/tanstack-react-query/hydration", () => ({
   swallowPrefetchError: mocks.swallowPrefetchError,
 }));
 
-import PartnerOrganizationsPage from "@/app/[locale]/(protected)/partner-organizations/page";
 import PartnershipParticipantsPage from "@/app/[locale]/(protected)/partnerships/[partnershipId]/participations/page";
 import ProjectPage from "@/app/[locale]/(protected)/projects/[id]/page";
 import HostedParticipantsPage from "@/app/[locale]/(protected)/projects/[id]/participants/page";
@@ -220,10 +204,6 @@ import ProjectsPage from "@/app/[locale]/(protected)/projects/page";
 const { ProjectListSection: RealProjectListSection } = await vi.importActual<
   typeof import("@/features/projects/components/project-list-section")
 >("@/features/projects/components/project-list-section");
-const { ProjectPartnershipSection: RealProjectPartnershipSection } =
-  await vi.importActual<
-    typeof import("@/features/partnerships/components/project-partnership-section")
-  >("@/features/partnerships/components/project-partnership-section");
 const { PartnershipParticipantsSection: RealPartnershipParticipantsSection } =
   await vi.importActual<
     typeof import("@/features/participations/components/partnership-participants-section")
@@ -238,43 +218,9 @@ const { HostedParticipantsSection: RealHostedParticipantsSection } =
   >("@/features/participations/components/hosted-participants-section");
 
 describe("Cost Tracker Project data routes", () => {
-  it("shows the manager without assignment tools when readable but not assignable", async () => {
-    mocks.getSession.mockResolvedValue({
-      session: {
-        id: "session-1",
-        userId: "user-1",
-        activeOrganizationId: "org-1",
-      },
-      user: { id: "user-1", name: "Viewer", email: "viewer@example.com" },
-    });
-    // The page performs a single create-permission check now; the removed
-    // network gate used to consume the first value of a true/false pair.
-    mocks.hasCostTrackerPermissions.mockResolvedValueOnce(false);
-    render(<>{await PartnerOrganizationsPage()}</>);
-    expect(
-      screen
-        .getByTestId("project-partnership-section")
-        .getAttribute("data-can-assign"),
-    ).toBe("false");
-  });
-
-  it("renders the section for viewers without assignment tools and leaves denial to the query boundary", async () => {
-    mocks.hasCostTrackerPermissions.mockResolvedValue(false);
-    render(<>{await PartnerOrganizationsPage()}</>);
-    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
-    expect(screen.getByTestId("partner-guide-trigger")).toBeVisible();
-    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId("partnership-actions-menu"),
-    ).not.toBeInTheDocument();
-    expect(
-      screen
-        .getByTestId("project-partnership-section")
-        .getAttribute("data-can-assign"),
-    ).toBe("false");
-  });
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.hasCostTrackerPermissions.mockResolvedValue(false);
     mocks.availableScopes.mockResolvedValue({ hosted: true, partner: true });
   });
 
@@ -324,7 +270,6 @@ describe("Cost Tracker Project data routes", () => {
   });
 
   it("keeps the other Project page shells outside their async sections", async () => {
-    render(<>{await PartnerOrganizationsPage()}</>);
     render(
       <>
         {await PartnershipParticipantsPage({
@@ -461,18 +406,6 @@ describe("Cost Tracker Project data routes", () => {
     );
   });
 
-  it("prefetches Project Partnership management data", async () => {
-    render(await RealProjectPartnershipSection({ canAssign: true }));
-
-    expect(mocks.query).toHaveBeenCalledWith({
-      queryKey: ["partnerships", "list"],
-    });
-    expect(screen.getByTestId("project-partnership-manager")).toHaveAttribute(
-      "data-can-assign",
-      "true",
-    );
-  });
-
   it("prefetches only the requested Partnership's server-authorized list", async () => {
     render(
       await RealPartnershipParticipantsSection({
@@ -499,53 +432,6 @@ describe("Cost Tracker Project data routes", () => {
       queryKey: ["participants-report", "project-9"],
     });
     expect(screen.getByTestId("hosted-participant-report")).toBeInTheDocument();
-  });
-
-  it.each([
-    { archived: false, permission: true, visible: true },
-    { archived: false, permission: false, visible: false },
-    { archived: true, permission: true, visible: false },
-  ])(
-    "gates Host setup by lifecycle and permission",
-    async ({ archived, permission, visible }) => {
-      mocks.hasCostTrackerPermissions.mockResolvedValue(permission);
-      mocks.query.mockResolvedValueOnce({
-        id: "project-9",
-        relationship: "hosted",
-        archived,
-      });
-      render(
-        <>
-          {await HostedParticipantsPage({
-            params: Promise.resolve({ id: "project-9" }),
-          })}
-        </>,
-      );
-      const action = screen.queryByTestId("host-partnership-actions");
-      if (visible) expect(action).toHaveAttribute("data-project-id", "project-9");
-      else expect(action).not.toBeInTheDocument();
-    },
-  );
-
-  it("hides Host setup if the permission check fails", async () => {
-    mocks.query.mockResolvedValueOnce({
-      id: "project-9",
-      relationship: "hosted",
-      archived: false,
-    });
-    mocks.hasCostTrackerPermissions.mockRejectedValueOnce(
-      new Error("unavailable"),
-    );
-    render(
-      <>
-        {await HostedParticipantsPage({
-          params: Promise.resolve({ id: "project-9" }),
-        })}
-      </>,
-    );
-    expect(
-      screen.queryByTestId("host-partnership-actions"),
-    ).not.toBeInTheDocument();
   });
 
   it("does not use Partner metadata as Host context", async () => {

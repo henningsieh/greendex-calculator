@@ -8,11 +8,16 @@ import { cn } from "@/lib/utils";
 interface SiteBrandProps {
   className?: string;
   href?: AppHref;
+  wordmarkClassName?: string;
 }
 
 /* Header lockup (LOCKED 2026-10-11; spelling corrected in #313): StarWreath (34px) + GreenDex
    (Sans 800, 19px) + Cost Tracker (Mono, 12px, tracking .18em). */
-export function SiteBrand({ className, href = "/" }: SiteBrandProps) {
+export function SiteBrand({
+  className,
+  href = "/",
+  wordmarkClassName,
+}: SiteBrandProps) {
   const t = useTranslations("shell.brand");
 
   return (
@@ -25,7 +30,7 @@ export function SiteBrand({ className, href = "/" }: SiteBrandProps) {
       href={href}
     >
       <StarWreath data-testid="site-brand-mark" size={34} />
-      <span className="flex flex-col leading-none">
+      <span className={cn("flex flex-col leading-none", wordmarkClassName)}>
         <span
           data-testid="site-brand-name"
           className="text-[19px] font-extrabold tracking-tight"

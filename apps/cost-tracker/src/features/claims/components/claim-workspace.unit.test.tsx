@@ -275,8 +275,9 @@ vi.mock("@/lib/orpc/orpc", async (importOriginal) => {
 });
 
 import { ClaimWorkspace } from "@/features/claims/components/claim-workspace";
+import type { LanguageCode } from "@/lib/i18n/types";
 
-function mount(client = createQueryClient(), locale: "en-GB" | "de" = "en-GB") {
+function mount(client = createQueryClient(), locale: LanguageCode = "en-GB") {
   render(
     <QueryClientProvider client={client}>
       <ClaimWorkspace partnershipId="own" />
@@ -658,7 +659,7 @@ describe("Claim workspace", () => {
     expect(screen.queryByTestId("claim-create")).not.toBeInTheDocument();
   });
 
-  it.each(["en-GB", "de"] as const)(
+  it.each(["en-GB", "de"] satisfies LanguageCode[])(
     "validates and resets Journey correction in %s",
     async (locale) => {
       mocks.journeys = [
@@ -780,7 +781,7 @@ describe("Claim workspace", () => {
     ).toHaveAttribute("aria-invalid", "false");
   });
 
-  it.each(["en-GB", "de"] as const)(
+  it.each(["en-GB", "de"] satisfies LanguageCode[])(
     "validates Journey locally in %s",
     async (locale) => {
       mount(createQueryClient(), locale);
@@ -804,7 +805,7 @@ describe("Claim workspace", () => {
     },
   );
 
-  it.each(["en-GB", "de"] as const)(
+  it.each(["en-GB", "de"] satisfies LanguageCode[])(
     "shows actionable missing Participation in %s",
     async (locale) => {
       mount(createQueryClient(), locale);
@@ -902,7 +903,7 @@ describe("Claim workspace", () => {
     expect(screen.getByTestId("journey-origin")).toHaveValue("Mars");
   });
 
-  it.each(["en-GB", "de"] as const)(
+  it.each(["en-GB", "de"] satisfies LanguageCode[])(
     "associates validated distance corrections with their field in %s",
     async (locale) => {
       mocks.saveJourney.mockRejectedValue(
@@ -1540,7 +1541,7 @@ describe("Claim workspace", () => {
     );
   }, 30_000);
 
-  it.each(["en-GB", "de"] as const)(
+  it.each(["en-GB", "de"] satisfies LanguageCode[])(
     "associates localized payout validation with its field in %s",
     async (locale) => {
       mocks.accounts = [];

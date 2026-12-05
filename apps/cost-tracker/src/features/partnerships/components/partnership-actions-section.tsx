@@ -40,7 +40,7 @@ export async function PartnershipActionsSection({
         key={session.session.activeOrganizationId}
         resource={t("title")}
       >
-        <PartnershipActions projectId={projectId} />
+        <PartnershipActions projectId={projectId} pageActions />
       </ProjectDataErrorBoundary>
     </HydrateClient>
   );

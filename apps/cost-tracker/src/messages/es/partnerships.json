@@ -8,11 +8,13 @@
       "loading": "Cargando opciones de selección…"
     },
     "manager": {
+      "assignmentActions": "Acciones de asignación",
       "assignExisting": "Asignar organización existente",
       "hostedProject": "Proyecto alojado",
       "partnerOrganization": "Socio",
       "current": "Colaboraciones por proyecto",
-      "none": "Todavía no hay socios asignados. Invita a un socio o asigna una organización existente para empezar.",
+      "none": "Todavía no has añadido ningún socio.",
+      "noneWithActions": "Todavía no has añadido ningún socio. <invite>Invita a un <strong>nuevo</strong> socio</invite> o <assign>añade un socio <strong>existente</strong></assign> para empezar.",
       "assigning": "Asignando…",
       "assign": "Asignar",
       "cancel": "Cancelar",
@@ -23,8 +25,7 @@
       "searchLabel": "Filtrar colaboraciones",
       "searchPlaceholder": "Filtrar por organización o proyecto…",
       "emptySearch": "Ninguna colaboración coincide con este filtro.",
-      "removed": "Colaboración de proyecto eliminada.",
-      "openProject": "Abrir proyecto"
+      "removed": "Colaboración de proyecto eliminada."
     },
     "setup": {
       "title": "Enlace de configuración para socios",

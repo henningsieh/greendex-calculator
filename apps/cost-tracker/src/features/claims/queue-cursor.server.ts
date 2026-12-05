@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 
 import { z } from "zod";
 
-import type { ClaimQueueInput } from "@/features/claims/queue-schemas";
+import type { ClaimQueueInput } from "@/features/claims/types";
 
 const ClaimQueueCursorSchema = z.object({
   version: z.literal(1),

@@ -8,10 +8,7 @@ import type { ComponentType, SVGProps } from "react";
 countries.registerLocale(enCountries);
 countries.registerLocale(deCountries);
 
-import {
-  EU_COUNTRY_CODES,
-  isEUCountry as isEUCountryBase,
-} from "@greendex/config/eu-countries";
+import { EU_COUNTRY_CODES } from "@greendex/config/eu-countries";
 
 export interface CountryData {
   code: string;
@@ -95,14 +92,6 @@ export const getCountryData = (
     Flag,
   };
 };
-
-/**
- * Check if a country code is an EU member state
- * Re-exported from central configuration
- * @param countryCode ISO 3166-1 alpha-2 country code
- * @returns true if the country is an EU member state
- */
-export const isEUCountry = isEUCountryBase;
 
 /**
  * Get all available countries (not just EU) with their flags

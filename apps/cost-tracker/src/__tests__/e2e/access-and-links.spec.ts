@@ -446,15 +446,14 @@ test.describe.serial("N1 N3 N4 N6 access and links", () => {
     await expect(breadcrumbs).toHaveCount(0);
     await expect(h.locator('[data-slot="sidebar-trigger"]')).toBeVisible();
     await h.getByTestId("sidebar-nav-partner-organizations").click();
+    await expect(h).toHaveURL(/\/de\/partners$/);
     await expect(
       h.getByTestId("partner-organizations-tab-partnerships"),
     ).toBeVisible();
     await expect(
       h.getByTestId("partner-organizations-tab-invitations"),
     ).toBeVisible();
-    const openProject = h.getByTestId(
-      `open-partnership-project-${ids.partnership}`,
-    );
+    const openProject = h.getByTestId(`open-partnership-project-${projectId}`);
     await expect(openProject).toHaveAttribute(
       "href",
       `/de/projects/${projectId}`,
@@ -475,9 +474,14 @@ test.describe.serial("N1 N3 N4 N6 access and links", () => {
 
     const partner = await pageFor(browser, "P", baseURL!);
     await partnerPage(partner);
-    await expect(
-      partner.locator('a[href*="/partnerships/"][href$="/participations"]'),
-    ).toBeVisible();
+    const partnerParticipationLink = partner.getByTestId(
+      "coordinate-participants",
+    );
+    await expect(partnerParticipationLink).toBeVisible();
+    await expect(partnerParticipationLink).toHaveAttribute(
+      "href",
+      `/en-GB/partnerships/${ids.partnership}/participations`,
+    );
     await expect(partner.getByTestId("organization-assignment")).toHaveCount(0);
     await h.goto("/organization/team");
     const [adminMembership] = await db
@@ -539,9 +543,12 @@ test.describe.serial("N1 N3 N4 N6 access and links", () => {
     }
     const p = await pageFor(browser, "P", baseURL!);
     await partnerPage(p);
-    await expect(
-      p.locator('a[href*="/partnerships/"][href$="/participations"]'),
-    ).toBeVisible();
+    const partnerParticipationLink = p.getByTestId("coordinate-participants");
+    await expect(partnerParticipationLink).toBeVisible();
+    await expect(partnerParticipationLink).toHaveAttribute(
+      "href",
+      `/en-GB/partnerships/${ids.partnership}/participations`,
+    );
     const f = await pageFor(browser, "F", baseURL!);
     for (const [route, _resource] of [
       [`/projects/${projectId}/participants`, "Hosting Participant view"],
@@ -672,8 +679,7 @@ test.describe.serial("N1 N3 N4 N6 access and links", () => {
     baseURL,
   }) => {
     const h = await pageFor(browser, "H", baseURL!);
-    await h.goto("/partner-organizations");
-    await h.getByTestId("partnership-actions-menu").click();
+    await h.goto("/partners");
     await h.getByTestId("new-setup-link").click();
     const creator = h.getByTestId("setup-link-creator");
     await creator
@@ -822,7 +828,6 @@ test.describe.serial("N1 N3 N4 N6 access and links", () => {
   }) => {
     const p = await pageFor(browser, "P", baseURL!);
     await p.goto(`/partnerships/${ids.partnership}/participations`);
-    await p.getByTestId("participation-actions-menu").click();
     await p.getByTestId("invite-person-email").click();
     await expect(p.getByTestId("send-participant-invitation")).toBeVisible();
     await p.keyboard.press("Escape");

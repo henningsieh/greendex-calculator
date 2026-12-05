@@ -1,8 +1,5 @@
 import "server-only";
-import {
-  CURRENT_PARTICIPANT_AGREEMENT_VERSION,
-  type ParticipantAgreementVersion,
-} from "@/features/participant-onboarding/participant-agreement";
+import { CURRENT_PARTICIPANT_AGREEMENT_VERSION } from "@/features/participant-onboarding/participant-agreement";
 import {
   deliverParticipantInvitation as deliverInvitation,
   buildIssueInvitation,
@@ -20,6 +17,7 @@ import {
   buildSetRegistrationLinkOpen,
 } from "@/features/participant-onboarding/procedures/registration-links";
 import { makeRequirePublishedAgreement } from "@/features/participant-onboarding/procedures/shared";
+import type { ParticipantAgreementVersion } from "@/features/participant-onboarding/types";
 
 // The persistence-seam scanner treats re-export syntax as exposing the DB through
 // the router. Forward instead so the public import path stays unchanged.

@@ -8,11 +8,13 @@
       "loading": "Caricamento delle opzioni di selezione…"
     },
     "manager": {
+      "assignmentActions": "Azioni di assegnazione",
       "assignExisting": "Assegna organizzazione esistente",
       "hostedProject": "Progetto ospitato",
       "partnerOrganization": "Partner",
       "current": "Partenariati per progetto",
-      "none": "Nessun partner è ancora assegnato. Invita un partner o assegna un’organizzazione esistente per iniziare.",
+      "none": "Non hai ancora aggiunto alcun partner.",
+      "noneWithActions": "Non hai ancora aggiunto alcun partner. <invite>Invita un <strong>nuovo</strong> partner</invite> o <assign>aggiungi un partner <strong>esistente</strong></assign> per iniziare.",
       "assigning": "Assegnazione…",
       "assign": "Assegna",
       "cancel": "Annulla",
@@ -23,8 +25,7 @@
       "searchLabel": "Filtra partenariati",
       "searchPlaceholder": "Filtra per organizzazione o progetto…",
       "emptySearch": "Nessun partenariato corrisponde a questo filtro.",
-      "removed": "Partenariato di progetto rimosso.",
-      "openProject": "Apri progetto"
+      "removed": "Partenariato di progetto rimosso."
     },
     "setup": {
       "title": "Link di configurazione per il partner",

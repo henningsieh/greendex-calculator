@@ -1,7 +1,7 @@
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
 import { ParticipantCoordination } from "@/features/participations/components/participant-coordination";
+import type { PartnerParticipationProject } from "@/features/participations/components/partner-participation-project-header";
 import { orpcQuery } from "@/lib/orpc/orpc";
-import type { Outputs } from "@/lib/orpc/router";
 import {
   getQueryClient,
   HydrateClient,
@@ -13,10 +13,7 @@ export async function PartnershipParticipantsSection({
   project,
 }: {
   partnershipId: string;
-  project?: Pick<
-    Outputs["projects"]["get"],
-    "country" | "location" | "startDate" | "endDate"
-  >;
+  project?: PartnerParticipationProject;
 }) {
   const queryClient = getQueryClient();
   await queryClient

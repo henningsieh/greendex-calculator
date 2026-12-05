@@ -1,17 +1,17 @@
-import "server-only";
 import {
   getOrganizationCreationEligibility,
   hasOrganizationRole,
   ORGANIZATION_ROLES,
 } from "@greendex/auth";
+import "server-only";
 import { ORPCError } from "@orpc/server";
 
 import { projectPath } from "@/app/paths";
+import type { OnboardingInput } from "@/features/authentication/types";
 import type {
   OnboardingFacts,
-  OnboardingInput,
   ValidatedOnboardingEntry,
-} from "@/features/authentication/onboarding-decision";
+} from "@/features/authentication/types";
 import { readOrganizationMemberships } from "@/features/organizations/procedures/memberships";
 import {
   readStaffInvitation,

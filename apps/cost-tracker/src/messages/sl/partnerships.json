@@ -8,11 +8,13 @@
       "loading": "Nalaganje možnosti izbire…"
     },
     "manager": {
+      "assignmentActions": "Dejanja dodelitve",
       "assignExisting": "Dodeli obstoječo organizacijo",
       "hostedProject": "Gostovani projekt",
       "partnerOrganization": "Partner",
       "current": "Partnerstva po projektu",
-      "none": "Partnerji še niso dodeljeni. Za začetek povabite partnerja ali dodelite obstoječo organizacijo.",
+      "none": "Niste še dodali nobenega partnerja.",
+      "noneWithActions": "Niste še dodali nobenega partnerja. Za začetek <invite>povabite <strong>novega</strong> partnerja</invite> ali <assign>dodajte <strong>obstoječega</strong> partnerja</assign>.",
       "assigning": "Dodeljevanje…",
       "assign": "Dodeli",
       "cancel": "Prekliči",
@@ -23,8 +25,7 @@
       "searchLabel": "Filtriraj partnerstva",
       "searchPlaceholder": "Filtriraj po organizaciji ali projektu…",
       "emptySearch": "Noben partnerstvo ne ustreza temu filtru.",
-      "removed": "Projektno partnerstvo je odstranjeno.",
-      "openProject": "Odpri projekt"
+      "removed": "Projektno partnerstvo je odstranjeno."
     },
     "setup": {
       "title": "Nastavitvena povezava za partnerja",

@@ -26,7 +26,7 @@ The boundary column records the original audit, not the current opt-out design.
 | --------------------------------------------------- | --------------------------------------------------- | ----------------------- | --------------------- |
 | `/projects`                                         | scopes, then selected list or assigned-project list | route and inner section | `useSuspenseQuery`    |
 | `/projects/[id]`                                    | detail                                              | route and inner section | `useSuspenseQuery`    |
-| `/partner-organizations`                            | partnership list                                    | route and inner section | `useSuspenseQuery`    |
+| `/partners`                                         | partnership list                                    | route and inner section | `useSuspenseQuery`    |
 | `/partnerships/[id]/participants`                   | participant list                                    | route and inner section | `useSuspenseQuery`    |
 | `/partnerships/[id]/participants/[participationId]` | participant detail                                  | route and inner section | `useSuspenseQuery`    |
 | `/projects/[id]/participants`                       | Hosting Participant report                          | route and inner section | `useSuspenseQuery`    |
@@ -163,7 +163,7 @@ layout fallback above the shared segment.
 | `/projects`                                         | Improved                      | Neutral entry shell; scope/list and searchParams behind inner boundary |
 | `/projects/[id]`                                    | Improved                      | Neutral entry shell; identity/detail inside boundary                   |
 | `/projects/[id]/participants`                       | Improved                      | Neutral entry shell; identity/Hosting report inside boundary           |
-| `/partner-organizations`                            | Improved                      | Neutral entry shell; Partnership list inside boundary                  |
+| `/partners`                                         | Improved                      | Neutral entry shell; Partnership list inside boundary                  |
 | `/partnerships/[id]/participants`                   | Improved                      | Neutral entry shell; identity/Participant list inside boundary         |
 | `/partnerships/[id]/participants/[participationId]` | Improved                      | Neutral entry shell; identities/Participant detail inside boundary     |
 | `/partnerships/[id]/claim`                          | Improved                      | Neutral entry shell; identity/eight Claim queries inside boundary      |
@@ -186,23 +186,23 @@ Source scan of all Cost Tracker `next/link` imports and JSX props found **zero
 `prefetch={true}` (or bare/conditional prefetch) Links**. All Links retain default
 `auto`; no Link wrapper supplies a full-prefetch override.
 
-| Source under `src/`                                                         | Destinations                                                                                      | Decision                                            |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `app/page.tsx`                                                              | login, register                                                                                   | Default public/auth shell                           |
-| `components/site-brand.tsx`                                                 | `/` by default; `/projects` in authorized navigation                                              | Default; neutral fallback links only to public home |
-| `components/app-navigation.tsx`                                             | projects, partner-organizations, organization, user-settings                                      | Default; permission-dependent items only after gate |
-| `features/authentication/components/auth-form.tsx`                          | login/register with optional next URL; home                                                       | Default; retain auth exception                      |
-| `features/projects/components/project-list.tsx`                             | Project detail by identity; Hosting Participant report                                            | Default; URL data streams                           |
-| `features/projects/components/assigned-project-list.tsx`                    | Project detail; Hosting Participant report                                                        | Default; URL data streams                           |
-| `features/projects/components/project-workspace.tsx`                        | Project list; Hosting report; review queue; partner-organizations; Partnership participants/Claim | Default; URL data streams                           |
-| `features/claims/components/claim-review-queue.tsx`                         | Claim review detail                                                                               | Default; request-bound Claim data                   |
-| `features/claims/components/claim-review.tsx`                               | Proof Document API downloads; review queue                                                        | Default; downloads authorize per request            |
-| `features/participations/components/participant-coordination.tsx`           | Partnership Participant detail                                                                    | Default; request-bound Participant data             |
-| `features/participations/components/participant-details.tsx`                | Partnership Participant list                                                                      | Default; request-bound Participant data             |
-| `components/query-data-error-boundary.tsx`                                  | login                                                                                             | Default; retain redirect/retry semantics            |
-| `app/(protected)/partnerships/[id]/{claim,participants}/page.tsx`           | projects                                                                                          | Default shell                                       |
-| `app/(protected)/partnerships/[id]/participants/[participationId]/page.tsx` | projects                                                                                          | Default shell                                       |
-| `app/(protected)/projects/[id]/participants/page.tsx`                       | projects                                                                                          | Default shell                                       |
+| Source under `src/`                                                         | Destinations                                                               | Decision                                            |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------- |
+| `app/page.tsx`                                                              | login, register                                                            | Default public/auth shell                           |
+| `components/site-brand.tsx`                                                 | `/` by default; `/projects` in authorized navigation                       | Default; neutral fallback links only to public home |
+| `components/app-sidebar.tsx`                                                | `/projects`, `/partners`, `/organization`, `/user-settings`                | Default; permission-dependent items only after gate |
+| `features/authentication/components/auth-form.tsx`                          | login/register with optional next URL; home                                | Default; retain auth exception                      |
+| `features/projects/components/project-list.tsx`                             | Project detail by identity; Hosting Participant report                     | Default; URL data streams                           |
+| `features/projects/components/assigned-project-list.tsx`                    | Project detail; Hosting Participant report                                 | Default; URL data streams                           |
+| `features/projects/components/project-workspace.tsx`                        | Project list; Hosting report; review queue; Partnership participants/Claim | Default; URL data streams                           |
+| `features/claims/components/claim-review-queue.tsx`                         | Claim review detail                                                        | Default; request-bound Claim data                   |
+| `features/claims/components/claim-review.tsx`                               | Proof Document API downloads; review queue                                 | Default; downloads authorize per request            |
+| `features/participations/components/participant-coordination.tsx`           | Partnership Participant detail                                             | Default; request-bound Participant data             |
+| `features/participations/components/participant-details.tsx`                | Partnership Participant list                                               | Default; request-bound Participant data             |
+| `components/query-data-error-boundary.tsx`                                  | login                                                                      | Default; retain redirect/retry semantics            |
+| `app/(protected)/partnerships/[id]/{claim,participants}/page.tsx`           | projects                                                                   | Default shell                                       |
+| `app/(protected)/partnerships/[id]/participants/[participationId]/page.tsx` | projects                                                                   | Default shell                                       |
+| `app/(protected)/projects/[id]/participants/page.tsx`                       | projects                                                                   | Default shell                                       |
 
 Deliberately **no per-link `prefetch={true}`** is added for Claim or Participant
 URL data (or other private detail reads). IDs/searchParams resolve inside the
@@ -278,7 +278,7 @@ content). Authenticated entry `/projects` renders personalized navigation
 (Organization switcher, permission-gated tabs, account menu) plus the hydrated
 Project list. Journey 1, Project list to `/projects/[id]`: the workspace
 header and data render after client navigation with the shared layout intact.
-Acting for the Partner Organization (Organization switcher), the Partner
+Acting for the Partner (Organization switcher), the Partner
 Project workspace renders the Project Partnership card (Claim readiness,
 Hosting Organization, assignment dates) with Coordinate Participants and Open
 Claim Workspace entry points.
@@ -286,7 +286,7 @@ Journey 2, `/partnerships/[id]/claim`: the static shell (`Claim workspace`
 heading plus skeleton) paints first. Acting for the Hosting Organization it
 resolves to the permission denial that User must see ("Only the Partner
 Organization may edit its Claim") — authorization intact, no Claim data
-leaked. Acting for the Partner Organization it streams the full workspace
+leaked. Acting for the Partner it streams the full workspace
 (submission checklist, editable draft, payout accounts, Participant Journeys,
 Travel Cost Entries) — request-bound financial data intact. Journey 3,
 `/partnerships/[id]/participants` to Participant detail: the list streams,

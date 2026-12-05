@@ -13,6 +13,7 @@ import { z } from "zod";
 import { assignedPartnershipIds } from "@/features/partnerships/procedures/assigned-partnerships";
 import { requirePartnerCoordination } from "@/features/partnerships/procedures/coordination";
 import {
+  PartnershipWorkspaceInputSchema,
   AssignProjectPartnershipInputSchema,
   ListedProjectPartnershipSchema,
   PartnershipScopeInputSchema,
@@ -73,7 +74,7 @@ export const partnershipListPageAccess = authorized.handler(async (args) => {
 });
 
 export const partnershipPageAccess = authorized
-  .input(PartnershipScopeInputSchema.extend({ review: z.boolean() }))
+  .input(PartnershipWorkspaceInputSchema)
   .meta(
     openapi({ tags: ["Partnerships"], summary: "Check partnership page access" }),
   )

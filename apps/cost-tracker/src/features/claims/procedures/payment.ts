@@ -1,5 +1,5 @@
-import "server-only";
 import { db } from "@greendex/database";
+import "server-only";
 import {
   claimHistoryTable as history,
   claimsTable as claims,
@@ -11,11 +11,13 @@ import { z } from "zod";
 import {
   canRecordPayment,
   evaluateClaimTransition,
-  MAX_CLAIM_REASON_LENGTH,
 } from "@/features/claims/claim-lifecycle";
 import { lockClaimScope } from "@/features/claims/procedures/claim-locks";
 import { decimalUnits } from "@/features/claims/reimbursement";
-import { ClaimInputSchema } from "@/features/claims/validation-schemas";
+import {
+  MarkClaimPaidInputSchema,
+  CorrectClaimPaymentInputSchema,
+} from "@/features/claims/validation-schemas";
 import { requirePartnerCoordination } from "@/features/partnerships/procedures/coordination";
 import { createSituationErrors } from "@/lib/orpc/errors";
 import { authorized } from "@/lib/orpc/middleware";
@@ -28,13 +30,7 @@ const result = z.object({
 
 /** Call only after the bank confirms one full transfer; a failed transfer is not a Claim event. */
 export const markPaid = authorized
-  .input(
-    ClaimInputSchema.extend({
-      amountEur: z
-        .string()
-        .regex(/^\d+(?:\.\d{1,2})?$/, "Enter exact EUR cents."),
-    }),
-  )
+  .input(MarkClaimPaidInputSchema)
   .output(result)
   .meta(
     openapi({
@@ -108,11 +104,7 @@ export const markPaid = authorized
 
 /** Corrects an application flag, not the bank transfer; the original paid event remains. */
 export const correctPayment = authorized
-  .input(
-    ClaimInputSchema.extend({
-      reason: z.string().trim().min(1).max(MAX_CLAIM_REASON_LENGTH),
-    }),
-  )
+  .input(CorrectClaimPaymentInputSchema)
   .output(result)
   .meta(
     openapi({

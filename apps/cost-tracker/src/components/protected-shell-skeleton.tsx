@@ -8,7 +8,7 @@ import {
   protectedMainClassName,
 } from "@/components/app-header-row";
 import {
-  ProtectedPageHeaderLoading,
+  ProtectedRouteHeaderLoading,
   LoadingRegion,
 } from "@/components/loading-skeletons";
 import { buttonVariants } from "@/components/ui/button";
@@ -29,7 +29,7 @@ export function ProtectedPageSkeleton() {
 
   return (
     <LoadingRegion label={t("loading")}>
-      <ProtectedPageHeaderLoading />
+      <ProtectedRouteHeaderLoading breadcrumbSegments={1} />
     </LoadingRegion>
   );
 }
@@ -139,7 +139,7 @@ export function ProtectedShellSkeleton({
             </AppHeaderRow>
           </header>
           <main className={protectedMainClassName}>
-            <ProtectedPageHeaderLoading />
+            <ProtectedRouteHeaderLoading breadcrumbSegments={1} />
           </main>
         </LoadingRegion>
       </div>

@@ -1,3 +1,4 @@
+import { EU_COUNTRY_CODES } from "@greendex/config/eu-countries";
 import {
   IDENTIFIER_MAX_LENGTH,
   duplicateReviewTasksTable,
@@ -8,6 +9,7 @@ import { createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 
 import { ProjectPartnershipIdSchema } from "@/features/partnerships/validation-schemas";
+import { UserIdSchema } from "@/features/user-settings/validation-schemas";
 
 export const ProjectParticipationIdSchema = createSelectSchema(
   projectParticipantsTable,
@@ -49,4 +51,39 @@ export const JourneyInputSchema = z.object({
     error: "journeyTripTypeRequired",
   }),
   erasmusDistanceKm: ErasmusDistanceKmSchema,
+});
+
+export const ParticipationScopeInputSchema = z.object({
+  partnershipId: ProjectPartnershipIdSchema,
+});
+
+export const ParticipationRowInputSchema = ParticipationScopeInputSchema.extend({
+  id: ProjectParticipationIdSchema,
+});
+
+export const ReviewTaskInputSchema = ParticipationScopeInputSchema.extend({
+  id: ReviewTaskIdSchema,
+});
+
+export const ParticipationDetailInputSchema =
+  ParticipationScopeInputSchema.extend({
+    id: ProjectParticipationIdSchema.optional(),
+  });
+
+export const ParticipationUserSearchInputSchema =
+  ParticipationScopeInputSchema.extend({
+    search: z.string().trim().min(1).max(128),
+  });
+
+export const AddParticipationUserInputSchema =
+  ParticipationScopeInputSchema.extend({ userId: UserIdSchema });
+
+export const SetParticipationCountryInputSchema =
+  ParticipationRowInputSchema.extend({
+    country: z.enum(EU_COUNTRY_CODES).nullable(),
+  });
+
+export const ResolveDuplicateReviewInputSchema = ReviewTaskInputSchema.extend({
+  decision: z.enum(["same_person", "distinct_persons", "dismiss"]),
+  survivorParticipationId: ProjectParticipationIdSchema,
 });

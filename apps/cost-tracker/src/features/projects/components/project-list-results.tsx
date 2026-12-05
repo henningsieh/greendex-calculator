@@ -55,9 +55,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ParticipantsLink } from "@/features/breadcrumbs/components/participants-link";
 import { useParticipationLabel } from "@/features/breadcrumbs/use-participation-label";
-import { ProjectRegisterCard } from "@/features/projects/components/project-card";
 import {
   getProjectColumnFilters,
   getProjectSortMode,
@@ -65,14 +63,17 @@ import {
   isProjectPageSize,
   pushColumnFiltersToUrl,
 } from "@/features/projects/components/project-list-filtering";
+import { ProjectListMetrics } from "@/features/projects/components/project-list-metrics";
+import { ProjectRegisterCard } from "@/features/projects/components/project-register-card";
+import { ProjectRegisterParticipantsLink } from "@/features/projects/components/project-register-participants-link";
 import { ProjectStatusBadge } from "@/features/projects/components/project-status-badge";
 import {
   getProjectListQueryOptions,
   isDefaultProjectStatusSelection,
 } from "@/features/projects/list-query-options";
-import type { ProjectListState } from "@/features/projects/list-query-options";
 import type { ProjectListQueryState } from "@/features/projects/types";
 import type { ProjectListRow } from "@/features/projects/types";
+import type { ProjectListState } from "@/features/projects/types";
 import { Link } from "@/lib/i18n/routing";
 import { writePreference } from "@/lib/ui-preferences/browser";
 import {
@@ -150,61 +151,6 @@ function SortHeader({
   );
 }
 
-function ListMetric({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="flex items-baseline gap-2 text-base">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-semibold tabular-nums">{value}</dd>
-    </div>
-  );
-}
-
-/**
- * Data-driven list body: metrics, partner filter, refresh row, table, and
- * pagination. Suspends below the tabs and filters, so only this section
- * falls back to the skeleton while a new scope or filter set loads.
- */
-export function ProjectListMetrics({
-  scope,
-  state,
-}: {
-  scope: "hosted" | "partner";
-  state: ProjectListState;
-}) {
-  const t = useTranslations("projects.list");
-  const [{ data }] = useSuspenseQueries({
-    queries: [getProjectListQueryOptions(scope, state)],
-  });
-  const filtered = data.metrics.filtered;
-  const whole = data.metrics.whole;
-
-  return (
-    <dl className="flex flex-wrap gap-x-6 gap-y-1">
-      <ListMetric
-        label={
-          filtered.projectCount === whole.projectCount
-            ? t("metrics.projects")
-            : t("metrics.projectsTotal", { count: whole.projectCount })
-        }
-        value={filtered.projectCount}
-      />
-      {data.scope === "hosted" && (
-        <ListMetric
-          label={
-            data.metrics.filtered.partnerOrganizationCount ===
-            data.metrics.whole.partnerOrganizationCount
-              ? t("metrics.partners")
-              : t("metrics.partnersTotal", {
-                  count: data.metrics.whole.partnerOrganizationCount,
-                })
-          }
-          value={data.metrics.filtered.partnerOrganizationCount}
-        />
-      )}
-    </dl>
-  );
-}
-
 export function ResolvedProjectListResults({
   onClearFilters,
   preference,
@@ -221,7 +167,9 @@ export function ResolvedProjectListResults({
   setUrlState: ProjectListQueryState[1];
 }) {
   const t = useTranslations("projects.list");
-  const participantLabel = useParticipationLabel("participants");
+  const participantLabel = useParticipationLabel(
+    scope === "hosted" ? "participants" : "participations",
+  );
   const dateFormat = useDateFormat();
   const isHydrated = useSyncExternalStore(
     () => () => undefined,
@@ -364,31 +312,14 @@ export function ResolvedProjectListResults({
         ),
         cell: ({ row }) => <CountryValue code={row.original.country} />,
       },
-      // The Hosting Participant view is a Hosting read (ADR-0016), so Partner rows
-      // never link to it; their Partnership workspace keeps its own entry.
-      ...(scope === "hosted"
-        ? [
-            {
-              id: "participants",
-              enableSorting: false,
-              // The link names the column, so the header stays bare on screen
-              // while assistive tech keeps the column name.
-              header: () => <span className="sr-only">{participantLabel}</span>,
-              cell: ({ row }: { row: { original: ProjectListRow } }) => (
-                <ParticipantsLink
-                  density="compact"
-                  projectId={row.original.id}
-                  testId={`project-participants-${row.original.id}`}
-                />
-              ),
-            } satisfies ColumnDef<
-              typeof projectListTableFeatures,
-              ProjectListRow
-            >,
-          ]
-        : []),
+      {
+        id: "participants",
+        enableSorting: false,
+        header: () => <span className="sr-only">{participantLabel}</span>,
+        cell: ({ row }) => <ProjectRegisterParticipantsLink row={row.original} />,
+      },
     ],
-    [scope, t, dateFormat, isHydrated, participantLabel],
+    [t, dateFormat, isHydrated, participantLabel],
   );
   const table = useTable({
     columns,
@@ -506,6 +437,7 @@ export function ResolvedProjectListResults({
       data-project-count={whole.projectCount}
       data-filtered-project-count={filtered.projectCount}
     >
+      <ProjectListMetrics data={data} />
       <div className="flex flex-col gap-2 @4xl/content:flex-row @4xl/content:items-center @4xl/content:justify-between">
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Popover>

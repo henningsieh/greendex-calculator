@@ -1,9 +1,13 @@
 "use client";
 
 import { useTranslations } from "@greendex/i18n/client";
-import { useRef, type RefObject } from "react";
+import { useRef, useState, type RefObject } from "react";
 
-import { ArchivedActionExplanation } from "@/components/archived-action-explanation";
+import { PageActionBar } from "@/components/page-action-bar";
+import type {
+  PageAction,
+  PageActionTrigger,
+} from "@/components/page-action-bar/types";
 import { ReasonFieldError } from "@/components/reason-field-error";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,20 +24,53 @@ import { useProjectLifecycleActions } from "@/features/projects/use-project-life
 
 export function ProjectLifecycleActions({
   projectId,
-  focusAfterArchive,
+  focusAfterTransition,
+  destination,
 }: {
   projectId: string;
-  /** Surviving element that takes focus once archiving removes the trigger. */
-  focusAfterArchive?: RefObject<HTMLElement | null>;
+  focusAfterTransition: RefObject<HTMLElement | null>;
+  destination: PageAction & { kind: "link" };
 }) {
   const t = useTranslations("projects");
+  const [trigger, setTrigger] = useState<PageActionTrigger | null>(null);
   const workflow = useProjectLifecycleActions(projectId, {
-    onArchived: () => focusAfterArchive?.current?.focus(),
+    onTransitioned: () => {
+      setTrigger(null);
+    },
   });
-  const archiveTrigger = useRef<HTMLButtonElement>(null);
   const archiveCancel = useRef<HTMLButtonElement>(null);
-  const reopenTrigger = useRef<HTMLButtonElement>(null);
   const reasonError = workflow.form.formState.errors.reason;
+  function openArchive(resolveTrigger: PageActionTrigger) {
+    setTrigger(() => resolveTrigger);
+    workflow.open("archive");
+  }
+
+  function openReopen(resolveTrigger: PageActionTrigger) {
+    setTrigger(() => resolveTrigger);
+    workflow.open("reopen");
+  }
+
+  const lifecycleAction: PageAction | undefined = workflow.canArchive
+    ? {
+        kind: "command",
+        id: "archive-project",
+        label: t("workspace.archive"),
+        disabled: workflow.pending,
+        onSelect: openArchive,
+      }
+    : workflow.canReopen
+      ? {
+          kind: "command",
+          id: "reopen-project",
+          label: `${t("workspace.reopen")}…`,
+          disabled: workflow.pending,
+          onSelect: openReopen,
+        }
+      : undefined;
+
+  function finalFocus() {
+    return trigger?.() ?? focusAfterTransition.current;
+  }
 
   return (
     <>
@@ -43,7 +80,7 @@ export function ProjectLifecycleActions({
           if (!open) workflow.cancel();
         }}
       >
-        <DialogContent initialFocus={archiveCancel} finalFocus={archiveTrigger}>
+        <DialogContent initialFocus={archiveCancel} finalFocus={finalFocus}>
           <DialogHeader>
             <DialogTitle>{t("workspace.archiveConfirmTitle")}</DialogTitle>
             <DialogDescription>
@@ -63,7 +100,7 @@ export function ProjectLifecycleActions({
             </Button>
             <Button
               type="button"
-              variant="destructive"
+              variant="outline"
               data-testid="confirm-dialog-execute"
               disabled={workflow.archiveDisabled}
               onClick={() => void workflow.execute()}
@@ -79,7 +116,7 @@ export function ProjectLifecycleActions({
           if (!open) workflow.cancel();
         }}
       >
-        <DialogContent finalFocus={reopenTrigger}>
+        <DialogContent finalFocus={finalFocus}>
           <DialogHeader>
             <DialogTitle>{t("workspace.reopen")}</DialogTitle>
             <DialogDescription>
@@ -121,48 +158,9 @@ export function ProjectLifecycleActions({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {workflow.status && (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {workflow.canArchive && (
-            <Button
-              ref={archiveTrigger}
-              data-testid="archive-project"
-              disabled={workflow.pending}
-              onClick={() => workflow.open("archive")}
-              type="button"
-              variant="destructive"
-            >
-              {t("workspace.archive")}
-            </Button>
-          )}
-          {workflow.canReopen && (
-            <Button
-              ref={reopenTrigger}
-              data-testid="reopen-project"
-              onClick={() => workflow.open("reopen")}
-              type="button"
-              variant="outline"
-            >
-              {t("workspace.reopen")}…
-            </Button>
-          )}
-          {workflow.showArchivedInfo && (
-            <ArchivedActionExplanation variant="icon" />
-          )}
-        </div>
-      )}
+      <PageActionBar
+        actions={lifecycleAction ? [destination, lifecycleAction] : [destination]}
+      />
     </>
-  );
-}
-
-export function ProjectLifecycleActionsSkeleton() {
-  return (
-    <div
-      aria-hidden="true"
-      className="flex flex-wrap items-center justify-end gap-2"
-    >
-      <span className="h-10 w-44 rounded-xl bg-muted motion-safe:animate-pulse" />
-      <span className="h-10 w-44 rounded-xl bg-muted motion-safe:animate-pulse" />
-    </div>
   );
 }

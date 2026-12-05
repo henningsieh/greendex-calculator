@@ -1,23 +1,31 @@
 "use client";
 
 import { useTranslations } from "@greendex/i18n/client";
-import { LinkIcon, MailPlusIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useRef, useState } from "react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 
-import { AddActionsMenu } from "@/components/add-actions-menu";
-import { ProtectedPageLayout } from "@/components/protected-page-layout";
+import type { PageActionTrigger } from "@/components/page-action-bar/types";
+import {
+  DeferredPageActions,
+  ProtectedPageLayout,
+} from "@/components/protected-page-layout";
 import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import type { ProjectNavigationContext } from "@/features/breadcrumbs/breadcrumb-routes";
-import { useReadyOrganizationContext } from "@/features/organizations/organization-switch";
+import type { ProjectNavigationContext } from "@/features/breadcrumbs/types";
+import {
+  ParticipantCoordinationActionSkeleton,
+  ParticipantCoordinationActions,
+  type ParticipantCoordinationAction,
+  type ParticipantCoordinationActionResult,
+} from "@/features/participations/components/participant-coordination-actions";
 
 type ParticipantDialog = "registered" | "invite" | null;
 
 const ParticipantCoordinationContext = createContext<{
   dialog: ParticipantDialog;
   setDialog: Dispatch<SetStateAction<ParticipantDialog>>;
+  finalFocus: () => HTMLElement | null;
 } | null>(null);
 
 export function useParticipantCoordination() {
@@ -56,47 +64,45 @@ export function ParticipantCoordinationFrame({
 }: {
   context?: ProjectNavigationContext;
   description: string;
-  action?: { userId: string; organizationId: string; archived: boolean };
+  action?:
+    | ParticipantCoordinationAction
+    | Promise<ParticipantCoordinationActionResult>;
   children: ReactNode;
   bodyFallback?: ReactNode;
 }) {
-  const t = useTranslations("participations");
-  const organization = useReadyOrganizationContext();
   const [dialog, setDialog] = useState<ParticipantDialog>(null);
-  const showAction =
-    action &&
-    organization?.userId === action.userId &&
-    organization.organizationId === action.organizationId;
+  const trigger = useRef<PageActionTrigger>(null);
+  const frame = useRef<HTMLDivElement>(null);
 
   return (
-    <ParticipantCoordinationContext.Provider value={{ dialog, setDialog }}>
+    <ParticipantCoordinationContext.Provider
+      value={{
+        dialog,
+        setDialog,
+        finalFocus: () => trigger.current?.() ?? frame.current,
+      }}
+    >
       <ProtectedPageLayout
-        frameProps={{ "data-testid": "project-participations" }}
+        frameProps={{
+          "data-testid": "project-participations",
+          ref: frame,
+          tabIndex: -1,
+        }}
         header={{
           page: "participations",
           context,
           description,
-          rightButton: showAction ? (
-            <AddActionsMenu
-              compact
-              label={t("surface.addPerson")}
-              testId="participation-actions-menu"
-              disabled={action.archived}
-              items={[
-                {
-                  label: t("surface.addRegistered"),
-                  testId: "add-registered-person",
-                  icon: <LinkIcon aria-hidden="true" />,
-                  onSelect: () => setDialog("registered"),
-                },
-                {
-                  label: t("surface.inviteEmail"),
-                  testId: "invite-person-email",
-                  icon: <MailPlusIcon aria-hidden="true" />,
-                  onSelect: () => setDialog("invite"),
-                },
-              ]}
-            />
+          actionBar: action ? (
+            <DeferredPageActions
+              measure={<ParticipantCoordinationActionSkeleton measureOnly />}
+            >
+              <ParticipantCoordinationActions
+                action={action}
+                onTrigger={(element) => {
+                  trigger.current = element;
+                }}
+              />
+            </DeferredPageActions>
           ) : undefined,
         }}
         bodyFallback={bodyFallback}

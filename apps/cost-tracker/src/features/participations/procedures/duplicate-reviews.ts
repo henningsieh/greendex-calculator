@@ -1,22 +1,20 @@
-import "server-only";
 import { db } from "@greendex/database";
+import "server-only";
 import { duplicateReviewTasksTable as tasks } from "@greendex/database/schema";
 import { openapi } from "@orpc/openapi";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import {
-  ProjectParticipationIdSchema,
-  ReviewTaskIdSchema,
+  ResolveDuplicateReviewInputSchema,
+  ParticipationScopeInputSchema as input,
+  ReviewTaskInputSchema as rowInput,
 } from "@/features/participations/validation-schemas";
 import { requirePartnerCoordination } from "@/features/partnerships/procedures/coordination";
-import { ProjectPartnershipIdSchema } from "@/features/partnerships/validation-schemas";
 import { lockActiveProject } from "@/features/projects/procedures/project-lock";
 import { createSituationErrors } from "@/lib/orpc/errors";
 import { authorized } from "@/lib/orpc/middleware";
 
-const input = z.object({ partnershipId: ProjectPartnershipIdSchema });
-const rowInput = input.extend({ id: ReviewTaskIdSchema });
 const reviewTask = z.object({
   id: z.string(),
   partnershipId: z.string(),
@@ -123,12 +121,7 @@ const assign = authorized
   });
 
 const resolve = authorized
-  .input(
-    rowInput.extend({
-      decision: z.enum(["same_person", "distinct_persons", "dismiss"]),
-      survivorParticipationId: ProjectParticipationIdSchema,
-    }),
-  )
+  .input(ResolveDuplicateReviewInputSchema)
   .output(reviewTask)
   .meta(
     openapi({

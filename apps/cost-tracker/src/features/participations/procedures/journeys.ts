@@ -1,5 +1,5 @@
-import "server-only";
 import { TRAVEL_FUNDING_RULES } from "@greendex/config/travel-funding-rules";
+import "server-only";
 import { db } from "@greendex/database";
 import {
   claimHistoryTable as history,
@@ -14,13 +14,14 @@ import { z } from "zod";
 
 import { canPartnerEditClaim } from "@/features/claims/claim-lifecycle";
 import { lockClaimScope } from "@/features/claims/procedures/claim-locks";
-import { JourneyInputSchema } from "@/features/participations/validation-schemas";
+import {
+  ParticipationScopeInputSchema as scopeInput,
+  JourneyInputSchema,
+} from "@/features/participations/validation-schemas";
 import { requirePartnerCoordination } from "@/features/partnerships/procedures/coordination";
-import { ProjectPartnershipIdSchema } from "@/features/partnerships/validation-schemas";
 import { createSituationErrors } from "@/lib/orpc/errors";
 import { authorized } from "@/lib/orpc/middleware";
 
-const scopeInput = z.object({ partnershipId: ProjectPartnershipIdSchema });
 const journeyOutput = JourneyInputSchema.omit({ partnershipId: true }).extend({
   id: z.string(),
 });

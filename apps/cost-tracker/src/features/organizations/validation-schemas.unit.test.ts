@@ -1,10 +1,10 @@
 import { organization } from "@greendex/database/schema";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
+import type { OrganizationOption } from "@/features/organizations/types";
 import {
   OrganizationIdSchema,
   OrganizationOptionSchema,
-  type OrganizationOption,
 } from "@/features/organizations/validation-schemas";
 
 it("derives an id/name option from the Organization table", () => {

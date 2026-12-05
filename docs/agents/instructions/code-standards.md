@@ -13,7 +13,9 @@ Oxfmt and Oxlint enforce mechanical style. This file records decisions tooling c
 - Preserve inference inside implementations; add explicit types at exported APIs and integration boundaries when they clarify the contract.
 - Use `unknown` and narrow it instead of introducing `any` or unchecked assertions.
 - Reuse domain schemas and inferred types. Do not duplicate a Zod schema as a handwritten interface.
-- Declare Zod schemas in the owning feature's `validation-schemas.ts`, derived from the database tables through `createSelectSchema`, `createInsertSchema`, or a shared `<X>IdSchema`. Components import them; when messages are translated, export a `create…Schema(t)` factory instead of building the schema inline. `greendex-domain/validation-schema-location` rejects component-local schemas.
+- Put shared domain validators and server input schemas in the owning feature's `validation-schemas.ts`. Derive database fields with `createSelectSchema`, `createInsertSchema`, or a shared `<X>IdSchema` where applicable. When messages are translated, export a `create…Schema(t)` factory.
+- In Cost Tracker, import public domain types from the owning feature's `types.ts`. Derive them from schemas or results when possible. For example, import a Project type from the Projects feature instead of rebuilding it in a Claim component.
+- Keep props and display shapes with their Cost Tracker components. Use either `type` or `interface`. Validate UI-only form state locally, but import shared domain validation rather than rebuilding it. Review renamed copies of domain types and validators in code review; lint does not infer duplication from field names.
 - Model optional form values consistently across the schema, default values, and UI controls.
 - Name constants for protocol limits, validation bounds, and domain coefficients.
 - Keep workspace public APIs behind declared package exports; use `@greendex/*` imports across workspaces.

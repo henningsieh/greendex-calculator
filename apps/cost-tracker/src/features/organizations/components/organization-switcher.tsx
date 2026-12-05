@@ -20,7 +20,7 @@ import {
   organizationSwitchKey,
   reloadOrganizationPage,
 } from "@/features/organizations/organization-switch";
-import type { OrganizationMembershipSummary } from "@/features/organizations/staff-eligibility";
+import type { OrganizationMembershipSummary } from "@/features/organizations/types";
 import { authClient } from "@/lib/auth-client";
 
 interface OrganizationSwitcherProps {

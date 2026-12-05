@@ -9,7 +9,7 @@ import type { OrganizationOptions } from "better-auth/plugins/organization";
 import { sql, type SQLWrapper } from "drizzle-orm";
 import { z } from "zod";
 
-export const INVALID_ROLE_MESSAGE = "Use a defined Organization role.";
+import { INVALID_ROLE_MESSAGE } from "./validation-schemas";
 
 // Host-organization Memberships carrying one of these roles read as
 // Participants: owners and admins inherit Participant access, while a bare

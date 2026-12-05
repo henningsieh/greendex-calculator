@@ -2,18 +2,14 @@
 
 /* eslint-disable shadcn/no-restyle -- This dense review register owns sentence-case sorting controls and compact data-cell typography. */
 
-import { useTranslations } from "@greendex/i18n/client";
+import { useFormatter, useTranslations } from "@greendex/i18n/client";
 import { useDateFormat } from "@greendex/i18n/datetime/client";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   ArrowDownIcon,
   ArrowUpDownIcon,
   ArrowUpIcon,
-  ChevronDownIcon,
   ClipboardCheckIcon,
-  RefreshCwIcon,
-  SearchIcon,
-  SlidersHorizontalIcon,
 } from "lucide-react";
 import { useQueryStates } from "nuqs";
 import { useState, useSyncExternalStore } from "react";
@@ -27,8 +23,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -46,21 +40,33 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ClaimReviewLink } from "@/features/claims/components/claim-review-link";
+import { ClaimReviewQueueCard } from "@/features/claims/components/claim-review-queue-card";
+import {
+  ClaimReviewQueuePaginationFrame,
+  ClaimReviewQueueRefreshFrame,
+} from "@/features/claims/components/claim-review-queue-control-frames";
+import {
+  CLAIM_QUEUE_FILTER_IDS,
+  ClaimReviewQueueFiltersFrame,
+} from "@/features/claims/components/claim-review-queue-filters-frame";
+import { ClaimReviewQueueHeading } from "@/features/claims/components/claim-review-queue-heading";
 import { ClaimReviewQueueLoading } from "@/features/claims/components/claim-review-queue-loading";
 import { ClaimStatusBadge } from "@/features/claims/components/claim-status-badge";
 import {
   claimQueueParsers,
   getClaimQueueQueryOptions,
   normalizeClaimQueueState,
-  type ClaimQueueQueryState,
-  type ClaimQueueState,
 } from "@/features/claims/queue-query-options";
+import type {
+  ClaimQueueQueryState,
+  ClaimQueueState,
+  ClaimQueuePageSize,
+  ClaimQueueSort,
+} from "@/features/claims/types";
 import {
   CLAIM_QUEUE_PAGE_SIZES,
   CLAIM_QUEUE_SORTS,
-  type ClaimQueuePageSize,
-  type ClaimQueueSort,
-} from "@/features/claims/queue-schemas";
+} from "@/features/claims/validation-schemas";
 import { useDebouncedSearchDraft } from "@/hooks/use-debounced-search-draft";
 import { Link } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
@@ -92,15 +98,6 @@ function sortDirection(sort: ClaimQueueSort) {
 function nextSort(current: ClaimQueueSort, field: SortField): ClaimQueueSort {
   if (sortField(current) !== field) return `${field}-asc`;
   return `${field}-${sortDirection(current) === "asc" ? "desc" : "asc"}`;
-}
-
-function QueueMetric({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="flex items-baseline gap-2 text-base">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-semibold tabular-nums">{value}</dd>
-    </div>
-  );
 }
 
 function SortHeader({
@@ -175,169 +172,119 @@ function ClaimQueueFilters({
   }));
 
   return (
-    <div className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4">
-      <div className="grid min-w-0 gap-3 md:grid-cols-2 @4xl/content:grid-cols-5">
-        <div className="flex min-w-0 flex-col gap-2 @4xl/content:col-span-2">
-          <Label htmlFor="claim-queue-search">{t("searchLabel")}</Label>
-          <div className="relative">
-            <SearchIcon
-              aria-hidden="true"
-              className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              /* eslint-disable-next-line shadcn/no-restyle -- Search icon overlay requires matching input inset. */
-              className="pl-9"
-              id="claim-queue-search"
-              data-testid="claim-queue-search"
-              onChange={(event) => onSearchChange(event.target.value)}
-              placeholder={t("searchPlaceholder")}
-              value={searchDraft}
-            />
-          </div>
-        </div>
-        <div className="max-md:block md:contents">
-          <button
-            aria-controls="claim-filter-more-body"
-            aria-expanded={filtersOpen}
-            className="w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-input bg-background px-3 py-2 text-left text-sm font-medium max-md:flex md:hidden"
-            onClick={() => setFiltersOpen((open) => !open)}
-            type="button"
+    <ClaimReviewQueueFiltersFrame
+      controls={{
+        search: { value: searchDraft, onChange: onSearchChange },
+        disclosure: {
+          open: filtersOpen,
+          count: hiddenFilterCount,
+          onToggle: () => setFiltersOpen((open) => !open),
+        },
+        partner: (
+          <Select
+            items={[
+              { value: "all", label: t("allPartners") },
+              ...partnerOptions.map((partner) => ({
+                value: partner.id,
+                label: partner.name,
+              })),
+            ]}
+            onValueChange={(value) =>
+              void setUrlState({
+                cursor: null,
+                partnerOrganizationId: value === "all" ? null : value,
+              })
+            }
+            value={state.partnerOrganizationId ?? "all"}
           >
-            <span className="flex items-center gap-2">
-              <SlidersHorizontalIcon aria-hidden="true" className="size-4" />
-              {t("filters")}
-              {hiddenFilterCount > 0 && (
-                <span className="text-muted-foreground tabular-nums">
-                  {hiddenFilterCount}
-                </span>
-              )}
-            </span>
-            <ChevronDownIcon
-              aria-hidden="true"
-              className={cn(
-                "size-4 shrink-0 text-muted-foreground transition-transform",
-                filtersOpen && "rotate-180",
-              )}
-            />
-          </button>
-          <div
-            className="max-md:mt-3 max-md:hidden max-md:gap-3 max-md:data-[open=true]:grid md:contents"
-            data-open={filtersOpen}
-            id="claim-filter-more-body"
+            <SelectTrigger
+              className="w-full"
+              id={CLAIM_QUEUE_FILTER_IDS.partner}
+              data-testid="claim-partner-filter"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">{t("allPartners")}</SelectItem>
+                {partnerOptions.map((partner) => (
+                  <SelectItem key={partner.id} value={partner.id}>
+                    {partner.name}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        ),
+        sort: (
+          <Select
+            items={CLAIM_QUEUE_SORTS.map((value) => ({
+              value,
+              label: t(`sort.${sortKeys[value]}`),
+            }))}
+            onValueChange={(value) => {
+              const sort = CLAIM_QUEUE_SORTS.find((item) => item === value);
+              if (sort) void setUrlState({ cursor: null, sort });
+            }}
+            value={state.sort}
           >
-            <div className="flex min-w-0 flex-col gap-2">
-              <Label htmlFor="claim-partner-filter">{t("partnerFilter")}</Label>
-              <Select
-                items={[
-                  { value: "all", label: t("allPartners") },
-                  ...partnerOptions.map((partner) => ({
-                    value: partner.id,
-                    label: partner.name,
-                  })),
-                ]}
-                onValueChange={(value) =>
-                  void setUrlState({
-                    cursor: null,
-                    partnerOrganizationId: value === "all" ? null : value,
-                  })
-                }
-                value={state.partnerOrganizationId ?? "all"}
-              >
-                <SelectTrigger
-                  className="w-full"
-                  id="claim-partner-filter"
-                  data-testid="claim-partner-filter"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectItem value="all">{t("allPartners")}</SelectItem>
-                    {partnerOptions.map((partner) => (
-                      <SelectItem key={partner.id} value={partner.id}>
-                        {partner.name}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex min-w-0 flex-col gap-2">
-              <Label htmlFor="claim-sort">{t("sortLabel")}</Label>
-              <Select
-                items={CLAIM_QUEUE_SORTS.map((value) => ({
-                  value,
-                  label: t(`sort.${sortKeys[value]}`),
-                }))}
-                onValueChange={(value) => {
-                  const sort = CLAIM_QUEUE_SORTS.find((item) => item === value);
-                  if (sort) void setUrlState({ cursor: null, sort });
-                }}
-                value={state.sort}
-              >
-                <SelectTrigger
-                  className="w-full"
-                  id="claim-sort"
-                  data-testid="claim-sort"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {CLAIM_QUEUE_SORTS.map((value) => (
-                      <SelectItem key={value} value={value}>
-                        {t(`sort.${sortKeys[value]}`)}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex min-w-0 flex-col gap-2">
-              <Label htmlFor="claim-page-size">{t("pageSize")}</Label>
-              <Select
-                items={pageSizeItems}
-                onValueChange={(value) => {
-                  const pageSize = Number(value);
-                  if (
-                    CLAIM_QUEUE_PAGE_SIZES.includes(
-                      pageSize as ClaimQueuePageSize,
-                    )
-                  )
-                    void setUrlState({
-                      cursor: null,
-                      pageSize: pageSize as ClaimQueuePageSize,
-                    });
-                }}
-                value={String(state.pageSize)}
-              >
-                <SelectTrigger
-                  className="w-full"
-                  id="claim-page-size"
-                  data-testid="claim-page-size"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {CLAIM_QUEUE_PAGE_SIZES.map((value) => (
-                      <SelectItem key={value} value={String(value)}>
-                        {value}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+            <SelectTrigger
+              className="w-full"
+              id={CLAIM_QUEUE_FILTER_IDS.sort}
+              data-testid="claim-sort"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {CLAIM_QUEUE_SORTS.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {t(`sort.${sortKeys[value]}`)}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        ),
+        pageSize: (
+          <Select
+            items={pageSizeItems}
+            onValueChange={(value) => {
+              const pageSize = Number(value);
+              if (CLAIM_QUEUE_PAGE_SIZES.includes(pageSize as ClaimQueuePageSize))
+                void setUrlState({
+                  cursor: null,
+                  pageSize: pageSize as ClaimQueuePageSize,
+                });
+            }}
+            value={String(state.pageSize)}
+          >
+            <SelectTrigger
+              className="w-full"
+              id={CLAIM_QUEUE_FILTER_IDS.pageSize}
+              data-testid="claim-page-size"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {CLAIM_QUEUE_PAGE_SIZES.map((value) => (
+                  <SelectItem key={value} value={String(value)}>
+                    {value}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        ),
+      }}
+    />
   );
 }
 
 export function ClaimReviewQueue() {
   const t = useTranslations("claims.queue");
+  const format = useFormatter();
   const dateFormat = useDateFormat();
   const [urlState, setUrlState] = useQueryStates(claimQueueParsers, {
     history: "push",
@@ -367,14 +314,31 @@ export function ClaimReviewQueue() {
   if (!data) return <ClaimReviewQueueLoading />;
   const filtered = data.metrics.filtered;
   const whole = data.metrics.whole;
+  const hasRows = data.rows.length > 0;
+  const metrics = [
+    {
+      key: "claims",
+      label:
+        filtered.claimCount !== whole.claimCount
+          ? t("metrics.claimsTotal", { count: format.number(whole.claimCount) })
+          : t("metrics.claims"),
+      value: filtered.claimCount,
+    },
+    {
+      key: "projects",
+      label: t("metrics.projects"),
+      value: filtered.projectCount,
+    },
+    {
+      key: "partners",
+      label: t("metrics.partners"),
+      value: filtered.partnerOrganizationCount,
+    },
+  ];
   const hasActiveFilters = Boolean(state.search || state.partnerOrganizationId);
   const hasNoMatches =
     hasActiveFilters && filtered.claimCount === 0 && whole.claimCount > 0;
   const emptyTitleKey = hasNoMatches ? "noMatchesTitle" : "emptyTitle";
-  const claimLabel =
-    filtered.claimCount === whole.claimCount
-      ? t("metrics.claims")
-      : t("metrics.claimsTotal", { count: whole.claimCount });
 
   const onSort = (sort: ClaimQueueSort) =>
     void setUrlState({ cursor: null, sort });
@@ -426,24 +390,7 @@ export function ClaimReviewQueue() {
       data-hydrated={isHydrated ? "true" : undefined}
       data-testid="review-queue"
     >
-      {/* Same rhythm as the Projects list: one 40px row, `text-sm` labels,
-          metrics on the trailing edge. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <h2 className="flex h-10 items-center text-base font-semibold">
-          {t("sectionTitle")}
-        </h2>
-        <dl className="flex flex-wrap gap-x-6 gap-y-1">
-          <QueueMetric label={claimLabel} value={filtered.claimCount} />
-          <QueueMetric
-            label={t("metrics.projects")}
-            value={filtered.projectCount}
-          />
-          <QueueMetric
-            label={t("metrics.partners")}
-            value={filtered.partnerOrganizationCount}
-          />
-        </dl>
-      </div>
+      <ClaimReviewQueueHeading />
 
       <ClaimQueueFilters
         onSearchChange={updateSearch}
@@ -453,213 +400,172 @@ export function ClaimReviewQueue() {
         state={state}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
-        <span aria-live="polite">
-          {isFetching
+      <ClaimReviewQueueRefreshFrame
+        refresh={{
+          fetching: isFetching,
+          onRefresh: () => void refetch(),
+          status: isFetching
             ? t("refreshing")
             : t("updatedAt", {
                 time: dateFormat.format(dataUpdatedAt, "time.seconds"),
-              })}
-        </span>
-        <Button
-          aria-label={t("refresh")}
-          disabled={isFetching}
-          onClick={() => void refetch()}
-          size="xs"
-          type="button"
-          variant="outline"
-        >
-          <RefreshCwIcon
-            aria-hidden="true"
-            className={isFetching ? "motion-safe:animate-spin" : undefined}
-          />
-          <span className="hidden @lg/content:inline">{t("refresh")}</span>
-        </Button>
-      </div>
+              }),
+        }}
+      />
 
-      {data.rows.length === 0 ? (
-        !isPlaceholderData && emptyState
-      ) : (
-        <>
-          <div className="hidden @4xl/content:block">
-            <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
-              <Table aria-label={t("label")} className="table-fixed">
-                <TableHeader className="bg-muted/40">
-                  <TableRow>
-                    <TableHead className="w-[18%] whitespace-nowrap">
-                      <SortHeader
-                        currentSort={state.sort}
-                        disabled={!isHydrated}
-                        field="project"
-                        label={t("columns.project")}
-                        onSort={onSort}
-                        testId="sort-claim-project"
-                      />
-                    </TableHead>
-                    <TableHead className="w-[20%] px-2 whitespace-nowrap">
-                      <SortHeader
-                        currentSort={state.sort}
-                        disabled={!isHydrated}
-                        field="partner"
-                        label={t("columns.partner")}
-                        onSort={onSort}
-                        testId="sort-claim-partner"
-                      />
-                    </TableHead>
-                    <TableHead className="w-[17%] px-2 tracking-normal whitespace-nowrap normal-case">
-                      {t("columns.status")}
-                    </TableHead>
-                    <TableHead className="w-[13%] px-2 whitespace-nowrap">
-                      <SortHeader
-                        currentSort={state.sort}
-                        disabled={!isHydrated}
-                        field="submitted"
-                        label={t("columns.submitted")}
-                        onSort={onSort}
-                        testId="sort-claim-submitted"
-                      />
-                    </TableHead>
-                    {/* The fixed register gives this column less width than its
+      {(hasRows || !isPlaceholderData) && (
+        <div
+          className="flex min-w-0 flex-col gap-4"
+          data-testid="claim-queue-results"
+        >
+          {/* The filtered-total label is longer than the unfiltered label.
+              Below the content lg breakpoint, the two-row grid keeps the
+              result boundary fixed when that label wraps. */}
+          <dl
+            className="grid w-full min-w-0 grid-cols-2 justify-start gap-x-6 gap-y-1 text-start @lg/content:flex @lg/content:flex-wrap"
+            data-testid="claim-queue-metrics"
+          >
+            {metrics.map(({ key, label, value }, index) => (
+              <div
+                className={cn(
+                  "flex items-baseline gap-2 text-base",
+                  index === 0 && "col-span-2",
+                )}
+                key={key}
+              >
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="font-semibold tabular-nums">
+                  {format.number(value)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {hasRows ? (
+            <>
+              <div className="hidden @4xl/content:block">
+                <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
+                  <Table aria-label={t("label")} className="table-fixed">
+                    <TableHeader className="bg-muted/40">
+                      <TableRow>
+                        <TableHead className="w-[18%] whitespace-nowrap">
+                          <SortHeader
+                            currentSort={state.sort}
+                            disabled={!isHydrated}
+                            field="project"
+                            label={t("columns.project")}
+                            onSort={onSort}
+                            testId="sort-claim-project"
+                          />
+                        </TableHead>
+                        <TableHead className="w-[20%] px-2 whitespace-nowrap">
+                          <SortHeader
+                            currentSort={state.sort}
+                            disabled={!isHydrated}
+                            field="partner"
+                            label={t("columns.partner")}
+                            onSort={onSort}
+                            testId="sort-claim-partner"
+                          />
+                        </TableHead>
+                        <TableHead className="w-[17%] px-2 tracking-normal whitespace-nowrap normal-case">
+                          {t("columns.status")}
+                        </TableHead>
+                        <TableHead className="w-[13%] px-2 whitespace-nowrap">
+                          <SortHeader
+                            currentSort={state.sort}
+                            disabled={!isHydrated}
+                            field="submitted"
+                            label={t("columns.submitted")}
+                            onSort={onSort}
+                            testId="sort-claim-submitted"
+                          />
+                        </TableHead>
+                        {/* The fixed register gives this column less width than its
                         one-line label needs, so the header wraps instead of
                         overflowing the column. */}
-                    <TableHead className="w-[14%] px-2 text-right tracking-normal whitespace-normal normal-case">
-                      {t("columns.estimatedReimbursement")}
-                    </TableHead>
-                    <TableHead
-                      className="w-[18%] px-2 text-right tracking-normal whitespace-nowrap normal-case"
-                      data-testid="claim-column-header-claimReview"
-                    >
-                      {/* The link's label is the column's meaning, so the
+                        <TableHead className="w-[14%] px-2 text-right tracking-normal whitespace-normal normal-case">
+                          {t("columns.estimatedReimbursement")}
+                        </TableHead>
+                        <TableHead
+                          className="w-[18%] px-2 text-right tracking-normal whitespace-nowrap normal-case"
+                          data-testid="claim-column-header-claimReview"
+                        >
+                          {/* The link's label is the column's meaning, so the
                           header stays bare on screen; assistive tech still
                           gets the column name. */}
-                      <span className="sr-only">{t("columns.claimReview")}</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.rows.map((row) => (
-                    <TableRow
-                      data-claim-row={row.partnershipId}
-                      key={row.partnershipId}
-                    >
-                      <TableCell className="min-w-0 px-2 text-xs">
-                        <Link
-                          className="block truncate font-medium link-prose"
-                          href={projectPath(row.projectId)}
-                          title={row.projectName}
-                          transitionTypes={[viewTransitionType.forward]}
+                          <span className="sr-only">
+                            {t("columns.claimReview")}
+                          </span>
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {data.rows.map((row) => (
+                        <TableRow
+                          data-claim-row={row.partnershipId}
+                          key={row.partnershipId}
                         >
-                          {row.projectName}
-                        </Link>
-                      </TableCell>
-                      <TableCell
-                        className="min-w-0 truncate px-2 text-xs"
-                        title={row.organizationName}
-                      >
-                        {row.organizationName}
-                      </TableCell>
-                      <TableCell className="px-2 text-xs">
-                        <ClaimStatusBadge status="submitted" />
-                      </TableCell>
-                      <TableCell className="px-2 text-xs whitespace-nowrap tabular-nums">
-                        {dateFormat.format(row.submittedAt, "date.medium")}
-                      </TableCell>
-                      <TableCell className="px-2 text-right text-xs whitespace-nowrap tabular-nums">
-                        {`${row.reimbursementAmountEur} ${t("currencyEur")}`}
-                      </TableCell>
-                      <TableCell className="px-2 text-right text-xs">
-                        <ClaimReviewLink
-                          density="compact"
-                          partnershipId={row.partnershipId}
-                          testId={`review-claim-${row.partnershipId}`}
-                        />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 @2xl/content:grid-cols-2 @4xl/content:hidden">
-            {data.rows.map((row) => (
-              <article
-                className="rounded-xl border bg-card px-4 py-3.5"
-                data-claim-row={row.partnershipId}
-                key={row.partnershipId}
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <Link
-                    className="min-w-0 font-medium wrap-anywhere link-prose"
-                    href={projectPath(row.projectId)}
-                    transitionTypes={[viewTransitionType.forward]}
-                  >
-                    {row.projectName}
-                  </Link>
-                  <ClaimStatusBadge status="submitted" />
+                          <TableCell className="min-w-0 px-2 text-xs">
+                            <Link
+                              className="block truncate font-medium link-prose"
+                              href={projectPath(row.projectId)}
+                              title={row.projectName}
+                              transitionTypes={[viewTransitionType.forward]}
+                            >
+                              {row.projectName}
+                            </Link>
+                          </TableCell>
+                          <TableCell
+                            className="min-w-0 truncate px-2 text-xs"
+                            title={row.organizationName}
+                          >
+                            {row.organizationName}
+                          </TableCell>
+                          <TableCell className="px-2 text-xs">
+                            <ClaimStatusBadge status="submitted" />
+                          </TableCell>
+                          <TableCell className="px-2 text-xs whitespace-nowrap tabular-nums">
+                            {dateFormat.format(row.submittedAt, "date.medium")}
+                          </TableCell>
+                          <TableCell className="px-2 text-right text-xs whitespace-nowrap tabular-nums">
+                            {`${row.reimbursementAmountEur} ${t("currencyEur")}`}
+                          </TableCell>
+                          <TableCell className="px-2 text-right text-xs">
+                            <ClaimReviewLink
+                              density="compact"
+                              partnershipId={row.partnershipId}
+                              testId={`review-claim-${row.partnershipId}`}
+                            />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
                 </div>
-                <dl className="mt-2 grid grid-cols-[minmax(5.5rem,0.7fr)_minmax(0,1.3fr)] items-baseline gap-x-4 gap-y-1 border-t pt-2">
-                  <dt className="text-xs text-muted-foreground">
-                    {t("columns.partner")}
-                  </dt>
-                  <dd className="min-w-0 text-right text-xs wrap-anywhere">
-                    {row.organizationName}
-                  </dd>
-                  <dt className="text-xs text-muted-foreground">
-                    {t("columns.submitted")}
-                  </dt>
-                  <dd className="text-right text-xs whitespace-nowrap tabular-nums">
-                    {dateFormat.format(row.submittedAt, "date.medium")}
-                  </dd>
-                  <dt className="text-xs text-muted-foreground">
-                    {t("columns.estimatedReimbursement")}
-                  </dt>
-                  <dd className="text-right text-xs whitespace-nowrap tabular-nums">
-                    {`${row.reimbursementAmountEur} ${t("currencyEur")}`}
-                  </dd>
-                </dl>
-                <div className="mt-2 border-t pt-2 text-right">
-                  <ClaimReviewLink
-                    partnershipId={row.partnershipId}
-                    testId={`review-claim-${row.partnershipId}-card`}
-                  />
-                </div>
-              </article>
-            ))}
-          </div>
+              </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-muted-foreground tabular-nums">
-              {t("showingCount", {
-                shown: data.rows.length,
-                total: filtered.claimCount,
-              })}
-            </p>
-            <div className="flex gap-2">
-              {data.previousCursor && (
-                <Button
-                  onClick={() =>
-                    void setUrlState({ cursor: data.previousCursor })
-                  }
-                  data-testid="previous-claim-page"
-                  type="button"
-                  variant="outline"
-                >
-                  {t("previousPage")}
-                </Button>
-              )}
-              <Button
-                disabled={!data.nextCursor}
-                onClick={() => void setUrlState({ cursor: data.nextCursor })}
-                data-testid="next-claim-page"
-                type="button"
-                variant="outline"
-              >
-                {t("nextPage")}
-              </Button>
-            </div>
-          </div>
-        </>
+              <div className="grid grid-cols-1 gap-3 @2xl/content:grid-cols-2 @4xl/content:hidden">
+                {data.rows.map((row) => (
+                  <ClaimReviewQueueCard key={row.partnershipId} row={row} />
+                ))}
+              </div>
+
+              <ClaimReviewQueuePaginationFrame
+                page={{
+                  shown: data.rows.length,
+                  total: filtered.claimCount,
+                  previous: data.previousCursor
+                    ? () => void setUrlState({ cursor: data.previousCursor })
+                    : undefined,
+                  next: data.nextCursor
+                    ? () => void setUrlState({ cursor: data.nextCursor })
+                    : undefined,
+                }}
+              />
+            </>
+          ) : (
+            emptyState
+          )}
+        </div>
       )}
     </section>
   );

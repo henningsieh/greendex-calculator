@@ -1,5 +1,9 @@
 {
   "shell": {
+    "pageActions": {
+      "label": "Dejanja na strani",
+      "more": "Več"
+    },
     "forbidden": {
       "title": "Dostop zavrnjen",
       "description": "Nimate dovoljenja za ogled te strani."

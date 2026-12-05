@@ -215,39 +215,28 @@ async function pageFor(browser: Browser, actor: Actor, baseURL: string) {
   return (await contextFor(browser, actor, baseURL)).newPage();
 }
 
-async function chooseSecondAddAction(
-  page: Page,
-  trigger: Locator,
-  [first, second]: readonly [string, string],
-) {
-  const originalViewport = page.viewportSize()!;
-  await page.setViewportSize({ width: 320, height: 800 });
-  const menu = page.getByRole("menu");
-  const items = menu.getByRole("group").getByRole("menuitem");
+async function chooseOverflowAction(page: Page, first: string, second: string) {
+  const toolbar = page
+    .getByRole("group")
+    .and(page.getByTestId("page-action-bar"))
+    .filter({ has: page.getByTestId(first) });
+  await toolbar.evaluate((element) => {
+    element.style.maxWidth = "10rem";
+  });
+  const trigger = toolbar.getByTestId("page-actions-more");
+  await expect(toolbar.getByTestId(first)).toBeVisible();
+  await expect(toolbar.getByTestId(second)).toHaveCount(0);
   await trigger.focus();
   await page.keyboard.press("ArrowDown");
-  await expect(items).toHaveCount(2);
-  await expect(items.nth(0)).toHaveAttribute("data-testid", first);
-  await expect(items.nth(1)).toHaveAttribute("data-testid", second);
-  await expect(items.nth(0)).toBeFocused();
-  await page.keyboard.press("ArrowDown");
-  await expect(items.nth(1)).toBeFocused();
-  for (const element of [trigger, menu]) {
-    const box = await element.boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.x).toBeGreaterThanOrEqual(0);
-    expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
-  }
+  const item = page.getByRole("menu").getByTestId(second);
+  await expect(item).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(menu).toBeHidden();
+  await expect(page.getByRole("menu")).toBeHidden();
   await expect(trigger).toBeFocused();
-  await page.setViewportSize(originalViewport);
   await page.keyboard.press("ArrowDown");
-  await expect(items.nth(0)).toBeFocused();
-  await page.keyboard.press("ArrowDown");
-  await expect(items.nth(1)).toBeFocused();
+  await expect(item).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(menu).toBeHidden();
+  await expect(page.getByRole("menu")).toBeHidden();
 }
 
 async function expectProtectedPageGap(body: Locator) {
@@ -267,21 +256,34 @@ async function expectProtectedPageGap(body: Locator) {
     .toBe(24);
 }
 
-async function openPartnerParticipants(page: Page, projectName: string) {
+async function openPartnerParticipants(
+  page: Page,
+  projectId: string,
+  partnershipId: string,
+) {
   await page.goto("/projects");
   await page.getByTestId("project-scope-partner").click();
+  await openProjectPartnership(page, projectId, partnershipId);
+}
+
+async function openProjectPartnership(
+  page: Page,
+  projectId: string,
+  partnershipId: string,
+) {
   await page
-    .locator(
-      `a[href$="/projects/${projectName === names.main ? ids.main : ids.other}"]`,
-    )
+    .locator(`a[href$="/projects/${projectId}"]`)
     .filter({ visible: true })
     .click();
-  await expectProtectedPageGap(
-    page.getByTestId("project-workspace").getByTestId("protected-page-body"),
+  const workspace = page
+    .getByTestId("project-workspace")
+    .and(page.locator(`[data-project-id="${projectId}"][data-hydrated="true"]`));
+  await expectProtectedPageGap(workspace.getByTestId("protected-page-body"));
+  await workspace.getByTestId("coordinate-participants").click();
+  await expectPrivateURL(
+    page,
+    new RegExp(`/partnerships/${partnershipId}/participations$`),
   );
-  await page
-    .locator('a[href*="/partnerships/"][href$="/participations"]')
-    .click();
   await expect(page.getByTestId("project-participations")).toBeVisible();
   await expectProtectedPageGap(
     page.getByTestId("project-participations").getByTestId("protected-page-body"),
@@ -627,11 +629,7 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
       await page.evaluate(() => {
         (window as Window & { reportMarker?: boolean }).reportMarker = true;
       });
-      await chooseSecondAddAction(
-        page,
-        page.getByTestId("partnership-actions-menu"),
-        ["new-setup-link", "assign-organization"],
-      );
+      await chooseOverflowAction(page, "new-setup-link", "assign-organization");
       const dialog = page.getByTestId("organization-assignment");
       await dialog
         .getByTestId("partner-organization-picker")
@@ -811,8 +809,7 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
     baseURL,
   }) => {
     const p = await pageFor(browser, "P", baseURL!);
-    await openPartnerParticipants(p, names.main);
-    await p.getByTestId("participation-actions-menu").click();
+    await openPartnerParticipants(p, ids.main, ids.partnership);
     await p.getByTestId("invite-person-email").click();
     await expect(p.getByTestId("send-participant-invitation")).toBeVisible();
     await p.keyboard.press("Escape");
@@ -882,7 +879,7 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
     });
     const p = await pageFor(browser, "P", baseURL!);
     await p.setViewportSize({ width: 320, height: 800 });
-    await openPartnerParticipants(p, names.main);
+    await openPartnerParticipants(p, ids.main, ids.partnership);
     const tabs = p.getByRole("tab");
     await expect(tabs).toHaveCount(4);
     for (const [index, key] of (
@@ -895,19 +892,17 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
       await expect(tabs.nth(index)).toBeVisible();
     }
     await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
-    await p.getByTestId("participation-actions-menu").click();
     await p.getByTestId("add-registered-person").click();
     await expect(
       p.getByRole("dialog").getByTestId("participation-user-picker"),
     ).toBeVisible();
     await p.keyboard.press("Escape");
     await expect(p.getByRole("dialog")).toBeHidden();
-    await chooseSecondAddAction(p, p.getByTestId("participation-actions-menu"), [
-      "add-registered-person",
-      "invite-person-email",
-    ]);
+    const participations = p.getByTestId("project-participations");
+    await chooseOverflowAction(p, "add-registered-person", "invite-person-email");
     await expect(p.getByTestId("participant-invitation-email")).toBeVisible();
     await p.keyboard.press("Escape");
+    await expect(participations.getByTestId("page-actions-more")).toBeFocused();
     await p.getByTestId("participation-tab-invitations").click();
     const longRow = p.getByTestId(`participant-invitation-${longInvitationId}`);
     const reissue = longRow.getByTestId("reissue-participant-invitation");
@@ -1073,7 +1068,7 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
     const reportHeader = h
       .getByTestId("hosted-participant-report")
       .getByTestId("participation-project-header");
-    await expect(h.getByTestId("partnership-actions-menu")).toBeVisible();
+    await expect(h.getByTestId("new-setup-link")).toBeVisible();
     await expect(h.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(reportHeader.getByRole("heading", { level: 2 })).toHaveCount(1);
     await expect(
@@ -1147,7 +1142,7 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
       ).toBeVisible();
     }
     const p = await pageFor(browser, "P", baseURL!);
-    await openPartnerParticipants(p, names.main);
+    await openPartnerParticipants(p, ids.main, ids.partnership);
     const joined = p.locator('[data-testid="joined-participants"]');
     const partnerHeader = p.getByTestId("participation-project-header");
     const pageHeader = p
@@ -1159,12 +1154,10 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
     await expect(
       partnerHeader.getByTestId("project-context-facts").locator("dt"),
     ).toHaveCount(4);
-    await expect(
-      pageHeader.getByTestId("participation-actions-menu"),
-    ).toHaveCount(1);
-    await expect(
-      partnerHeader.getByTestId("participation-actions-menu"),
-    ).toHaveCount(0);
+    await expect(pageHeader.getByTestId("add-registered-person")).toHaveCount(1);
+    await expect(partnerHeader.getByTestId("add-registered-person")).toHaveCount(
+      0,
+    );
     await expect(partnerHeader.locator("[data-project-name]")).toHaveAttribute(
       "data-project-name",
       names.main,
@@ -1224,7 +1217,7 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
       ).toBe(true);
       if (width === 320) {
         const trigger = await p
-          .getByTestId("participation-actions-menu")
+          .getByTestId("add-registered-person")
           .boundingBox();
         const container = await pageHeader.boundingBox();
         expect(trigger).not.toBeNull();
@@ -1243,7 +1236,7 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
     await german.setViewportSize({ width: 320, height: 900 });
     await german.goto(`/de${participantsURL}`);
     const germanTrigger = await german
-      .getByTestId("participation-actions-menu")
+      .getByTestId("add-registered-person")
       .boundingBox();
     const germanCard = await german
       .getByTestId("project-participations")
@@ -1298,7 +1291,7 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
       )?.status(),
     ).toBe(404);
     const f = await pageFor(browser, "F", baseURL!);
-    await openPartnerParticipants(f, names.main);
+    await openPartnerParticipants(f, ids.main, ids.foreignPartnership);
     // Text-free: empty-state hook proves F sees nobody (denied scope).
     await expect(
       f.locator('[data-testid="joined-participants-empty"]'),
@@ -1367,7 +1360,7 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
   }) => {
     test.setTimeout(120_000); // Three independent actor flows and the Organization Invitation handshake.
     const f = await pageFor(browser, "F", baseURL!);
-    await openPartnerParticipants(f, names.main);
+    await openPartnerParticipants(f, ids.main, ids.foreignPartnership);
     await f.getByTestId("participation-tab-invitations").click();
     await f.getByTestId("create-registration-link").click();
     // Text-free: the created link input carries a value (functional proof).
@@ -1407,7 +1400,7 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
 
     // Separate Project's shareable link: P creates it in the browser, T joins it.
     const p = await pageFor(browser, "P", baseURL!);
-    await openPartnerParticipants(p, names.other);
+    await openPartnerParticipants(p, ids.other, ids.otherPartnership);
     await p.getByTestId("participation-tab-invitations").click();
     await p.getByTestId("create-registration-link").click();
     // Text-free: the created link input carries a value (functional proof).
@@ -1593,12 +1586,7 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
       c.locator(`a[href$="/projects/${ids.main}"]`).filter({ visible: true }),
     ).toBeVisible();
     await expect(c.locator(`a[href$="/projects/${ids.other}"]`)).toHaveCount(0);
-    await c
-      .locator(`a[href$="/projects/${ids.main}"]`)
-      .filter({ visible: true })
-      .click();
-    await c.locator('a[href*="/partnerships/"][href$="/participations"]').click();
-    await expect(c.getByTestId("project-participations")).toBeVisible();
+    await openProjectPartnership(c, ids.main, ids.partnership);
     // Text-free: membership proven by assertJoined DB proof in this flow (no email copy).
     // (Joined-card presence already proven by the section assertion above.)
     await c.getByTestId("participation-tab-organizers").click();

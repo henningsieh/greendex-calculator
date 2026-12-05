@@ -20,7 +20,6 @@ export const HostedProjectOptionSchema = projectColumns.pick({
   id: true,
   name: true,
 });
-export type HostedProjectOption = z.infer<typeof HostedProjectOptionSchema>;
 
 export const PROJECT_NAME_MAX_LENGTH = 200;
 export const PROJECT_LOCATION_MAX_LENGTH = 200;
@@ -182,7 +181,7 @@ export const HostedProjectListInputSchema = ProjectListInputBaseSchema.safeExten
 
 export const PartnerProjectListInputSchema = ProjectListInputBaseSchema;
 
-export const ProjectListRowSchema = projectColumns
+const ProjectListRowSchema = projectColumns
   .pick({
     id: true,
     name: true,
@@ -217,7 +216,14 @@ export const HostedProjectListSchema = z.object({
 
 export const PartnerProjectListSchema = z.object({
   scope: z.literal("partner"),
-  rows: z.array(ProjectListRowSchema).max(100),
+  rows: z
+    .array(
+      ProjectListRowSchema.extend({
+        partnershipId: createSelectSchema(projectPartnerOrganizationsTable).shape
+          .id,
+      }),
+    )
+    .max(100),
   previousCursor: z.string().optional(),
   nextCursor: z.string().optional(),
   metrics: z.object({
@@ -271,7 +277,7 @@ const ProjectPartnershipColumns = createSelectSchema(
   projectPartnerOrganizationsTable,
 );
 
-const ProjectPartnershipSummarySchema = z.object({
+export const ProjectPartnershipSummarySchema = z.object({
   claimStatus: ProjectClaimStatusSchema.nullable(),
   id: ProjectPartnershipColumns.shape.id,
   organizationId: ProjectPartnershipColumns.shape.organizationId,
@@ -279,10 +285,6 @@ const ProjectPartnershipSummarySchema = z.object({
   assignedAt: ProjectPartnershipColumns.shape.createdAt,
   updatedAt: ProjectPartnershipColumns.shape.updatedAt,
 });
-
-export type ProjectPartnershipSummary = z.infer<
-  typeof ProjectPartnershipSummarySchema
->;
 
 export const ProjectDetailSchema = z.discriminatedUnion("relationship", [
   ProjectDetailBaseSchema.extend({

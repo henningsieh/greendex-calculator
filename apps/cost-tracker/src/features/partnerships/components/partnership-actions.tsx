@@ -3,12 +3,32 @@
 import { useTranslations } from "@greendex/i18n/client";
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { LinkIcon, MailPlusIcon } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
-import { AddActionsMenu } from "@/components/add-actions-menu";
+import {
+  AddActionsMenu,
+  SmallAddActionsMenuSkeleton,
+} from "@/components/add-actions-menu";
+import { PageActionBar } from "@/components/page-action-bar";
+import type {
+  PageAction,
+  PageActionTrigger,
+} from "@/components/page-action-bar/types";
 import { AssignOrganizationDialog } from "@/features/partnerships/components/project-partnership-assigner";
 import { CreateSetupLinkDialog } from "@/features/partnerships/components/setup-link";
 import { orpcQuery } from "@/lib/orpc/orpc";
+
+const addPartnerLabel = "setup.addPartner";
+
+export function SecondaryPartnershipActionsSkeleton() {
+  const t = useTranslations("partnerships");
+  return (
+    <SmallAddActionsMenuSkeleton
+      label={t(addPartnerLabel)}
+      testId="partnership-actions-menu-loading"
+    />
+  );
+}
 
 /**
  * Partnership actions menu: one menu button carrying both setup dialogs.
@@ -24,6 +44,7 @@ export function PartnershipActions({
   projectId,
   organizationId,
   tone = "primary",
+  pageActions = false,
 }: {
   /** Preselects the Hosted Project (and locks it) for both dialogs. */
   projectId?: string;
@@ -31,6 +52,7 @@ export function PartnershipActions({
   organizationId?: string;
   /** Secondary card contexts use the compact outline trigger. */
   tone?: "primary" | "secondary";
+  pageActions?: boolean;
 } = {}) {
   const t = useTranslations("partnerships");
   const [projects, organizations] = useSuspenseQueries({
@@ -45,31 +67,53 @@ export function PartnershipActions({
   });
   const [inviteOpen, setInviteOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
+  const trigger = useRef<PageActionTrigger>(null);
+  const fallback = useRef<HTMLDivElement>(null);
+  const finalFocus = () => trigger.current?.() ?? fallback.current;
   const small = tone === "secondary";
+  const items = [
+    {
+      label: t("setup.invitePartner"),
+      icon: <MailPlusIcon aria-hidden="true" />,
+      testId: "new-setup-link",
+      onSelect: () => setInviteOpen(true),
+    },
+    {
+      label: t("setup.assignPartner"),
+      icon: <LinkIcon aria-hidden="true" />,
+      testId: "assign-organization",
+      onSelect: () => setAssignOpen(true),
+    },
+  ];
+  const actions = items.map((item, index): PageAction => ({
+    kind: "command",
+    id: item.testId,
+    label: item.label,
+    icon: item.icon,
+    primary: index === 0,
+    onSelect: (element) => {
+      trigger.current = element;
+      item.onSelect();
+    },
+  }));
 
   return (
     <>
-      <AddActionsMenu
-        label={t("setup.addPartner")}
-        testId="partnership-actions-menu"
-        small={small}
-        wrapOnNarrow={!projectId && !organizationId && !small}
-        items={[
-          {
-            label: t("setup.invitePartner"),
-            icon: <MailPlusIcon aria-hidden="true" />,
-            testId: "new-setup-link",
-            onSelect: () => setInviteOpen(true),
-          },
-          {
-            label: t("setup.assignPartner"),
-            icon: <LinkIcon aria-hidden="true" />,
-            testId: "assign-organization",
-            onSelect: () => setAssignOpen(true),
-          },
-        ]}
-      />
+      {pageActions ? (
+        <div ref={fallback} tabIndex={-1}>
+          <PageActionBar actions={actions} />
+        </div>
+      ) : (
+        <AddActionsMenu
+          label={t(addPartnerLabel)}
+          testId="partnership-actions-menu"
+          small={small}
+          wrapOnNarrow={!projectId && !organizationId && !small}
+          items={items}
+        />
+      )}
       <CreateSetupLinkDialog
+        finalFocus={pageActions ? finalFocus : undefined}
         onOpenChange={setInviteOpen}
         open={inviteOpen}
         projectId={projectId}
@@ -77,6 +121,7 @@ export function PartnershipActions({
         showTrigger={false}
       />
       <AssignOrganizationDialog
+        finalFocus={pageActions ? finalFocus : undefined}
         onOpenChange={setAssignOpen}
         open={assignOpen}
         organizationId={organizationId}
@@ -114,25 +159,40 @@ export function PartnershipShortcutLinks({
   });
   const [inviteOpen, setInviteOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
+  const invite = (label: ReactNode) => (
+    <button
+      className="font-medium underline decoration-brand underline-offset-4 hover:decoration-2"
+      data-testid="invite-partnership-link"
+      onClick={() => setInviteOpen(true)}
+      type="button"
+    >
+      {label}
+    </button>
+  );
+  const assign = (label: ReactNode) => (
+    <button
+      className="font-medium underline decoration-brand underline-offset-4 hover:decoration-2"
+      data-testid="assign-partnership-link"
+      onClick={() => setAssignOpen(true)}
+      type="button"
+    >
+      {label}
+    </button>
+  );
   return (
     <>
-      <button
-        className="font-medium underline decoration-brand underline-offset-4 hover:decoration-2"
-        data-testid="invite-partnership-link"
-        onClick={() => setInviteOpen(true)}
-        type="button"
-      >
-        {t("setup.invitePartner")}
-      </button>{" "}
-      {t("setup.orSeparator")}{" "}
-      <button
-        className="font-medium underline decoration-brand underline-offset-4 hover:decoration-2"
-        data-testid="assign-partnership-link"
-        onClick={() => setAssignOpen(true)}
-        type="button"
-      >
-        {t("setup.assignPartner")}
-      </button>
+      {projectId ? (
+        <>
+          {invite(t("setup.invitePartner"))} {t("setup.orSeparator")}{" "}
+          {assign(t("setup.assignPartner"))}
+        </>
+      ) : (
+        t.rich("manager.noneWithActions", {
+          invite,
+          assign,
+          strong: (label) => <strong>{label}</strong>,
+        })
+      )}
       <CreateSetupLinkDialog
         onOpenChange={setInviteOpen}
         open={inviteOpen}

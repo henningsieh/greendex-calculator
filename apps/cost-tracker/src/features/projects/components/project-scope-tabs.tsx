@@ -8,8 +8,8 @@ import {
   SectionTabsTrigger,
 } from "@/components/section-tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import type { ProjectListScopeAvailability } from "@/features/projects/list-query-options";
 import type { ProjectListQueryState } from "@/features/projects/types";
+import type { ProjectListScopeAvailability } from "@/features/projects/types";
 
 /**
  * Hosted / Partner scope tabs. Above the Suspense boundary on purpose:
