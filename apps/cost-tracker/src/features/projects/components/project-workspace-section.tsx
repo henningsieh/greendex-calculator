@@ -14,10 +14,8 @@ export async function ProjectWorkspaceSection({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  // Presentation-only: the dialogs re-enforce on every call. Fail closed.
-  const partnershipPermission = canManagePartnerships("create");
   const queryClient = getQueryClient();
-  await queryClient
+  const project = await queryClient
     .query(
       orpcQuery.projects.get.queryOptions({
         input: { projectId: id },
@@ -25,6 +23,12 @@ export async function ProjectWorkspaceSection({
       }),
     )
     .catch(swallowPrefetchError);
+  // Presentation-only: the dialogs re-enforce on every call. Start the
+  // optional grant after the Project read, and only when its card can use it.
+  const partnershipPermission =
+    project?.relationship === "hosted" && !project.archived
+      ? canManagePartnerships("create")
+      : false;
 
   return (
     <HydrateClient client={queryClient}>

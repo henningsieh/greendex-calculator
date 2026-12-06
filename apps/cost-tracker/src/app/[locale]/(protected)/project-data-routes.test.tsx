@@ -495,6 +495,11 @@ describe("Cost Tracker Project data routes", () => {
 
   it("starts the Project read before the optional partnership grant resolves", async () => {
     const grant = Promise.withResolvers<boolean>();
+    mocks.query.mockResolvedValueOnce({
+      id: "project-1",
+      relationship: "hosted",
+      archived: false,
+    });
     mocks.hasCostTrackerPermissions.mockReturnValueOnce(grant.promise);
 
     render(
