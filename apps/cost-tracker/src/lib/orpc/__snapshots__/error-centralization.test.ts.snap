@@ -532,7 +532,7 @@ exports[`centralized error guardrails > pins the complete situation matrix indep
   },
   "projectArchiveBlocked": {
     "code": "CONFLICT",
-    "message": "Every Partnership must have a paid or rejected Claim before the Project can be archived.",
+    "message": "Every Project Partnership must have a paid or rejected Claim before the Project can be archived.",
     "reason": "PROJECT_ARCHIVE_BLOCKED",
     "status": 409,
   },
