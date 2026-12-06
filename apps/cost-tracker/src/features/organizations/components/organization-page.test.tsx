@@ -52,6 +52,12 @@ vi.mock("@/lib/orpc/orpc", () => ({
       getSettings: {
         queryOptions: () => ({ queryKey: ["settings"], queryFn: mocks.settings }),
       },
+      inviteMember: {
+        mutationOptions: (options: object) => ({
+          ...options,
+          mutationKey: ["invite-member"],
+        }),
+      },
       updateSettings: {
         mutationOptions: (options: object) => ({
           ...options,

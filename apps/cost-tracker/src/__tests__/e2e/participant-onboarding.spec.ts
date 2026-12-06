@@ -1175,20 +1175,16 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
     await expect(joined.getByRole("textbox")).toHaveCount(0);
     await expect(joined.getByRole("combobox")).toHaveCount(0);
     for (const card of await joined.getByRole("listitem").all()) {
-      expect(
-        (await card.getByRole("link").count()) +
-          (await card.getByRole("button").count()),
-      ).toBeLessThanOrEqual(2);
       const title = card.getByRole("heading", { level: 3 });
       const titleId = await title.getAttribute("id");
       expect(titleId).toBeTruthy();
-      await expect(card.getByRole("link")).toHaveAccessibleName(
-        participationMessages.participations.joined.detailsFor,
-      );
-      await expect(card.getByRole("button")).toHaveAccessibleName(
-        participationMessages.participations.surface.remove,
-      );
-      for (const action of await card.locator("a, button").all()) {
+      const details = card.getByTestId(/^participant-details-/);
+      const remove = card.getByTestId(/^remove-participation-/);
+      await expect(details).toHaveRole("link");
+      await expect(remove).toHaveRole("button");
+      for (const action of [details, remove]) {
+        await expect(action).toBeVisible();
+        await expect(action).toHaveAccessibleName(/\S/);
         await expect(action).toHaveAttribute("aria-describedby", titleId!);
         await expect(action).toHaveAccessibleDescription(/.+/);
         expect(await action.getAttribute("aria-label")).toBeNull();

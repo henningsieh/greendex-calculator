@@ -572,6 +572,7 @@ test.describe.serial("Claim review journey 25–26", () => {
       );
       await expect(
         host
+          .getByTestId("protected-page-body")
           .getByTestId("claim-review")
           .locator('[data-review-status="submitted"]'),
       ).toBeVisible();
@@ -670,7 +671,9 @@ test.describe.serial("Claim review journey 25–26", () => {
     await host.goto(reviewURL);
     await expect(projectLink).toBeVisible();
     await host.setViewportSize({ width: 1280, height: 720 });
-    const review = host.getByTestId("claim-review");
+    const review = host
+      .getByTestId("protected-page-body")
+      .getByTestId("claim-review");
     await expect(
       review.locator('[data-review-status="submitted"]'),
     ).toBeVisible();
@@ -866,7 +869,9 @@ test.describe.serial("Claim review journey 25–26", () => {
     expect(reviewURL).toBeTruthy();
     const host = await pageFor(browser, "H", baseURL!);
     await host.goto(reviewURL);
-    const review = host.getByTestId("claim-review");
+    const review = host
+      .getByTestId("protected-page-body")
+      .getByTestId("claim-review");
     await expect(
       review.locator('[data-review-status="submitted"]'),
     ).toBeVisible();
