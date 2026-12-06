@@ -12,7 +12,7 @@ function pageRead(
   if (/^\/claims\/?$/.test(pathname)) {
     return (client) => client.claimQueuePageAccess();
   }
-  if (/^\/partner-organizations\/?$/.test(pathname)) {
+  if (/^\/partners\/?$/.test(pathname)) {
     return (client) => client.partnershipListPageAccess();
   }
   if (/^\/organization(?:\/team)?\/?$/.test(pathname)) {

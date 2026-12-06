@@ -1181,6 +1181,22 @@ describe("projects procedures", () => {
       }
     });
 
+    it("returns each Partner's own Partnership ID for the same Project", async () => {
+      const input = { pageSize: 25, search: "Alpha Workshop" } as const;
+      const hosted = await client.projects.listHosted(input);
+      expect(hosted.rows.map(({ id }) => id)).toEqual([alphaId]);
+      expect(hosted.rows[0]).not.toHaveProperty("partnershipId");
+
+      for (const [organizationId, partnershipId] of [
+        [partnerId, SEED_IDS.partnership.projectListPartnershipIds0],
+        [secondPartnerId, SEED_IDS.partnership.projectListPartnershipIds2],
+      ] as const) {
+        useActiveOrganization(organizationId);
+        const partner = await client.projects.listPartner(input);
+        expect(partner.rows).toEqual([{ ...hosted.rows[0], partnershipId }]);
+      }
+    });
+
     it("returns the same empty shape for invisible projects as for gibberish (no search oracle)", async () => {
       // #377: the response must not reveal whether a searched name exists
       // outside the caller's scope. "Foreign Partner Project" belongs to
@@ -1395,7 +1411,12 @@ describe("projects procedures", () => {
     it("lists exactly the assigned Project", async () => {
       const result = await client.projects.listPartner({ pageSize: 25 });
       expect(result.scope).toBe("partner");
-      expect(result.rows.map((row) => row.id)).toEqual([assignedProject]);
+      expect(result.rows).toEqual([
+        expect.objectContaining({
+          id: assignedProject,
+          partnershipId: assignedPartnership,
+        }),
+      ]);
       expect(result.metrics.whole.projectCount).toBe(1);
     });
 

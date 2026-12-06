@@ -14,7 +14,6 @@ const mocks = vi.hoisted(() => ({
   connection: vi.fn().mockResolvedValue(undefined),
   getSession: vi.fn(),
   listMemberships: vi.fn(),
-  canManageOrganization: vi.fn(),
   canViewPartnerNetwork: vi.fn(),
   cookies: vi.fn(),
 }));
@@ -37,7 +36,6 @@ vi.mock("@/lib/orpc/orpc", () => ({
 }));
 
 vi.mock("@/features/organizations/access", () => ({
-  canManageOrganization: mocks.canManageOrganization,
   canViewPartnerNetwork: mocks.canViewPartnerNetwork,
 }));
 
@@ -110,7 +108,6 @@ describe("ProtectedLayout Organization context", () => {
       entryContext: "direct",
       availableActions: [{ kind: "continue", destination: "/projects" }],
     });
-    mocks.canManageOrganization.mockResolvedValue(true);
     mocks.canViewPartnerNetwork.mockResolvedValue(true);
     mocks.cookies.mockResolvedValue({ get: () => undefined });
   });
@@ -191,6 +188,29 @@ describe("ProtectedLayout Organization context", () => {
 
     expect(html).toContain("Staff shell; switcher hidden for org-b");
   });
+
+  it.each([
+    ["admin,participant", true],
+    ["project-coordinator", false],
+    ["participant", false],
+  ])(
+    "uses the active Membership (%s) for Organization navigation",
+    async (role, visible) => {
+      mocks.getSession.mockResolvedValue(session("org-b"));
+      mocks.listMemberships.mockResolvedValue([
+        ownerMembership,
+        { ...participantMembership, role },
+      ]);
+
+      const html = renderToStaticMarkup(
+        <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="UTC">
+          {await ProtectedShell({ children: <p /> })}
+        </NextIntlClientProvider>,
+      );
+
+      expect(html).toContain(`data-organization="${visible}"`);
+    },
+  );
 });
 
 it("streams neutral chrome before the session gate resolves", async () => {
@@ -207,7 +227,6 @@ it("streams neutral chrome before the session gate resolves", async () => {
     availableActions: [{ kind: "continue", destination: "/projects" }],
   });
   mocks.listMemberships.mockResolvedValue([ownerMembership]);
-  mocks.canManageOrganization.mockResolvedValue(false);
   mocks.canViewPartnerNetwork.mockResolvedValue(false);
   const destination = new PassThrough();
   let html = "";
@@ -240,7 +259,7 @@ it("streams neutral chrome before the session gate resolves", async () => {
   await complete;
   expect(html).toContain("Staff shell");
   expect(html).toContain("Private child");
-  expect(html).toContain('data-organization="false"');
+  expect(html).toContain('data-organization="true"');
   expect(html).toContain('data-partner-network="false"');
 });
 

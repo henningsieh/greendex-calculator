@@ -1,5 +1,5 @@
-import "server-only";
 import { db } from "@greendex/database";
+import "server-only";
 import {
   claimsTable as claims,
   partnershipPayoutAccountsTable as selections,
@@ -14,12 +14,12 @@ import {
   evaluateClaimTransition,
 } from "@/features/claims/claim-lifecycle";
 import { lockClaimScope } from "@/features/claims/procedures/claim-locks";
-import { PayoutAccountCreateSchema } from "@/features/claims/validation-schemas";
 import {
+  CreatePayoutAccountInputSchema,
+  SelectPayoutAccountInputSchema,
   ClaimDraftSchema,
   ClaimPartnershipInputSchema,
   ClaimStatusSchema,
-  PayoutAccountIdSchema,
 } from "@/features/claims/validation-schemas";
 import { requirePartnerCoordination } from "@/features/partnerships/procedures/coordination";
 import { createSituationErrors } from "@/lib/orpc/errors";
@@ -149,13 +149,7 @@ export const listPayoutAccounts = authorized
 
 /** Create an Organization-owned account without selecting it or starting a Claim. */
 export const createPayoutAccount = authorized
-  .input(
-    ClaimPartnershipInputSchema.extend(PayoutAccountCreateSchema.shape).extend({
-      bic: PayoutAccountCreateSchema.shape.bic
-        .optional()
-        .transform((value) => value || null),
-    }),
-  )
+  .input(CreatePayoutAccountInputSchema)
   .output(accountSchema)
   .meta(
     openapi({
@@ -189,11 +183,7 @@ export const createPayoutAccount = authorized
 
 /** Select by reference on the Partnership, without starting a Claim. */
 export const selectPayoutAccount = authorized
-  .input(
-    ClaimPartnershipInputSchema.extend({
-      payoutAccountId: PayoutAccountIdSchema,
-    }),
-  )
+  .input(SelectPayoutAccountInputSchema)
   .output(z.object({ partnershipId: z.string(), payoutAccountId: z.string() }))
   .meta(
     openapi({

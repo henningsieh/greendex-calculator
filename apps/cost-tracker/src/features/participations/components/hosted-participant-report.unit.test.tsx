@@ -8,6 +8,7 @@ import { renderWithMessages as render } from "@/__tests__/render-with-messages";
 const mocks = vi.hoisted(() => ({
   report: {} as Record<string, unknown>,
   project: vi.fn(),
+  loadReport: vi.fn(),
 }));
 
 vi.mock("@/lib/orpc/orpc", () => ({
@@ -25,7 +26,7 @@ vi.mock("@/lib/orpc/orpc", () => ({
       listHostedReport: {
         queryOptions: ({ input }: { input: { projectId: string } }) => ({
           queryKey: ["participants-report", input.projectId],
-          queryFn: async () => mocks.report,
+          queryFn: mocks.loadReport,
         }),
       },
     },
@@ -41,6 +42,7 @@ vi.mock("@/features/partnerships/components/partnership-actions", () => ({
 }));
 
 import { HostedParticipantReport } from "@/features/participations/components/hosted-participant-report";
+import { HostedParticipantsSkeleton } from "@/features/participations/components/loading-skeletons";
 
 const participant = (name: string, agreement: "completed" | "pending") => ({
   id: `participation-${name}`,
@@ -81,6 +83,8 @@ function renderReport(canManage = false, archived = false) {
 beforeEach(() => {
   mocks.project.mockReset();
   mocks.project.mockResolvedValue(null);
+  mocks.loadReport.mockReset();
+  mocks.loadReport.mockImplementation(async () => mocks.report);
   mocks.report = {
     projectId: "project-1",
     agreement: { versionId: "fixture-v1", published: true },
@@ -102,6 +106,79 @@ beforeEach(() => {
 });
 
 describe("Hosting Participant view", { timeout: 20_000 }, () => {
+  it("shows authorized Project facts while the report waits, then reveals real counts and Participants", async () => {
+    const project = {
+      name: "Carbon Footprint Workshop",
+      location: "Berlin",
+      country: "DE",
+      startDate: new Date("2026-03-10T00:00:00Z"),
+      endDate: new Date("2026-03-15T00:00:00Z"),
+      archived: true,
+      partnerOrganizations: [
+        { organizationName: "Alpha Mobility" },
+        { organizationName: "Beta Mobility" },
+      ],
+    };
+    const { promise, resolve } = Promise.withResolvers<typeof mocks.report>();
+    mocks.loadReport.mockReturnValue(promise);
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <Suspense fallback={<HostedParticipantsSkeleton project={project} />}>
+          <HostedParticipantReport projectId="project-1" project={project} />
+        </Suspense>
+      </QueryClientProvider>,
+      { locale: "de" },
+    );
+
+    function expectProjectFacts() {
+      const card = screen.getByTestId("participation-project-header");
+      expect(within(card).getByRole("heading", { level: 2 })).toHaveAttribute(
+        "data-project-name",
+        "Carbon Footprint Workshop",
+      );
+      expect(card.querySelector('[data-country="DE"]')).toHaveAttribute(
+        "data-place",
+        "Berlin",
+      );
+      expect(
+        Array.from(card.querySelectorAll("[data-partner-name]"), (node) =>
+          node.getAttribute("data-partner-name"),
+        ),
+      ).toEqual(["Alpha Mobility", "Beta Mobility"]);
+      expect(within(card).getByTestId("project-archived-status")).toBeVisible();
+      return within(screen.getByTestId("project-metrics"));
+    }
+
+    expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
+    const pending = expectProjectFacts();
+    const pendingMetrics = pending.getAllByRole("definition");
+    expect(pendingMetrics).toHaveLength(2);
+    for (const metric of pendingMetrics)
+      expect(metric).not.toHaveAttribute("data-metric-value");
+    expect(pending.getAllByTestId("loading-skeleton")).toHaveLength(2);
+    expect(screen.getByTestId("report-organization-loading")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+
+    resolve(mocks.report);
+    expect(
+      await screen.findByTestId("report-participant-participation-Zoe"),
+    ).toBeVisible();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    const ready = expectProjectFacts();
+    expect(
+      ready
+        .getAllByRole("definition")
+        .map((node) => node.getAttribute("data-metric-value")),
+    ).toEqual(["2", "1"]);
+    expect(ready.queryByTestId("loading-skeleton")).not.toBeInTheDocument();
+  });
+
   it("recovers project details without a prefetched project and displays only hosted details", async () => {
     mocks.project.mockResolvedValue({
       relationship: "hosted",

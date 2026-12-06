@@ -1,11 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Suspense } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
-import type { ProjectListState } from "@/features/projects/list-query-options";
 
 const mocks = vi.hoisted(() => ({
   refetch: vi.fn(),
@@ -90,6 +89,7 @@ vi.mock("@/features/projects/list-query-options", async (importOriginal) => {
 
 import { CreateProjectDialog } from "@/features/projects/components/create-project-dialog";
 import { ProjectList } from "@/features/projects/components/project-list";
+import type { ProjectListState } from "@/features/projects/types";
 
 function renderList(withCreation = false) {
   const queryClient = new QueryClient({
@@ -158,15 +158,15 @@ describe("Project list", { timeout: 20_000 }, () => {
         { timeout: 10_000 },
       ),
     ).toBeTruthy();
-    // Counts moved into the results module (project-list-results.tsx): the
-    // section keeps data-testid="project-list" while the inner results node
-    // carries the data-project-count attributes.
-    const counts = screen
-      .getByTestId("project-list")
-      .querySelector("[data-project-count]");
-    expect(counts).toBeTruthy();
-    expect(counts).toHaveAttribute("data-project-count", "3");
-    expect(counts).toHaveAttribute("data-filtered-project-count", "1");
+    const metrics = screen.getByTestId("project-list-metrics");
+    const results = metrics.closest("[data-project-count]");
+    expect(results).toHaveAttribute("data-project-count", "3");
+    expect(results).toHaveAttribute("data-filtered-project-count", "1");
+    expect(within(metrics).getAllByRole("definition")).toHaveLength(2);
+    expect(results).toContainElement(
+      screen.getByTestId("project-link-project-1"),
+    );
+    expect(results).toContainElement(screen.getByTestId("next-project-page"));
     expect(screen.queryByTestId("project-window-project-1")).toBeNull();
     expect(screen.getByTestId("project-column-header-startDate")).toBeVisible();
     expect(screen.getByTestId("project-column-header-endDate")).toBeVisible();
@@ -188,7 +188,7 @@ describe("Project list", { timeout: 20_000 }, () => {
     ).toBe("/en-GB/projects/project-1/participants");
   });
 
-  it("moves the card Participants destination into its own footer", async () => {
+  it("keeps the card destinations independently focusable", async () => {
     renderList();
 
     const cardLink = await screen.findByTestId(
@@ -199,20 +199,20 @@ describe("Project list", { timeout: 20_000 }, () => {
     expect(cardLink.getAttribute("href")).toBe(
       "/en-GB/projects/project-1/participants",
     );
-    // Same shape as the submitted-Claim cards: the footer below a hairline
-    // separates the navigation from the card's data list.
-    expect(cardLink.closest("dl")).toBeNull();
-    expect(cardLink.parentElement).toHaveClass("border-t");
+    const title = screen.getByTestId("project-link-project-1-card");
+    expect(title).toHaveAttribute("href", "/en-GB/projects/project-1");
+    title.focus();
+    expect(title).toHaveFocus();
+    cardLink.focus();
+    expect(cardLink).toHaveFocus();
   });
 
-  it("places the status badge next to the card title, not in the details", async () => {
+  it("shows each project's status on its card", async () => {
     renderList();
     const title = await screen.findByTestId("project-link-project-1-card");
     const card = title.closest("[data-project-id]");
     const badge = card?.querySelector("[data-status]");
     expect(badge).toHaveAttribute("data-status", "open");
-    expect(badge?.parentElement).toBe(title.parentElement);
-    expect(card?.querySelector("dl [data-status]")).toBeNull();
   });
 
   it("renders the Project country as a sortable table column", async () => {

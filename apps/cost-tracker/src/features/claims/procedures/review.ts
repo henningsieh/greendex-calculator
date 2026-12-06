@@ -1,5 +1,5 @@
-import "server-only";
 import { db } from "@greendex/database";
+import "server-only";
 import {
   organization,
   projectsTable as projects,
@@ -22,20 +22,19 @@ import { z } from "zod";
 import {
   claimReviewTransition,
   evaluateClaimTransition,
-  type ClaimReviewDecision,
   isClaimReviewable,
-  MAX_CLAIM_REASON_LENGTH,
 } from "@/features/claims/claim-lifecycle";
 import { lockClaimScope } from "@/features/claims/procedures/claim-locks";
 import { equalAllocation } from "@/features/claims/reimbursement";
-import { ClaimInputSchema } from "@/features/claims/validation-schemas";
+import type { ClaimReviewDecision } from "@/features/claims/types";
+import {
+  ReviewClaimInputSchema as reviewInput,
+  ClaimInputSchema,
+} from "@/features/claims/validation-schemas";
 import { requirePartnerCoordination } from "@/features/partnerships/procedures/coordination";
 import { createSituationErrors } from "@/lib/orpc/errors";
 import { authorized } from "@/lib/orpc/middleware";
 
-const reviewInput = ClaimInputSchema.extend({
-  reason: z.string().trim().max(MAX_CLAIM_REASON_LENGTH).optional(),
-});
 const result = z.object({
   id: z.string(),
   status: z.enum(["correction_requested", "approved", "rejected", "submitted"]),

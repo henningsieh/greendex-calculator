@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 
 import { PartnershipParticipantsSkeleton } from "@/features/participations/components/loading-skeletons";
+import type { ParticipantCoordinationActionResult } from "@/features/participations/components/participant-coordination-actions";
 import {
   ParticipantCoordinationFrame,
   ParticipantCoordinationRetry,
@@ -12,6 +13,7 @@ import { PartnershipParticipantsSection } from "@/features/participations/compon
 import { hasCostTrackerPermissions } from "@/lib/orpc/middleware";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import { isPresentationRefusal } from "@/lib/orpc/presentation-refusal";
+import type { Outputs } from "@/lib/orpc/router";
 import { getSession, hasOrganizationMembership } from "@/lib/session";
 import { getQueryClient } from "@/lib/tanstack-react-query/hydration";
 
@@ -21,17 +23,14 @@ function ignorePreparationRefusal(error: unknown) {
 
 async function prepareFrame(partnershipId: string) {
   const queryClient = getQueryClient();
-  const [scope, session] = await Promise.all([
-    queryClient
-      .query(
-        orpcQuery.projectPartnerships.getScope.queryOptions({
-          input: { partnershipId },
-          meta: { costTrackerORPC: true },
-        }),
-      )
-      .catch(ignorePreparationRefusal),
-    getSession(),
-  ]);
+  const scope = await queryClient
+    .query(
+      orpcQuery.projectPartnerships.getScope.queryOptions({
+        input: { partnershipId },
+        meta: { costTrackerORPC: true },
+      }),
+    )
+    .catch(ignorePreparationRefusal);
   const project =
     scope &&
     (await queryClient
@@ -42,31 +41,43 @@ async function prepareFrame(partnershipId: string) {
         }),
       )
       .catch(ignorePreparationRefusal));
-  const partnerProject =
-    project?.relationship === "partner" &&
-    project.id === scope?.projectId &&
-    project.partnership.id === partnershipId
-      ? project
-      : undefined;
-  const organizationId = session?.session.activeOrganizationId;
-  const canCreate =
-    partnerProject && organizationId && session?.user.id
-      ? await headers()
-          .then((h) => hasCostTrackerPermissions(h, PROJECT_PARTICIPATION_CREATE))
-          .catch(ignorePreparationRefusal)
-      : false;
-
   return {
-    partnerProject,
-    action:
-      canCreate && partnerProject && organizationId && session?.user.id
-        ? {
-            userId: session.user.id,
-            organizationId,
-            archived: partnerProject.archived,
-          }
+    partnerProject:
+      project?.relationship === "partner" &&
+      project.id === scope?.projectId &&
+      project.partnership.id === partnershipId
+        ? project
         : undefined,
   };
+}
+
+async function prepareAction(
+  project: Extract<Outputs["projects"]["get"], { relationship: "partner" }>,
+): Promise<ParticipantCoordinationActionResult> {
+  try {
+    const session = await getSession();
+    const organizationId = session?.session.activeOrganizationId;
+    if (!organizationId || !session?.user.id) return;
+    if (
+      await hasCostTrackerPermissions(
+        await headers(),
+        PROJECT_PARTICIPATION_CREATE,
+      )
+    ) {
+      return {
+        userId: session.user.id,
+        organizationId,
+        archived: project.archived,
+      };
+    }
+  } catch (error) {
+    unstable_rethrow(error);
+    if (isPresentationRefusal(error)) return;
+    console.error("[participations] action preparation failed", {
+      type: error instanceof Error ? error.name : typeof error,
+    });
+    return "retry";
+  }
 }
 
 export default async function PartnershipParticipantsPage({
@@ -98,8 +109,8 @@ export default async function PartnershipParticipantsPage({
           : undefined
       }
       description={t("coordinateDescription")}
-      action={prepared?.action}
-      bodyFallback={<PartnershipParticipantsSkeleton />}
+      action={partnerProject ? prepareAction(partnerProject) : undefined}
+      bodyFallback={<PartnershipParticipantsSkeleton project={partnerProject} />}
     >
       {prepared ? (
         <PartnershipParticipantsSection

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CostSaveInputSchema } from "@/features/claims/cost-validation";
+import { CostSaveInputSchema } from "@/features/claims/validation-schemas";
 
 const base = {
   partnershipId: "partnership",

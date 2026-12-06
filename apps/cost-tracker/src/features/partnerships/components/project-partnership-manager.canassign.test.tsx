@@ -44,38 +44,36 @@ const existingPartnership = {
   updatedAt: new Date("2026-02-01T12:00:00.000Z"),
 };
 
-async function renderManager(canAssign: boolean) {
+async function renderManager(canRemove: boolean) {
   const queryClient = createQueryClient();
   render(
     <QueryClientProvider client={queryClient}>
-      <ProjectPartnershipManager canAssign={canAssign} />
+      <ProjectPartnershipManager canRemove={canRemove} />
     </QueryClientProvider>,
   );
-  await screen.findByTestId(
-    `partnership-row-${existingPartnership.organizationId}`,
-  );
+  await screen.findByTestId(`partnership-row-${existingPartnership.id}`);
 }
 
-describe("ProjectPartnershipManager canAssign gate", () => {
+describe("ProjectPartnershipManager canRemove gate", () => {
   beforeEach(() => {
     mocks.listQuery.mockReset().mockResolvedValue([existingPartnership]);
   });
 
-  it("hides removal controls when canAssign is false", async () => {
+  it("hides removal controls when canRemove is false", async () => {
     await renderManager(false);
 
     expect(mocks.listQuery).toHaveBeenCalled();
     expect(
-      screen.queryByTestId(`remove-partnership-${existingPartnership.id}`),
+      screen.queryByTestId(`partnership-actions-${existingPartnership.id}`),
     ).toBeNull();
   });
 
-  it("shows removal controls when canAssign is true", async () => {
+  it("shows removal controls when canRemove is true", async () => {
     await renderManager(true);
 
     expect(mocks.listQuery).toHaveBeenCalled();
     expect(
-      screen.getByTestId(`remove-partnership-${existingPartnership.id}`),
+      screen.getByTestId(`partnership-actions-${existingPartnership.id}`),
     ).toBeTruthy();
   });
 });

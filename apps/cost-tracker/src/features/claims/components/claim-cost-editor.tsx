@@ -21,7 +21,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
 import { ClaimCostRecords } from "@/features/claims/components/claim-cost-records";
-import { CostSaveInputSchema } from "@/features/claims/cost-validation";
+import { CostSaveInputSchema } from "@/features/claims/validation-schemas";
 import { getORPCErrorPresentation } from "@/lib/orpc/error-message";
 import { orpc } from "@/lib/orpc/orpc";
 import type { Outputs } from "@/lib/orpc/router";

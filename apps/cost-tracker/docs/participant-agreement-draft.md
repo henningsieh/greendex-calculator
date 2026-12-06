@@ -1,6 +1,6 @@
 # Participant Agreement — Development Draft Only
 
-Status: `eu-erasmus-dev-v1` is wired into the Cost Tracker development onboarding pages. It is **fictional test copy, not counsel-approved legal text**. Never use this version for real Participants or production onboarding. The application currently does not enforce a production-only block: deployment owners must ensure this draft cannot be used in production.
+Status: `eu-erasmus-dev-v2` is wired into the Cost Tracker development onboarding pages. It is **fictional test copy, not counsel-approved legal text**. Never use this version for real Participants or production onboarding. The application currently does not enforce a production-only block: deployment owners must ensure this draft cannot be used in production.
 
 The exact UTF-8 bytes of `AGREEMENT_COPY` in [`participant-agreement.ts`](../src/features/participant-onboarding/participant-agreement.ts) are SHA-256 hashed into `CURRENT_PARTICIPANT_AGREEMENT_VERSION.contentHash`; a test guards against drift. Acceptance records the version and hash as evidence of terms acceptance, **not GDPR consent**. Acceptance is app-wide for a User and a new version requires renewed acceptance.
 

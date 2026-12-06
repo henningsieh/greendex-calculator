@@ -1,0 +1,43 @@
+.initialMore {
+  display: none;
+}
+
+@supports (container-type: inline-size) and (inline-size: 1cqi) {
+  .pair {
+    display: flex;
+    container-type: inline-size;
+  }
+
+  .pair > .witness {
+    position: static;
+    order: 1;
+    flex: none;
+    inline-size: max-content;
+    max-inline-size: calc(100% + 1px);
+    /* Leave 1px in the gate at an exact fit, but less when the pair overflows. */
+    margin-inline-start: -1px;
+    block-size: 0;
+    overflow: clip;
+  }
+
+  .gate {
+    container: page-actions-fit / inline-size;
+    flex: 1 0 0px;
+    min-inline-size: 0;
+    inline-size: 100cqi;
+  }
+
+  .row {
+    inline-size: inherit;
+  }
+
+  @container page-actions-fit (inline-size < 1px) {
+    .initialSecondary {
+      display: none;
+    }
+
+    .initialMore {
+      display: inline-flex;
+    }
+  }
+}

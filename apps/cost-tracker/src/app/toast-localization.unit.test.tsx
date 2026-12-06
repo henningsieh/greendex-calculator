@@ -7,6 +7,7 @@ import { expect, it, vi } from "vitest";
 import LocaleLayout from "@/app/[locale]/layout";
 import RootLayout from "@/app/layout";
 import { OrganizationSettings } from "@/features/organizations/components/organization-settings";
+import type { LanguageCode } from "@/lib/i18n/types";
 import { createSafeFieldIssue } from "@/lib/orpc/error-contract";
 import { createSituationErrors } from "@/lib/orpc/errors";
 import german from "@/messages/de";
@@ -17,7 +18,7 @@ import italian from "@/messages/it";
 import dutch from "@/messages/nl";
 import slovenian from "@/messages/sl";
 
-const localeMessages: Record<string, typeof english> = {
+const localeMessages: Record<LanguageCode, typeof english> = {
   "en-GB": english,
   de: german,
   es: spanish,
@@ -48,7 +49,9 @@ vi.mock(
       ) {
         const locale = useLocale();
         const t = useTranslations("apiErrors");
-        const messages = localeMessages[locale];
+        const messages = Object.entries(localeMessages).find(
+          ([code]) => code === locale,
+        )?.[1];
         return (
           <>
             <span
@@ -69,6 +72,7 @@ vi.mock(
   },
 );
 vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("next/font/google", () => ({
   Geist: () => ({ variable: "" }),
   Inter: () => ({ variable: "" }),
@@ -81,20 +85,23 @@ vi.mock("@/components/nuqs-provider", () => ({
   NuqsProvider: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("@greendex/i18n/server", () => ({
-  getMessages: async ({ locale }: { locale: string }) => localeMessages[locale],
+  getMessages: async ({ locale }: { locale: LanguageCode }) =>
+    localeMessages[locale],
   getTimeZone: async () => "UTC",
   setRequestLocale: vi.fn(),
 }));
 vi.mock("@/lib/orpc/orpc", () => ({
-  orpc: {
-    organizations: {
-      updateCountry: async () => {
-        throw new Error("private server failure");
-      },
-    },
-  },
   orpcQuery: {
     organizations: {
+      updateSettings: {
+        mutationOptions: (options: object) => ({
+          mutationKey: ["update-organization-settings"],
+          mutationFn: async () => {
+            throw new Error("private server failure");
+          },
+          ...options,
+        }),
+      },
       listMembers: {
         queryOptions: () => ({
           queryKey: ["organization-members"],
@@ -115,7 +122,10 @@ vi.mock("@/lib/orpc/orpc", () => ({
   },
 }));
 
-async function renderLocalizedRoute(children: ReactNode, locale = "en-GB") {
+async function renderLocalizedRoute(
+  children: ReactNode,
+  locale: LanguageCode = "en-GB",
+) {
   const boundary = LocaleLayout({
     children,
     params: Promise.resolve({ locale }),
@@ -202,7 +212,10 @@ it("renders a mutation failure through the actual layouts and Toaster", async ()
       <OrganizationSettings />
     </Suspense>,
   );
-  fireEvent.click(await screen.findByTestId("save-organization-country"));
+  fireEvent.change(await screen.findByTestId("organization-name"), {
+    target: { value: "Renamed organization" },
+  });
+  fireEvent.click(screen.getByTestId("save-organization-settings"));
   await waitFor(() => {
     expect(
       document.querySelector('[data-slot="toast-description"]'),
@@ -216,5 +229,5 @@ it("renders a mutation failure through the actual layouts and Toaster", async ()
     "data-catalogue-matches",
     "true",
   );
-  expect(screen.getByTestId("save-organization-country")).not.toBeDisabled();
+  expect(screen.getByTestId("save-organization-settings")).toBeEnabled();
 });

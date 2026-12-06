@@ -179,9 +179,10 @@ import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary
 import { ParticipantCoordination } from "@/features/participations/components/participant-coordination";
 import { ParticipantCoordinationFrame } from "@/features/participations/components/participant-coordination-frame";
 import { ParticipantInvitations } from "@/features/participations/components/participant-invitation-sections";
+import type { LanguageCode } from "@/lib/i18n/types";
 import { orpcQuery } from "@/lib/orpc/orpc";
 
-async function renderCoordination(locale: "en-GB" | "de" = "en-GB") {
+async function renderCoordination(locale: LanguageCode = "en-GB") {
   const client = createQueryClient();
   const data = await client.query(
     orpcQuery.participations.listPartnership.queryOptions({
@@ -218,7 +219,6 @@ async function selectRegisteredUser(
   user: ReturnType<typeof userEvent.setup>,
   id: string,
 ) {
-  await user.click(screen.getByTestId("participation-actions-menu"));
   await user.click(await screen.findByTestId("add-registered-person"));
   await user.click(screen.getByTestId("entity-combobox-trigger"));
   await user.type(screen.getByTestId("entity-search"), id);
@@ -502,13 +502,11 @@ describe("ParticipantCoordination", () => {
           .querySelector("[data-count]"),
       ).toHaveAttribute("data-count", "2"),
     );
-    await user.click(screen.getByTestId("participation-actions-menu"));
     await user.click(await screen.findByTestId("add-registered-person"));
     expect(
       within(screen.getByRole("dialog")).getByTestId("participation-user-picker"),
     ).toBeVisible();
     await user.keyboard("{Escape}");
-    await user.click(screen.getByTestId("participation-actions-menu"));
     await user.click(await screen.findByTestId("invite-person-email"));
     expect(screen.getByTestId("participant-invitation-email")).toBeVisible();
     await user.keyboard("{Escape}");
@@ -539,7 +537,7 @@ describe("ParticipantCoordination", () => {
     });
     const user = userEvent.setup();
     await renderCoordination();
-    expect(screen.getByTestId("participation-actions-menu")).toBeDisabled();
+    expect(screen.getByTestId("add-registered-person")).toBeDisabled();
     await user.click(screen.getByTestId("participation-tab-invitations"));
     expect(screen.getByTestId("create-registration-link")).toBeDisabled();
     await user.click(screen.getByTestId("participation-tab-participations"));
@@ -1040,7 +1038,6 @@ describe("ParticipantCoordination", () => {
     });
     const user = userEvent.setup();
     await renderCoordination();
-    await user.click(screen.getByTestId("participation-actions-menu"));
     await user.click(await screen.findByTestId("invite-person-email"));
     await user.type(
       screen.getByTestId("participant-invitation-email"),
@@ -1147,7 +1144,7 @@ describe("ParticipantCoordination", () => {
 
   it("retains Partner mutation controls when the shared scope gate permits", async () => {
     await renderCoordination();
-    expect(screen.getByTestId("participation-actions-menu")).toBeEnabled();
+    expect(screen.getByTestId("add-registered-person")).toBeEnabled();
     expect(screen.getByTestId("remove-participation-person-1")).toBeEnabled();
     await userEvent.click(screen.getByTestId("participation-tab-duplicates"));
     const tasks = await screen.findByTestId("review-tasks");
@@ -1279,7 +1276,7 @@ describe("ParticipantCoordination", () => {
         denial,
       );
       expect(
-        screen.queryByTestId("participation-actions-menu"),
+        screen.queryByTestId("add-registered-person"),
       ).not.toBeInTheDocument();
       expect(
         screen.queryByTestId("remove-participation-person-1"),
@@ -1373,6 +1370,14 @@ describe("ParticipantCoordination", () => {
       registrationLinks: [],
     });
     await renderCoordination();
+    const participantsTab = screen.getByTestId(
+      "participation-tab-participations",
+    );
+    const organizersTab = screen.getByTestId("participation-tab-organizers");
+    const badge = organizersTab.querySelector('[data-slot="badge"]');
+    expect(participantsTab.querySelector('[data-count="0"]')).toBeVisible();
+    expect(badge?.closest('[aria-hidden="true"]')).toBeInTheDocument();
+    expect(badge).not.toHaveAttribute("data-count");
     await userEvent.click(screen.getByTestId("participation-tab-invitations"));
     expect(screen.getByTestId("participant-invitation-invite-1")).toHaveAttribute(
       "data-invitation-status",

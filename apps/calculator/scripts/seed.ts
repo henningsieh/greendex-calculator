@@ -73,6 +73,7 @@ import { loadEnvFile } from "node:process";
 
 import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
 import { SEED_USER } from "@greendex/auth/seed-user";
+import type { EUCountryCode } from "@greendex/config/eu-countries";
 import type { ProjectSharedTransportEmissionProfile } from "@greendex/config/transport-emission-profiles";
 import { TRAVEL_FUNDING_RULES } from "@greendex/config/travel-funding-rules";
 import {
@@ -299,7 +300,7 @@ export interface SeedProjectDefinition {
   scenarioId: string;
   name: string;
   city: string;
-  country: "DE" | "FR" | "IT" | "ES" | "NL" | "BE" | "AT" | "PL" | "SE";
+  country: EUCountryCode;
   /** Fixed ISO calendar date (UTC); part of the deterministic reference policy. */
   startDate: string;
   /** Fixed ISO calendar date (UTC); part of the deterministic reference policy. */

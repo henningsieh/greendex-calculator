@@ -4,10 +4,7 @@ import { useTranslations } from "@greendex/i18n/client";
 import type { ComponentProps } from "react";
 
 import { Badge, badgeCompact } from "@/components/ui/badge";
-import type {
-  projectStatus,
-  ProjectState,
-} from "@/features/projects/project-lifecycle";
+import type { projectStatus, ProjectState } from "@/features/projects/types";
 
 type ProjectListStatus = ReturnType<typeof projectStatus>;
 const variants = {

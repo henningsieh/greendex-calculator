@@ -4,10 +4,9 @@ import { useTranslations } from "@greendex/i18n/client";
 
 import {
   LoadingRegion,
-  ProtectedPageHeaderLoading,
+  ProtectedRouteHeaderLoading,
 } from "@/components/loading-skeletons";
 import { ProtectedPageFrame } from "@/components/protected-page-layout";
-import { Skeleton } from "@/components/ui/skeleton";
 import { ProjectListLoadingContent } from "@/features/projects/components/project-list-loading";
 
 /**
@@ -20,11 +19,7 @@ export function ProjectsPageLoading() {
     <LoadingRegion label={t("projects")}>
       <ProtectedPageFrame
         header={
-          <ProtectedPageHeaderLoading
-            rightButton={
-              <Skeleton className="h-10 w-40" data-testid="loading-skeleton" />
-            }
-          />
+          <ProtectedRouteHeaderLoading breadcrumbSegments={0} actionCount={1} />
         }
       >
         <ProjectListLoadingContent />

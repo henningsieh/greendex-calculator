@@ -24,9 +24,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import type { OrganizationOption } from "@/features/organizations/validation-schemas";
+import type { OrganizationOption } from "@/features/organizations/types";
 import { AssignProjectPartnershipInputSchema } from "@/features/partnerships/validation-schemas";
-import type { HostedProjectOption } from "@/features/projects/validation-schemas";
+import type { HostedProjectOption } from "@/features/projects/types";
 import { orpc } from "@/lib/orpc/orpc";
 
 import { invalidatePartnershipProjectData } from "./invalidate-partnership-data";
@@ -34,6 +34,7 @@ import { invalidatePartnershipProjectData } from "./invalidate-partnership-data"
 type Values = z.infer<typeof AssignProjectPartnershipInputSchema>;
 
 export function AssignOrganizationDialog({
+  finalFocus,
   projects,
   organizations,
   projectId,
@@ -43,6 +44,7 @@ export function AssignOrganizationDialog({
   onOpenChange,
   showTrigger = true,
 }: {
+  finalFocus?: () => HTMLElement | null;
   projects: readonly HostedProjectOption[];
   organizations: readonly OrganizationOption[];
   /** Preselect the Hosted Project when the dialog was opened in context. */
@@ -122,6 +124,7 @@ export function AssignOrganizationDialog({
         </DialogTrigger>
       ) : null}
       <DialogContent
+        finalFocus={finalFocus}
         data-testid="organization-assignment"
         className="sm:max-w-lg"
       >

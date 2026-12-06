@@ -6,8 +6,8 @@ import {
   decodeProjectListCursor,
   encodeProjectListCursor,
   getProjectListFingerprint,
-  type ProjectListCursor,
 } from "@/features/projects/list-cursor.server";
+import type { ProjectListCursor } from "@/features/projects/types";
 
 const fingerprintInput = {
   scope: "hosted" as const,

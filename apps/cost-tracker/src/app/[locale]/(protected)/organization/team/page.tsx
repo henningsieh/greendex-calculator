@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 
-export { OrganizationTeamPage as default } from "@/features/organizations/components/organization-page";
+import { OrganizationTeamPage } from "@/features/organizations/components/organization-page";
+
+export default OrganizationTeamPage;
 
 export const metadata: Metadata = { title: "Team" };
 

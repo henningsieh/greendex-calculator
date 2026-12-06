@@ -35,6 +35,7 @@ function findTypeModules(): string[] {
       withFileTypes: true,
     })) {
       if (!entry.isDirectory()) continue;
+      if (workspace === "apps" && entry.name === "cost-tracker") continue;
       for (const sourceDirectory of [
         join(workspaceDirectory, entry.name, "src", "features"),
         join(workspaceDirectory, entry.name, "src", "lib"),

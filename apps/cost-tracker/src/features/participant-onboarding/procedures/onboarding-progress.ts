@@ -16,8 +16,8 @@ import { z } from "zod";
 import {
   CURRENT_PARTICIPANT_AGREEMENT_VERSION,
   isPublishedAgreement,
-  type ParticipantAgreementVersion,
 } from "@/features/participant-onboarding/participant-agreement";
+import type { ParticipantAgreementVersion } from "@/features/participant-onboarding/types";
 import { OnboardingProgressInputSchema } from "@/features/participant-onboarding/validation-schemas";
 import { requirePartnerCoordination } from "@/features/partnerships/procedures/coordination";
 import { createSituationErrors } from "@/lib/orpc/errors";

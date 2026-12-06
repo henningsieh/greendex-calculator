@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
+import type { EUCountryCode } from "@greendex/config/eu-countries";
 import { db } from "@greendex/database";
 import {
   invitation,
@@ -10,6 +11,8 @@ import {
 } from "@greendex/database/schema";
 import { type Page } from "@playwright/test";
 import { eq } from "drizzle-orm";
+
+import type { LanguageCode } from "@/lib/i18n/types";
 
 import { expectPrivateURL, expect, test } from "./fixtures/artifact-privacy";
 import { selectCountry } from "./fixtures/country-selector";
@@ -91,6 +94,78 @@ test.describe.serial("Hosting Organization journey section 1", () => {
     await expect(row).toBeVisible();
   });
 
+  test("saves Organization settings separately and together in German", async ({
+    browser,
+    baseURL,
+  }) => {
+    const stored = await db.query.organization.findFirst({
+      where: eq(organization.name, fixture.organizationName),
+    });
+    if (!stored) throw new Error("Hosting Organization fixture is missing");
+    const context = await fixture.actorContext(browser, "H", baseURL!);
+    try {
+      const page = await context.newPage();
+      const locale: LanguageCode = "de";
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(`/${locale}/organization`);
+      const name = page.getByTestId("organization-name");
+      const country = page.getByTestId("organization-country");
+      const save = page.getByTestId("save-organization-settings");
+      const option = (code: EUCountryCode) =>
+        page.getByTestId(`country-option-${code}`);
+
+      async function saveAndReload(
+        expectedName: string,
+        expectedCountry: EUCountryCode,
+      ) {
+        await expect(save).toBeEnabled();
+        await save.click();
+        await expect(save).toBeDisabled();
+        await expect(name).toBeEnabled();
+        await page.reload();
+        await expect(name).toHaveValue(expectedName);
+        await country.click();
+        await expect(option(expectedCountry)).toHaveAttribute(
+          "aria-selected",
+          "true",
+        );
+        await page.keyboard.press("Escape");
+      }
+
+      const longName =
+        `${stored.name} InternationaleJugendbegegnung${"Organisationsverbund".repeat(4)}`.slice(
+          0,
+          100,
+        );
+      await expect(name).toHaveValue(stored.name);
+      await expect(save).toBeDisabled();
+      await name.fill(longName);
+      await saveAndReload(longName, stored.country);
+
+      await page.setViewportSize({ width: 375, height: 667 });
+      await expect(country).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
+      await country.click();
+      await option("FR").click();
+      await saveAndReload(longName, "FR");
+
+      await name.fill(stored.name);
+      await country.click();
+      await option(stored.country).click();
+      await saveAndReload(stored.name, stored.country);
+    } finally {
+      await context.close();
+      await db
+        .update(organization)
+        .set({ name: stored.name, country: stored.country })
+        .where(eq(organization.id, stored.id));
+    }
+  });
+
   test("02 H creates Main, Existing and Isolation Hosted Projects", async ({
     browser,
     baseURL,
@@ -116,6 +191,7 @@ test.describe.serial("Hosting Organization journey section 1", () => {
       const host = await fixture.actorContext(browser, "H", baseURL!);
       const hostPage = await host.newPage();
       await hostPage.goto("/organization/team");
+      await hostPage.getByTestId("staff-tab-invitations").click();
       await expect(
         hostPage.getByTestId(`staff-invitation-${fixture.invitationId}`),
       ).toBeVisible();

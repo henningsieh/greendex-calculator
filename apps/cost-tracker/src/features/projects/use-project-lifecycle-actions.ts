@@ -7,18 +7,15 @@ import { useForm, useWatch } from "react-hook-form";
 import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
 import { toast } from "@/components/ui/toast";
 import { invalidatePartnershipProjectData } from "@/features/partnerships/components/invalidate-partnership-data";
-import {
-  projectLifecycleCapabilities,
-  type ProjectAction,
-} from "@/features/projects/project-lifecycle";
+import { projectLifecycleCapabilities } from "@/features/projects/project-lifecycle";
+import type { ProjectAction } from "@/features/projects/types";
 import { ReopenProjectInputSchema } from "@/features/projects/validation-schemas";
 import { orpc, orpcQuery } from "@/lib/orpc/orpc";
 
 export function useProjectLifecycleActions(
   projectId: string,
   options: {
-    /** Called after a committed archive, once the workspace reflects it. */
-    onArchived?: () => void;
+    onTransitioned?: () => void;
   } = {},
 ) {
   const queryClient = useQueryClient();
@@ -35,7 +32,7 @@ export function useProjectLifecycleActions(
     }),
   );
   const hosted = project.relationship === "hosted";
-  const { canArchive, canReopen, status } = hosted
+  const { canArchive, canReopen } = hosted
     ? projectLifecycleCapabilities({
         archived: project.archived,
         statuses: project.partnerOrganizations.map(
@@ -44,7 +41,7 @@ export function useProjectLifecycleActions(
         canArchive: project.canArchive === true,
         canReopen: project.canReopen,
       })
-    : { canArchive: false, canReopen: false, status: null };
+    : { canArchive: false, canReopen: false };
 
   function open(action: ProjectAction) {
     form.reset();
@@ -92,15 +89,13 @@ export function useProjectLifecycleActions(
     try {
       if (archive) await orpc.projects.archive({ projectId });
       else await orpc.projects.reopen({ projectId, reason: value });
+      options.onTransitioned?.();
       setConfirmation(null);
       toast.add({
         title: t(archive ? "archiveFeedback" : "reopenFeedback"),
         type: "success",
       });
       await refreshProjectState();
-      // The archive trigger unmounts with capability, so the dialog's own
-      // finalFocus target is detached and focus would fall back to body.
-      if (archive) options.onArchived?.();
     } catch (error) {
       toast.add({
         title: t(archive ? "archiveError" : "reopenError"),
@@ -124,8 +119,6 @@ export function useProjectLifecycleActions(
     reopenOpen: confirmation === "reopen",
     canArchive,
     canReopen,
-    status,
-    showArchivedInfo: hosted && project.archived && !project.canReopen,
     archiveDisabled: !canArchive || pending,
     reopenDisabled: !canReopen || !reason.trim() || pending,
     pending,

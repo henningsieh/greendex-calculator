@@ -6,7 +6,12 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { CalendarDaysIcon, MapPinIcon } from "lucide-react";
 import { Suspense, useRef, useSyncExternalStore } from "react";
 
-import { partnershipClaimPath } from "@/app/paths";
+import {
+  partnershipClaimPath,
+  partnershipParticipationsPath,
+  projectParticipantsPath,
+} from "@/app/paths";
+import { ArchivedActionExplanation } from "@/components/archived-action-explanation";
 import { ButtonLink } from "@/components/button-link";
 import { CountryValue } from "@/components/country-value";
 import { EntityIcon } from "@/components/entity-icon";
@@ -14,17 +19,18 @@ import { OrgAvatar } from "@/components/org-avatar";
 import { ProtectedPageLayout } from "@/components/protected-page-layout";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ParticipantsLink } from "@/features/breadcrumbs/components/participants-link";
 import { useParticipationLabel } from "@/features/breadcrumbs/use-participation-label";
 import {
-  type ClaimStatus,
   isClaimAwaitingReview,
   isClaimReviewable,
 } from "@/features/claims/claim-lifecycle";
 import { ClaimReviewLink } from "@/features/claims/components/claim-review-link";
 import { ClaimStatusBadge } from "@/features/claims/components/claim-status-badge";
-import { PartnershipActions } from "@/features/partnerships/components/partnership-actions";
-import { ProjectOptionsLoading } from "@/features/partnerships/components/project-options-loading";
+import type { ClaimStatus } from "@/features/claims/types";
+import {
+  PartnershipActions,
+  SecondaryPartnershipActionsSkeleton,
+} from "@/features/partnerships/components/partnership-actions";
 import { AssignedPartnersEmpty } from "@/features/projects/components/assigned-partners-empty";
 import { ProjectLifecycleActions } from "@/features/projects/components/project-lifecycle-actions";
 import { ProjectMetrics } from "@/features/projects/components/project-metrics";
@@ -34,7 +40,8 @@ import {
   ProjectStatusBadge,
 } from "@/features/projects/components/project-status-badge";
 import { projectStatus } from "@/features/projects/project-lifecycle";
-import type { ProjectPartnershipSummary } from "@/features/projects/validation-schemas";
+import type { ProjectPartnershipSummary } from "@/features/projects/types";
+import { useDeferredPermission } from "@/hooks/use-deferred-permission";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import { viewTransitionType } from "@/lib/view-transitions";
 
@@ -69,19 +76,46 @@ function ProjectMetric({
  * header toolbar — secondary outline openers next to the count badge — so
  * the page header keeps only the single irreversible project action.
  */
+function AssignedPartnersHeaderActions({
+  projectId,
+  canManage,
+}: {
+  projectId: string;
+  canManage: boolean | Promise<boolean>;
+}) {
+  const allowed = useDeferredPermission(canManage);
+  return allowed ? (
+    <PartnershipActions projectId={projectId} tone="secondary" />
+  ) : null;
+}
+
+function AssignedPartnersEmptyCard({
+  projectId,
+  canManage,
+}: {
+  projectId: string;
+  canManage: boolean | Promise<boolean>;
+}) {
+  const allowed = useDeferredPermission(canManage);
+  return <AssignedPartnersEmpty projectId={projectId} canManage={allowed} />;
+}
+
 function AssignedPartnersCard({
   partners,
   projectId,
   archived,
-  showDialogs,
+  canManagePartnerships,
 }: {
   partners: readonly ProjectPartnershipSummary[];
   projectId: string;
   archived: boolean;
-  showDialogs: boolean;
+  canManagePartnerships: boolean | Promise<boolean>;
 }) {
   const t = useTranslations("projects.workspace");
   const dateFormat = useDateFormat();
+  // Resolve the optional grant below the card shell: the Project heading and
+  // participation link never wait for it, while archived Projects stay closed.
+  const permission = archived ? false : canManagePartnerships;
   return (
     <Card size="sm" data-testid="assigned-partner-organizations">
       <CardHeader className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
@@ -91,18 +125,27 @@ function AssignedPartnersCard({
             {t("partnersCount", { count: partners.length })}
           </Badge>
         </div>
-        {!archived && showDialogs ? (
-          <Suspense fallback={<ProjectOptionsLoading />}>
-            <PartnershipActions projectId={projectId} tone="secondary" />
+        {!archived ? (
+          <Suspense fallback={<SecondaryPartnershipActionsSkeleton />}>
+            <AssignedPartnersHeaderActions
+              canManage={permission}
+              projectId={projectId}
+            />
           </Suspense>
         ) : null}
       </CardHeader>
       <CardContent>
         {partners.length === 0 ? (
-          <AssignedPartnersEmpty
-            projectId={projectId}
-            canManage={showDialogs && !archived}
-          />
+          <Suspense
+            fallback={
+              <AssignedPartnersEmpty projectId={projectId} canManage={false} />
+            }
+          >
+            <AssignedPartnersEmptyCard
+              canManage={permission}
+              projectId={projectId}
+            />
+          </Suspense>
         ) : (
           <ul className="divide-y divide-border border-t">
             {partners.map((partner) => (
@@ -232,10 +275,11 @@ export function ProjectWorkspace({
 }: {
   projectId: string;
   /** Presentation-only: the dialogs re-enforce on every call. */
-  canManagePartnerships?: boolean;
+  canManagePartnerships?: boolean | Promise<boolean>;
 }) {
   const t = useTranslations("projects.workspace");
   const participantLabel = useParticipationLabel("participants");
+  const participationLabel = useParticipationLabel("participations");
   const dateFormat = useDateFormat();
   const isHydrated = useSyncExternalStore(
     () => () => undefined,
@@ -248,9 +292,7 @@ export function ProjectWorkspace({
       meta: { costTrackerORPC: true },
     }),
   );
-  // Archiving unmounts its own trigger, so this container is the deliberate
-  // focus landing place instead of a detached node or body.
-  const workspace = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
   const isHosted = project.relationship === "hosted";
 
@@ -280,8 +322,6 @@ export function ProjectWorkspace({
         "data-project-id": project.id,
         "data-relationship": project.relationship,
         "data-testid": "project-workspace",
-        ref: workspace,
-        tabIndex: -1,
       }}
       header={{
         page: "project",
@@ -290,8 +330,9 @@ export function ProjectWorkspace({
           relationship: project.relationship,
         },
         title: project.name,
-        rightButton: (
-          <div className="flex flex-wrap items-center gap-3">
+        titleRef,
+        status: (
+          <>
             {project.relationship === "hosted" ? (
               <ProjectStatusBadge
                 status={projectStatus(
@@ -306,11 +347,28 @@ export function ProjectWorkspace({
                 status={project.archived ? "archived" : "active"}
               />
             )}
-            <ProjectLifecycleActions
-              focusAfterArchive={workspace}
-              projectId={project.id}
-            />
-          </div>
+            {project.relationship === "hosted" &&
+              project.archived &&
+              !project.canReopen && <ArchivedActionExplanation variant="icon" />}
+          </>
+        ),
+        actionBar: (
+          <ProjectLifecycleActions
+            focusAfterTransition={titleRef}
+            projectId={project.id}
+            destination={{
+              kind: "link",
+              id: isHosted ? "hosted-participants" : "coordinate-participants",
+              label: isHosted ? participantLabel : participationLabel,
+              href: isHosted
+                ? projectParticipantsPath(project.id)
+                : partnershipParticipationsPath(project.partnership.id),
+              icon: (
+                <EntityIcon className="size-3.5 shrink-0" entity="participants" />
+              ),
+              transitionTypes: [viewTransitionType.forward],
+            }}
+          />
         ),
       }}
     >
@@ -350,17 +408,6 @@ export function ProjectWorkspace({
               </dd>
             </div>
           </dl>
-          {project.relationship === "hosted" ? (
-            <ParticipantsLink
-              projectId={project.id}
-              className="max-w-full whitespace-normal"
-            />
-          ) : (
-            <ParticipantsLink
-              partnershipId={project.partnership.id}
-              className="max-w-full whitespace-normal"
-            />
-          )}
         </section>
 
         {statsReady ? (
@@ -414,9 +461,9 @@ export function ProjectWorkspace({
         {project.relationship === "hosted" ? (
           <AssignedPartnersCard
             archived={project.archived}
+            canManagePartnerships={canManagePartnerships}
             partners={project.partnerOrganizations}
             projectId={project.id}
-            showDialogs={canManagePartnerships && isHosted}
           />
         ) : (
           <PartnerProjectCard

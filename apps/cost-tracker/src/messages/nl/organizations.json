@@ -58,10 +58,13 @@
     "settings": {
       "title": "Instellingen van {organization}",
       "country": "Land van de organisatie",
-      "saved": "Land van de organisatie opgeslagen.",
-      "saveError": "Land van de organisatie kon niet worden opgeslagen",
-      "save": "Land van de organisatie opslaan",
-      "saving": "Opslaan…"
+      "saved": "Organisatie opgeslagen.",
+      "saveError": "Opslaan mislukt",
+      "save": "Opslaan",
+      "saving": "Opslaan…",
+      "name": "Naam van de organisatie",
+      "nameLength": "Voer een naam in van {min} tot {max} tekens.",
+      "countryInvalid": "Selecteer een EU-land."
     },
     "switcher": {
       "acting": "Actieve organisatie",

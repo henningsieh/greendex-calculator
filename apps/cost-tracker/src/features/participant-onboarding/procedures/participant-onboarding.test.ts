@@ -61,7 +61,7 @@ describe("participant onboarding agreement procedures", () => {
   it("records acceptance of the current development version", async () => {
     await expect(
       client().participantOnboarding.acceptAgreement({ accepted: true }),
-    ).resolves.toEqual({ version: "eu-erasmus-dev-v1" });
+    ).resolves.toEqual({ version: "eu-erasmus-dev-v2" });
     expect(mocks.values).toHaveBeenCalledWith(
       expect.objectContaining({
         version: CURRENT_PARTICIPANT_AGREEMENT_VERSION.id,

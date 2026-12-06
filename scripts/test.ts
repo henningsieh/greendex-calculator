@@ -113,11 +113,12 @@ async function command(
 
 async function vitest(
   directory: string,
-  files: string[],
+  files?: string[],
   integration = false,
   environment: Record<string, string | undefined> = process.env,
 ): Promise<void> {
-  if (!files.length) throw new TestRunError("Required test selection is empty.");
+  if (files?.length === 0)
+    throw new TestRunError("Required test selection is empty.");
   const appUnit =
     !integration && integrationApps.some((app) => directory === `apps/${app}`);
   return command(
@@ -131,7 +132,7 @@ async function vitest(
       ...(integration
         ? ["--no-file-parallelism", "--isolate", "--pool=forks"]
         : ["--pool=threads", ...(appUnit ? ["--file-parallelism=true"] : [])]),
-      ...files,
+      ...(files ?? []),
     ],
     {
       ...environment,
@@ -320,9 +321,7 @@ async function main(): Promise<void> {
             ),
           );
         }
-        await check("repository policies/tooling", () =>
-          vitest(".", globSync("scripts/**/*.test.ts", { cwd: root }).sort()),
-        );
+        await check("repository policies/tooling", () => vitest("."));
         await check("documentation", () =>
           vitest("apps/documentation", filesFor("apps/documentation")),
         );

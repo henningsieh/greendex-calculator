@@ -4,14 +4,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
-  getFullOrganization: vi.fn(),
+  getActiveMemberRole: vi.fn(),
   hasPermissions: vi.fn(),
   assigned: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/lib/auth", () => ({
-  auth: { api: { getFullOrganization: mocks.getFullOrganization } },
+  auth: { api: { getActiveMemberRole: mocks.getActiveMemberRole } },
 }));
 vi.mock("@/lib/session", () => ({ getSession: mocks.getSession }));
 vi.mock("@/lib/orpc/middleware", () => ({
@@ -22,7 +22,6 @@ vi.mock("@/features/partnerships/procedures/assigned-partnerships", () => ({
 }));
 
 import {
-  canManageOrganization,
   canViewPartnerNetwork,
   resolveActiveMembershipRole,
 } from "@/features/organizations/access";
@@ -33,34 +32,30 @@ beforeEach(() => {
     user: { id: "user" },
     session: { activeOrganizationId: "organization" },
   });
-  mocks.getFullOrganization.mockResolvedValue({
-    members: [{ userId: "user", role: "participant" }],
-  });
+  mocks.getActiveMemberRole.mockResolvedValue({ role: "participant" });
   mocks.hasPermissions.mockResolvedValue(false);
   mocks.assigned.mockResolvedValue([]);
 });
 
 describe("Active Organization role resolution", () => {
   it("returns the caller's role in the active Organization", async () => {
-    mocks.getFullOrganization.mockResolvedValue({
-      members: [
-        { userId: "someone-else", role: "owner" },
-        { userId: "user", role: "project-coordinator" },
-      ],
-    });
+    mocks.getActiveMemberRole.mockResolvedValue({ role: "project-coordinator" });
     expect(await resolveActiveMembershipRole()).toBe("project-coordinator");
+    expect(mocks.getActiveMemberRole).toHaveBeenCalledWith({
+      headers: expect.any(Headers),
+      query: { organizationId: "organization" },
+    });
   });
 
-  it("returns undefined when the caller has no membership", async () => {
-    mocks.getFullOrganization.mockResolvedValue({
-      members: [{ userId: "someone-else", role: "owner" }],
-    });
+  it("returns undefined without an active Organization", async () => {
+    mocks.getSession.mockResolvedValue({ user: { id: "user" }, session: {} });
     expect(await resolveActiveMembershipRole()).toBeUndefined();
+    expect(mocks.getActiveMemberRole).not.toHaveBeenCalled();
   });
 
   it("fails closed when the lookup rejects", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    mocks.getFullOrganization.mockRejectedValue(new Error("unavailable"));
+    mocks.getActiveMemberRole.mockRejectedValue(new Error("unavailable"));
     try {
       expect(await resolveActiveMembershipRole()).toBeUndefined();
     } finally {
@@ -71,7 +66,7 @@ describe("Active Organization role resolution", () => {
 
 describe("Organization presentation access failures", () => {
   it.each([
-    ["management", canManageOrganization],
+    ["active Membership role", resolveActiveMembershipRole],
     ["Partner network", canViewPartnerNetwork],
   ] as const)(
     "propagates %s session IO prerender aborts without logging or denying access",
@@ -80,7 +75,7 @@ describe("Organization presentation access failures", () => {
       const controller = new AbortController();
       const sessionIO = makeDynamicHangingPromise(
         controller.signal,
-        "/[locale]/partner-organizations",
+        "/[locale]/partners",
         "`io()`",
       );
       mocks.getSession.mockReturnValue(sessionIO);
@@ -129,12 +124,6 @@ describe("Organization presentation access failures", () => {
   );
   it.each([
     [
-      "management",
-      canManageOrganization,
-      () => mocks.getFullOrganization,
-      "Active Organization role lookup failed",
-    ],
-    [
       "Partner network",
       canViewPartnerNetwork,
       () => mocks.assigned,
@@ -157,7 +146,6 @@ describe("Organization presentation access failures", () => {
   it("does not log ordinary permission refusals", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      expect(await canManageOrganization()).toBe(false);
       expect(await canViewPartnerNetwork()).toBe(false);
       expect(log).not.toHaveBeenCalled();
     } finally {

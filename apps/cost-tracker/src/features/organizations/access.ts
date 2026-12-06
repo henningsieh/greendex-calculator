@@ -1,6 +1,4 @@
-import { hasOrganizationRole } from "@greendex/auth";
 import "server-only";
-import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
 import { headers } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 
@@ -18,18 +16,14 @@ export async function resolveActiveMembershipRole(): Promise<string | undefined>
     // Lazy so pages that only need the assignment gate below never load the
     // auth/email/env chain in light rendering or test environments.
     const { auth } = await import("@/lib/auth");
-    const requestHeaders = await headers();
-    // Sequential on purpose: `getSession()` suspends the render before Better
-    // Auth validates the session against the clock, so `getFullOrganization`
-    // must not start reading the clock concurrently in a `Promise.all`.
     const session = await getSession();
-    const organization = await auth.api.getFullOrganization({
-      headers: requestHeaders,
+    const organizationId = session?.session.activeOrganizationId;
+    if (!organizationId) return undefined;
+    const membership = await auth.api.getActiveMemberRole({
+      headers: await headers(),
+      query: { organizationId },
     });
-    const membership = organization?.members.find(
-      (entry) => entry.userId === session?.user.id,
-    );
-    return membership?.role ?? undefined;
+    return membership.role;
   } catch (error) {
     // Prerender interruptions are framework control flow, not access denials.
     unstable_rethrow(error);
@@ -39,20 +33,7 @@ export async function resolveActiveMembershipRole(): Promise<string | undefined>
 }
 
 /**
- * Presentation-only owner/admin check for the Organization page and nav entry.
- * Procedures enforce the same rule authoritatively; this helper only decides
- * what to render.
- */
-export async function canManageOrganization(): Promise<boolean> {
-  const role = (await resolveActiveMembershipRole()) ?? "";
-  return (
-    hasOrganizationRole(role, ORGANIZATION_ROLES.OrganizationOwner) ||
-    hasOrganizationRole(role, ORGANIZATION_ROLES.OrganizationAdmin)
-  );
-}
-
-/**
- * Presentation-only gate for the Partner Organizations page and nav entry.
+ * Presentation-only gate for the Partners page and nav entry.
  * Composes the exact checks securing projectPartnerships.list: the same
  * Organization-wide read permission, else an explicit coordinator assignment
  * in the active Organization. No role strings of its own. Fail-closed.

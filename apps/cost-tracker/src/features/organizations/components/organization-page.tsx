@@ -1,4 +1,17 @@
+import { getTranslations } from "@greendex/i18n/server";
+
+import { PageActionBarSkeleton } from "@/components/page-action-bar";
+import {
+  DeferredPageActions,
+  ProtectedPageLayout,
+} from "@/components/protected-page-layout";
+import { resolveActiveMembershipRole } from "@/features/organizations/access";
+import {
+  OrganizationSettingsSkeleton,
+  OrganizationTeamSkeleton,
+} from "@/features/organizations/components/organization-loading-states";
 import { OrganizationPageSection } from "@/features/organizations/components/organization-page-section";
+import { StaffInviteAction } from "@/features/organizations/components/staff-invite-action";
 import type { OrganizationPageKind } from "@/features/organizations/types";
 import { hasOrganizationMembership } from "@/lib/session";
 
@@ -15,5 +28,47 @@ async function OrganizationPageView({ page }: { page: OrganizationPageKind }) {
   // away from its creation form before an active Membership exists.
   if (!(await hasOrganizationMembership())) return null;
 
-  return <OrganizationPageSection page={page} />;
+  const t = await getTranslations("organizations");
+  return (
+    <ProtectedPageLayout
+      header={{
+        page,
+        description: t(
+          page === "team" ? "page.teamDescription" : "page.settingsDescription",
+        ),
+        actionBar:
+          page === "team" ? (
+            <DeferredPageActions
+              fallback={
+                <PageActionBarSkeleton
+                  actions={[
+                    {
+                      id: "open-staff-invitation",
+                      label: t("team.inviteTitle"),
+                      variant: "default",
+                    },
+                  ]}
+                />
+              }
+            >
+              <StaffInviteActionSection />
+            </DeferredPageActions>
+          ) : undefined,
+      }}
+      bodyFallback={
+        page === "settings" ? (
+          <OrganizationSettingsSkeleton />
+        ) : (
+          <OrganizationTeamSkeleton />
+        )
+      }
+    >
+      <OrganizationPageSection page={page} />
+    </ProtectedPageLayout>
+  );
+}
+
+async function StaffInviteActionSection() {
+  const membershipRole = await resolveActiveMembershipRole();
+  return <StaffInviteAction membershipRole={membershipRole} />;
 }

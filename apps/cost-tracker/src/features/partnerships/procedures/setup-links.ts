@@ -13,9 +13,9 @@ import { openapi } from "@orpc/openapi";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { OrganizationIdSchema } from "@/features/organizations/validation-schemas";
 import {
-  SetupLinkIdSchema,
+  CompleteSetupLinkInputSchema,
+  SetupLinkRedemptionInputSchema as setupLinkInput,
   CreateSetupLinkInputSchema,
   DisableSetupLinkInputSchema,
 } from "@/features/partnerships/validation-schemas";
@@ -179,10 +179,6 @@ export const disableSetupLink = authorized
     });
   });
 
-const setupLinkInput = z.object({
-  id: SetupLinkIdSchema,
-  secret: z.string().min(1),
-});
 const redemptionResult = z.object({
   partnershipId: z.string(),
   organizationId: z.string(),
@@ -358,7 +354,7 @@ export async function readSetupBindingEligibility(
 
 /** Binds only. Better Auth owns Organization creation and Memberships (ADR-0013). */
 export const consumeSetupLink = authorized
-  .input(setupLinkInput.extend({ organizationId: OrganizationIdSchema }))
+  .input(CompleteSetupLinkInputSchema)
   .output(redemptionResult)
   .meta(
     openapi({

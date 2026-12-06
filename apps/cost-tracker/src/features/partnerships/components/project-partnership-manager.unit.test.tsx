@@ -13,36 +13,6 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
 }));
 
-vi.mock("@/components/ui/popover", async () => {
-  const { createContext, useContext, cloneElement } = await import("react");
-  const OpenContext = createContext({
-    open: false,
-    onOpenChange: (_open: boolean) => {},
-  });
-  return {
-    Popover: ({
-      children,
-      open,
-      onOpenChange,
-    }: {
-      children: React.ReactNode;
-      open: boolean;
-      onOpenChange: (open: boolean) => void;
-    }) => (
-      <OpenContext.Provider value={{ open, onOpenChange }}>
-        {children}
-      </OpenContext.Provider>
-    ),
-    PopoverTrigger: ({ render }: { render: React.ReactElement }) => {
-      const { onOpenChange } = useContext(OpenContext);
-      return cloneElement(render as React.ReactElement<{ onClick: () => void }>, {
-        onClick: () => onOpenChange(true),
-      });
-    },
-    PopoverContent: ({ children }: { children: React.ReactNode }) =>
-      useContext(OpenContext).open ? <div>{children}</div> : null,
-  };
-});
 vi.mock("@/lib/orpc/orpc", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/lib/orpc/orpc")>();
 
@@ -116,11 +86,11 @@ async function renderManager(partnerships: Partnership[]) {
 
   render(
     <QueryClientProvider client={queryClient}>
-      <ProjectPartnershipManager canAssign />
+      <ProjectPartnershipManager canRemove />
     </QueryClientProvider>,
   );
 
-  await screen.findByTestId(`partnership-row-${partnerships[0]?.organizationId}`);
+  await screen.findByTestId(`partnership-row-${partnerships[0]?.id}`);
   return { invalidateQueries, queryClient };
 }
 
@@ -170,21 +140,70 @@ describe("ProjectPartnershipManager", () => {
     const archived = {
       ...existingPartnership,
       id: "archived",
+      projectId: "archived-project",
       organizationId: "archived-org",
       costTrackerArchived: true,
     };
     mocks.list.mockResolvedValue([existingPartnership, archived]);
     await renderManager([existingPartnership, archived]);
-    expect(screen.getByTestId("remove-partnership-archived")).toBeDisabled();
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId("partnership-actions-archived"));
     expect(
-      screen.getByTestId("remove-partnership-partnership-existing"),
-    ).toBeEnabled();
+      await screen.findByTestId("remove-partnership-archived"),
+    ).toHaveAttribute("aria-disabled", "true");
+    await user.keyboard("{Escape}");
+    const [explanation] = screen.getAllByTestId("archive-explanation-trigger");
     expect(screen.getAllByTestId("archive-explanation-trigger")).toHaveLength(1);
+    explanation!.focus();
+    await user.keyboard("{Enter}");
     expect(
-      within(screen.getByTestId("partnership-row-archived-org")).getByRole(
-        "link",
-      ),
+      await screen.findByTestId("archive-explanation-content"),
     ).toBeVisible();
+    expect(
+      screen.getByTestId("open-partnership-project-archived-project"),
+    ).toBeVisible();
+  });
+
+  it("filters by Partner and Project without duplicating project links", async () => {
+    const secondPlacement = {
+      ...existingPartnership,
+      id: "second-placement",
+      projectId: "second-project",
+      projectName: "Second Project",
+    };
+    const secondPartner = {
+      ...existingPartnership,
+      id: "second-partner",
+      organizationId: "other-org",
+      organizationName: "Other Partner",
+    };
+    const assignments = [existingPartnership, secondPlacement, secondPartner];
+    mocks.list.mockResolvedValue(assignments);
+    await renderManager(assignments);
+    const user = userEvent.setup();
+    const search = screen.getByTestId("partnership-filter");
+    const firstGroup = screen.getByTestId("partnership-project-project-existing");
+    expect(within(firstGroup).getAllByRole("link")).toHaveLength(1);
+    expect(within(firstGroup).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(firstGroup).getAllByRole("time")[0]).toHaveAttribute(
+      "datetime",
+      "2026-02-01T12:00:00.000Z",
+    );
+    await user.type(search, "existing partner");
+    expect(screen.getByTestId("partnership-row-second-placement")).toBeVisible();
+    expect(
+      screen.queryByTestId("partnership-row-second-partner"),
+    ).not.toBeInTheDocument();
+    await user.clear(search);
+    await user.type(search, "existing project");
+    expect(screen.getByTestId("partnership-row-second-partner")).toBeVisible();
+    expect(
+      screen.queryByTestId("partnership-row-second-placement"),
+    ).not.toBeInTheDocument();
+    await user.clear(search);
+    await user.type(search, "no matching partner");
+    expect(screen.getByTestId("partnerships-no-results")).toBeVisible();
+    expect(screen.queryByTestId("partnerships-empty")).not.toBeInTheDocument();
   });
 
   it("reports success after a failed removal followed by a successful removal", async () => {
@@ -196,9 +215,12 @@ describe("ProjectPartnershipManager", () => {
     await renderManager([existingPartnership]);
 
     const removeTrigger = screen.getByTestId(
-      "remove-partnership-partnership-existing",
+      "partnership-actions-partnership-existing",
     );
     await user.click(removeTrigger);
+    await user.click(
+      await screen.findByTestId("remove-partnership-partnership-existing"),
+    );
     await user.click(
       within(screen.getByRole("dialog")).getByTestId("confirm-dialog-execute"),
     );
@@ -208,6 +230,9 @@ describe("ProjectPartnershipManager", () => {
     );
 
     await user.click(removeTrigger);
+    await user.click(
+      await screen.findByTestId("remove-partnership-partnership-existing"),
+    );
     await user.click(
       within(screen.getByRole("dialog")).getByTestId("confirm-dialog-execute"),
     );
@@ -228,7 +253,10 @@ describe("ProjectPartnershipManager", () => {
     const { invalidateQueries } = await renderManager([existingPartnership]);
 
     await user.click(
-      screen.getByTestId("remove-partnership-partnership-existing"),
+      screen.getByTestId("partnership-actions-partnership-existing"),
+    );
+    await user.click(
+      await screen.findByTestId("remove-partnership-partnership-existing"),
     );
     await user.click(
       within(screen.getByRole("dialog")).getByTestId("confirm-dialog-execute"),
@@ -246,12 +274,20 @@ describe("ProjectPartnershipManager", () => {
     mocks.remove.mockImplementation(() => new Promise(() => {}));
     const user = userEvent.setup();
     await renderManager([existingPartnership]);
-    const trigger = screen.getByTestId("remove-partnership-partnership-existing");
+    const trigger = screen.getByTestId(
+      "partnership-actions-partnership-existing",
+    );
     await user.click(trigger);
+    await user.click(
+      await screen.findByTestId("remove-partnership-partnership-existing"),
+    );
     await user.keyboard("{Escape}");
     expect(mocks.remove).not.toHaveBeenCalled();
     expect(trigger).toBeEnabled();
     await user.click(trigger);
+    await user.click(
+      await screen.findByTestId("remove-partnership-partnership-existing"),
+    );
     await user.click(
       within(screen.getByRole("dialog")).getByTestId("confirm-dialog-execute"),
     );
@@ -272,7 +308,7 @@ describe("ProjectPartnershipManager", () => {
     render(
       <QueryClientProvider client={queryClient}>
         <ProjectDataErrorBoundary resource="Project Partnerships">
-          <ProjectPartnershipManager canAssign={false} />
+          <ProjectPartnershipManager canRemove={false} />
         </ProjectDataErrorBoundary>
       </QueryClientProvider>,
     );

@@ -66,13 +66,13 @@
       "assign": "Zuweisen",
       "update": "Group-Organizer-Aktualisierung",
       "revoke": "Entziehen",
-      "assigned": "Gruppenorganisation für diese Projektpartnerschaft zugewiesen.",
-      "revoked": "Gruppenorganisation entzogen. Die Rollen der Organisationsmitgliedschaft bleiben unverändert."
+      "assigned": "Group Organizer für diese Projektpartnerschaft zugewiesen.",
+      "revoked": "Group Organizer entzogen. Die Rollen der Organisationsmitgliedschaft bleiben unverändert."
     },
     "invitations": {
       "title": "E-Mail-gebundene Teilnehmendeneinladungen",
       "description": "Nur die eingeladene E-Mail-Adresse kann eine Einladung einlösen. Weitergeleitete Links gewähren keinen Zugriff.",
-      "empty": "Für diese Partnerschaft sind keine Einladungen erfasst.",
+      "empty": "Für diese Projektpartnerschaft sind keine Einladungen erfasst.",
       "reissue": "Erneut einladen",
       "close": "Schließen",
       "statusHint": "Der Einladungsstatus zeigt keinen Profil- oder Agreement-Fortschritt.",
@@ -88,7 +88,7 @@
     "links": {
       "title": "Teilbare Teilnehmenden-Registrierungslinks",
       "description": "Jede Person mit dem Link kann ihn mit ihrem eigenen Konto einlösen. Schließe einen Link, wenn er nicht mehr benötigt wird.",
-      "empty": "Für diese Partnerschaft sind keine Registrierungslinks erfasst.",
+      "empty": "Für diese Projektpartnerschaft sind keine Registrierungslinks erfasst.",
       "link": "Link",
       "close": "Schließen",
       "reopen": "Wieder öffnen",
@@ -97,7 +97,7 @@
     },
     "joined": {
       "title": "Beigetretene Teilnahmen",
-      "empty": "Noch keine Teilnehmenden sind dieser Partnerschaft beigetreten.",
+      "empty": "Noch keine Teilnehmenden sind dieser Projektpartnerschaft beigetreten.",
       "joined": "Beigetreten",
       "country": "Land",
       "detailsFor": "Details",
@@ -140,8 +140,8 @@
       "hideReviews": "Dublettenprüfungen ausblenden",
       "showReviews": "Dublettenprüfungen anzeigen",
       "searchBy": "Name, E-Mail oder ID",
-      "hosting": "Gastgebende Organisation",
-      "partner": "Partnerorganisation"
+      "hosting": "Gastgeberorganisation",
+      "partner": "Partner"
     },
     "details": {
       "countryFor": "Land für",
@@ -160,9 +160,9 @@
       "projects": "Projekte"
     },
     "app": {
-      "archiveReadOnly": "Dieses Projekt ist archiviert und schreibgeschützt, bis berechtigte Mitarbeitende der veranstaltenden Organisation es wieder öffnen.",
+      "archiveReadOnly": "Dieses Projekt ist archiviert und schreibgeschützt, bis berechtigte Mitarbeitende der Gastgeberorganisation es wieder öffnen.",
       "reportDescription": "Projektweite Teilnehmende nach Organisation.",
-      "coordinateDescription": "Teilnahmen für diese Partnerschaft.",
+      "coordinateDescription": "Teilnahmen für diese Projektpartnerschaft.",
       "participantDetailsDescription": "Lies diese Teilnahme und korrigiere die Daten, die du korrigieren darfst."
     },
     "participantOnboarding": {

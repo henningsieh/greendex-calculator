@@ -1,16 +1,18 @@
 import { hasOrganizationRole } from "@greendex/auth";
-import "server-only";
 import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
+import "server-only";
 import { db } from "@greendex/database";
 import { member, organization } from "@greendex/database/schema";
 import { openapi } from "@orpc/openapi";
 import { and, asc, eq, gt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { OrganizationOptionSchema } from "@/features/organizations/validation-schemas";
+import {
+  OrganizationSearchInputSchema as searchInput,
+  OrganizationOptionSchema,
+} from "@/features/organizations/validation-schemas";
 import { authorized, requireCostTrackerPermissions } from "@/lib/orpc/middleware";
 
-const searchInput = z.object({ search: z.string().trim().min(1).max(128) });
 const options = z.array(OrganizationOptionSchema).max(20);
 const OWNED_SEARCH_PAGE_SIZE = 100;
 const partnershipCreation = authorized.use(

@@ -26,7 +26,7 @@ const emailMocks = vi.hoisted(() => ({
 vi.mock("@/lib/email", () => ({ emailSender: emailMocks }));
 vi.mock("server-only", () => ({}));
 
-import { INVALID_ROLE_MESSAGE } from "@/features/organizations/roles";
+import { INVALID_ROLE_MESSAGE } from "@/features/organizations/validation-schemas";
 import { auth } from "@/lib/auth";
 import { router } from "@/lib/orpc/router";
 

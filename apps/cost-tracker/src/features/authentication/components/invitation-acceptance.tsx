@@ -4,7 +4,9 @@ import { useTranslations } from "@greendex/i18n/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { destinationHref } from "@/app/paths";
+import { ButtonLink } from "@/components/button-link";
 import { useConfirmDialog } from "@/components/confirm-dialog";
+import { EntityIcon } from "@/components/entity-icon";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { CheckInbox } from "@/features/authentication/components/check-inbox";
@@ -14,8 +16,7 @@ import { SignOutButton } from "@/features/authentication/components/sign-out-but
 import type {
   OnboardingDecision,
   OnboardingInput,
-} from "@/features/authentication/onboarding-decision";
-import { Link } from "@/lib/i18n/routing";
+} from "@/features/authentication/types";
 import { useRouter } from "@/lib/i18n/routing";
 import { orpc } from "@/lib/orpc/orpc";
 
@@ -323,14 +324,14 @@ function InvitationNextSteps({
     <>
       {(decision?.nextStep === "create-organization" ||
         decision?.nextStep === "continue") && (
-        <Link
-          className="link-prose"
+        <ButtonLink
           href="/projects"
+          icon={<EntityIcon entity="project" className="size-4" />}
           onClick={() => router.refresh()}
-          data-testid="invitation-next-step"
+          testId="invitation-next-step"
         >
           {t("invitation.continue")}
-        </Link>
+        </ButtonLink>
       )}
       {decision?.nextStep === "invitation-recovery" && (
         <InvitationRecovery reason={decision.reason} />
@@ -344,7 +345,7 @@ function InvitationNextSteps({
         error) && (
         <Button
           data-testid="recheck-organization-invitation"
-          className="mt-4"
+          className="mt-4 h-auto min-h-10 max-w-full text-center whitespace-normal"
           disabled={pending}
           onClick={recheck}
           type="button"
@@ -355,14 +356,15 @@ function InvitationNextSteps({
       {decision?.nextStep === "invitation-recovery" &&
         decision.availableActions.map((action) =>
           action.kind === "authenticate" ? (
-            <Link
-              className="mt-4 block link-prose"
-              data-testid="invitation-recovery-sign-in"
+            <ButtonLink
+              className="mt-4"
               key={action.kind}
               href={`/login?next=${encodeURIComponent(action.returnTo)}`}
+              icon={<EntityIcon entity="account" className="size-4" />}
+              testId="invitation-recovery-sign-in"
             >
               {t("auth.signIn")}
-            </Link>
+            </ButtonLink>
           ) : null,
         )}
       {decision?.availableActions.map((action) =>
@@ -379,9 +381,14 @@ function InvitationNextSteps({
         ) : null,
       )}
       {decision?.nextStep === "invitation-recovery" && (
-        <Link href="/projects" data-testid="invitation-current-access">
+        <ButtonLink
+          className="h-auto max-w-full whitespace-normal"
+          href="/projects"
+          icon={<EntityIcon entity="project" className="size-4" />}
+          testId="invitation-current-access"
+        >
           {t("invitation.continue")}
-        </Link>
+        </ButtonLink>
       )}
     </>
   );

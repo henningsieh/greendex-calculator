@@ -7,13 +7,15 @@ import {
   type inferParserType,
 } from "nuqs/server";
 
+import type {
+  ClaimQueueInput,
+  ClaimQueuePageSize,
+  ClaimQueueSort,
+} from "@/features/claims/types";
 import {
   CLAIM_QUEUE_PAGE_SIZES,
   CLAIM_QUEUE_SORTS,
-  type ClaimQueueInput,
-  type ClaimQueuePageSize,
-  type ClaimQueueSort,
-} from "@/features/claims/queue-schemas";
+} from "@/features/claims/validation-schemas";
 import { orpcQuery } from "@/lib/orpc/orpc";
 
 export const claimQueueParsers = {

@@ -11,8 +11,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import type { ClaimStatus } from "@/features/claims/claim-lifecycle";
 import { ClaimStatusBadge } from "@/features/claims/components/claim-status-badge";
+import type { ClaimStatus } from "@/features/claims/types";
 import type { Outputs } from "@/lib/orpc/router";
 import { cn } from "@/lib/utils";
 

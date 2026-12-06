@@ -10,10 +10,6 @@ import {
   SectionTabsWrapper,
 } from "@/components/section-tabs";
 
-/**
- * Experiment: section tabs for the Partner Organizations page.
- * Uncontrolled (defaultValue) — the tab choice is pure view state.
- */
 export function PartnerOrganizationsTabs({
   partnerships,
   invitations,

@@ -123,9 +123,15 @@ export class HostingJourneyFixture {
     });
   }
 
-  async actorContext(browser: Browser, actor: "H" | "A" | "X", baseURL: string) {
+  async actorContext(
+    browser: Browser,
+    actor: "H" | "A" | "X",
+    baseURL: string,
+    hasTouch = false,
+  ) {
     const context = await browser.newContext({
       baseURL,
+      hasTouch,
       storageState: { cookies: [], origins: [] },
     });
     this.contexts.push(context);

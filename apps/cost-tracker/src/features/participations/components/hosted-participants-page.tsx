@@ -1,11 +1,14 @@
 import { getTranslations } from "@greendex/i18n/server";
-import { headers } from "next/headers";
 
-import { ProtectedPageLayout } from "@/components/protected-page-layout";
+import {
+  DeferredPageActions,
+  ProtectedPageLayout,
+} from "@/components/protected-page-layout";
 import { HostedParticipantsSection } from "@/features/participations/components/hosted-participants-section";
 import { HostedParticipantsSkeleton } from "@/features/participations/components/loading-skeletons";
+import { PartnershipActionsSkeleton } from "@/features/partnerships/components/partnership-actions-loading";
 import { PartnershipActionsSection } from "@/features/partnerships/components/partnership-actions-section";
-import { hasCostTrackerPermissions } from "@/lib/orpc/middleware";
+import { canManagePartnerships } from "@/features/partnerships/management-access";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import { hasOrganizationMembership } from "@/lib/session";
 import {
@@ -30,19 +33,21 @@ export default async function HostedParticipantsPage({
     )
     .catch(swallowPrefetchError);
   const hostedProject = project?.relationship === "hosted" ? project : undefined;
+  const projectContext = hostedProject && {
+    name: hostedProject.name,
+    location: hostedProject.location,
+    country: hostedProject.country,
+    startDate: hostedProject.startDate,
+    endDate: hostedProject.endDate,
+    archived: hostedProject.archived,
+    partnerOrganizations: hostedProject.partnerOrganizations.map(
+      ({ organizationName }) => ({ organizationName }),
+    ),
+  };
   const canManage =
     hostedProject && !hostedProject.archived
-      ? await headers()
-          .then((requestHeaders) =>
-            hasCostTrackerPermissions(requestHeaders, {
-              projectPartnership: ["create"],
-            }),
-          )
-          .catch(() => false)
-      : false;
-  const action = canManage
-    ? await PartnershipActionsSection({ projectId: id })
-    : undefined;
+      ? canManagePartnerships("create")
+      : undefined;
   const t = await getTranslations("participations.app");
 
   return (
@@ -53,15 +58,35 @@ export default async function HostedParticipantsPage({
           ? { projectId: hostedProject.id, relationship: "hosted" }
           : undefined,
         description: t("reportDescription"),
-        rightButton: action,
+        actionBar: canManage ? (
+          <DeferredPageActions
+            measure={<PartnershipActionsSkeleton measureOnly />}
+          >
+            <HostedPartnershipActions projectId={id} canManage={canManage} />
+          </DeferredPageActions>
+        ) : undefined,
       }}
-      bodyFallback={<HostedParticipantsSkeleton />}
+      bodyFallback={<HostedParticipantsSkeleton project={projectContext} />}
     >
       <HostedParticipantsSection
         projectId={id}
-        project={hostedProject}
-        canManagePartnerships={Boolean(canManage)}
+        project={projectContext}
+        canManagePartnerships={canManage}
       />
     </ProtectedPageLayout>
   );
+}
+
+async function HostedPartnershipActions({
+  projectId,
+  canManage,
+}: {
+  projectId: string;
+  canManage: Promise<boolean>;
+}) {
+  return (await canManage) ? (
+    <DeferredPageActions fallback={<PartnershipActionsSkeleton />}>
+      <PartnershipActionsSection projectId={projectId} />
+    </DeferredPageActions>
+  ) : null;
 }

@@ -1,17 +1,12 @@
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
 import { HostedParticipantReport } from "@/features/participations/components/hosted-participant-report";
+import type { HostedProjectContext } from "@/features/participations/components/hosted-project-header";
 import { orpcQuery } from "@/lib/orpc/orpc";
-import type { Outputs } from "@/lib/orpc/router";
 import {
   getQueryClient,
   HydrateClient,
   swallowPrefetchError,
 } from "@/lib/tanstack-react-query/hydration";
-
-type HostedProject = Extract<
-  Outputs["projects"]["get"],
-  { relationship: "hosted" }
->;
 
 export async function HostedParticipantsSection({
   projectId,
@@ -19,8 +14,8 @@ export async function HostedParticipantsSection({
   canManagePartnerships,
 }: {
   projectId: string;
-  project?: HostedProject;
-  canManagePartnerships: boolean;
+  project?: HostedProjectContext;
+  canManagePartnerships?: boolean | Promise<boolean>;
 }) {
   const queryClient = getQueryClient();
   await queryClient
@@ -37,17 +32,7 @@ export async function HostedParticipantsSection({
       <ProjectDataErrorBoundary resource="the Hosting Participant view">
         <HostedParticipantReport
           projectId={projectId}
-          project={
-            project && {
-              name: project.name,
-              location: project.location,
-              country: project.country,
-              startDate: project.startDate,
-              endDate: project.endDate,
-              archived: project.archived,
-              partnerOrganizations: project.partnerOrganizations,
-            }
-          }
+          project={project}
           canManagePartnerships={canManagePartnerships}
         />
       </ProjectDataErrorBoundary>

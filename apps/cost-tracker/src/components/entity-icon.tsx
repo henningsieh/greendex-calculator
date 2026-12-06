@@ -4,6 +4,7 @@ import {
   BuildingComplexIcon,
   ClipboardCheckIcon,
   FolderKanbanIcon,
+  HouseIcon,
   HotelIcon,
   User2Icon,
   UserRoundCogIcon,
@@ -16,6 +17,7 @@ import {
    entities; never inline another Lucide icon for these five. */
 export const ENTITY_ICONS = {
   account: UserRoundCogIcon,
+  home: HouseIcon,
   project: FolderKanbanIcon,
   organization: BuildingComplexIcon,
   partner: HotelIcon,

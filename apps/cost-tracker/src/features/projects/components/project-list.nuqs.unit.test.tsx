@@ -6,7 +6,6 @@ import { Suspense } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
-import type { ProjectListState } from "@/features/projects/list-query-options";
 import messagesDe from "@/messages/de";
 import messagesEn from "@/messages/en-GB";
 import messagesSi from "@/messages/sl";
@@ -65,6 +64,8 @@ vi.mock("@/features/projects/list-query-options", async (importOriginal) => ({
 }));
 
 import { ProjectList } from "@/features/projects/components/project-list";
+import type { ProjectListState } from "@/features/projects/types";
+import type { LanguageCode } from "@/lib/i18n/types";
 
 function renderList(
   {
@@ -76,7 +77,7 @@ function renderList(
     searchParams?: string;
     hasStaffMembership?: boolean;
   },
-  locale: "en-GB" | "de" | "sl" = "en-GB",
+  locale: LanguageCode = "en-GB",
 ) {
   window.history.replaceState({}, "", `/projects${searchParams}`);
   const queryClient = new QueryClient({

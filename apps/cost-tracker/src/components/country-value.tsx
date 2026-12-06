@@ -11,10 +11,12 @@ export function CountryValue({
   code,
   place,
   fallback = null,
+  truncate = false,
 }: {
   code: string | null | undefined;
   place?: string | null;
   fallback?: React.ReactNode;
+  truncate?: boolean;
 }): React.ReactNode {
   const locale = useLocale();
   const countryCode = EU_COUNTRY_CODES.find((candidate) => candidate === code);
@@ -33,7 +35,12 @@ export function CountryValue({
       data-place={place?.trim() || undefined}
     >
       {countryCode && <CountryFlag code={countryCode} />}
-      <span className="min-w-0 wrap-anywhere">{location}</span>
+      <span
+        className={truncate ? "min-w-0 truncate" : "min-w-0 wrap-anywhere"}
+        title={truncate ? location : undefined}
+      >
+        {location}
+      </span>
     </span>
   );
 }

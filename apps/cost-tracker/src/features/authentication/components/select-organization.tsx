@@ -16,7 +16,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { SignOutButton } from "@/features/authentication/components/sign-out-button";
-import type { OrganizationMembershipSummary } from "@/features/organizations/staff-eligibility";
+import type { OrganizationMembershipSummary } from "@/features/organizations/types";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "@/lib/i18n/routing";
 

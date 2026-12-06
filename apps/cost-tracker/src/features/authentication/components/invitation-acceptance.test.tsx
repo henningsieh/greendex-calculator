@@ -3,7 +3,6 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
-import type { OnboardingDecision } from "@/features/authentication/onboarding-decision";
 import messages from "@/messages/en-GB";
 
 const mocks = vi.hoisted(() => ({
@@ -45,6 +44,7 @@ vi.mock("@/features/authentication/components/sign-out-button", () => ({
 }));
 
 import { InvitationAcceptance } from "@/features/authentication/components/invitation-acceptance";
+import type { OnboardingDecision } from "@/features/authentication/types";
 
 const returnTo = "/accept-invitation/invite-1";
 const invitation = {

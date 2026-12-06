@@ -4,13 +4,14 @@ import { useTranslations } from "@greendex/i18n/client";
 import { useEffect, useRef, useState } from "react";
 
 import { destinationHref } from "@/app/paths";
+import { ButtonLink } from "@/components/button-link";
+import { EntityIcon } from "@/components/entity-icon";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { InvitationContext } from "@/features/authentication/components/invitation-context";
 import { SignOutButton } from "@/features/authentication/components/sign-out-button";
-import type { OnboardingDecision } from "@/features/authentication/onboarding-decision";
+import type { OnboardingDecision } from "@/features/authentication/types";
 import { authClient } from "@/lib/auth-client";
-import { Link } from "@/lib/i18n/routing";
 
 type VerificationDecision = Extract<
   OnboardingDecision,
@@ -133,14 +134,15 @@ export function CheckInbox({
       </Alert>
       {decision?.availableActions.map((action) =>
         action.kind === "authenticate" ? (
-          <Link
-            className="mt-4 block link-prose"
+          <ButtonLink
+            className="mt-4 h-auto max-w-full whitespace-normal"
             key={action.kind}
-            data-testid="inbox-sign-in"
             href={`/login?next=${encodeURIComponent(action.returnTo ?? "")}`}
+            icon={<EntityIcon entity="account" className="size-4" />}
+            testId="inbox-sign-in"
           >
             {t("inbox.signIn")}
-          </Link>
+          </ButtonLink>
         ) : action.kind === "resend-verification" ? (
           <ResendVerification key={action.kind} action={action} />
         ) : action.kind === "sign-out" ? (

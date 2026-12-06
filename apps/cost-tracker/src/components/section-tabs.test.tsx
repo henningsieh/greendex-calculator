@@ -7,6 +7,7 @@ import {
   SectionTabsContent,
   SectionTabsList,
   SectionTabsRow,
+  SectionTabsSkeleton,
   SectionTabsTrigger,
   SectionTabsWrapper,
 } from "@/components/section-tabs";
@@ -54,5 +55,29 @@ describe("SectionTabs", () => {
     expect(tabsTriggerVariants({ variant: "line" as never })).not.toContain(
       "text-base",
     );
+  });
+
+  it("keeps skeleton tabs out of the tab order", () => {
+    const { container } = render(
+      <SectionTabs defaultValue="members">
+        <SectionTabsSkeleton
+          tabs={[
+            { value: "members", label: "Members" },
+            {
+              value: "invitations",
+              label: "Invitations",
+              badge: <span>0</span>,
+            },
+          ]}
+        />
+      </SectionTabs>,
+    );
+
+    const list = container.querySelector('[role="tablist"]');
+    expect(list).toHaveAttribute("aria-hidden", "true");
+    expect(list).toHaveAttribute("inert");
+    for (const tab of screen.getAllByRole("tab", { hidden: true })) {
+      expect(tab).toHaveAttribute("aria-disabled", "true");
+    }
   });
 });

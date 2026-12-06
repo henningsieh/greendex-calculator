@@ -40,10 +40,8 @@ import { JourneyEditor } from "@/features/claims/components/claim-journey-editor
 import { ClaimHistory } from "@/features/claims/components/claim-review";
 import { ClaimSubmission } from "@/features/claims/components/claim-submission";
 import { ClaimSummary } from "@/features/claims/components/claim-summary";
-import {
-  PayoutAccountCreateSchema,
-  type PayoutAccountCreateValues,
-} from "@/features/claims/validation-schemas";
+import type { PayoutAccountCreateValues } from "@/features/claims/types";
+import { PayoutAccountCreateSchema } from "@/features/claims/validation-schemas";
 import { useParticipantEntryAccess } from "@/features/participant-onboarding/hooks/use-participant-entry-access";
 import { getORPCErrorPresentation } from "@/lib/orpc/error-message";
 import { orpc, orpcQuery } from "@/lib/orpc/orpc";

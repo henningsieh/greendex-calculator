@@ -28,7 +28,7 @@
       "membersTitle": "Mitglieder",
       "membersDescription": "Alle mit einer Organisationsteam-Rolle. Kombinierte Rollen wie Teilnehmende bleiben sichtbar und behalten ihren eigenen Zugriff.",
       "noMembers": "Noch keine Mitglieder.",
-      "inviteTitle": "Team einladen",
+      "inviteTitle": "Mitarbeitende einladen",
       "inviteDescription": "Verantwortliche können Verantwortliche und Verwaltende einladen. Verwaltende können Verwaltende einladen. Die Rolle Koordinierende bleibt zuweisungsbasiert und wird hier nie vergeben.",
       "unavailable": "Organisationsteam ist nicht verfügbar",
       "invitationSent": "Einladung an {email} gesendet.",
@@ -58,10 +58,13 @@
     "settings": {
       "title": "{organization} Einstellungen",
       "country": "Land der Organisation",
-      "saved": "Land der Organisation gespeichert.",
-      "saveError": "Land der Organisation konnte nicht gespeichert werden",
-      "save": "Land der Organisation speichern",
-      "saving": "Speichern…"
+      "saved": "Organisation gespeichert.",
+      "saveError": "Organisation konnte nicht gespeichert werden",
+      "save": "Organisation speichern",
+      "saving": "Speichern…",
+      "name": "Name der Organisation",
+      "nameLength": "Gib einen Namen mit {min} bis {max} Zeichen ein.",
+      "countryInvalid": "Wähle ein EU-Land aus."
     },
     "switcher": {
       "acting": "Aktive Organisation",

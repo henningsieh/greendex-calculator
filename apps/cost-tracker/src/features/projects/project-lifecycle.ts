@@ -1,6 +1,6 @@
-import type { ClaimStatus } from "@/features/claims/claim-lifecycle";
 import { isSettledClaimStatus } from "@/features/claims/claim-lifecycle";
-import type { ProjectStatus } from "@/features/projects/validation-schemas";
+import type { ClaimStatus } from "@/features/claims/types";
+import type { ProjectStatus } from "@/features/projects/types";
 
 export const projectTransitions = {
   archive: { from: "active", to: "archived", guard: "settled" },

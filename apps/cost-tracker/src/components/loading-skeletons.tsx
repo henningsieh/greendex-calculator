@@ -1,3 +1,9 @@
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbList,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -33,13 +39,12 @@ export function LoadingRegion({
  * a mismatched height makes the page jump when the route's header replaces it.
  */
 export function ProtectedPageHeaderLoading({
-  rightButton,
+  actionCount = 0,
 }: {
-  /** Trailing action slot, mirroring `ProtectedPageHeader`'s `rightButton`. */
-  rightButton?: React.ReactNode;
+  actionCount?: number;
 } = {}) {
   return (
-    <header className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <header className="flex min-w-0 flex-col gap-4">
       <div className="max-w-3xl min-w-0">
         <p className="type-ember-eyebrow" aria-hidden="true">
           <span
@@ -61,8 +66,84 @@ export function ProtectedPageHeaderLoading({
           />
         </div>
       </div>
-      {rightButton ? <div className="shrink-0">{rightButton}</div> : null}
+      {actionCount > 0 && <PageActionBarLoading count={actionCount} />}
     </header>
+  );
+}
+
+/**
+ * Mirrors `BreadcrumbTrail` geometry: the `text-xs` list keeps a 16px line
+ * box, so each bar is `h-4`. The wrapper keeps the shell's `space-y-4`
+ * rhythm, so the page header below does not shift down when the real
+ * breadcrumb resolves.
+ */
+export function BreadcrumbTrailLoading({
+  segments = 2,
+}: {
+  segments?: number;
+} = {}) {
+  return (
+    <Breadcrumb className="min-w-0" aria-hidden="true">
+      <BreadcrumbList>
+        {Array.from({ length: segments }, (_, index) => (
+          <span key={index} className="contents">
+            <BreadcrumbItem className="max-w-full min-w-0">
+              <Skeleton
+                className="h-4 w-20 max-w-full"
+                data-testid="loading-skeleton"
+              />
+            </BreadcrumbItem>
+            <BreadcrumbSeparator>
+              <span
+                className="block size-3.5 rounded-sm bg-muted motion-safe:animate-pulse"
+                data-testid="loading-skeleton"
+              />
+            </BreadcrumbSeparator>
+          </span>
+        ))}
+        <BreadcrumbItem>
+          <Skeleton
+            className="h-4 w-28 max-w-full"
+            data-testid="loading-skeleton"
+          />
+        </BreadcrumbItem>
+      </BreadcrumbList>
+    </Breadcrumb>
+  );
+}
+
+/**
+ * Mirrors `ProtectedRouteHeader`: the same `min-w-0 space-y-4` frame with
+ * a breadcrumb skeleton above the page-header skeleton. Every route
+ * fallback must use this (not `ProtectedPageHeaderLoading` alone), or the
+ * header jumps down by the breadcrumb height + gap when the route resolves.
+ */
+export function ProtectedRouteHeaderLoading({
+  actionCount = 0,
+  breadcrumbSegments = 2,
+}: {
+  actionCount?: number;
+  breadcrumbSegments?: number;
+} = {}) {
+  return (
+    <div className="min-w-0 space-y-4">
+      <BreadcrumbTrailLoading segments={breadcrumbSegments} />
+      <ProtectedPageHeaderLoading actionCount={actionCount} />
+    </div>
+  );
+}
+
+export function PageActionBarLoading({ count }: { count: number }) {
+  return (
+    <div aria-hidden="true" className="flex min-w-0 flex-wrap items-center gap-2">
+      {Array.from({ length: count }, (_, index) => (
+        <Skeleton
+          key={index}
+          className="h-10 w-40 max-w-full"
+          data-testid="loading-skeleton"
+        />
+      ))}
+    </div>
   );
 }
 

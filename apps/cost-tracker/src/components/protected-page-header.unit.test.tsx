@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
+import { PageActionBar } from "@/components/page-action-bar";
 import ProtectedPageHeader from "@/components/protected-page-header";
 
 it("renders one page identity and its action without owning navigation", () => {
@@ -10,7 +11,18 @@ it("renders one page identity and its action without owning navigation", () => {
       eyebrow="Claims"
       title="Review claim"
       description="Check the claim before approving it."
-      rightButton={<button type="button">Approve</button>}
+      actionBar={
+        <PageActionBar
+          actions={[
+            {
+              kind: "command",
+              id: "approve",
+              label: "Approve",
+              onSelect: () => {},
+            },
+          ]}
+        />
+      }
     />,
   );
 

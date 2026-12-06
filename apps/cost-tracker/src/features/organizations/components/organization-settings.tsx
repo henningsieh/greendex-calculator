@@ -1,92 +1,150 @@
 "use client";
 
 import { useTranslations } from "@greendex/i18n/client";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   useMutation,
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { useState, type SyntheticEvent } from "react";
+import { useRouter } from "next/navigation";
+import { Controller, useForm } from "react-hook-form";
 
 import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
 import { EUCountrySelector } from "@/components/eu-country-selector";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Card, CardContent } from "@/components/ui/card";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
-import { orpc, orpcQuery } from "@/lib/orpc/orpc";
+import type { OrganizationSettingsValues } from "@/features/organizations/types";
+import {
+  ORGANIZATION_NAME_MAX_LENGTH,
+  ORGANIZATION_NAME_MIN_LENGTH,
+  OrganizationSettingsInputSchema,
+} from "@/features/organizations/validation-schemas";
+import { orpcQuery } from "@/lib/orpc/orpc";
 import type { Outputs } from "@/lib/orpc/router";
 
 export function OrganizationSettings() {
-  // The former combined page used this staff query to enforce management access.
-  useSuspenseQuery(
-    orpcQuery.organizations.listMembers.queryOptions({
-      input: {},
+  const { data } = useSuspenseQuery(
+    orpcQuery.organizations.getSettings.queryOptions({
       meta: { costTrackerORPC: true },
     }),
   );
-  const options = orpcQuery.organizations.getSettings.queryOptions({
-    meta: { costTrackerORPC: true },
-  });
-  const { data } = useSuspenseQuery(options);
-  return <CountrySettings key={data.id} organization={data} />;
+  return <SettingsForm key={data.id} organization={data} />;
 }
 
-function CountrySettings({
+function SettingsForm({
   organization,
 }: {
   organization: Outputs["organizations"]["getSettings"];
 }) {
   const queryClient = useQueryClient();
+  const router = useRouter();
   const t = useTranslations("organizations.settings");
-  const [country, setCountry] = useState(organization.country);
-  const update = useMutation({
-    mutationFn: () => orpc.organizations.updateCountry({ country }),
-    onSuccess: async () => {
+  const form = useForm<OrganizationSettingsValues>({
+    resolver: zodResolver(OrganizationSettingsInputSchema),
+    defaultValues: { name: organization.name, country: organization.country },
+  });
+  const mutation = orpcQuery.organizations.updateSettings.mutationOptions({
+    onSuccess: async (_result, values) => {
+      form.reset(values);
       toast.add({ title: t("saved"), type: "success" });
+      router.refresh();
       await queryClient.invalidateQueries();
     },
-    onError: (error) => {
+    onError: (error) =>
       toast.add({
         description: <ErrorPresentation error={error} />,
         title: t("saveError"),
         type: "error",
-      });
-    },
+      }),
   });
+  const update = useMutation(mutation);
 
-  function save(event: SyntheticEvent<HTMLFormElement>) {
-    event.preventDefault();
-    update.mutate();
-  }
+  const { defaultValues, errors, isDirty } = form.formState;
+  const { name: nameError, country: countryError } = errors;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("title", { organization: organization.name })}</CardTitle>
-      </CardHeader>
+    <Card className="w-full max-w-2xl">
       <CardContent>
-        <form className="space-y-4" onSubmit={save}>
-          <Field>
-            <FieldLabel htmlFor="organization-country">{t("country")}</FieldLabel>
-            <EUCountrySelector
-              aria-required="true"
-              id="organization-country"
-              data-testid="organization-country"
-              disabled={update.isPending}
-              value={country}
-              onValueChange={(value) => {
-                if (value) setCountry(value);
-              }}
-            />
-          </Field>
-          <Button
-            data-testid="save-organization-country"
-            disabled={update.isPending}
-            type="submit"
-          >
-            {update.isPending ? t("saving") : t("save")}
-          </Button>
+        <form
+          onSubmit={form.handleSubmit((values) => {
+            if (
+              (values.name !== defaultValues?.name ||
+                values.country !== defaultValues?.country) &&
+              !queryClient.isMutating({ mutationKey: mutation.mutationKey })
+            )
+              update.mutate(values);
+          })}
+        >
+          <FieldGroup className="gap-4">
+            <Field data-invalid={!!nameError}>
+              <FieldLabel htmlFor="organization-name">{t("name")}</FieldLabel>
+              <Input
+                id="organization-name"
+                data-testid="organization-name"
+                autoComplete="organization"
+                aria-required="true"
+                aria-invalid={!!nameError}
+                aria-describedby={
+                  nameError ? "organization-name-error" : undefined
+                }
+                disabled={update.isPending}
+                {...form.register("name")}
+              />
+              {nameError && (
+                <FieldError id="organization-name-error">
+                  {t("nameLength", {
+                    min: ORGANIZATION_NAME_MIN_LENGTH,
+                    max: ORGANIZATION_NAME_MAX_LENGTH,
+                  })}
+                </FieldError>
+              )}
+            </Field>
+            <Field className="max-w-xs" data-invalid={!!countryError}>
+              <FieldLabel htmlFor="organization-country">
+                {t("country")}
+              </FieldLabel>
+              <Controller
+                control={form.control}
+                name="country"
+                render={({ field }) => (
+                  <EUCountrySelector
+                    id="organization-country"
+                    data-testid="organization-country"
+                    className="w-full"
+                    aria-required="true"
+                    aria-invalid={!!countryError}
+                    aria-describedby={
+                      countryError ? "organization-country-error" : undefined
+                    }
+                    disabled={update.isPending}
+                    value={field.value}
+                    ref={field.ref}
+                    onBlur={field.onBlur}
+                    onValueChange={(value) => {
+                      if (value) field.onChange(value);
+                    }}
+                  />
+                )}
+              />
+              {countryError && (
+                <FieldError id="organization-country-error">
+                  {t("countryInvalid")}
+                </FieldError>
+              )}
+            </Field>
+            <Button
+              data-testid="save-organization-settings"
+              className="w-fit"
+              disabled={update.isPending || !isDirty}
+              type="submit"
+            >
+              {update.isPending ? t("saving") : t("save")}
+            </Button>
+          </FieldGroup>
         </form>
       </CardContent>
     </Card>

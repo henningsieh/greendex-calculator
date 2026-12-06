@@ -122,9 +122,15 @@ async function counts() {
   ];
 }
 
-async function pageFor(browser: Browser, actor: "H" | "P", baseURL: string) {
+async function pageFor(
+  browser: Browser,
+  actor: "H" | "P",
+  baseURL: string,
+  hasTouch = false,
+) {
   const context = await browser.newContext({
     baseURL,
+    hasTouch,
     storageState: { cookies: [], origins: [] },
   });
   contexts.push(context);
@@ -456,7 +462,7 @@ test.describe.serial("N5 Claim navigation and idempotence", () => {
     browser,
     baseURL,
   }) => {
-    const h = await pageFor(browser, "H", baseURL!);
+    const h = await pageFor(browser, "H", baseURL!, true);
     await h.goto(`/projects/${ids.project}`);
     await expect(h.getByTestId("project-workspace")).toBeVisible();
     const readiness = h.locator(`[data-partnership-id="${ids.partnership}"]`);
@@ -470,9 +476,18 @@ test.describe.serial("N5 Claim navigation and idempotence", () => {
       h.locator('[data-testid="review-queue"][data-hydrated="true"]'),
     ).toBeVisible();
     await expect(h).toHaveURL(/\/claims$/);
-    const queued = h.locator(`a[href$="${reviewURL}"]`).filter({ visible: true });
-    await expect(queued).toBeVisible();
-    await queued.click();
+    await h.setViewportSize({ width: 390, height: 844 });
+    const title = h.getByTestId(`claim-project-${ids.partnership}-card`);
+    const queued = h.getByTestId(`review-claim-${ids.partnership}-card`);
+    await expect(title).toHaveAttribute("href", `/en-GB/projects/${ids.project}`);
+    await expect(queued).toHaveAttribute("href", `/en-GB${reviewURL}`);
+    await title.tap();
+    await expect(h).toHaveURL(new RegExp(`/projects/${ids.project}$`));
+    await h.goto("/claims");
+    await expect(
+      h.locator('[data-testid="review-queue"][data-hydrated="true"]'),
+    ).toBeVisible();
+    await queued.tap();
     await expect(h).toHaveURL(new RegExp(`${reviewURL}$`));
     const review = h.getByTestId("claim-review");
     await expect(
@@ -506,7 +521,7 @@ test.describe.serial("N5 Claim navigation and idempotence", () => {
     await expect(h).toHaveURL(/\/claims$/);
     await expect(h.locator('[data-testid="review-queue-empty"]')).toBeVisible();
     await h.goBack();
-    await expect(h).toHaveURL(`/projects/${ids.project}`);
+    await expect(h).toHaveURL(`/en-GB/projects/${ids.project}`);
     await expect(h.getByTestId("project-workspace")).toBeVisible();
     await expect(
       readiness.locator('[data-claim-status="approved"]'),

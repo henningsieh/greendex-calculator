@@ -4,48 +4,22 @@ import { useTranslations } from "@greendex/i18n/client";
 
 import {
   SectionTabs,
-  SectionTabsList,
   SectionTabsRow,
-  SectionTabsTrigger,
+  SectionTabsSkeleton,
 } from "@/components/section-tabs";
-import { ProjectListMetricsLoading } from "@/features/projects/components/project-list-metrics-loading";
 
-/**
- * Scope tabs plus metrics.
- *
- * Tab widths are driven by translated copy ("Hosted Projects", "Gehostete
- * Projekte", ...), which is static — it does not depend on the query. So the
- * skeleton does not guess a bar width: each trigger keeps its real label,
- * rendered invisible, and a skeleton bar is painted over it. The tab row is
- * therefore exactly as wide as the resolved tabs in every locale, and the
- * metrics that sit beside it never shift.
- */
-export function ProjectScopeTabsLoading({
-  showMetrics = true,
-}: {
-  showMetrics?: boolean;
-}) {
+export function ProjectScopeTabsLoading() {
   const t = useTranslations("projects.list");
   return (
     <SectionTabsRow>
       <SectionTabs defaultValue="hosted">
-        <SectionTabsList aria-hidden="true">
-          {(["hosted", "partner"] as const).map((scope) => (
-            /* Same inline-flex wrapper the resolved tabs get from their
-                 TooltipTrigger; it keeps the skeleton trigger the same auto
-                 height as the real one. */
-            <span className="inline-flex" key={scope}>
-              <SectionTabsTrigger value={scope} disabled>
-                <span className="relative">
-                  <span className="invisible">{t(scope)}</span>
-                  <span className="absolute inset-0 rounded-sm bg-muted motion-safe:animate-pulse" />
-                </span>
-              </SectionTabsTrigger>
-            </span>
-          ))}
-        </SectionTabsList>
+        <SectionTabsSkeleton
+          tabs={[
+            { value: "hosted", label: t("hosted") },
+            { value: "partner", label: t("partner") },
+          ]}
+        />
       </SectionTabs>
-      {showMetrics ? <ProjectListMetricsLoading /> : null}
     </SectionTabsRow>
   );
 }

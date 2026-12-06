@@ -5,10 +5,12 @@ import { dirname, relative, resolve } from "node:path";
 import { expect, it } from "vitest";
 import { createVitest, type Vitest } from "vitest/node";
 
-it("discovers repository tests once and excludes managed images and vendor copies", async () => {
+it("discovers repository policy tests without scratch or workspace copies", async () => {
   const root = await mkdtemp(resolve(tmpdir(), "greendex-discovery-"));
   const files = [
     "scripts/example.test.ts",
+    ".audit/review/scripts/example.test.ts",
+    "apps/cost-tracker/scripts/example.test.ts",
     ".turbo/test-runs/run/snapshot/scripts/example.test.ts",
     ".turbo/test-runs/run/calculator/apps/calculator/src/example.test.ts",
     ".turbo/managed-app-runs/77cf527965d2471ea71428a44ef67a42-YaJApf/source/scripts/seed-tables.test.ts",

@@ -148,9 +148,14 @@ async function openPartnership(
     .locator(`a[href$="/projects/${projectId}"]`)
     .filter({ visible: true })
     .click();
-  await page
-    .locator(
-      `a[href$="${destination === "participants" ? participantsURL : claimURL}"]`,
+  const workspace = page
+    .getByTestId("project-workspace")
+    .and(page.locator(`[data-project-id="${projectId}"][data-hydrated="true"]`));
+  await workspace
+    .getByTestId(
+      destination === "participants"
+        ? "coordinate-participants"
+        : "open-claim-workspace",
     )
     .click();
   // The browser URL carries the next-intl locale prefix, so match the route tail.
@@ -410,7 +415,6 @@ test.describe.serial("Claim draft and costs journey G1, 20–24", () => {
       // participant rows are asserted by role right after.
       await expect(await participationRow(page, people[0]!.id)).toBeVisible();
       await expect(await participationRow(page, people[1]!.id)).toBeVisible();
-      await page.getByTestId("participation-actions-menu").click();
       await page.getByTestId("add-registered-person").click();
       await page
         .getByTestId("participation-user-picker")
@@ -506,6 +510,7 @@ test.describe.serial("Claim draft and costs journey G1, 20–24", () => {
       await page.goto(participantsURL);
       const row = await participationRow(page, people[2]!.id);
       await expect(row).toBeVisible();
+      const remove = row.getByTestId(/^remove-participation-/);
       const [original] = await db
         .select({ id: projectParticipantsTable.id })
         .from(projectParticipantsTable)
@@ -515,7 +520,7 @@ test.describe.serial("Claim draft and costs journey G1, 20–24", () => {
             eq(projectParticipantsTable.userId, people[2]!.id),
           ),
         );
-      await row.getByRole("button").click();
+      await remove.click();
       await page.getByRole("dialog").getByTestId("confirm-dialog-cancel").click();
       await expect(row).toBeVisible();
       expect(
@@ -524,7 +529,7 @@ test.describe.serial("Claim draft and costs journey G1, 20–24", () => {
           .from(projectParticipantsTable)
           .where(eq(projectParticipantsTable.id, original!.id)),
       ).toHaveLength(1);
-      await row.getByRole("button").click();
+      await remove.click();
       await confirmRemoveParticipation(page);
       // Text-free: vanished row + DB deletion below prove removal (no toast copy).
       await expect(row).toHaveCount(0);
@@ -536,7 +541,6 @@ test.describe.serial("Claim draft and costs journey G1, 20–24", () => {
       ).toHaveLength(0);
       await page.reload();
       await expect(row).toHaveCount(0);
-      await page.getByTestId("participation-actions-menu").click();
       await page.getByTestId("add-registered-person").click();
       await page
         .getByTestId("participation-user-picker")
@@ -605,7 +609,6 @@ test.describe.serial("Claim draft and costs journey G1, 20–24", () => {
         { value: "dismiss", label: "Dismiss" },
       ] as const;
       for (const [index, person] of people.entries()) {
-        await page.getByTestId("participation-actions-menu").click();
         await page.getByTestId("add-registered-person").click();
         await page
           .getByTestId("participation-user-picker")
@@ -664,7 +667,7 @@ test.describe.serial("Claim draft and costs journey G1, 20–24", () => {
       // Resolved Review Tasks retain their survivor references; the removal
       // control must surface that refusal rather than deleting the survivor.
       const survivor = await participationRow(page, people[0]!.id);
-      await survivor.getByRole("button").click();
+      await survivor.getByTestId(/^remove-participation-/).click();
       await confirmRemoveParticipation(page);
       await expect(
         page.locator('[data-feedback-outcome="remove-refused"]'),
@@ -825,7 +828,7 @@ test.describe.serial("Claim draft and costs journey G1, 20–24", () => {
       await page.goto(participantsURL);
       const row = await participationRow(page, people[0]!.id);
       await expect(row).toBeVisible();
-      await row.getByRole("button").click();
+      await row.getByTestId(/^remove-participation-/).click();
       await confirmRemoveParticipation(page);
       await expect(
         page.locator('[data-feedback-outcome="remove-refused"]'),
@@ -1061,7 +1064,7 @@ test.describe.serial("Claim draft and costs journey G1, 20–24", () => {
       await page.goto(participantsURL);
       const row = await participationRow(page, people[0]!.id);
       await expect(row).toBeVisible();
-      await row.getByRole("button").click();
+      await row.getByTestId(/^remove-participation-/).click();
       await confirmRemoveParticipation(page);
       await expect(
         page.locator('[data-feedback-outcome="remove-refused"]'),

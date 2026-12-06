@@ -34,20 +34,19 @@ import {
   decodeProjectListCursor,
   encodeProjectListCursor,
   getProjectListFingerprint,
-  type ProjectListCursor,
 } from "@/features/projects/list-cursor.server";
 import { assignedHostProjectIds } from "@/features/projects/procedures/assigned-host-projects";
 import type {
   PartnerProjectList,
   ProjectListInput,
 } from "@/features/projects/types";
+import type { ProjectListCursor, ProjectStatus } from "@/features/projects/types";
 import {
   HostedProjectListInputSchema,
   HostedProjectListSchema,
   PartnerProjectListInputSchema,
   PartnerProjectListSchema,
   PROJECT_STATUSES,
-  type ProjectStatus,
 } from "@/features/projects/validation-schemas";
 import { enforceListingLimit } from "@/features/quotas/procedures/counters";
 import {
@@ -585,7 +584,10 @@ export const listPartner = authorized
 
     const [pageRows, wholeMetricRows, filteredMetricRows] = await Promise.all([
       db
-        .select(getProjectRowSelection())
+        .select({
+          ...getProjectRowSelection(),
+          partnershipId: projectPartnerOrganizationsTable.id,
+        })
         .from(projectPartnerOrganizationsTable)
         .innerJoin(
           projectsTable,

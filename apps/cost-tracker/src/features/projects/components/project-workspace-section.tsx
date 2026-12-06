@@ -1,10 +1,7 @@
-import { headers } from "next/headers";
-
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
+import { canManagePartnerships } from "@/features/partnerships/management-access";
 import { ProjectWorkspace } from "@/features/projects/components/project-workspace";
-import { hasCostTrackerPermissions } from "@/lib/orpc/middleware";
 import { orpcQuery } from "@/lib/orpc/orpc";
-import { isPresentationRefusal } from "@/lib/orpc/presentation-refusal";
 import {
   getQueryClient,
   HydrateClient,
@@ -17,15 +14,8 @@ export async function ProjectWorkspaceSection({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  // Presentation-only: the dialogs re-enforce on every call. Fail closed.
-  const canManagePartnerships = await hasCostTrackerPermissions(await headers(), {
-    projectPartnership: ["create"],
-  }).catch((error: unknown) => {
-    if (isPresentationRefusal(error)) return false;
-    throw error;
-  });
   const queryClient = getQueryClient();
-  await queryClient
+  const project = await queryClient
     .query(
       orpcQuery.projects.get.queryOptions({
         input: { projectId: id },
@@ -33,12 +23,22 @@ export async function ProjectWorkspaceSection({
       }),
     )
     .catch(swallowPrefetchError);
+  // Presentation-only: the dialogs re-enforce on every call. Start the
+  // optional grant after the Project read. A Hosted Project can reopen in
+  // place, so keep the grant available while archived; the card still hides
+  // its actions until the refetched Project is active.
+  const partnershipPermission =
+    project?.relationship === "hosted" ? canManagePartnerships("create") : false;
+  if (typeof partnershipPermission !== "boolean") {
+    // The archived card does not mount the consuming boundary yet.
+    void partnershipPermission.catch(() => undefined);
+  }
 
   return (
     <HydrateClient client={queryClient}>
       <ProjectDataErrorBoundary resource="this Project">
         <ProjectWorkspace
-          canManagePartnerships={canManagePartnerships}
+          canManagePartnerships={partnershipPermission}
           projectId={id}
         />
       </ProjectDataErrorBoundary>
