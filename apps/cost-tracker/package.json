@@ -40,6 +40,8 @@
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-query-devtools": "catalog:",
     "@tanstack/react-table": "catalog:",
+    "@ui-sdk/core": "0.1.0-beta.24",
+    "@ui-sdk/react": "0.1.0-beta.24",
     "better-auth": "catalog:",
     "class-variance-authority": "catalog:",
     "cmdk": "^1.1.1",
