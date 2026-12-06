@@ -249,6 +249,25 @@ function refinesInput(callback) {
 const organizationWriteFields = "OrganizationWriteFieldsSchema";
 const organizationSchemas = "@/features/organizations/validation-schemas";
 
+/** Follow a local `const` binding so a hoisted insert schema keeps its source. */
+function canonicalInsertSchema(context, node, seen = new Set()) {
+  if (node?.type === "CallExpression") return node;
+  if (node?.type !== "Identifier" || seen.has(node)) return undefined;
+  seen.add(node);
+  const binding = bindingFor(context, node);
+  const definition = binding?.defs.length === 1 ? binding.defs[0] : undefined;
+  const declarator =
+    definition?.type === "Variable" ? definition.node : undefined;
+  if (
+    declarator?.type !== "VariableDeclarator" ||
+    declarator.id.type !== "Identifier" ||
+    declarator.parent?.type !== "VariableDeclaration" ||
+    declarator.parent.kind !== "const"
+  )
+    return undefined;
+  return canonicalInsertSchema(context, declarator.init, seen);
+}
+
 function derivesOrganizationWriteFields(context, initializer) {
   const pick = methodCall(initializer, "pick");
   if (
@@ -257,9 +276,9 @@ function derivesOrganizationWriteFields(context, initializer) {
     )
   )
     return false;
-  const insert = pick.callee.object;
+  const insert = canonicalInsertSchema(context, pick.callee.object);
   return (
-    insert.type === "CallExpression" &&
+    insert?.type === "CallExpression" &&
     insert.arguments.length === 2 &&
     usesImport(context, insert.callee, "createInsertSchema", "drizzle-zod") &&
     usesImport(
