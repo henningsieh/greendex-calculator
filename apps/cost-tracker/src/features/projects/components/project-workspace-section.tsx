@@ -1,10 +1,7 @@
-import { headers } from "next/headers";
-
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
+import { canManagePartnerships } from "@/features/partnerships/management-access";
 import { ProjectWorkspace } from "@/features/projects/components/project-workspace";
-import { hasCostTrackerPermissions } from "@/lib/orpc/middleware";
 import { orpcQuery } from "@/lib/orpc/orpc";
-import { isPresentationRefusal } from "@/lib/orpc/presentation-refusal";
 import {
   getQueryClient,
   HydrateClient,
@@ -18,12 +15,7 @@ export async function ProjectWorkspaceSection({
 }) {
   const { id } = await params;
   // Presentation-only: the dialogs re-enforce on every call. Fail closed.
-  const canManagePartnerships = await hasCostTrackerPermissions(await headers(), {
-    projectPartnership: ["create"],
-  }).catch((error: unknown) => {
-    if (isPresentationRefusal(error)) return false;
-    throw error;
-  });
+  const partnershipPermission = canManagePartnerships("create");
   const queryClient = getQueryClient();
   await queryClient
     .query(
@@ -38,7 +30,7 @@ export async function ProjectWorkspaceSection({
     <HydrateClient client={queryClient}>
       <ProjectDataErrorBoundary resource="this Project">
         <ProjectWorkspace
-          canManagePartnerships={canManagePartnerships}
+          canManagePartnerships={partnershipPermission}
           projectId={id}
         />
       </ProjectDataErrorBoundary>

@@ -492,4 +492,25 @@ describe("Cost Tracker Project data routes", () => {
       "project-1",
     );
   });
+
+  it("starts the Project read before the optional partnership grant resolves", async () => {
+    const grant = Promise.withResolvers<boolean>();
+    mocks.hasCostTrackerPermissions.mockReturnValueOnce(grant.promise);
+
+    render(
+      await RealProjectWorkspaceSection({
+        params: Promise.resolve({ id: "project-1" }),
+      }),
+    );
+
+    expect(mocks.query).toHaveBeenCalledWith({
+      queryKey: ["projects", "detail", "project-1"],
+    });
+    expect(screen.getByTestId("project-workspace")).toHaveAttribute(
+      "data-project-id",
+      "project-1",
+    );
+
+    grant.resolve(false);
+  });
 });
