@@ -16,6 +16,8 @@ export function ClaimReviewQueueCard({ row }: { row: ClaimQueueRow }) {
   const dateFormat = useDateFormat();
   const submitted = dateFormat.format(row.submittedAt, "date.medium");
 
+  // The shared register wraps long names instead of truncating them, so a
+  // dense queue card grows rather than hiding its destination.
   return (
     <RegisterCard
       data-claim-row={row.partnershipId}
