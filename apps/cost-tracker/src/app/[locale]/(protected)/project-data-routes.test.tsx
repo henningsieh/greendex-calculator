@@ -1,5 +1,5 @@
 import { ORPCError } from "@orpc/client";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
@@ -517,5 +517,24 @@ describe("Cost Tracker Project data routes", () => {
     );
 
     grant.resolve(false);
+  });
+
+  it("keeps the deferred Partnership grant available for an archived Hosted Project", async () => {
+    mocks.query.mockResolvedValueOnce({
+      id: "project-1",
+      relationship: "hosted",
+      archived: true,
+    });
+    mocks.hasCostTrackerPermissions.mockResolvedValueOnce(true);
+
+    render(
+      await RealProjectWorkspaceSection({
+        params: Promise.resolve({ id: "project-1" }),
+      }),
+    );
+
+    await waitFor(() =>
+      expect(mocks.hasCostTrackerPermissions).toHaveBeenCalledTimes(1),
+    );
   });
 });

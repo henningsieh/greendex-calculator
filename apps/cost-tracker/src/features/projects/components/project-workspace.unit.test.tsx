@@ -521,6 +521,38 @@ describe("Project workspace", () => {
     });
   });
 
+  it("restores partnership actions after reopening an archived Hosted Project", async () => {
+    const user = userEvent.setup();
+    const grant = Promise.withResolvers<boolean>();
+    mocks.detail = {
+      ...baseProject,
+      relationship: "hosted",
+      archived: true,
+      partnerOrganizations: [],
+    };
+    mocks.reopen.mockImplementation(async () => {
+      mocks.detail = { ...mocks.detail, archived: false, canReopen: false };
+    });
+    renderWorkspace({
+      canManagePartnerships: grant.promise,
+      canReopen: true,
+    });
+
+    expect(
+      await screen.findByTestId("assigned-partner-organizations"),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("partnership-actions")).not.toBeInTheDocument();
+
+    grant.resolve(true);
+    await user.click(screen.getByTestId("reopen-project"));
+    await user.type(screen.getByRole("textbox"), "Correct a payment");
+    await user.click(screen.getByTestId("reopen-project-confirm"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("partnership-actions")).toBeVisible(),
+    );
+  });
+
   it.each(["FORBIDDEN", "NOT_FOUND"] as const)(
     "disables reopening after %s refresh removes capability",
     async (code) => {

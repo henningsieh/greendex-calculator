@@ -24,11 +24,15 @@ export async function ProjectWorkspaceSection({
     )
     .catch(swallowPrefetchError);
   // Presentation-only: the dialogs re-enforce on every call. Start the
-  // optional grant after the Project read, and only when its card can use it.
+  // optional grant after the Project read. A Hosted Project can reopen in
+  // place, so keep the grant available while archived; the card still hides
+  // its actions until the refetched Project is active.
   const partnershipPermission =
-    project?.relationship === "hosted" && !project.archived
-      ? canManagePartnerships("create")
-      : false;
+    project?.relationship === "hosted" ? canManagePartnerships("create") : false;
+  if (typeof partnershipPermission !== "boolean") {
+    // The archived card does not mount the consuming boundary yet.
+    void partnershipPermission.catch(() => undefined);
+  }
 
   return (
     <HydrateClient client={queryClient}>
