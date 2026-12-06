@@ -168,7 +168,7 @@ it.each([PartnerOrganizationsSkeleton, ProjectPartnershipsLoading])(
   },
 );
 
-it("keeps the Partners loading region announced and inert in the page shell", () => {
+it("announces the Partners loading region without interactive controls", () => {
   render(<PartnerOrganizationsSkeleton />);
   const results = screen.getByTestId("partnerships-results-loading");
   expect(within(results).getByRole("status")).toHaveAttribute(
