@@ -2,7 +2,7 @@
 
 import { useTranslations } from "@greendex/i18n/client";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { Suspense, use } from "react";
+import { Suspense } from "react";
 
 import { CountryValue } from "@/components/country-value";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +20,7 @@ import {
 import { ParticipationHeader } from "@/features/participations/components/participation-header";
 import { AssignedPartnersEmpty } from "@/features/projects/components/assigned-partners-empty";
 import { ProjectIdSchema } from "@/features/projects/validation-schemas";
+import { useDeferredPermission } from "@/hooks/use-deferred-permission";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import type { Outputs } from "@/lib/orpc/router";
 
@@ -123,7 +124,7 @@ function HostedReportEmpty({
   projectId: string;
   canManage: boolean | Promise<boolean>;
 }) {
-  const allowed = typeof canManage === "boolean" ? canManage : use(canManage);
+  const allowed = useDeferredPermission(canManage);
   return (
     <AssignedPartnersEmpty
       projectId={projectId}

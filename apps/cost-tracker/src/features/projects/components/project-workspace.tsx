@@ -4,7 +4,7 @@ import { useTranslations } from "@greendex/i18n/client";
 import { useDateFormat } from "@greendex/i18n/datetime/client";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { CalendarDaysIcon, MapPinIcon } from "lucide-react";
-import { Suspense, use, useRef, useSyncExternalStore } from "react";
+import { Suspense, useRef, useSyncExternalStore } from "react";
 
 import {
   partnershipClaimPath,
@@ -41,6 +41,7 @@ import {
 } from "@/features/projects/components/project-status-badge";
 import { projectStatus } from "@/features/projects/project-lifecycle";
 import type { ProjectPartnershipSummary } from "@/features/projects/types";
+import { useDeferredPermission } from "@/hooks/use-deferred-permission";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import { viewTransitionType } from "@/lib/view-transitions";
 
@@ -82,7 +83,7 @@ function AssignedPartnersHeaderActions({
   projectId: string;
   canManage: boolean | Promise<boolean>;
 }) {
-  const allowed = typeof canManage === "boolean" ? canManage : use(canManage);
+  const allowed = useDeferredPermission(canManage);
   return allowed ? (
     <PartnershipActions projectId={projectId} tone="secondary" />
   ) : null;
@@ -95,7 +96,7 @@ function AssignedPartnersEmptyCard({
   projectId: string;
   canManage: boolean | Promise<boolean>;
 }) {
-  const allowed = typeof canManage === "boolean" ? canManage : use(canManage);
+  const allowed = useDeferredPermission(canManage);
   return <AssignedPartnersEmpty projectId={projectId} canManage={allowed} />;
 }
 
