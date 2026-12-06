@@ -75,6 +75,9 @@ const baseProject = {
 function renderWorkspace({
   canManagePartnerships = false,
   canReopen = false,
+}: {
+  canManagePartnerships?: boolean | Promise<boolean>;
+  canReopen?: boolean;
 } = {}) {
   mocks.detail.canReopen = canReopen;
   const queryClient = new QueryClient({
@@ -250,6 +253,57 @@ describe("Project workspace", () => {
     expect(
       card.queryByTestId("partnership-actions-menu-loading"),
     ).not.toBeInTheDocument();
+  });
+
+  it("renders the Project heading and participation link while the management grant is pending", async () => {
+    const grant = Promise.withResolvers<boolean>();
+    mocks.detail = {
+      ...baseProject,
+      relationship: "hosted",
+      partnerOrganizations: [],
+    };
+    renderWorkspace({ canManagePartnerships: grant.promise });
+
+    expect(await screen.findByRole("heading", { level: 1 })).toBeVisible();
+    expect(screen.getByTestId("hosted-participants")).toBeVisible();
+    const card = within(screen.getByTestId("assigned-partner-organizations"));
+    expect(card.getByTestId("partnership-actions-menu-loading")).toHaveAttribute(
+      "inert",
+    );
+    expect(card.queryByTestId("partnership-actions")).not.toBeInTheDocument();
+    expect(card.queryByTestId("invite-partnership-link")).not.toBeInTheDocument();
+
+    grant.resolve(true);
+
+    expect(await card.findByTestId("partnership-actions")).toBeInTheDocument();
+    expect(card.getByTestId("invite-partnership-link")).toBeInTheDocument();
+  });
+
+  it("keeps the management actions closed when the deferred grant resolves false", async () => {
+    const grant = Promise.withResolvers<boolean>();
+    mocks.detail = {
+      ...baseProject,
+      relationship: "hosted",
+      partnerOrganizations: [],
+    };
+    renderWorkspace({ canManagePartnerships: grant.promise });
+
+    const card = within(
+      await screen.findByTestId("assigned-partner-organizations"),
+    );
+    expect(card.getByTestId("partnership-actions-menu-loading")).toHaveAttribute(
+      "inert",
+    );
+
+    grant.resolve(false);
+
+    await waitFor(() =>
+      expect(
+        card.queryByTestId("partnership-actions-menu-loading"),
+      ).not.toBeInTheDocument(),
+    );
+    expect(card.queryByTestId("partnership-actions")).not.toBeInTheDocument();
+    expect(card.queryByTestId("invite-partnership-link")).not.toBeInTheDocument();
   });
 
   it("hides the partnership dialogs without the management permission", async () => {
@@ -465,6 +519,38 @@ describe("Project workspace", () => {
       projectId: "project-1",
       reason: "Correct a payment",
     });
+  });
+
+  it("restores partnership actions after reopening an archived Hosted Project", async () => {
+    const user = userEvent.setup();
+    const grant = Promise.withResolvers<boolean>();
+    mocks.detail = {
+      ...baseProject,
+      relationship: "hosted",
+      archived: true,
+      partnerOrganizations: [],
+    };
+    mocks.reopen.mockImplementation(async () => {
+      mocks.detail = { ...mocks.detail, archived: false, canReopen: false };
+    });
+    renderWorkspace({
+      canManagePartnerships: grant.promise,
+      canReopen: true,
+    });
+
+    expect(
+      await screen.findByTestId("assigned-partner-organizations"),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("partnership-actions")).not.toBeInTheDocument();
+
+    grant.resolve(true);
+    await user.click(screen.getByTestId("reopen-project"));
+    await user.type(screen.getByRole("textbox"), "Correct a payment");
+    await user.click(screen.getByTestId("reopen-project-confirm"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("partnership-actions")).toBeVisible(),
+    );
   });
 
   it.each(["FORBIDDEN", "NOT_FOUND"] as const)(

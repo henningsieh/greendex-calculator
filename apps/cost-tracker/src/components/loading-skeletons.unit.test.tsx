@@ -168,13 +168,15 @@ it.each([PartnerOrganizationsSkeleton, ProjectPartnershipsLoading])(
   },
 );
 
-it("keeps the Partners loading region in the shared page frame", () => {
+it("announces the Partners loading region without interactive controls", () => {
   render(<PartnerOrganizationsSkeleton />);
-  const header = screen.getByTestId("protected-page-header");
-  const body = screen.getByTestId("protected-page-body");
-  expect(header.nextElementSibling).toBe(body);
-  expect(header.parentElement).toHaveClass("gap-6");
-  expect(body).toContainElement(
-    screen.getByTestId("partnerships-results-loading"),
+  const results = screen.getByTestId("partnerships-results-loading");
+  expect(within(results).getByRole("status")).toHaveAttribute(
+    "aria-live",
+    "polite",
   );
+  expect(screen.getByTestId("protected-page-body")).toBeVisible();
+  expect(screen.getAllByTestId("loading-skeleton").length).toBeGreaterThan(0);
+  expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  expect(screen.queryByRole("link")).not.toBeInTheDocument();
 });

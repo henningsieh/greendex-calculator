@@ -30,7 +30,7 @@
     "PROJECT_ALREADY_COMPLETED": "Das Projekt ist bereits abgeschlossen.",
     "PROJECT_ALREADY_ARCHIVED": "Das Projekt ist bereits archiviert.",
     "PROJECT_NOT_ARCHIVED": "Das Projekt ist nicht archiviert.",
-    "PROJECT_ARCHIVE_BLOCKED": "Für jede Partnerschaft muss ein ausgezahlter oder abgelehnter Erstattungsantrag vorliegen, bevor das Projekt archiviert werden kann.",
+    "PROJECT_ARCHIVE_BLOCKED": "Für jede Projektpartnerschaft muss ein ausgezahlter oder abgelehnter Erstattungsantrag vorliegen, bevor das Projekt archiviert werden kann.",
     "PROJECT_COMPLETION_BLOCKED": "Das Projekt kann nicht abgeschlossen werden:",
     "SETUP_LINK_NOT_FOUND": "Der Einrichtungslink wurde nicht gefunden.",
     "SETUP_LINK_WRONG_EMAIL": "Dieser Einrichtungslink gehört zu einer anderen E-Mail-Adresse.",

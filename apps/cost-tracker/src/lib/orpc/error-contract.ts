@@ -168,7 +168,7 @@ export const situationCatalog = {
     code: "CONFLICT",
     reason: "PROJECT_ARCHIVE_BLOCKED",
     message:
-      "Every Partnership must have a paid or rejected Claim before the Project can be archived.",
+      "Every Project Partnership must have a paid or rejected Claim before the Project can be archived.",
   },
   projectCompletionBlocked: {
     code: "CONFLICT",

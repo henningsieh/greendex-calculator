@@ -1,5 +1,5 @@
 import { ORPCError } from "@orpc/client";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
@@ -490,6 +490,51 @@ describe("Cost Tracker Project data routes", () => {
     expect(screen.getByTestId("project-workspace")).toHaveAttribute(
       "data-project-id",
       "project-1",
+    );
+  });
+
+  it("starts the Project read before the optional partnership grant resolves", async () => {
+    const grant = Promise.withResolvers<boolean>();
+    mocks.query.mockResolvedValueOnce({
+      id: "project-1",
+      relationship: "hosted",
+      archived: false,
+    });
+    mocks.hasCostTrackerPermissions.mockReturnValueOnce(grant.promise);
+
+    render(
+      await RealProjectWorkspaceSection({
+        params: Promise.resolve({ id: "project-1" }),
+      }),
+    );
+
+    expect(mocks.query).toHaveBeenCalledWith({
+      queryKey: ["projects", "detail", "project-1"],
+    });
+    expect(screen.getByTestId("project-workspace")).toHaveAttribute(
+      "data-project-id",
+      "project-1",
+    );
+
+    grant.resolve(false);
+  });
+
+  it("keeps the deferred Partnership grant available for an archived Hosted Project", async () => {
+    mocks.query.mockResolvedValueOnce({
+      id: "project-1",
+      relationship: "hosted",
+      archived: true,
+    });
+    mocks.hasCostTrackerPermissions.mockResolvedValueOnce(true);
+
+    render(
+      await RealProjectWorkspaceSection({
+        params: Promise.resolve({ id: "project-1" }),
+      }),
+    );
+
+    await waitFor(() =>
+      expect(mocks.hasCostTrackerPermissions).toHaveBeenCalledTimes(1),
     );
   });
 });

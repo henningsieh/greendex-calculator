@@ -41,6 +41,7 @@ import {
 } from "@/features/projects/components/project-status-badge";
 import { projectStatus } from "@/features/projects/project-lifecycle";
 import type { ProjectPartnershipSummary } from "@/features/projects/types";
+import { useDeferredPermission } from "@/hooks/use-deferred-permission";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import { viewTransitionType } from "@/lib/view-transitions";
 
@@ -75,19 +76,46 @@ function ProjectMetric({
  * header toolbar — secondary outline openers next to the count badge — so
  * the page header keeps only the single irreversible project action.
  */
+function AssignedPartnersHeaderActions({
+  projectId,
+  canManage,
+}: {
+  projectId: string;
+  canManage: boolean | Promise<boolean>;
+}) {
+  const allowed = useDeferredPermission(canManage);
+  return allowed ? (
+    <PartnershipActions projectId={projectId} tone="secondary" />
+  ) : null;
+}
+
+function AssignedPartnersEmptyCard({
+  projectId,
+  canManage,
+}: {
+  projectId: string;
+  canManage: boolean | Promise<boolean>;
+}) {
+  const allowed = useDeferredPermission(canManage);
+  return <AssignedPartnersEmpty projectId={projectId} canManage={allowed} />;
+}
+
 function AssignedPartnersCard({
   partners,
   projectId,
   archived,
-  showDialogs,
+  canManagePartnerships,
 }: {
   partners: readonly ProjectPartnershipSummary[];
   projectId: string;
   archived: boolean;
-  showDialogs: boolean;
+  canManagePartnerships: boolean | Promise<boolean>;
 }) {
   const t = useTranslations("projects.workspace");
   const dateFormat = useDateFormat();
+  // Resolve the optional grant below the card shell: the Project heading and
+  // participation link never wait for it, while archived Projects stay closed.
+  const permission = archived ? false : canManagePartnerships;
   return (
     <Card size="sm" data-testid="assigned-partner-organizations">
       <CardHeader className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
@@ -97,18 +125,27 @@ function AssignedPartnersCard({
             {t("partnersCount", { count: partners.length })}
           </Badge>
         </div>
-        {!archived && showDialogs ? (
+        {!archived ? (
           <Suspense fallback={<SecondaryPartnershipActionsSkeleton />}>
-            <PartnershipActions projectId={projectId} tone="secondary" />
+            <AssignedPartnersHeaderActions
+              canManage={permission}
+              projectId={projectId}
+            />
           </Suspense>
         ) : null}
       </CardHeader>
       <CardContent>
         {partners.length === 0 ? (
-          <AssignedPartnersEmpty
-            projectId={projectId}
-            canManage={showDialogs && !archived}
-          />
+          <Suspense
+            fallback={
+              <AssignedPartnersEmpty projectId={projectId} canManage={false} />
+            }
+          >
+            <AssignedPartnersEmptyCard
+              canManage={permission}
+              projectId={projectId}
+            />
+          </Suspense>
         ) : (
           <ul className="divide-y divide-border border-t">
             {partners.map((partner) => (
@@ -238,7 +275,7 @@ export function ProjectWorkspace({
 }: {
   projectId: string;
   /** Presentation-only: the dialogs re-enforce on every call. */
-  canManagePartnerships?: boolean;
+  canManagePartnerships?: boolean | Promise<boolean>;
 }) {
   const t = useTranslations("projects.workspace");
   const participantLabel = useParticipationLabel("participants");
@@ -424,9 +461,9 @@ export function ProjectWorkspace({
         {project.relationship === "hosted" ? (
           <AssignedPartnersCard
             archived={project.archived}
+            canManagePartnerships={canManagePartnerships}
             partners={project.partnerOrganizations}
             projectId={project.id}
-            showDialogs={canManagePartnerships && isHosted}
           />
         ) : (
           <PartnerProjectCard

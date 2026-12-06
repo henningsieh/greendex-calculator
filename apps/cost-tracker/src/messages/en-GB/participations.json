@@ -162,7 +162,7 @@
     "app": {
       "archiveReadOnly": "This project is archived and read-only until authorized hosting staff reopen it.",
       "reportDescription": "Project-wide Participants by Organization.",
-      "coordinateDescription": "Participations for this Partnership.",
+      "coordinateDescription": "Participations for this Project Partnership.",
       "participantDetailsDescription": "Read this Project Participation and correct the data you are permitted to correct."
     },
     "participantOnboarding": {
