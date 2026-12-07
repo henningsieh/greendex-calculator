@@ -4,7 +4,7 @@
 
 - [Shared language](GLOSSARY.md): Organizations, Projects, Users, participation, and journeys used across applications. Read this before the relevant app glossary.
 - [Calculator](apps/calculator/GLOSSARY.md): carbon-footprint calculation from Participant journeys and questionnaire data. Behavior: [Calculator docs](apps/calculator/docs/README.md).
-- [Cost Tracker](apps/cost-tracker/GLOSSARY.md): journey-ticket costs per Partner Organization, Project Partnerships, and Claims. Behavior: [Cost Tracker docs](apps/cost-tracker/docs/README.md).
+- [Cost Tracker](apps/cost-tracker/GLOSSARY.md): journey-ticket costs per Partner Organization, Project Partnerships, and Claims (Partner view: Claim/Claims; Host view: Claim Review/Claim Reviews). Behavior: [Cost Tracker docs](apps/cost-tracker/docs/README.md).
 - [Documentation](apps/documentation/GLOSSARY.md): published user documentation, not engineering documentation. Behavior: [documentation application](docs/agents/instructions/documentation-app.md).
 
 ## Relationships

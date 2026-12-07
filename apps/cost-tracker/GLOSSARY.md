@@ -61,12 +61,17 @@ _Avoid_: Participant Invitation, Participant Registration Link
 
 **Review Task**:
 A review work item scoped to one Project Partnership concerning duplicate identity within a Project.
-_Avoid_: Claim review, inline notice (as storage)
+_Avoid_: Claim Review (the Host-view review of a Claim, not a duplicate-identity check), inline notice (as storage)
 
 **Claim**:
-One Partner's request for reimbursement of its travel costs within one Project Partnership. It groups Travel Cost Entries, Proof Documents, Cost Allocations, and a Payout Account, and moves through submission, review, approval or rejection, and payment. The Claim carries one EUR amount: the estimated reimbursement while awaiting review, the approved amount once approved. Only a Claim in preparation has no amount. Each Project Partnership has at most one Claim, so a Project may have several Claims.
-_UI label (de)_: Erstattungsantrag (plural: Erstattungsanträge). Navigation uses the short form Anträge.
-_Avoid_: funding request (generic: the Project's own grant application is one too), Cost Submission, Antrag (unqualified, collides with the Erasmus+ payment request), Forderung (an accounting receivable, not a request that can be rejected), Claim Participant, Claimant
+One Partner's request for reimbursement of its travel costs within one Project Partnership. It groups Travel Cost Entries, Proof Documents, Cost Allocations, and a Payout Account, and moves through submission, review, approval or rejection, and payment. The Claim carries one EUR amount: the estimated reimbursement while awaiting review, the approved amount once approved. Only a Claim in preparation has no amount. Each Project Partnership has at most one Claim, so a Project may have several Claims. Claim is the Partner-view term; the Hosting Organization works with the same record as a Claim Review.
+_UI labels_: Claim (plural: Claims); German: Erstattungsantrag (plural: Erstattungsanträge). Always use the full label; short forms are never used.
+_Avoid_: Anträge (short form — never use), Claim Review (the Host-view review of the same record, not a synonym for the request), funding request (generic: the Project's own grant application is one too), Cost Submission, Antrag (unqualified, collides with the Erasmus+ payment request), Forderung (an accounting receivable, not a request that can be rejected), Claim Participant, Claimant
+
+**Claim Review**:
+The Hosting Organization's review of one submitted Claim within one Project Partnership, covering correction requests, approval or rejection, and payment recording. Claim Review is the Host-view term for working with a Partner's Claim; the request itself remains a Claim.
+_UI labels_: Claim Review (plural: Claim Reviews); German: Antragsprüfung (plural: Antragsprüfungen).
+_Avoid_: Anträge (short form — never use), Claim (the Partner-view request under review, not the review itself), Review Task (a duplicate-identity work item, not a Claim decision), Claim history / Antragsverlauf (the event log of a Claim Review, not the review), Prüfung (unqualified, collides with generic checks)
 
 **Claim in preparation**:
 A Claim in its initial preparation state before its first submission. This describes the Claim, not a Project-wide preparation phase; a Claim returned for correction has a separate state.
