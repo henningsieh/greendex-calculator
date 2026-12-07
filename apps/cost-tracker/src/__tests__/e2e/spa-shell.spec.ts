@@ -1,19 +1,34 @@
-import { SEED_USER } from "@greendex/auth/seed-user";
-import type { Page } from "@playwright/test";
+import { randomUUID } from "node:crypto";
 
-import { expect, test } from "./fixtures/artifact-privacy";
+import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
+import { db } from "@greendex/database";
+import { account, member, organization, user } from "@greendex/database/schema";
+import type { Page } from "@playwright/test";
+import { hashPassword } from "better-auth/crypto";
+import { eq, inArray } from "drizzle-orm";
+
+import { expect, registerPrivateValues, test } from "./fixtures/artifact-privacy";
 
 /**
  * The shell above every `/app` page.
  *
- * The tests read surfaces by their region marker and destinations by their
- * test id, never by label text, so a copy change cannot break them.
+ * The tests read surfaces by their region marker and destinations by their test
+ * id, never by label text, so a copy change cannot break them.
  */
 
-async function signIn(page: Page, email: string) {
+const suffix = randomUUID();
+const partnerOnly = {
+  id: randomUUID(),
+  email: `spa-shell-${suffix}@example.invalid`,
+  organizationId: randomUUID(),
+  password: randomUUID(),
+};
+registerPrivateValues(partnerOnly.password);
+
+async function signIn(page: Page, email: string, password: string) {
   await page.goto("/login", { waitUntil: "domcontentloaded" });
   await page.getByTestId("email").fill(email);
-  await page.getByTestId("password").fill(SEED_USER.password);
+  await page.getByTestId("password").fill(password);
   await page.getByTestId("auth-submit").click();
   await page.waitForURL(/\/app|\/projects/);
 }
@@ -57,14 +72,54 @@ test("the side panel stays open across a reload", async ({ page }) => {
   await expect(page.locator('[data-shell-region="panel"]')).toHaveCount(0);
 });
 
-test.describe("a Partner without hosting rights", () => {
+test.describe("an Organization that hosts nothing", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
+  test.beforeAll(async () => {
+    const now = new Date();
+    await db.insert(user).values({
+      id: partnerOnly.id,
+      name: "SPA Shell Partner",
+      email: partnerOnly.email,
+      emailVerified: true,
+    });
+    await db.insert(account).values({
+      id: randomUUID(),
+      accountId: partnerOnly.id,
+      userId: partnerOnly.id,
+      providerId: "credential",
+      password: await hashPassword(partnerOnly.password),
+    });
+    await db.insert(organization).values({
+      country: "DE",
+      id: partnerOnly.organizationId,
+      name: `SPA Shell Partner ${suffix}`,
+      slug: partnerOnly.organizationId,
+      createdAt: now,
+    });
+    await db.insert(member).values({
+      id: randomUUID(),
+      userId: partnerOnly.id,
+      organizationId: partnerOnly.organizationId,
+      role: ORGANIZATION_ROLES.OrganizationOwner,
+      createdAt: now,
+    });
+  });
+
+  test.afterAll(async () => {
+    await db
+      .delete(organization)
+      .where(eq(organization.id, partnerOnly.organizationId));
+    await db.delete(user).where(inArray(user.id, [partnerOnly.id]));
+  });
+
   test("sees no Claim Reviews destination", async ({ page }) => {
-    await signIn(page, "seed-cost-tracker-partner-owner@example.org");
+    await signIn(page, partnerOnly.email, partnerOnly.password);
     await page.goto("/app");
 
-    await expect(page.getByTestId("destination-projects")).toBeVisible();
+    await expect(
+      page.locator('[data-shell-region="destinations"]'),
+    ).toBeVisible();
     await expect(page.getByTestId("destination-claims")).toHaveCount(0);
   });
 });

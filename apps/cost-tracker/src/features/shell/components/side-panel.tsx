@@ -92,8 +92,14 @@ export function SidePanel({
         state.expanded ? "flex-1" : "shrink-0",
       )}
     >
+      {/* The resize handle is an ARIA separator with range values, which no
+          native element expresses: jsx-a11y/prefer-tag-over-role would pick
+          <hr>, which cannot carry aria-valuenow. Same justified exception as
+          components/brand/star-wreath.tsx. */}
       {state.expanded ? null : (
-        <hr
+        // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- no native element carries separator range semantics
+        <div
+          role="separator"
           tabIndex={0}
           aria-orientation="vertical"
           aria-label={title}
@@ -102,7 +108,7 @@ export function SidePanel({
           aria-valuenow={state.width}
           onPointerDown={handleResizeStart}
           onKeyDown={handleResizeKey}
-          className="absolute inset-y-0 -left-1 z-10 m-0 h-auto w-2 cursor-col-resize rounded-full border-0 transition-colors hover:bg-primary/40 focus-visible:bg-primary/40 focus-visible:outline-none"
+          className="absolute inset-y-0 -left-1 z-10 w-2 cursor-col-resize rounded-full transition-colors hover:bg-primary/40 focus-visible:bg-primary/40 focus-visible:outline-none"
         />
       )}
 

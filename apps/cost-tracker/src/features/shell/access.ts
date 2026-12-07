@@ -27,31 +27,51 @@ export async function resolveDestinationAvailability(): Promise<DestinationAvail
   const session = await getSession();
   if (!session?.session.activeOrganizationId) return NO_DESTINATIONS;
 
-  const [scopes, claims, partners] = await Promise.all([
-    guard(async () => {
-      const available = await orpc.projects.scopes();
-      return available.hosted || available.partner;
-    }),
-    guard(async () => (await orpc.claims.claimQueuePageAccess()).allowed),
-    guard(() => canViewPartnerNetwork()),
+  const [scopes, reviewAccess, partners, hostedProjects] = await Promise.all([
+    guard(
+      async () => {
+        const available = await orpc.projects.scopes();
+        return {
+          hosted: available.hosted,
+          any: available.hosted || available.partner,
+        };
+      },
+      { hosted: false, any: false },
+    ),
+    guard(async () => (await orpc.claims.claimQueuePageAccess()).allowed, false),
+    guard(() => canViewPartnerNetwork(), false),
+    // The read permission alone does not make an Organization a host: a
+    // Partner-only Organization holds it too. Only a hosted Project produces a
+    // queue to review.
+    guard(
+      async () =>
+        (await orpc.projects.listHosted({ pageSize: 25 })).metrics.whole
+          .projectCount,
+      0,
+    ),
   ]);
+
+  // Reviewing needs both: the permission to review and an Organization that
+  // actually hosts a Project. A Partner-only Organization has no queue, even
+  // when its Owner holds the Organization-wide read permission.
+  const claims = reviewAccess && hostedProjects > 0;
 
   // The Dashboard only summarises Projects the caller may already read.
   return {
-    dashboard: scopes,
-    projects: scopes,
+    dashboard: scopes.any,
+    projects: scopes.any,
     claims,
     partners,
     organization: true,
   };
 }
 
-async function guard(check: () => Promise<boolean>): Promise<boolean> {
+async function guard<T>(check: () => Promise<T>, fallback: T): Promise<T> {
   try {
     return await check();
   } catch (error) {
     unstable_rethrow(error);
     console.error("Destination gate lookup failed", { error });
-    return false;
+    return fallback;
   }
 }
