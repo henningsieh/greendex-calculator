@@ -39,7 +39,7 @@ const partner = partnershipNavigation(
 describe("protected navigation", () => {
   it.each([
     ["projects", "Arbeitsbereich", "Projekte"],
-    ["claims", "Arbeitsbereich", "Anträge"],
+    ["claims", "Arbeitsbereich", "Antragsprüfungen"],
     ["partners", "Verwaltung", "Partner"],
     ["settings", "Organisation", "Einstellungen"],
     ["team", "Organisation", "Team"],
@@ -80,7 +80,7 @@ describe("protected navigation", () => {
     ["participants", hosted, "Hosted Project", "Participants"],
     ["participations", partner, "Partner Project", "Participations"],
     ["participations", hosted, "Hosted Project", "Participations"],
-    ["claimReview", hosted, "Hosted Project", "Claim review"],
+    ["claimReview", hosted, "Hosted Project", "Claim Review"],
     ["claim", partner, "Partner Project", "Claim"],
   ] as const)(
     "links %s to its authorized Project",

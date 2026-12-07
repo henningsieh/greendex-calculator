@@ -26,10 +26,10 @@
       "organization": "Organización",
       "workspace": "Espacio de trabajo",
       "manage": "Administración",
-      "claimReview": "Revisiones de solicitudes",
       "settings": "Ajustes",
       "team": "Equipo",
-      "dashboard": "Panel de control"
+      "dashboard": "Panel de control",
+      "claimReviews": "Solicitudes de reembolso"
     },
     "account": {
       "openMenu": "Abrir el menú de la cuenta de {name}",

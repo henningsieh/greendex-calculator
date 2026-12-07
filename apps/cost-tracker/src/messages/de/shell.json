@@ -26,10 +26,10 @@
       "organization": "Organisation",
       "workspace": "Arbeitsbereich",
       "manage": "Verwaltung",
-      "claimReview": "Antragsprüfungen",
       "settings": "Einstellungen",
       "team": "Team",
-      "dashboard": "Dashboard"
+      "dashboard": "Dashboard",
+      "claimReviews": "Antragsprüfungen"
     },
     "account": {
       "openMenu": "Kontomenü für {name} öffnen",

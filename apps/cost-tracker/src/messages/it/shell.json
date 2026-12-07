@@ -26,10 +26,10 @@
       "organization": "Organizzazione",
       "workspace": "Area di lavoro",
       "manage": "Amministrazione",
-      "claimReview": "Verifiche delle richieste",
       "settings": "Impostazioni",
       "team": "Team",
-      "dashboard": "Dashboard"
+      "dashboard": "Dashboard",
+      "claimReviews": "Richieste di rimborso"
     },
     "account": {
       "openMenu": "Apri il menu dell’account di {name}",

@@ -26,10 +26,10 @@
       "organization": "Organisatie",
       "workspace": "Werkruimte",
       "manage": "Beheer",
-      "claimReview": "Declaratiecontroles",
       "settings": "Instellingen",
       "team": "Team",
-      "dashboard": "Dashboard"
+      "dashboard": "Dashboard",
+      "claimReviews": "Declaraties"
     },
     "account": {
       "openMenu": "Accountmenu voor {name} openen",

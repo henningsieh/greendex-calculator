@@ -30,7 +30,7 @@ export const destinations: readonly Destination[] = [
   },
   {
     id: "claims",
-    labelKey: "nav.claimReview",
+    labelKey: "nav.claimReviews",
     icon: "claim",
     href: "/app/claims",
   },

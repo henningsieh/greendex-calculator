@@ -26,10 +26,10 @@
       "organization": "Organizacija",
       "workspace": "Delovni prostor",
       "manage": "Administracija",
-      "claimReview": "Pregledi zahtevkov",
       "settings": "Nastavitve",
       "team": "Ekipa",
-      "dashboard": "Nadzorna plošča"
+      "dashboard": "Nadzorna plošča",
+      "claimReviews": "Zahtevki"
     },
     "account": {
       "openMenu": "Odpri meni računa za {name}",

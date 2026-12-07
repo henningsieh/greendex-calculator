@@ -61,17 +61,18 @@ _Avoid_: Participant Invitation, Participant Registration Link
 
 **Review Task**:
 A review work item scoped to one Project Partnership concerning duplicate identity within a Project.
-_Avoid_: Claim review, inline notice (as storage)
+_Avoid_: Claim Review (the Host-view review of a Claim, not a duplicate-identity check), inline notice (as storage)
 
 **Claim**:
-The claims of one Partner for one Project: that Partner's request for reimbursement of its travel costs within one Project Partnership. It groups Travel Cost Entries, Proof Documents, Cost Allocations, and a Payout Account, and moves through submission, review, approval or rejection, and payment. The Claim carries one EUR amount: the estimated reimbursement while awaiting review, the approved amount once approved. Only a Claim in preparation has no amount. Because a Claim is scoped to exactly one Partner and one Project, every Project Partnership has exactly one Claim, and a Project has one Claim per Partner. The Claim is the Partner side's task; reviewing it is the Hosting side's task, called Claim Review.
-_UI label (de)_: Erstattungsantrag (plural: Erstattungsanträge).
-_Avoid_: funding request (generic: the Project's own grant application is one too), Cost Submission, Antrag (unqualified, collides with the Erasmus+ payment request), Anträge (unqualified in navigation: it does not say whether the request or its review is meant), Forderung (an accounting receivable, not a request that can be rejected), Claim Participant, Claimant
+**Claim**:
+One Partner's request for reimbursement of its travel costs within one Project Partnership. It groups Travel Cost Entries, Proof Documents, Cost Allocations, and a Payout Account, and moves through submission, review, approval or rejection, and payment. The Claim carries one EUR amount: the estimated reimbursement while awaiting review, the approved amount once approved. Only a Claim in preparation has no amount. Every Project Partnership has exactly one Claim ([ADR-0032](../../docs/adr/0032-give-every-project-partnership-exactly-one-claim.md)), so a Project has one Claim per Partner. Claim is the Partner-view term; the Hosting Organization works with the same record as a Claim Review.
+_UI labels_: Claim (plural: Claims); German: Erstattungsantrag (plural: Erstattungsanträge). Always use the full label; short forms are never used.
+_Avoid_: Anträge (short form — never use), Claim Review (the Host-view review of the same record, not a synonym for the request), funding request (generic: the Project's own grant application is one too), Cost Submission, Antrag (unqualified, collides with the Erasmus+ payment request), Forderung (an accounting receivable, not a request that can be rejected), Claim Participant, Claimant
 
 **Claim Review**:
-The Hosting side's examination of one submitted Claim: reading its Proof Documents and Travel Cost Entries, deciding approval or rejection, and recording the payment. It belongs to the Hosting Organization of the Project, never to the Partner that owns the Claim.
-_UI label (de)_: Antragsprüfung (plural: Antragsprüfungen). A navigation entry that opens the list of them is plural.
-_Avoid_: Claim (the Partner's request itself), Erstattungsanträge (names the Claims, not their review), Review Task (duplicate identity within a Project), Forderung, Forderungsprüfung
+The Hosting Organization's review of one submitted Claim within one Project Partnership, covering correction requests, approval or rejection, and payment recording. Claim Review is the Host-view term for working with a Partner's Claim; the request itself remains a Claim.
+_UI labels_: Claim Review (plural: Claim Reviews); German: Antragsprüfung (plural: Antragsprüfungen).
+_Avoid_: Anträge (short form — never use), Claim (the Partner-view request under review, not the review itself), Review Task (a duplicate-identity work item, not a Claim decision), Claim history / Antragsverlauf (the event log of a Claim Review, not the review), Prüfung (unqualified, collides with generic checks)
 
 **Claim in preparation**:
 A Claim in its initial preparation state before its first submission. This describes the Claim, not a Project-wide preparation phase; a Claim returned for correction has a separate state.

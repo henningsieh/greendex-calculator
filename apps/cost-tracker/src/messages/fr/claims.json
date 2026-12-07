@@ -32,7 +32,7 @@
     },
     "queue": {
       "eyebrow": "Espace de travail",
-      "title": "Vérifications des demandes",
+      "title": "Demandes de remboursement",
       "description": "Demandes de remboursement soumises par les partenaires et en attente de vérification par l’organisation d’accueil.",
       "sectionTitle": "Demandes soumises",
       "label": "Demandes en attente de vérification",

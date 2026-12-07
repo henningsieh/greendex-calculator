@@ -21,7 +21,7 @@ interface PageNavigation {
 
 export const protectedPages = {
   projects: { section: "workspace", label: "nav.projects", href: "/projects" },
-  claims: { section: "workspace", label: "nav.claimReview", href: "/claims" },
+  claims: { section: "workspace", label: "nav.claimReviews", href: "/claims" },
   partners: {
     section: "management",
     label: "nav.partnerOrganizations",
