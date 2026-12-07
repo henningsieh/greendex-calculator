@@ -68,7 +68,7 @@ A Payout Account is selected by Project Partnership reference. It may be changed
 
 ## Project readiness and archive
 
-Project-wide progress is derived from its Project Partnerships and Claims; there are no manual preparation, claim, or review phases. A Project may have multiple Project Partnerships, each with exactly one Claim ([ADR-0032](../../../docs/adr/0032-give-every-project-partnership-exactly-one-claim.md)). Paid or rejected Claims are settled without an additional close action; approval alone does not settle a Claim.
+Project-wide progress is derived from its Project Partnerships and Claims; there are no manual preparation, claim, or review phases. A Project may have multiple Project Partnerships, each with exactly one Claim ([ADR-0032](../../../docs/adr/0032-every-project-partnership-has-exactly-one-claim.md)). Paid or rejected Claims are settled without an additional close action; approval alone does not settle a Claim.
 
 Archive replaces the separate Project-completion action. A Hosting Organization Owner, Organization Admin, or explicitly assigned Hosting-side Project Coordinator may archive only when every Project Partnership has a settled Claim. A Project with no Partnerships may be archived because nothing remains to settle.
 

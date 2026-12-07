@@ -56,7 +56,7 @@ The Project-list **Status** facet is the same projection viewed as one partition
 
 [ADR-0027](../../../docs/adr/0027-archive-settled-cost-tracker-projects.md) establishes archive and reopening for Cost Tracker. [#416](https://github.com/henningsieh/greendex-calculator/issues/416) records the implementation and subsequent setup-link closure decision.
 
-- A Project has zero or more Project Partnerships, each with exactly one Claim ([ADR-0032](../../../docs/adr/0032-give-every-project-partnership-exactly-one-claim.md)). A Claim is settled when paid or rejected. Approved unpaid Claims are not settled. No additional Claim-close action or status follows payment or rejection.
+- A Project has zero or more Project Partnerships, each with exactly one Claim ([ADR-0032](../../../docs/adr/0032-every-project-partnership-has-exactly-one-claim.md)). A Claim is settled when paid or rejected. Approved unpaid Claims are not settled. No additional Claim-close action or status follows payment or rejection.
 - Archive is the explicit confirmation that the Project's Claim administration is settled, not that the real-world Project has ended. Every existing Project Partnership must have a paid or rejected Claim. No Partnerships means there is nothing to settle and archive is permitted.
 - Readiness is derived from Claims. There is no separate “review finished” confirmation or stored readiness phase. Archive does not change Claim statuses.
 - Hosting Organization Owners and Admins may archive their Projects; Hosting-side Project Coordinators may archive explicitly assigned Projects. Partner-side authority does not grant archive.
