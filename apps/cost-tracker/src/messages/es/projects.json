@@ -201,6 +201,13 @@
       "participants": "Participantes",
       "period": "Periodo",
       "remaining": "Restante"
+    },
+    "panel": {
+      "claim": "Solicitud de reembolso",
+      "claims": "Solicitudes de reembolso",
+      "participations": "Participaciones",
+      "payoutAccounts": "Cuentas de pago",
+      "noClaim": "Aún no iniciado"
     }
   }
 }

@@ -18,17 +18,19 @@ import { readShellPanelPreference } from "@/lib/ui-preferences/server";
  */
 export default function SpaAppLayout({
   children,
-}: Readonly<{ children: React.ReactNode }>) {
+  panel,
+}: Readonly<{ children: React.ReactNode; panel: React.ReactNode }>) {
   return (
     <Suspense fallback={<ShellSkeleton />}>
-      <ShellBoundary>{children}</ShellBoundary>
+      <ShellBoundary panel={panel}>{children}</ShellBoundary>
     </Suspense>
   );
 }
 
 async function ShellBoundary({
   children,
-}: Readonly<{ children: React.ReactNode }>) {
+  panel,
+}: Readonly<{ children: React.ReactNode; panel: React.ReactNode }>) {
   await connection();
   const t = await getTranslations("shell");
   const [availability, initialPanel] = await Promise.all([
@@ -41,6 +43,7 @@ async function ShellBoundary({
       entries={resolveDestinations(availability)}
       initialPanel={initialPanel}
       panelTitle={t("panel.title")}
+      panelContent={panel}
     >
       {children}
     </ShellFrame>

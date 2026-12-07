@@ -26,7 +26,7 @@ export const ENTITY_ICONS = {
   claim: ClipboardCheckIcon,
 } as const;
 
-type EntityKind = keyof typeof ENTITY_ICONS;
+export type EntityKind = keyof typeof ENTITY_ICONS;
 
 export function EntityIcon({
   entity,

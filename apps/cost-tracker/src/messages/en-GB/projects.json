@@ -201,6 +201,13 @@
       "participants": "Participants",
       "period": "Period",
       "remaining": "Remaining"
+    },
+    "panel": {
+      "claim": "Claim",
+      "claims": "Claims",
+      "participations": "Participations",
+      "payoutAccounts": "Payout accounts",
+      "noClaim": "Not started"
     }
   }
 }

@@ -201,6 +201,13 @@
       "participants": "Teilnehmende",
       "period": "Zeitraum",
       "remaining": "Verbleibend"
+    },
+    "panel": {
+      "claim": "Erstattungsantrag",
+      "claims": "Erstattungsanträge",
+      "participations": "Teilnahmen",
+      "payoutAccounts": "Auszahlungskonten",
+      "noClaim": "Noch nicht begonnen"
     }
   }
 }

@@ -201,6 +201,13 @@
       "participants": "Deelnemers",
       "period": "Periode",
       "remaining": "Resterend"
+    },
+    "panel": {
+      "claim": "Declaratie",
+      "claims": "Declaraties",
+      "participations": "Deelnames",
+      "payoutAccounts": "Uitbetaalrekeningen",
+      "noClaim": "Nog niet begonnen"
     }
   }
 }
