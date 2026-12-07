@@ -26,7 +26,7 @@ Project
 
 Each Partner assignment belongs only to that Project. The same Organization may host a different Project. A Project Participation's represented Organization must be the host or one assigned partner.
 
-Each Project Partnership has at most one Claim. The Project therefore may have several Claims, not just one. This preserves ADR-0001 and the Clickdummy's explicit one-to-many model; see the [cardinality evidence review](../archive/project-partner-cardinality-review.md).
+Each Project Partnership has exactly one Claim ([ADR-0032](../../../../docs/adr/0032-give-every-project-partnership-exactly-one-claim.md)), so a Project has one Claim per Partner and several Claims in total. Three cardinalities stay apart: Project → Partner Organisation is one-to-many, Project → Claim is one-to-many through its Partnerships, and Partner Organisation → Claim is exactly one. The Clickdummy's "zero or one" for that last relation is replaced; ADR-0001 keeps zero or more Partner Organizations. See the [cardinality evidence review](../archive/project-partner-cardinality-review.md).
 
 ## Project application surfaces
 

@@ -68,9 +68,9 @@ A Payout Account is selected by Project Partnership reference. It may be changed
 
 ## Project readiness and archive
 
-Project-wide progress is derived from its Project Partnerships and Claims; there are no manual preparation, claim, or review phases. A Project may have multiple Project Partnerships, each with at most one Claim. Paid or rejected Claims are settled without an additional close action; approval alone does not settle a Claim.
+Project-wide progress is derived from its Project Partnerships and Claims; there are no manual preparation, claim, or review phases. A Project may have multiple Project Partnerships, each with exactly one Claim ([ADR-0032](../../../docs/adr/0032-give-every-project-partnership-exactly-one-claim.md)). Paid or rejected Claims are settled without an additional close action; approval alone does not settle a Claim.
 
-Archive replaces the separate Project-completion action. A Hosting Organization Owner, Organization Admin, or explicitly assigned Hosting-side Project Coordinator may archive only when every Project Partnership has a settled Claim. A Partnership without a Claim blocks archive; a Project with no Partnerships may be archived because nothing remains to settle.
+Archive replaces the separate Project-completion action. A Hosting Organization Owner, Organization Admin, or explicitly assigned Hosting-side Project Coordinator may archive only when every Project Partnership has a settled Claim. A Project with no Partnerships may be archived because nothing remains to settle.
 
 Archive changes no Claim status but makes the Project read-only through Cost Tracker. Payment-status correction and reopening an individual rejection require the Project to be active. A distinct Project `reopen` permission, granted by default only to Hosting Organization Owners and Admins, permits reopening with a required reason; it does not itself reopen or change any Claim. Archive/reopen events retain actor/time/history. See [domain behavior](domain-behavior.md#cost-tracker-archive-and-reopening) for scope and UI consequences.
 
