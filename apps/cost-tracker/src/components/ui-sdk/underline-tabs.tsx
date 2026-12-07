@@ -1,0 +1,49 @@
+"use client";
+
+import {
+  Tabs,
+  TabsIndicator,
+  TabsList,
+  TabsPanel,
+  TabsTab,
+} from "@ui-sdk/react/tabs";
+import { cn } from "cn";
+import type { ComponentProps, ReactNode } from "react";
+
+import styles from "./underline-tabs.module.css";
+
+export function UnderlineTabs(props: ComponentProps<typeof Tabs>) {
+  return <Tabs {...props} />;
+}
+
+type UnderlineTabsListProps = Omit<
+  ComponentProps<typeof TabsList>,
+  "children" | "className"
+> & {
+  children: ReactNode;
+  className?: string;
+};
+
+export function UnderlineTabsList({
+  children,
+  className,
+  ...props
+}: UnderlineTabsListProps) {
+  return (
+    <TabsList className={cn(styles.list, className)} {...props}>
+      {children}
+      <TabsIndicator className={styles.indicator} />
+    </TabsList>
+  );
+}
+
+export function UnderlineTabsTab({
+  className,
+  ...props
+}: ComponentProps<typeof TabsTab>) {
+  return <TabsTab className={cn(styles.tab, className)} {...props} />;
+}
+
+export function UnderlineTabsPanel(props: ComponentProps<typeof TabsPanel>) {
+  return <TabsPanel {...props} />;
+}

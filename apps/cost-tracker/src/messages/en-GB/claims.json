@@ -32,7 +32,7 @@
     },
     "queue": {
       "eyebrow": "Workspace",
-      "title": "Claims",
+      "title": "Claim Reviews",
       "description": "Review travel reimbursement claims from project partners.",
       "sectionTitle": "Submitted Claims",
       "label": "Claims awaiting review",

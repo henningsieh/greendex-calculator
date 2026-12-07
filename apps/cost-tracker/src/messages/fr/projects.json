@@ -36,6 +36,32 @@
       },
       "close": "Fermer"
     },
+    "dashboard": {
+      "eyebrow": "Aperçu",
+      "title": "Tableau de bord",
+      "description": "Vos projets en un coup dœil : activité propre au même endroit. Données en direct fournies par les procédures oRPC.",
+      "loading": "Chargement du tableau de bord",
+      "totals": "Total des projets",
+      "total": "Projets organisés",
+      "open": "Ouverts",
+      "ready": "Projets prêts à examiner",
+      "shown": "Affichés ci-dessous",
+      "archived": "Archivés",
+      "views": "Vues du tableau de bord",
+      "overview": "Aperçu",
+      "projects": "Projets",
+      "readiness": "Part prête à examiner",
+      "readySummary": "{ready} projets chargés sur {loaded} prêts à examiner",
+      "tableCaption": "Projets organisés",
+      "columnProject": "Projet",
+      "columnStatus": "Statut",
+      "columnLocation": "Lieu",
+      "footer": "Affichage de {shown} projets organisés sur {total}.",
+      "errorTitle": "Impossible de charger les projets organisés.",
+      "retry": "Réessayer",
+      "donutTitle": "Projets par statut",
+      "donutSummary": "{open} ouverts, {ready} prêts, {archived} archivés."
+    },
     "list": {
       "label": "Liste des projets",
       "statusFilter": "Statut",
@@ -112,7 +138,8 @@
         "projectsTotal": "Projets ({count} au total)",
         "partners": "Partenaires",
         "partnersTotal": "Partenaires ({count} au total)"
-      }
+      },
+      "selectProjectHint": "Choisis un projet dans la liste."
     },
     "loading": {
       "projects": "Chargement des projets",
@@ -170,7 +197,10 @@
       "statPartnersDetail": "organisations affectées",
       "statParticipantsDetail": "inscrits jusqu’ici",
       "claimsInReviewDetail": "nécessitent une décision",
-      "daysUntil": "jusqu’au {date}"
+      "daysUntil": "jusqu’au {date}",
+      "participants": "Participants",
+      "period": "Période",
+      "remaining": "Restant"
     }
   }
 }

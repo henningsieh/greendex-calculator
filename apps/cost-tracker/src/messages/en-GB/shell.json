@@ -26,9 +26,10 @@
       "organization": "Organization",
       "workspace": "Workspace",
       "manage": "Administration",
-      "claimReview": "Claims",
+      "claimReview": "Claim Reviews",
       "settings": "Settings",
-      "team": "Team"
+      "team": "Team",
+      "dashboard": "Dashboard"
     },
     "account": {
       "openMenu": "Open account menu for {name}",
@@ -254,6 +255,15 @@
       "nextMonth": "Next month",
       "calendar": "Calendar",
       "clear": "Clear"
-    }
+    },
+    "panel": {
+      "title": "Side panel",
+      "open": "Open side panel",
+      "close": "Close side panel",
+      "expand": "Expand side panel",
+      "restore": "Restore side panel",
+      "empty": "Nothing to show for this selection yet."
+    },
+    "pending": "This area follows in the next step."
   }
 }

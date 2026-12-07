@@ -68,3 +68,51 @@ export function projectVisibilityPreference(
     },
   };
 }
+
+/**
+ * The shell's side panel: open state, width and whether it took the full width.
+ *
+ * A presentation preference, not URL state: it describes the User's workspace,
+ * not the address of a record.
+ */
+export const SHELL_PANEL_MIN_WIDTH = 320;
+export const SHELL_PANEL_MAX_WIDTH = 720;
+export const SHELL_PANEL_DEFAULT_WIDTH = 420;
+
+export interface ShellPanelState {
+  open: boolean;
+  width: number;
+  expanded: boolean;
+}
+
+function clampPanelWidth(value: number): number {
+  if (!Number.isFinite(value)) return SHELL_PANEL_DEFAULT_WIDTH;
+  return Math.min(
+    SHELL_PANEL_MAX_WIDTH,
+    Math.max(SHELL_PANEL_MIN_WIDTH, Math.round(value)),
+  );
+}
+
+export const shellPanelPreference: Preference<ShellPanelState> = {
+  name: "shell_panel",
+  defaultValue: {
+    open: false,
+    width: SHELL_PANEL_DEFAULT_WIDTH,
+    expanded: false,
+  },
+  parse(value) {
+    if (!value)
+      return { open: false, width: SHELL_PANEL_DEFAULT_WIDTH, expanded: false };
+    const [open, width, expanded, version] = value.split(":");
+    if (version !== "1")
+      return { open: false, width: SHELL_PANEL_DEFAULT_WIDTH, expanded: false };
+    return {
+      open: open === "1",
+      width: clampPanelWidth(Number(width)),
+      expanded: expanded === "1",
+    };
+  },
+  serialize(value) {
+    return `${value.open ? "1" : "0"}:${clampPanelWidth(value.width)}:${value.expanded ? "1" : "0"}:1`;
+  },
+};

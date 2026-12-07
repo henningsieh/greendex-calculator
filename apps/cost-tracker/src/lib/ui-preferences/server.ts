@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 
 import {
   projectVisibilityPreference,
+  shellPanelPreference,
   sidebarPreference,
   type Preference,
 } from "@/lib/ui-preferences/definitions";
@@ -19,6 +20,10 @@ async function readPreference<T>(preference: Preference<T>): Promise<T> {
 
 export function readSidebarPreference() {
   return readPreference(sidebarPreference);
+}
+
+export function readShellPanelPreference() {
+  return readPreference(shellPanelPreference);
 }
 
 export async function readProjectVisibility(userId: string) {

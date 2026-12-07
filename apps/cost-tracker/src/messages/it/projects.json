@@ -36,6 +36,32 @@
       },
       "close": "Chiudi"
     },
+    "dashboard": {
+      "eyebrow": "Panoramica",
+      "title": "Cruscotto",
+      "description": "I tuoi progetti a prima vista: attività proprie in un unico posto. Dati live dalle procedure oRPC.",
+      "loading": "Caricamento del cruscotto",
+      "totals": "Totale progetti",
+      "total": "Progetti propri",
+      "open": "Aperti",
+      "ready": "Progetti pronti per la revisione",
+      "shown": "Mostrati sotto",
+      "archived": "Archiviati",
+      "views": "Viste del cruscotto",
+      "overview": "Panoramica",
+      "projects": "Progetti",
+      "readiness": "Quota pronta per la revisione",
+      "readySummary": "{ready} di {loaded} progetti caricati pronti per la revisione",
+      "tableCaption": "Progetti propri",
+      "columnProject": "Progetto",
+      "columnStatus": "Stato",
+      "columnLocation": "Luogo",
+      "footer": "Visualizzati {shown} di {total} progetti propri.",
+      "errorTitle": "Impossibile caricare i progetti propri.",
+      "retry": "Riprova",
+      "donutTitle": "Progetti per stato",
+      "donutSummary": "{open} aperti, {ready} pronti, {archived} archiviati."
+    },
     "list": {
       "label": "Elenco dei progetti",
       "statusFilter": "Stato",
@@ -112,7 +138,8 @@
         "projectsTotal": "Progetti ({count} in totale)",
         "partners": "Partner",
         "partnersTotal": "Partner ({count} in totale)"
-      }
+      },
+      "selectProjectHint": "Scegli un progetto dall'elenco."
     },
     "loading": {
       "projects": "Caricamento dei progetti",
@@ -170,7 +197,10 @@
       "statPartnersDetail": "organizzazioni assegnate",
       "statParticipantsDetail": "registrati finora",
       "claimsInReviewDetail": "in attesa di una decisione",
-      "daysUntil": "fino al {date}"
+      "daysUntil": "fino al {date}",
+      "participants": "Partecipanti",
+      "period": "Periodo",
+      "remaining": "Rimanenti"
     }
   }
 }

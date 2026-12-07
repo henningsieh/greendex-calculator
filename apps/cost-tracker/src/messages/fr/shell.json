@@ -26,9 +26,10 @@
       "organization": "Organisation",
       "workspace": "Espace de travail",
       "manage": "Administration",
-      "claimReview": "Demandes",
+      "claimReview": "Vérifications des demandes",
       "settings": "Paramètres",
-      "team": "Équipe"
+      "team": "Équipe",
+      "dashboard": "Tableau de bord"
     },
     "account": {
       "openMenu": "Ouvrir le menu du compte de {name}",
@@ -254,6 +255,15 @@
       "nextMonth": "Mois suivant",
       "calendar": "Calendrier",
       "clear": "Effacer"
-    }
+    },
+    "panel": {
+      "title": "Panneau latéral",
+      "open": "Ouvrir le panneau latéral",
+      "close": "Fermer le panneau latéral",
+      "expand": "Agrandir le panneau latéral",
+      "restore": "Réduire le panneau latéral",
+      "empty": "Rien à afficher pour cette sélection."
+    },
+    "pending": "Cette zone arrive à l'étape suivante."
   }
 }

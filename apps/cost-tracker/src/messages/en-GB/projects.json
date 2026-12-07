@@ -36,6 +36,32 @@
       },
       "close": "Close"
     },
+    "dashboard": {
+      "eyebrow": "Overview",
+      "title": "Dashboard",
+      "description": "Your projects at a glance: hosted activity in one place. Live data from the oRPC procedures API.",
+      "loading": "Loading dashboard",
+      "totals": "Project totals",
+      "total": "Hosted projects",
+      "open": "Open",
+      "ready": "Ready for review",
+      "shown": "Shown below",
+      "archived": "Archived",
+      "views": "Dashboard views",
+      "overview": "Overview",
+      "projects": "Projects",
+      "readiness": "Share ready for review",
+      "readySummary": "{ready} of {loaded} loaded projects ready for review",
+      "tableCaption": "Hosted projects",
+      "columnProject": "Project",
+      "columnStatus": "Status",
+      "columnLocation": "Location",
+      "footer": "Showing {shown} of {total} hosted projects.",
+      "errorTitle": "Could not load hosted projects.",
+      "retry": "Try again",
+      "donutTitle": "Projects by status",
+      "donutSummary": "{open} open, {ready} ready, {archived} archived."
+    },
     "list": {
       "label": "Project list",
       "statusFilter": "Status",
@@ -112,7 +138,8 @@
         "projectsTotal": "Projects ({count} total)",
         "partners": "Partners",
         "partnersTotal": "Partners ({count} total)"
-      }
+      },
+      "selectProjectHint": "Choose a project from the list."
     },
     "loading": {
       "projects": "Loading Projects",
@@ -170,7 +197,10 @@
       "statPartnersDetail": "assigned organizations",
       "statParticipantsDetail": "recorded so far",
       "claimsInReviewDetail": "need a decision",
-      "daysUntil": "until {date}"
+      "daysUntil": "until {date}",
+      "participants": "Participants",
+      "period": "Period",
+      "remaining": "Remaining"
     }
   }
 }

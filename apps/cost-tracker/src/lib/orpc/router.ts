@@ -23,7 +23,10 @@ import {
 } from "@/features/claims/procedures/costs";
 import { list as listDocuments } from "@/features/claims/procedures/documents";
 import { correctPayment, markPaid } from "@/features/claims/procedures/payment";
-import { listReviewQueue } from "@/features/claims/procedures/queue";
+import {
+  claimQueuePageAccess,
+  listReviewQueue,
+} from "@/features/claims/procedures/queue";
 import {
   approve,
   getHistory,
@@ -124,6 +127,7 @@ export const router = {
     reject,
     reopen,
     listReviewQueue,
+    claimQueuePageAccess,
   },
   costs: { list: listCosts, save: saveCost, linkDocument: linkCostDocument },
   documents: { list: listDocuments },

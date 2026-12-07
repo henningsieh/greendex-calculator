@@ -26,9 +26,10 @@
       "organization": "Organisatie",
       "workspace": "Werkruimte",
       "manage": "Beheer",
-      "claimReview": "Declaraties",
+      "claimReview": "Declaratiecontroles",
       "settings": "Instellingen",
-      "team": "Team"
+      "team": "Team",
+      "dashboard": "Dashboard"
     },
     "account": {
       "openMenu": "Accountmenu voor {name} openen",
@@ -254,6 +255,15 @@
       "nextMonth": "Volgende maand",
       "calendar": "Kalender",
       "clear": "Wissen"
-    }
+    },
+    "panel": {
+      "title": "Zijpaneel",
+      "open": "Zijpaneel openen",
+      "close": "Zijpaneel sluiten",
+      "expand": "Zijpaneel vergroten",
+      "restore": "Zijpaneel verkleinen",
+      "empty": "Nog niets te tonen voor deze selectie."
+    },
+    "pending": "Dit onderdeel volgt in de volgende stap."
   }
 }

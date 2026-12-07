@@ -32,7 +32,7 @@
     },
     "queue": {
       "eyebrow": "Area di lavoro",
-      "title": "Richieste di rimborso",
+      "title": "Verifiche delle richieste",
       "description": "Richieste di rimborso inviate dai partner che attendono la verifica dell’organizzazione ospitante.",
       "sectionTitle": "Richieste di rimborso inviate",
       "label": "Richieste di rimborso in attesa di verifica",

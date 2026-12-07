@@ -36,6 +36,32 @@
       },
       "close": "Schließen"
     },
+    "dashboard": {
+      "eyebrow": "Überblick",
+      "title": "Dashboard",
+      "description": "Ihre Projekte auf einen Blick: eigene Aktivität an einem Ort. Live-Daten aus der oRPC-Procedures-API.",
+      "loading": "Dashboard wird geladen",
+      "totals": "Projektübersicht",
+      "total": "Eigene Projekte",
+      "open": "Offen",
+      "ready": "Projekte bereit zur Prüfung",
+      "shown": "Unten angezeigt",
+      "archived": "Archiviert",
+      "views": "Dashboard-Ansichten",
+      "overview": "Überblick",
+      "projects": "Projekte",
+      "readiness": "Anteil bereit zur Prüfung",
+      "readySummary": "{ready} von {loaded} geladenen Projekten bereit zur Prüfung",
+      "tableCaption": "Eigene Projekte",
+      "columnProject": "Projekt",
+      "columnStatus": "Status",
+      "columnLocation": "Ort",
+      "footer": "{shown} von {total} eigenen Projekten werden angezeigt.",
+      "errorTitle": "Eigene Projekte konnten nicht geladen werden.",
+      "retry": "Erneut versuchen",
+      "donutTitle": "Projekte nach Status",
+      "donutSummary": "{open} offene, {ready} bereite, {archived} archivierte."
+    },
     "list": {
       "label": "Projektliste",
       "statusFilter": "Status",
@@ -112,7 +138,8 @@
         "projectsTotal": "Projekte ({count} insgesamt)",
         "partners": "Partner",
         "partnersTotal": "Partner ({count} insgesamt)"
-      }
+      },
+      "selectProjectHint": "Wähle ein Projekt aus der Liste."
     },
     "loading": {
       "projects": "Projekte werden geladen",
@@ -170,7 +197,10 @@
       "statPartnersDetail": "zugeordnete Organisationen",
       "statParticipantsDetail": "bisher erfasst",
       "claimsInReviewDetail": "warten auf Entscheidung",
-      "daysUntil": "bis {date}"
+      "daysUntil": "bis {date}",
+      "participants": "Teilnehmende",
+      "period": "Zeitraum",
+      "remaining": "Verbleibend"
     }
   }
 }

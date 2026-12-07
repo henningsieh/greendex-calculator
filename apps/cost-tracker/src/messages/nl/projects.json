@@ -36,6 +36,32 @@
       },
       "close": "Sluiten"
     },
+    "dashboard": {
+      "eyebrow": "Overzicht",
+      "title": "Dashboard",
+      "description": "Uw projecten in één oogopslag: eigen activiteit op één plek. Livegegevens uit de oRPC-procedures-API.",
+      "loading": "Dashboard wordt geladen",
+      "totals": "Projecttotalen",
+      "total": "Eigen projecten",
+      "open": "Open",
+      "ready": "Projecten klaar voor beoordeling",
+      "shown": "Hieronder getoond",
+      "archived": "Gearchiveerd",
+      "views": "Dashboardweergaven",
+      "overview": "Overzicht",
+      "projects": "Projecten",
+      "readiness": "Aandeel klaar voor beoordeling",
+      "readySummary": "{ready} van {loaded} geladen projecten klaar voor beoordeling",
+      "tableCaption": "Eigen projecten",
+      "columnProject": "Project",
+      "columnStatus": "Status",
+      "columnLocation": "Locatie",
+      "footer": "{shown} van {total} eigen projecten worden getoond.",
+      "errorTitle": "Eigen projecten konden niet worden geladen.",
+      "retry": "Opnieuw proberen",
+      "donutTitle": "Projecten per status",
+      "donutSummary": "{open} open, {ready} klaar, {archived} gearchiveerd."
+    },
     "list": {
       "label": "Projectlijst",
       "statusFilter": "Status",
@@ -112,7 +138,8 @@
         "projectsTotal": "Projecten ({count} totaal)",
         "partners": "Partners",
         "partnersTotal": "Partners ({count} totaal)"
-      }
+      },
+      "selectProjectHint": "Kies een project uit de lijst."
     },
     "loading": {
       "projects": "Projecten laden",
@@ -170,7 +197,10 @@
       "statPartnersDetail": "toegewezen organisaties",
       "statParticipantsDetail": "tot nu toe vastgelegd",
       "claimsInReviewDetail": "wachten op een besluit",
-      "daysUntil": "tot {date}"
+      "daysUntil": "tot {date}",
+      "participants": "Deelnemers",
+      "period": "Periode",
+      "remaining": "Resterend"
     }
   }
 }

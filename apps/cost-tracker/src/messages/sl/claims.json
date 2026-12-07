@@ -32,7 +32,7 @@
     },
     "queue": {
       "eyebrow": "Delovni prostor",
-      "title": "Zahtevki",
+      "title": "Pregledi zahtevkov",
       "description": "Zahtevki za povračilo, ki so jih oddali partnerji in čakajo na pregled gostiteljske organizacije.",
       "sectionTitle": "Oddani zahtevki",
       "label": "Zahtevki, ki čakajo na pregled",

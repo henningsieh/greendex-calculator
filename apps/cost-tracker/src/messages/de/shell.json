@@ -26,9 +26,10 @@
       "organization": "Organisation",
       "workspace": "Arbeitsbereich",
       "manage": "Verwaltung",
-      "claimReview": "Anträge",
+      "claimReview": "Antragsprüfungen",
       "settings": "Einstellungen",
-      "team": "Team"
+      "team": "Team",
+      "dashboard": "Dashboard"
     },
     "account": {
       "openMenu": "Kontomenü für {name} öffnen",
@@ -254,6 +255,15 @@
       "nextMonth": "Nächster Monat",
       "calendar": "Kalender",
       "clear": "Zurücksetzen"
-    }
+    },
+    "panel": {
+      "title": "Seitenbereich",
+      "open": "Seitenbereich öffnen",
+      "close": "Seitenbereich schließen",
+      "expand": "Seitenbereich vergrößern",
+      "restore": "Seitenbereich verkleinern",
+      "empty": "Für diese Auswahl gibt es noch keine Angaben."
+    },
+    "pending": "Dieser Bereich folgt im nächsten Schritt."
   }
 }

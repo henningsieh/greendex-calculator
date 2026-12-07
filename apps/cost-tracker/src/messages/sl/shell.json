@@ -26,9 +26,10 @@
       "organization": "Organizacija",
       "workspace": "Delovni prostor",
       "manage": "Administracija",
-      "claimReview": "Zahtevki",
+      "claimReview": "Pregledi zahtevkov",
       "settings": "Nastavitve",
-      "team": "Ekipa"
+      "team": "Ekipa",
+      "dashboard": "Nadzorna plošča"
     },
     "account": {
       "openMenu": "Odpri meni računa za {name}",
@@ -254,6 +255,15 @@
       "nextMonth": "Naslednji mesec",
       "calendar": "Koledar",
       "clear": "Počisti"
-    }
+    },
+    "panel": {
+      "title": "Stranski panel",
+      "open": "Odpri stranski panel",
+      "close": "Zapri stranski panel",
+      "expand": "Razširi stranski panel",
+      "restore": "Pomanjšaj stranski panel",
+      "empty": "Za to izbiro še ni podatkov."
+    },
+    "pending": "To območje sledi v naslednjem koraku."
   }
 }

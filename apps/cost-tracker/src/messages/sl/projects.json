@@ -36,6 +36,32 @@
       },
       "close": "Zapri"
     },
+    "dashboard": {
+      "eyebrow": "Pregled",
+      "title": "Nadzorna plošča",
+      "description": "Vaši projekti na prvi pogled: lastna dejavnost na enem mestu. Podatki v živo iz postopkov oRPC.",
+      "loading": "Nalaganje nadzorne plošče",
+      "totals": "Skupaj projektov",
+      "total": "Lastni projekti",
+      "open": "Odprti",
+      "ready": "Projekti pripravljeni na pregled",
+      "shown": "Prikazano spodaj",
+      "archived": "Arhivirani",
+      "views": "Pogledi nadzorne plošče",
+      "overview": "Pregled",
+      "projects": "Projekti",
+      "readiness": "Delež pripravljen na pregled",
+      "readySummary": "{ready} od {loaded} naloženih projektov pripravljenih na pregled",
+      "tableCaption": "Lastni projekti",
+      "columnProject": "Projekt",
+      "columnStatus": "Stanje",
+      "columnLocation": "Kraj",
+      "footer": "Prikazujem {shown} od {total} lastnih projektov.",
+      "errorTitle": "Lastnih projektov ni bilo mogoče naložiti.",
+      "retry": "Poskusi znova",
+      "donutTitle": "Projekti po stanju",
+      "donutSummary": "{open} odprtih, {ready} pripravljenih, {archived} arhiviranih."
+    },
     "list": {
       "label": "Seznam projektov",
       "statusFilter": "Stanje",
@@ -112,7 +138,8 @@
         "projectsTotal": "Projekti (skupaj {count})",
         "partners": "Partnerji",
         "partnersTotal": "Partnerji (skupaj {count})"
-      }
+      },
+      "selectProjectHint": "Izberi projekt s seznama."
     },
     "loading": {
       "projects": "Nalaganje projektov",
@@ -163,14 +190,17 @@
       },
       "statPartners": "Partnerji",
       "daysLeft": "{count, plural, one {# dan preostal} two {# dni preostala} few {# dnevi preostali} other {# dni preostalo}}",
-      "ended": "Končano",
+      "ended": "Zaključeno",
       "claimsInReview": "Zahtevki v pregledu",
       "schedule": "Termin",
       "location": "Lokacija",
       "statPartnersDetail": "dodeljene organizacije",
       "statParticipantsDetail": "doslej zabeleženo",
       "claimsInReviewDetail": "potrebujejo odločitev",
-      "daysUntil": "do {date}"
+      "daysUntil": "do {date}",
+      "participants": "Udeleženci",
+      "period": "Obdobje",
+      "remaining": "Preostalo"
     }
   }
 }

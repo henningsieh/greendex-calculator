@@ -26,9 +26,10 @@
       "organization": "Organizzazione",
       "workspace": "Area di lavoro",
       "manage": "Amministrazione",
-      "claimReview": "Richieste di rimborso",
+      "claimReview": "Verifiche delle richieste",
       "settings": "Impostazioni",
-      "team": "Team"
+      "team": "Team",
+      "dashboard": "Dashboard"
     },
     "account": {
       "openMenu": "Apri il menu dell’account di {name}",
@@ -254,6 +255,15 @@
       "nextMonth": "Mese successivo",
       "calendar": "Calendario",
       "clear": "Cancella"
-    }
+    },
+    "panel": {
+      "title": "Pannello laterale",
+      "open": "Apri pannello laterale",
+      "close": "Chiudi pannello laterale",
+      "expand": "Espandi pannello laterale",
+      "restore": "Riduci pannello laterale",
+      "empty": "Nulla da mostrare per questa selezione."
+    },
+    "pending": "Questa area arriva nel prossimo passaggio."
   }
 }

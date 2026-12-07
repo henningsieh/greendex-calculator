@@ -32,7 +32,7 @@
     },
     "queue": {
       "eyebrow": "Espacio de trabajo",
-      "title": "Solicitudes de reembolso",
+      "title": "Revisiones de solicitudes",
       "description": "Solicitudes de reembolso enviadas por los socios y pendientes de revisión por la organización anfitriona.",
       "sectionTitle": "Solicitudes de reembolso enviadas",
       "label": "Solicitudes de reembolso pendientes de revisión",
