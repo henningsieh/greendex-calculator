@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "@greendex/i18n/client";
+import { Button } from "@ui-sdk/react/button";
 
 export function ErrorState({ onRetry }: { onRetry: () => void }) {
   const t = useTranslations("projects.dashboard");
@@ -12,14 +13,13 @@ export function ErrorState({ onRetry }: { onRetry: () => void }) {
       <p className="text-sm font-semibold text-card-foreground">
         {t("errorTitle")}
       </p>
-      <button
-        type="button"
+      <Button
         data-testid="spa-retry"
         onClick={onRetry}
-        className="mt-3 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+        className="mt-3 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         {t("retry")}
-      </button>
+      </Button>
     </div>
   );
 }

@@ -2,7 +2,8 @@
 
 import { useTranslations } from "@greendex/i18n/client";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDownIcon, SearchIcon, XIcon } from "lucide-react";
+import { Input, InputClear, InputGroup } from "@ui-sdk/react/input";
+import { SearchIcon, XIcon } from "lucide-react";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 import { useMemo } from "react";
 
@@ -11,6 +12,7 @@ import { Link, usePathname } from "@/lib/i18n/routing";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import { cn } from "@/lib/utils";
 import { EntityIcon } from "@/ui-sdk/entity-icon";
+import { FilterSelect } from "@/ui-sdk/filter-select";
 
 const SORT_KEYS = ["name", "status"] as const;
 
@@ -74,41 +76,34 @@ export function ProjectContextList({ title }: { title: string }) {
       </header>
 
       <div className="shrink-0 space-y-2 px-3 pb-3">
-        <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5 focus-within:border-ring">
+        <InputGroup className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1 focus-within:border-ring">
           <SearchIcon
             aria-hidden="true"
             className="size-3.5 shrink-0 text-muted-foreground"
           />
-          <input
-            type="search"
+          <Input
             value={search}
             aria-label={t("searchPlaceholder")}
             placeholder={t("searchPlaceholder")}
             data-testid="project-list-search"
-            onChange={function (event) {
-              void setSearch(event.target.value || null);
+            onValueChange={function (value) {
+              void setSearch(value || null);
             }}
             className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
           />
-          {search ? (
-            <button
-              type="button"
-              aria-label={t("filters")}
-              onClick={function () {
-                void setSearch(null);
-              }}
-              className="rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
-            >
-              <XIcon aria-hidden="true" className="size-3.5" />
-            </button>
-          ) : null}
-        </div>
+          <InputClear
+            aria-label={t("filters")}
+            className="rounded-sm p-0.5 text-muted-foreground hover:text-foreground data-hidden:hidden"
+          >
+            <XIcon aria-hidden="true" className="size-3.5" />
+          </InputClear>
+        </InputGroup>
 
         <div className="flex items-center gap-1.5">
           <FilterSelect
             ariaLabel={t("statusFilter")}
             testId="project-list-status"
-            grow
+            className="min-w-0 flex-1"
             value={status ?? "all"}
             onChange={function (next) {
               void setStatus(next === "all" ? null : next);
@@ -123,6 +118,7 @@ export function ProjectContextList({ title }: { title: string }) {
           <FilterSelect
             ariaLabel={t("sort")}
             testId="project-list-sort"
+            className="w-35 shrink-0"
             value={sort}
             onChange={function (next) {
               void setSort(next);
@@ -177,53 +173,6 @@ export function ProjectContextList({ title }: { title: string }) {
         ) : null}
       </ul>
     </div>
-  );
-}
-
-function FilterSelect<T extends string>({
-  ariaLabel,
-  testId,
-  value,
-  options,
-  onChange,
-  grow,
-}: {
-  ariaLabel: string;
-  testId: string;
-  value: T;
-  options: readonly { value: T; label: string }[];
-  onChange: (value: T) => void;
-  grow?: boolean;
-}) {
-  return (
-    <span
-      className={cn(
-        "relative flex min-w-0 items-center",
-        grow ? "flex-1" : "w-35 shrink-0",
-      )}
-    >
-      <select
-        aria-label={ariaLabel}
-        data-testid={testId}
-        value={value}
-        onChange={function (event) {
-          onChange(event.target.value as T);
-        }}
-        className="w-full min-w-0 cursor-pointer appearance-none truncate rounded-lg border border-border bg-card py-1 pr-6 pl-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-      >
-        {options.map(function (option) {
-          return (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          );
-        })}
-      </select>
-      <ChevronDownIcon
-        aria-hidden="true"
-        className="pointer-events-none absolute right-1.5 size-3.5 text-muted-foreground"
-      />
-    </span>
   );
 }
 
