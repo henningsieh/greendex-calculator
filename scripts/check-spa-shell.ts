@@ -228,17 +228,20 @@ for (const href of hrefs) {
 const panelSources = appSources.filter(
   (file) => file.includes("/@panel/") && file.endsWith("/page.tsx"),
 );
+const contextSources = appSources.filter(
+  (file) => file.includes("/@context/") && file.endsWith("/page.tsx"),
+);
 
-for (const file of panelSources) {
+for (const file of [...panelSources, ...contextSources]) {
   const source = readFileSync(join(app, file), "utf8");
   if (CLIENT_DIRECTIVE.test(source))
     failures.push(
-      `${file} is a client component; side-panel pages render on the server.`,
+      `${file} is a client component; shell slots render on the server.`,
     );
   const hook = CLIENT_FETCH.exec(source);
   if (hook)
     failures.push(
-      `${file} uses ${hook[1] ?? "a client query"}; side-panel content must arrive with the route.`,
+      `${file} uses ${hook[1] ?? "a client query"}; slot content must arrive with the route.`,
     );
 }
 

@@ -13,24 +13,36 @@ import { readShellPanelPreference } from "@/lib/ui-preferences/server";
  *
  * Destinations are resolved on the server from the existing permission gates,
  * so the client never holds a permission rule and never renders an entry the
- * caller may not open. The Suspense boundary keeps the shell's own first paint
- * out of the request-time data path.
+ * caller may not open. The context column is its own slot: expanding the side
+ * panel replaces the middle, never the list beside it.
  */
 export default function SpaAppLayout({
   children,
+  context,
   panel,
-}: Readonly<{ children: React.ReactNode; panel: React.ReactNode }>) {
+}: Readonly<{
+  children: React.ReactNode;
+  context: React.ReactNode;
+  panel: React.ReactNode;
+}>) {
   return (
     <Suspense fallback={<ShellSkeleton />}>
-      <ShellBoundary panel={panel}>{children}</ShellBoundary>
+      <ShellBoundary context={context} panel={panel}>
+        {children}
+      </ShellBoundary>
     </Suspense>
   );
 }
 
 async function ShellBoundary({
   children,
+  context,
   panel,
-}: Readonly<{ children: React.ReactNode; panel: React.ReactNode }>) {
+}: Readonly<{
+  children: React.ReactNode;
+  context: React.ReactNode;
+  panel: React.ReactNode;
+}>) {
   await connection();
   const t = await getTranslations("shell");
   const [availability, initialPanel] = await Promise.all([
@@ -44,6 +56,7 @@ async function ShellBoundary({
       initialPanel={initialPanel}
       panelTitle={t("panel.title")}
       panelContent={panel}
+      context={context}
     >
       {children}
     </ShellFrame>

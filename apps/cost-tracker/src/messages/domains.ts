@@ -36,6 +36,7 @@ export const messageBundleRoutes = [
   ["ui-sdk/", "shell"],
   ["features/shell/", "shell"],
   ["app/(spa)/app/@panel/projects/", "projects"],
+  ["app/(spa)/app/@context/projects/", "projects"],
   ["app/(spa)/app/projects/", "projects"],
   ["app/(spa)/app/", "shell"],
   ["app/(protected)/projects/[id]/participants/", "participations"],

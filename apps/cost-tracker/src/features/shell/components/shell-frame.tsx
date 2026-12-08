@@ -36,12 +36,14 @@ export function ShellFrame({
   initialPanel,
   panelTitle,
   panelContent,
+  context,
   children,
 }: {
   entries: readonly Destination[];
   initialPanel: ShellPanelState;
   panelTitle: string;
   panelContent?: React.ReactNode;
+  context?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const [panel, setPanel] = useState<ShellPanelState>(initialPanel);
@@ -63,6 +65,7 @@ export function ShellFrame({
       <DestinationColumn entries={entries} />
 
       <div className="flex min-w-0 flex-1">
+        {context}
         <main
           data-shell-region="work"
           className={cn(
