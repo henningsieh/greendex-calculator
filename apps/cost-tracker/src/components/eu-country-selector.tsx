@@ -5,8 +5,6 @@ import type { EUCountryCode } from "@greendex/config/eu-countries";
 import { useLocale, useTranslations } from "@greendex/i18n/client";
 import { useMemo, type ComponentProps } from "react";
 
-import { CountryFlag } from "@/components/country-flag";
-import { getEUCountryOptions } from "@/components/eu-country-names";
 import { Button } from "@/components/ui/button";
 import {
   Combobox,
@@ -18,6 +16,8 @@ import {
   ComboboxTrigger,
   ComboboxValue,
 } from "@/components/ui/combobox";
+import { CountryFlag } from "@/ui-sdk/country-flag";
+import { getEUCountryOptions } from "@/ui-sdk/eu-country-names";
 
 type EUCountrySelectorProps = Pick<
   ComponentProps<typeof ComboboxTrigger>,

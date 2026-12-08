@@ -3,7 +3,6 @@
 import { useFormatter, useTranslations } from "@greendex/i18n/client";
 import { useDateFormat } from "@greendex/i18n/datetime/client";
 
-import { CountryValue } from "@/components/country-value";
 import {
   Card,
   CardContent,
@@ -15,6 +14,7 @@ import { ClaimStatusBadge } from "@/features/claims/components/claim-status-badg
 import type { ClaimStatus } from "@/features/claims/types";
 import type { Outputs } from "@/lib/orpc/router";
 import { cn } from "@/lib/utils";
+import { CountryValue } from "@/ui-sdk/country-value";
 
 type ClaimSummaryAccount = Outputs["claims"]["getReviewDetails"]["payoutAccount"];
 

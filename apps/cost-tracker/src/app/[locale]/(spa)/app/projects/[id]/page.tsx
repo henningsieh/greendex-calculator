@@ -2,9 +2,9 @@ import { getDateFormat } from "@greendex/i18n/datetime/server";
 import { getTranslations } from "@greendex/i18n/server";
 import { notFound } from "next/navigation";
 
-import { CountryValue } from "@/components/country-value";
-import { ProjectStatusBadge } from "@/features/projects/components/project-status-badge";
 import { orpc } from "@/lib/orpc/orpc";
+import { CountryValue } from "@/ui-sdk/country-value";
+import { ProjectStatusPill } from "@/ui-sdk/project-status-pill";
 
 export default async function ProjectDetailPage({
   params,
@@ -30,7 +30,7 @@ export default async function ProjectDetailPage({
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             {project.name}
           </h1>
-          <ProjectStatusBadge status={project.archived ? "archived" : "open"} />
+          <ProjectStatusPill status={project.archived ? "archived" : "open"} />
         </div>
         <p className="text-sm text-muted-foreground">
           <CountryValue code={project.country} place={project.location} />

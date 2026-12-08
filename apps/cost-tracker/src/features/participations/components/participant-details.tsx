@@ -18,7 +18,6 @@ import {
 import { useState } from "react";
 
 import { ArchivedActionExplanation } from "@/components/archived-action-explanation";
-import { CountryValue } from "@/components/country-value";
 import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
 import { EUCountrySelector } from "@/components/eu-country-selector";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -36,6 +35,7 @@ import { useOrganizationContextState } from "@/features/organizations/organizati
 import { participantEntryDenialMessage } from "@/features/participant-onboarding/hooks/use-participant-entry-access";
 import { authClient } from "@/lib/auth-client";
 import { orpc, orpcQuery } from "@/lib/orpc/orpc";
+import { CountryValue } from "@/ui-sdk/country-value";
 
 /** The single EU set a `country` may hold, shared with the server's input schema. */
 function asCountry(value: string | null): EUCountryCode | "" {

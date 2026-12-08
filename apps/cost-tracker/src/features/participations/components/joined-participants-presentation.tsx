@@ -2,12 +2,12 @@ import { useTranslations } from "@greendex/i18n/client";
 import type { ComponentProps, ReactNode } from "react";
 
 import { BadgeSkeleton } from "@/components/badge-skeleton";
-import { CountryValue } from "@/components/country-value";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { FieldLineSkeleton } from "@/features/participations/components/field-line-skeleton";
 import { ParticipantCard } from "@/features/participations/components/participant-card";
 import type { Outputs } from "@/lib/orpc/router";
+import { CountryValue } from "@/ui-sdk/country-value";
 
 export function JoinedParticipantsSection({
   count,

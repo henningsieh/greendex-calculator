@@ -29,7 +29,6 @@ import {
 import { useMemo, useState, useSyncExternalStore } from "react";
 
 import { projectPath } from "@/app/paths";
-import { CountryValue } from "@/components/country-value";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -82,6 +81,7 @@ import {
 } from "@/lib/ui-preferences/definitions";
 import { cn } from "@/lib/utils";
 import { viewTransitionType } from "@/lib/view-transitions";
+import { CountryValue } from "@/ui-sdk/country-value";
 
 export const projectListTableFeatures = tableFeatures({
   columnFilteringFeature,

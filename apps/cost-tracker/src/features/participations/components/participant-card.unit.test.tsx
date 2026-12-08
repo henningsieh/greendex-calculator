@@ -6,7 +6,6 @@ import { renderWithMessages } from "@/__tests__/render-with-messages";
 import { participationPath } from "@/app/paths";
 import { BadgeSkeleton } from "@/components/badge-skeleton";
 import { ButtonLink } from "@/components/button-link";
-import { CountryValue } from "@/components/country-value";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldLineSkeleton } from "@/features/participations/components/field-line-skeleton";
@@ -14,6 +13,7 @@ import {
   ParticipantCard,
   ParticipantGrid,
 } from "@/features/participations/components/participant-card";
+import { CountryValue } from "@/ui-sdk/country-value";
 
 afterEach(() => {
   vi.restoreAllMocks();

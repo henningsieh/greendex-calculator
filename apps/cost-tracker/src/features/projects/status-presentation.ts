@@ -1,7 +1,13 @@
-import type { ComponentProps } from "react";
-
-import type { Badge } from "@/components/ui/badge";
 import type { ProjectStatus } from "@/features/projects/types";
+
+/**
+ * Badge variant names are listed here rather than derived from the shadcn
+ * Badge type, because the SPA tree must not reach /components.
+ */
+type ProjectStatusBadgeVariant =
+  | "status-attention"
+  | "status-success"
+  | "secondary";
 
 /**
  * Single source of truth for Project-status color.
@@ -17,7 +23,7 @@ import type { ProjectStatus } from "@/features/projects/types";
 export const STATUS_PRESENTATION: Record<
   ProjectStatus,
   {
-    badge: ComponentProps<typeof Badge>["variant"];
+    badge: ProjectStatusBadgeVariant;
     chartStroke: string;
     chartDot: string;
     fill: string;

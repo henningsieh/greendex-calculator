@@ -4,7 +4,6 @@ import { useTranslations } from "@greendex/i18n/client";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Suspense } from "react";
 
-import { CountryValue } from "@/components/country-value";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { useParticipationLabel } from "@/features/breadcrumbs/use-participation-label";
@@ -23,6 +22,7 @@ import { ProjectIdSchema } from "@/features/projects/validation-schemas";
 import { useDeferredPermission } from "@/hooks/use-deferred-permission";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import type { Outputs } from "@/lib/orpc/router";
+import { CountryValue } from "@/ui-sdk/country-value";
 
 type PartnerOrganizationGroup =
   Outputs["participations"]["listHostedReport"]["organizations"][number];

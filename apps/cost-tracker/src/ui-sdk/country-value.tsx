@@ -4,8 +4,8 @@ import { EU_COUNTRY_CODES } from "@greendex/config/eu-countries";
 import { useLocale } from "@greendex/i18n/client";
 import { useMemo } from "react";
 
-import { CountryFlag } from "@/components/country-flag";
-import { getEUCountryLabel } from "@/components/eu-country-names";
+import { CountryFlag } from "@/ui-sdk/country-flag";
+import { getEUCountryLabel } from "@/ui-sdk/eu-country-names";
 
 export function CountryValue({
   code,

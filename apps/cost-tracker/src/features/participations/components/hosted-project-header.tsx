@@ -3,11 +3,11 @@
 import { useTranslations } from "@greendex/i18n/client";
 import { useDateFormat } from "@greendex/i18n/datetime/client";
 
-import { CountryValue } from "@/components/country-value";
 import { FieldLineSkeleton } from "@/features/participations/components/field-line-skeleton";
 import { ParticipationProjectHeader } from "@/features/participations/components/participation-project-header";
 import { ProjectArchiveBadge } from "@/features/projects/components/project-status-badge";
 import type { Outputs } from "@/lib/orpc/router";
+import { CountryValue } from "@/ui-sdk/country-value";
 
 export type HostedProjectContext = Pick<
   Extract<Outputs["projects"]["get"], { relationship: "hosted" }>,

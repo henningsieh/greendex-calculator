@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
-import { CountryValue } from "@/components/country-value";
+import { CountryValue } from "@/ui-sdk/country-value";
 
 describe("CountryValue", () => {
   it("renders the country flag with a place", () => {

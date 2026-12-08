@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getEUCountryOptions } from "@/components/eu-country-names";
+import { getEUCountryOptions } from "@/ui-sdk/eu-country-names";
 
 afterEach(() => vi.restoreAllMocks());
 

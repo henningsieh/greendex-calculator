@@ -3,11 +3,11 @@
 import { useTranslations } from "@greendex/i18n/client";
 import type { ReactNode } from "react";
 
-import { CountryValue } from "@/components/country-value";
 import { InvisibleLabelSkeleton } from "@/components/invisible-label-skeleton";
 import { Badge } from "@/components/ui/badge";
 import { FieldLineSkeleton } from "@/features/participations/components/field-line-skeleton";
 import type { Outputs } from "@/lib/orpc/router";
+import { CountryValue } from "@/ui-sdk/country-value";
 
 type Group =
   Outputs["participations"]["listHostedReport"]["organizations"][number];

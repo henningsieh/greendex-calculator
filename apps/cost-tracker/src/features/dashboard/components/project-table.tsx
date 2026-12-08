@@ -2,9 +2,9 @@
 
 import { useTranslations } from "@greendex/i18n/client";
 
-import { CountryValue } from "@/components/country-value";
-import { ProjectStatusBadge } from "@/features/projects/components/project-status-badge";
 import type { ProjectListRow } from "@/features/projects/types";
+import { CountryValue } from "@/ui-sdk/country-value";
+import { ProjectStatusPill } from "@/ui-sdk/project-status-pill";
 
 import styles from "./project-table.module.css";
 
@@ -41,7 +41,7 @@ export function ProjectTable({ rows }: { rows: ProjectListRow[] }) {
                   {project.name}
                 </td>
                 <td className="px-5 py-3">
-                  <ProjectStatusBadge status={project.status} />
+                  <ProjectStatusPill status={project.status} />
                 </td>
                 <td
                   className={styles.location + "px-5 py-3 text-muted-foreground"}
