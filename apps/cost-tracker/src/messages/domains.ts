@@ -33,6 +33,11 @@ export const messageBundleRoutes = [
   ["components/reason-field-error.tsx", "common"],
   ["components/error-presentation/", "apiErrors"],
   ["components/", "shell"],
+  ["ui-sdk/", "shell"],
+  ["features/shell/", "shell"],
+  ["app/(spa)/app/@panel/projects/", "projects"],
+  ["app/(spa)/app/projects/", "projects"],
+  ["app/(spa)/app/", "shell"],
   ["app/(protected)/projects/[id]/participants/", "participations"],
   [
     "app/(protected)/partnerships/[partnershipId]/participations/",

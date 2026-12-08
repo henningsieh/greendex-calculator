@@ -51,6 +51,11 @@ const checks: Check[] = [
     command: "pnpm",
     args: ["run", "check:spa-shell"],
   },
+  {
+    name: "messages",
+    command: "pnpm",
+    args: ["run", "check:messages"],
+  },
 ];
 
 function prefixStream(

@@ -13,6 +13,7 @@
     "check:schema-duplication": "tsx scripts/check-schema-duplication.ts --gate",
     "check:schema-types": "tsx scripts/check-schema-types.ts --gate",
     "check:spa-shell": "tsx scripts/check-spa-shell.ts",
+    "check:messages": "pnpm --filter @greendex/cost-tracker exec vitest run src/messages/domains.test.ts",
     "check:tailwind": "oxlint --config oxlint.tailwind.json --fix apps packages && oxlint --config oxlint.tailwind.json --fix apps packages",
     "clean": "turbo run clean && rm -rf node_modules",
     "db:generate": "turbo run db:generate",
