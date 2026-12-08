@@ -41,12 +41,12 @@ import type {
   ProjectListInput,
 } from "@/features/projects/types";
 import type { ProjectListCursor, ProjectStatus } from "@/features/projects/types";
+import { PROJECT_STATUSES } from "@/features/projects/types";
 import {
   HostedProjectListInputSchema,
   HostedProjectListSchema,
   PartnerProjectListInputSchema,
   PartnerProjectListSchema,
-  PROJECT_STATUSES,
 } from "@/features/projects/validation-schemas";
 import { enforceListingLimit } from "@/features/quotas/procedures/counters";
 import {

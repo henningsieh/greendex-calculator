@@ -37,7 +37,13 @@ export type ProjectPartnershipSummary = z.infer<
   typeof ProjectPartnershipSummarySchema
 >;
 
-export type { ProjectStatus } from "@/features/projects/validation-schemas";
+export const PROJECT_STATUSES = ["open", "ready", "archived"] as const;
+export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
+
+export const PROJECT_LIST_SCOPES = ["hosted", "partner"] as const;
+export type ProjectListScope = (typeof PROJECT_LIST_SCOPES)[number];
+
+export const PROJECT_PAGE_SIZES = [25, 50, 100] as const;
 
 export type { ProjectListCursor } from "@/features/projects/list-cursor.server";
 

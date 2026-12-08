@@ -6,7 +6,7 @@ import {
 } from "../apps/cost-tracker/src/features/claims/claim-lifecycle";
 import { paymentTransitions } from "../apps/cost-tracker/src/features/claims/payment-interaction";
 import { projectTransitions } from "../apps/cost-tracker/src/features/projects/project-lifecycle";
-import { PROJECT_STATUSES } from "../apps/cost-tracker/src/features/projects/validation-schemas";
+import { PROJECT_STATUSES } from "../apps/cost-tracker/src/features/projects/types";
 
 const guards = {
   payoutAccount: "Payout Account selected",

@@ -1,9 +1,7 @@
 import type { ColumnFiltersState, SortingState } from "@tanstack/react-table";
 
-import {
-  PROJECT_PAGE_SIZES,
-  DEFAULT_PROJECT_SORT,
-} from "@/features/projects/list-query-options";
+import { DEFAULT_PROJECT_SORT } from "@/features/projects/list-query-options";
+import { PROJECT_PAGE_SIZES } from "@/features/projects/types";
 import type { ProjectListQueryState } from "@/features/projects/types";
 import { ProjectSortOrderSchema } from "@/features/projects/validation-schemas";
 

@@ -14,26 +14,23 @@ import type {
   HostedProjectList,
   PartnerProjectList,
 } from "@/features/projects/types";
-import type { ProjectStatus } from "@/features/projects/types";
+import type { ProjectListScope, ProjectStatus } from "@/features/projects/types";
 import {
-  canonicalProjectStatuses,
-  normalizeProjectStatuses,
   PROJECT_LIST_SCOPES,
   PROJECT_PAGE_SIZES,
   PROJECT_STATUSES,
+} from "@/features/projects/types";
+import {
+  canonicalProjectStatuses,
+  normalizeProjectStatuses,
   DEFAULT_PROJECT_SORT,
   ProjectSortOrderSchema,
 } from "@/features/projects/validation-schemas";
 import { orpcQuery } from "@/lib/orpc/orpc";
 
-export {
-  PROJECT_LIST_SCOPES,
-  PROJECT_PAGE_SIZES,
-  PROJECT_STATUSES,
-  DEFAULT_PROJECT_SORT,
-};
+export { DEFAULT_PROJECT_SORT };
 
-/** URL default only; the status contract tuple and its normalizer live with the validation schemas. */
+/** URL default only; contract tuples live in @/features/projects/types, normalizers with the validation schemas. */
 export const DEFAULT_PROJECT_STATUS_SELECTION: readonly ProjectStatus[] = [
   "open",
   "ready",
@@ -60,8 +57,6 @@ export const projectListParsers = {
 export const loadProjectListSearchParams = createLoader(projectListParsers);
 
 export type ProjectListUrlState = inferParserType<typeof projectListParsers>;
-
-export type ProjectListScope = (typeof PROJECT_LIST_SCOPES)[number];
 
 type HostedProjectListQueryOptions = ReturnType<
   typeof orpcQuery.projects.listHosted.queryOptions<HostedProjectList>

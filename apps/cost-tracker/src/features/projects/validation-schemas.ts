@@ -9,6 +9,9 @@ import {
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 
+import { PROJECT_PAGE_SIZES, PROJECT_STATUSES } from "@/features/projects/types";
+import type { ProjectStatus } from "@/features/projects/types";
+
 const projectColumns = createSelectSchema(projectsTable);
 const organizationColumns = createSelectSchema(organization);
 
@@ -88,14 +91,6 @@ export const ProjectCreateInputSchema = createProjectCreateInputSchema({
   tooLong: (maxLength) => `Use ${maxLength} characters or fewer.`,
 });
 
-export const PROJECT_LIST_SCOPES = ["hosted", "partner"] as const;
-/**
- * One ordered status definition for the list column, filter options and sort
- * rank. The index is the sort rank; add a value here before deriving it.
- */
-export const PROJECT_STATUSES = ["open", "ready", "archived"] as const;
-export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
-
 /** Canonical, order-insensitive form shared by URL state, procedures and cursors. The URL default selection lives with the list query options. */
 export function normalizeProjectStatuses(
   statuses: readonly ProjectStatus[],
@@ -139,7 +134,6 @@ export const DEFAULT_PROJECT_SORT: z.infer<typeof ProjectSortOrderSchema> = [
   { field: "status", direction: "asc" },
   { field: "startDate", direction: "asc" },
 ];
-export const PROJECT_PAGE_SIZES = [25, 50, 100] as const;
 
 const ProjectListInputBaseSchema = z
   .object({

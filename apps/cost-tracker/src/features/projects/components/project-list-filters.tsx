@@ -31,11 +31,8 @@ import {
   pushColumnFiltersToUrl,
 } from "@/features/projects/components/project-list-filtering";
 import { ProjectListPartnerFilter } from "@/features/projects/components/project-list-partner-filter";
-import {
-  isDefaultProjectStatusSelection,
-  PROJECT_PAGE_SIZES,
-  PROJECT_STATUSES,
-} from "@/features/projects/list-query-options";
+import { isDefaultProjectStatusSelection } from "@/features/projects/list-query-options";
+import { PROJECT_PAGE_SIZES, PROJECT_STATUSES } from "@/features/projects/types";
 import type { ProjectListQueryState } from "@/features/projects/types";
 import type { ProjectListState } from "@/features/projects/types";
 import { canonicalProjectStatuses } from "@/features/projects/validation-schemas";
