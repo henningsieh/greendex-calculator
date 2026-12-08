@@ -2,9 +2,9 @@ import { getDateFormat } from "@greendex/i18n/datetime/server";
 import { getTranslations } from "@greendex/i18n/server";
 import { notFound } from "next/navigation";
 
+import { ProjectStatusPill } from "@/features/projects/components/spa/project-status-pill";
 import { orpc } from "@/lib/orpc/orpc";
 import { CountryValue } from "@/ui-sdk/country-value";
-import { ProjectStatusPill } from "@/ui-sdk/project-status-pill";
 
 export default async function ProjectDetailPage({
   params,

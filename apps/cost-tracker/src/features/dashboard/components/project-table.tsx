@@ -2,9 +2,9 @@
 
 import { useTranslations } from "@greendex/i18n/client";
 
+import { ProjectStatusPill } from "@/features/projects/components/spa/project-status-pill";
 import type { ProjectListRow } from "@/features/projects/types";
 import { CountryValue } from "@/ui-sdk/country-value";
-import { ProjectStatusPill } from "@/ui-sdk/project-status-pill";
 
 import styles from "./project-table.module.css";
 
