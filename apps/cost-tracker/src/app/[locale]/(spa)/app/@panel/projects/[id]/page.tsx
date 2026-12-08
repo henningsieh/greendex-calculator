@@ -1,7 +1,7 @@
 import { getTranslations } from "@greendex/i18n/server";
 import { notFound } from "next/navigation";
 
-import { ClaimStatusRow } from "@/features/projects/components/spa/claim-status-row";
+import { ClaimStatusRow } from "@/features/claims/components/spa/claim-status-row";
 import { ProjectPanelRow } from "@/features/projects/components/spa/project-panel-row";
 import { orpc } from "@/lib/orpc/orpc";
 
