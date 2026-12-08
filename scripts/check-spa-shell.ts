@@ -115,19 +115,6 @@ const failures: string[] = [];
 const visited = new Set<string>();
 const reported = new Set<string>();
 
-/**
- * Known couplings while the SPA tree is rebuilt. Every entry is a component
- * still to be replaced by an @ui-sdk/react one; the file shrinks with each
- * rebuild and may never grow. Reachable entries that are not listed fail.
- */
-const baseline = new Set(
-  readFileSync(join(import.meta.dirname, "spa-shell-baseline.txt"), "utf8")
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0 && !line.startsWith("#")),
-);
-const known: string[] = [];
-
 function visit(file: string, root: string): void {
   if (visited.has(file)) return;
   visited.add(file);
@@ -144,7 +131,7 @@ function visit(file: string, root: string): void {
       if (reported.has(key)) continue;
       reported.add(key);
       const message = `${relative(app, file)} imports ${specifier}; reached from ${relative(app, root)}. The SPA tree builds its components on @ui-sdk/react and imports nothing from /components.`;
-      (baseline.has(key) ? known : failures).push(message);
+      failures.push(message);
       continue;
     }
     const packageHit = FORBIDDEN_PACKAGES.find(
@@ -158,7 +145,7 @@ function visit(file: string, root: string): void {
       if (reported.has(key)) continue;
       reported.add(key);
       const message = `${relative(app, file)} imports ${specifier}; reached from ${relative(app, root)}. That package only supports shadcn components.`;
-      (baseline.has(key) ? known : failures).push(message);
+      failures.push(message);
       continue;
     }
     if (resolved !== undefined) visit(resolved, root);
@@ -207,18 +194,15 @@ for (const file of panelSources) {
 if (!appSources.includes(dashboardPage))
   failures.push(`${dashboardPage} is missing; the shell has nothing to wrap.`);
 
-for (const entry of known)
-  console.warn(`[spa-shell] known, still to rebuild: ${entry}`);
-
 if (failures.length > 0) {
   console.error("[spa-shell] The Cost Tracker SPA shell policy is broken:");
   for (const failure of failures) console.error(`  - ${failure}`);
   console.error(
-    `[spa-shell] ${hrefs.length} destinations, ${visited.size} modules reachable from the SPA tree, ${failures.length} new violation(s), ${known.length} known.`,
+    `[spa-shell] ${hrefs.length} destinations, ${visited.size} modules reachable from the SPA tree, ${failures.length} violation(s).`,
   );
   process.exit(1);
 }
 
 console.log(
-  `[spa-shell] ${hrefs.length} destinations, ${visited.size} modules reachable, ${panelSources.length} side-panel page(s); ${known.length} known coupling(s) left to rebuild, no new ones.`,
+  `[spa-shell] ${hrefs.length} destinations, ${visited.size} modules reachable, ${panelSources.length} side-panel page(s); no /components imports.`,
 );
