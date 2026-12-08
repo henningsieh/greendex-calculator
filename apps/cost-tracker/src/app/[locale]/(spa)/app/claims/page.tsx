@@ -4,5 +4,5 @@ import { DestinationPlaceholder } from "@/features/shell/components/destination-
 
 export default async function ClaimsPage() {
   const t = await getTranslations("shell");
-  return <DestinationPlaceholder title={t("nav.claimReview")} />;
+  return <DestinationPlaceholder title={t("nav.claimReviews")} />;
 }
