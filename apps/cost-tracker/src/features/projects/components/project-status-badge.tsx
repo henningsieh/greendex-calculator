@@ -1,35 +1,29 @@
 "use client";
 
 import { useTranslations } from "@greendex/i18n/client";
-import type { ComponentProps } from "react";
 
 import { Badge, badgeCompact } from "@/components/ui/badge";
+import { STATUS_PRESENTATION } from "@/features/projects/status-presentation";
 import type { projectStatus, ProjectState } from "@/features/projects/types";
 
 type ProjectListStatus = ReturnType<typeof projectStatus>;
-const variants = {
-  open: "status-attention",
-  ready: "status-success",
-  archived: "secondary",
-} satisfies Record<ProjectListStatus, ComponentProps<typeof Badge>["variant"]>;
 
 export function ProjectStatusBadge({
   status,
   compact = false,
 }: {
   status: ProjectListStatus;
-  /** Dense card contexts: tighter box, smaller digits. */
   compact?: boolean;
 }) {
   const t = useTranslations("projects");
   return (
     <Badge
-      variant={variants[status]}
+      variant={STATUS_PRESENTATION[status].badge}
       className={compact ? badgeCompact : undefined}
       data-status={status}
       data-testid="project-status"
     >
-      {t(`list.status.${status}`)}
+      {t("list.status." + status)}
     </Badge>
   );
 }
@@ -38,7 +32,9 @@ export function ProjectArchiveBadge({ status }: { status: ProjectState }) {
   const t = useTranslations("projects");
   return (
     <Badge
-      variant={status === "archived" ? variants.archived : "outline"}
+      variant={
+        status === "archived" ? STATUS_PRESENTATION.archived.badge : "outline"
+      }
       data-project-archive-status={status}
       data-testid={
         status === "archived"
@@ -46,7 +42,7 @@ export function ProjectArchiveBadge({ status }: { status: ProjectState }) {
           : "project-active-status"
       }
     >
-      {t(`workspace.${status}`)}
+      {t("workspace." + status)}
     </Badge>
   );
 }
