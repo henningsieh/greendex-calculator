@@ -5,7 +5,6 @@ import { LoaderCircleIcon } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 
 import type { AppHref } from "@/app/routes";
-import { EntityIcon } from "@/components/entity-icon";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -19,6 +18,7 @@ import { SignOutButton } from "@/features/authentication/components/sign-out-but
 import type { OrganizationMembershipSummary } from "@/features/organizations/types";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "@/lib/i18n/routing";
+import { EntityIcon } from "@/ui-sdk/entity-icon";
 
 interface SelectOrganizationProps {
   organizations: Pick<OrganizationMembershipSummary, "id" | "name">[];

@@ -4,13 +4,13 @@ import { useTranslations } from "@greendex/i18n/client";
 import { Button } from "@ui-sdk/react/button";
 import { Settings2Icon } from "lucide-react";
 
-import { StarWreath } from "@/components/brand/star-wreath";
-import { EntityIcon } from "@/components/entity-icon";
 import { activeDestination } from "@/features/shell/destinations";
 import type { Destination } from "@/features/shell/types";
 import { Link, usePathname } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
 import { viewTransitionType } from "@/lib/view-transitions";
+import { EntityIcon } from "@/ui-sdk/entity-icon";
+import { StarWreath } from "@/ui-sdk/star-wreath";
 
 /**
  * The icon column: one button per destination, nothing else.

@@ -13,7 +13,6 @@ import { Suspense, useDeferredValue, useMemo, useState } from "react";
 import { projectPath } from "@/app/paths";
 import { ArchivedActionExplanation } from "@/components/archived-action-explanation";
 import { useConfirmDialog } from "@/components/confirm-dialog";
-import { EntityIcon } from "@/components/entity-icon";
 import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -42,6 +41,7 @@ import { PartnershipShortcutLinks } from "@/features/partnerships/components/par
 import { Link } from "@/lib/i18n/routing";
 import { orpc, orpcQuery } from "@/lib/orpc/orpc";
 import { viewTransitionType } from "@/lib/view-transitions";
+import { EntityIcon } from "@/ui-sdk/entity-icon";
 
 import { invalidatePartnershipProjectData } from "./invalidate-partnership-data";
 

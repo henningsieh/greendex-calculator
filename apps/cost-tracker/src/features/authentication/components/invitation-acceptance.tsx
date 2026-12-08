@@ -6,7 +6,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { destinationHref } from "@/app/paths";
 import { ButtonLink } from "@/components/button-link";
 import { useConfirmDialog } from "@/components/confirm-dialog";
-import { EntityIcon } from "@/components/entity-icon";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { CheckInbox } from "@/features/authentication/components/check-inbox";
@@ -19,6 +18,7 @@ import type {
 } from "@/features/authentication/types";
 import { useRouter } from "@/lib/i18n/routing";
 import { orpc } from "@/lib/orpc/orpc";
+import { EntityIcon } from "@/ui-sdk/entity-icon";
 
 export function InvitationAcceptance({
   returnTo,

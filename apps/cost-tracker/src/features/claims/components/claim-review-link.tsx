@@ -6,9 +6,9 @@ import type { ComponentProps } from "react";
 
 import { partnershipClaimReviewPath } from "@/app/paths";
 import { ButtonLink, buttonLinkClassName } from "@/components/button-link";
-import { EntityIcon } from "@/components/entity-icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { viewTransitionType } from "@/lib/view-transitions";
+import { EntityIcon } from "@/ui-sdk/entity-icon";
 
 /**
  * Navigation into a submitted Claim's review page. Labelled with the

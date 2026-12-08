@@ -4,7 +4,6 @@ import { useTranslations } from "@greendex/i18n/client";
 import { ChevronDownIcon, ChevronUpIcon, LogOutIcon } from "lucide-react";
 import { type ComponentProps, useRef } from "react";
 
-import { EntityIcon } from "@/components/entity-icon";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -22,6 +21,7 @@ import { usePathname } from "@/lib/i18n/routing";
 import { Link } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
 import { viewTransitionType } from "@/lib/view-transitions";
+import { EntityIcon } from "@/ui-sdk/entity-icon";
 
 interface AccountMenuProps extends UserSummary {
   compact?: boolean;

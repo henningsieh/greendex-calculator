@@ -5,7 +5,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, ChevronDownIcon, LoaderCircleIcon } from "lucide-react";
 import { useState } from "react";
 
-import { EntityIcon } from "@/components/entity-icon";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -22,6 +21,7 @@ import {
 } from "@/features/organizations/organization-switch";
 import type { OrganizationMembershipSummary } from "@/features/organizations/types";
 import { authClient } from "@/lib/auth-client";
+import { EntityIcon } from "@/ui-sdk/entity-icon";
 
 interface OrganizationSwitcherProps {
   organizations: Pick<OrganizationMembershipSummary, "id" | "name">[];

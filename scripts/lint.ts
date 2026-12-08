@@ -46,6 +46,11 @@ const checks: Check[] = [
     command: "pnpm",
     args: ["run", "check:no-copy-assertions"],
   },
+  {
+    name: "spa-shell",
+    command: "pnpm",
+    args: ["run", "check:spa-shell"],
+  },
 ];
 
 function prefixStream(

@@ -3,12 +3,6 @@
 import { useTranslations } from "@greendex/i18n/client";
 import { useQuery } from "@tanstack/react-query";
 
-import {
-  UnderlineTabs,
-  UnderlineTabsList,
-  UnderlineTabsPanel,
-  UnderlineTabsTab,
-} from "@/components/ui-sdk/underline-tabs";
 import { ErrorState } from "@/features/dashboard/components/error-state";
 import { LoadingState } from "@/features/dashboard/components/loading-state";
 import { ProjectTable } from "@/features/dashboard/components/project-table";
@@ -16,6 +10,12 @@ import { Readiness } from "@/features/dashboard/components/readiness";
 import { Stats } from "@/features/dashboard/components/stats";
 import { StatusDonut } from "@/features/dashboard/components/status-donut";
 import { orpcQuery } from "@/lib/orpc/orpc";
+import {
+  UnderlineTabs,
+  UnderlineTabsList,
+  UnderlineTabsPanel,
+  UnderlineTabsTab,
+} from "@/ui-sdk/underline-tabs";
 
 // Single client boundary for this sketch: owns the hosted-projects query and
 // switches between loading, error, and data. Everything below takes props.

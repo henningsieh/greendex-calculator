@@ -15,7 +15,6 @@ import { destinationHref, setupLinkPath, shareableEntryUrl } from "@/app/paths";
 import { ArchivedActionExplanation } from "@/components/archived-action-explanation";
 import { ButtonLink } from "@/components/button-link";
 import { EntityCombobox } from "@/components/entity-combobox";
-import { EntityIcon } from "@/components/entity-icon";
 import {
   ErrorPresentation,
   ErrorReason,
@@ -72,6 +71,7 @@ import { useRouter } from "@/lib/i18n/routing";
 import { getSafeErrorSituation } from "@/lib/orpc/error-contract";
 import { createSituationErrors } from "@/lib/orpc/errors";
 import { orpc, orpcQuery } from "@/lib/orpc/orpc";
+import { EntityIcon } from "@/ui-sdk/entity-icon";
 
 type SetupLinkFormValues = z.infer<typeof CreateSetupLinkInputSchema>;
 

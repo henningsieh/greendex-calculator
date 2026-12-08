@@ -6,11 +6,11 @@ import { ChevronDownIcon, SearchIcon, XIcon } from "lucide-react";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 import { useMemo } from "react";
 
-import { EntityIcon } from "@/components/entity-icon";
 import { PROJECT_STATUSES, type ProjectListRow } from "@/features/projects/types";
 import { Link, usePathname } from "@/lib/i18n/routing";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import { cn } from "@/lib/utils";
+import { EntityIcon } from "@/ui-sdk/entity-icon";
 
 const SORT_KEYS = ["name", "status"] as const;
 

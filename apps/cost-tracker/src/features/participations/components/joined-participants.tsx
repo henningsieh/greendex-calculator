@@ -7,7 +7,6 @@ import { useState } from "react";
 import { participationPath } from "@/app/paths";
 import { ButtonLink } from "@/components/button-link";
 import { useConfirmDialog } from "@/components/confirm-dialog";
-import { EntityIcon } from "@/components/entity-icon";
 import { Button } from "@/components/ui/button";
 import {
   hasJoinedParticipantFilters,
@@ -23,6 +22,7 @@ import { orpcQuery } from "@/lib/orpc/orpc";
 import { isPresentationRefusal } from "@/lib/orpc/presentation-refusal";
 import type { Outputs } from "@/lib/orpc/router";
 import { viewTransitionType } from "@/lib/view-transitions";
+import { EntityIcon } from "@/ui-sdk/entity-icon";
 
 export function JoinedParticipants({
   data,

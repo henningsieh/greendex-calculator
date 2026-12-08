@@ -1,9 +1,9 @@
 import { useTranslations } from "@greendex/i18n/client";
 
 import type { AppHref } from "@/app/routes";
-import { StarWreath } from "@/components/brand/star-wreath";
 import { Link } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
+import { StarWreath } from "@/ui-sdk/star-wreath";
 
 interface SiteBrandProps {
   className?: string;

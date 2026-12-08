@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 
 import type { AppRoute } from "@/app/routes";
 import { AccountMenu } from "@/components/account-menu";
-import { EntityIcon } from "@/components/entity-icon";
 import {
   Sidebar,
   SidebarContent,
@@ -29,6 +28,7 @@ import {
   persistentViewTransitionName,
   viewTransitionType,
 } from "@/lib/view-transitions";
+import { EntityIcon } from "@/ui-sdk/entity-icon";
 
 interface SidebarNavItem {
   href: AppRoute;

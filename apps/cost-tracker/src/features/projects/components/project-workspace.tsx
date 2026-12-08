@@ -14,7 +14,6 @@ import {
 import { ArchivedActionExplanation } from "@/components/archived-action-explanation";
 import { ButtonLink } from "@/components/button-link";
 import { CountryValue } from "@/components/country-value";
-import { EntityIcon } from "@/components/entity-icon";
 import { OrgAvatar } from "@/components/org-avatar";
 import { ProtectedPageLayout } from "@/components/protected-page-layout";
 import { Badge } from "@/components/ui/badge";
@@ -44,6 +43,7 @@ import type { ProjectPartnershipSummary } from "@/features/projects/types";
 import { useDeferredPermission } from "@/hooks/use-deferred-permission";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import { viewTransitionType } from "@/lib/view-transitions";
+import { EntityIcon } from "@/ui-sdk/entity-icon";
 
 function ProjectMetric({
   label,

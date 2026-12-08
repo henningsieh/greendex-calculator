@@ -7,7 +7,6 @@ import * as React from "react";
 import { Aura } from "@/components/brand/aura";
 import { LandingCtaButton } from "@/components/brand/landing-cta-button";
 import { PendingButton } from "@/components/brand/pending-button";
-import { StarWreath } from "@/components/brand/star-wreath";
 import {
   StatCell,
   StatDetail,
@@ -42,6 +41,7 @@ import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { THEMES } from "@/lib/themes";
 import { cn } from "@/lib/utils";
+import { StarWreath } from "@/ui-sdk/star-wreath";
 
 function Section({
   eyebrow,

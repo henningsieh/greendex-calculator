@@ -1,0 +1,4 @@
+src/features/dashboard/components/project-table.tsx|@/components/country-value
+src/features/projects/components/project-status-badge.tsx|@/components/ui/badge
+src/features/projects/status-presentation.ts|@/components/ui/badge
+src/app/[locale]/(spa)/app/projects/[id]/page.tsx|@/components/country-value

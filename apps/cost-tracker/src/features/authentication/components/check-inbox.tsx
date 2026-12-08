@@ -5,13 +5,13 @@ import { useEffect, useRef, useState } from "react";
 
 import { destinationHref } from "@/app/paths";
 import { ButtonLink } from "@/components/button-link";
-import { EntityIcon } from "@/components/entity-icon";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { InvitationContext } from "@/features/authentication/components/invitation-context";
 import { SignOutButton } from "@/features/authentication/components/sign-out-button";
 import type { OnboardingDecision } from "@/features/authentication/types";
 import { authClient } from "@/lib/auth-client";
+import { EntityIcon } from "@/ui-sdk/entity-icon";
 
 type VerificationDecision = Extract<
   OnboardingDecision,

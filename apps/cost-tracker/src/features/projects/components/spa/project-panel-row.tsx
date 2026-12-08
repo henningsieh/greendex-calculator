@@ -1,5 +1,5 @@
-import { EntityIcon } from "@/components/entity-icon";
-import type { EntityKind } from "@/components/entity-icon";
+import { EntityIcon } from "@/ui-sdk/entity-icon";
+import type { EntityKind } from "@/ui-sdk/entity-icon";
 
 /** One relation of the selected record, rendered inside the side panel. */
 export function ProjectPanelRow({

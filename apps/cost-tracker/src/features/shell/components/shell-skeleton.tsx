@@ -1,4 +1,4 @@
-import { StarWreath } from "@/components/brand/star-wreath";
+import { StarWreath } from "@/ui-sdk/star-wreath";
 
 /**
  * First-paint frame with the same column widths as the shell, so the header and

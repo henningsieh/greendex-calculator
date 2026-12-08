@@ -5,10 +5,10 @@ import {
   projectParticipantsPath,
 } from "@/app/paths";
 import { ButtonLink } from "@/components/button-link";
-import { EntityIcon } from "@/components/entity-icon";
 import { useParticipationLabel } from "@/features/breadcrumbs/use-participation-label";
 import type { ParticipantTarget } from "@/features/participations/types";
 import { viewTransitionType } from "@/lib/view-transitions";
+import { EntityIcon } from "@/ui-sdk/entity-icon";
 
 export function ParticipantsLink({
   className,

@@ -5,7 +5,6 @@ import { QueryErrorResetBoundary } from "@tanstack/react-query";
 import { ErrorBoundary, type FallbackProps } from "react-error-boundary";
 
 import { ButtonLink } from "@/components/button-link";
-import { EntityIcon } from "@/components/entity-icon";
 import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
 import {
   Alert,
@@ -15,6 +14,7 @@ import {
 } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { getORPCRequestErrorMessage } from "@/lib/orpc/error-message";
+import { EntityIcon } from "@/ui-sdk/entity-icon";
 
 interface ProjectDataErrorBoundaryProps {
   children: React.ReactNode;

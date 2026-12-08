@@ -8,7 +8,6 @@ import { useFormStatus } from "react-dom";
 
 import { destinationHref } from "@/app/paths";
 import { ButtonLink } from "@/components/button-link";
-import { EntityIcon } from "@/components/entity-icon";
 import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,6 +27,7 @@ import { Link } from "@/lib/i18n/routing";
 import { useRouter } from "@/lib/i18n/routing";
 import { orpc } from "@/lib/orpc/orpc";
 import { cn } from "@/lib/utils";
+import { EntityIcon } from "@/ui-sdk/entity-icon";
 
 interface AuthFormProps {
   mode: "sign-in" | "sign-up";
