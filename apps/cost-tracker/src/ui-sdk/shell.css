@@ -1,0 +1,43 @@
+/* Shell state.
+ *
+ * The web server renders these attributes from the User's cookie; a client leaf
+ * flips them on interaction. The CSS below is the whole behaviour, so the layout
+ * itself never needs a client component.
+ *
+ * Nothing tweens: every variant that animated a layout property clipped the
+ * middle area or reflowed its text while it ran.
+ */
+
+[data-panel-trigger] {
+  display: none;
+}
+
+[data-shell][data-panel="closed"] [data-panel-trigger] {
+  display: flex;
+}
+
+[data-shell][data-panel="closed"] [data-shell-panel] {
+  display: none;
+}
+
+[data-shell-panel] {
+  width: var(--panel-width, 420px);
+}
+
+[data-shell][data-panel-expanded="true"] [data-work] {
+  display: none;
+}
+
+[data-shell][data-panel-expanded="true"] [data-shell-panel] {
+  width: calc(100% - 18rem);
+}
+
+/* One control, two glyphs: the CSS picks which one belongs to the state, so the
+ * server-rendered button needs no client state to stay truthful. */
+[data-shell][data-panel-expanded="true"] [data-panel-icon="expand"] {
+  display: none;
+}
+
+[data-shell][data-panel-expanded="true"] [data-panel-icon="restore"] {
+  display: block;
+}

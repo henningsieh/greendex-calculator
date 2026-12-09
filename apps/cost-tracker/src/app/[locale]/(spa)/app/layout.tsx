@@ -3,18 +3,22 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { resolveDestinationAvailability } from "@/features/shell/access";
-import { ShellFrame } from "@/features/shell/components/shell-frame";
+import { DestinationColumn } from "@/features/shell/components/destination-column";
+import { PanelOpenTrigger } from "@/features/shell/components/panel-controls";
 import { ShellSkeleton } from "@/features/shell/components/shell-skeleton";
+import { SidePanel } from "@/features/shell/components/side-panel";
 import { resolveDestinations } from "@/features/shell/destinations";
 import { readShellPanelPreference } from "@/lib/ui-preferences/server";
+
+import "@/ui-sdk/shell.css";
 
 /**
  * The shell above every `/app` page.
  *
- * Destinations are resolved on the server from the existing permission gates,
- * so the client never holds a permission rule and never renders an entry the
- * caller may not open. The context column is its own slot: expanding the side
- * panel replaces the middle, never the list beside it.
+ * Server-rendered on purpose: destinations come from the existing permission
+ * gates, the panel state comes from a cookie, and the only client components are
+ * leaves (one navigation link, the panel's controls). Nothing wraps the page, so
+ * the instant validator can still render it on the server.
  */
 export default function SpaAppLayout({
   children,
@@ -45,20 +49,36 @@ async function ShellBoundary({
 }>) {
   await connection();
   const t = await getTranslations("shell");
-  const [availability, initialPanel] = await Promise.all([
+  const [availability, panelState] = await Promise.all([
     resolveDestinationAvailability(),
     readShellPanelPreference(),
   ]);
 
   return (
-    <ShellFrame
-      entries={resolveDestinations(availability)}
-      initialPanel={initialPanel}
-      panelTitle={t("panel.title")}
-      panelContent={panel}
-      context={context}
+    <div
+      data-shell="region"
+      data-panel={panelState.open ? "open" : "closed"}
+      data-panel-expanded={panelState.expanded ? "true" : "false"}
+      style={{ "--panel-width": `${panelState.width}px` } as React.CSSProperties}
+      className="flex h-svh w-full overflow-hidden bg-background text-foreground"
     >
-      {children}
-    </ShellFrame>
+      <DestinationColumn entries={resolveDestinations(availability)} />
+
+      <div className="relative flex min-w-0 flex-1">
+        {context}
+        <main
+          data-shell-region="work"
+          data-work="region"
+          className="relative min-w-0 flex-1 overflow-y-auto"
+        >
+          {children}
+          <PanelOpenTrigger />
+        </main>
+
+        <SidePanel state={panelState} panelTitle={t("panel.title")}>
+          {panel}
+        </SidePanel>
+      </div>
+    </div>
   );
 }

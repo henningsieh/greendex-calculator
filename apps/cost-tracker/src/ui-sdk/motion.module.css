@@ -1,0 +1,93 @@
+/* SPA motion, in one place.
+ *
+ * Only what the design system needs today: an icon control, a list row, and the
+ * side panel. Curves come from the theme tokens (--ease-out), so motion and
+ * colour cannot drift apart. Every rule names its properties: no
+ * `transition: all`.
+ *
+ * Frequency gate: hovering an icon or a row happens tens of times a day, so the
+ * motion stays near-imperceptible. The panel changes on user intent, so it may
+ * take a little longer.
+ */
+
+.iconControl {
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease,
+    transform 140ms ease;
+}
+
+/* A control that carries a marker. The marker lives beside the control, not
+ * inside it, so the field scales without dragging the marker along. */
+.markerControl {
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease,
+    transform 140ms ease;
+}
+
+.listRow {
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+/* The active marker belongs to the active entry and reacts to nothing else:
+ * hover neither shows nor hides it, and the field's own scaling cannot reach
+ * it because the marker is a sibling, not a child. */
+.indicator {
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.destination[data-active="true"] + .indicator {
+  opacity: 1;
+}
+
+/* Expanding replaces the middle area. Tweening that layout clipped the middle
+ * or reflowed its text mid-flight, so the swap is instant and only the arriving
+ * content fades, which runs on the compositor. */
+.panelContent {
+  animation: panelContentIn 140ms var(--ease-out);
+}
+
+@keyframes panelContentIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .iconControl:hover,
+  .markerControl:hover {
+    transform: scale(1.04);
+  }
+}
+
+.iconControl:active,
+.markerControl:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iconControl,
+  .markerControl,
+  .listRow,
+  .panel {
+    transition-duration: 0ms;
+  }
+
+  .panelContent {
+    animation: none;
+  }
+
+  .iconControl:hover,
+  .iconControl:active,
+  .markerControl:hover,
+  .markerControl:active {
+    transform: none;
+  }
+}

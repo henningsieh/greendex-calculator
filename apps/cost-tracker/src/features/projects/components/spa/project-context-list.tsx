@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 import { EntityIcon } from "@/ui-sdk/entity-icon";
 import { FilterSelect } from "@/ui-sdk/filter-select";
 
+import motion from "@/ui-sdk/motion.module.css";
+
 const SORT_KEYS = ["name", "status"] as const;
 
 /**
@@ -144,7 +146,8 @@ export function ProjectContextList({ title }: { title: string }) {
                 data-testid="project-list-row"
                 data-active={current ? "true" : undefined}
                 className={cn(
-                  "flex flex-col gap-1 rounded-lg px-2.5 py-2 transition-colors",
+                  motion.listRow,
+                  "flex flex-col gap-1 rounded-lg px-2.5 py-2",
                   "hover:bg-accent",
                   "data-active:bg-accent",
                   "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",

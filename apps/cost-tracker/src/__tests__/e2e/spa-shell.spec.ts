@@ -41,6 +41,9 @@ test("the shell renders its surfaces around the Dashboard", async ({ page }) => 
   await expect(page.getByTestId("destination-dashboard")).toHaveAttribute(
     "aria-current",
     "page",
+    // The mark comes from the client's pathname after hydration; a cold dev
+    // compile can take longer than the default assertion window.
+    { timeout: 30_000 },
   );
 });
 
@@ -60,7 +63,7 @@ test("choosing Projekte fills the context column and the middle", async ({
 
 test("the side panel stays open across a reload", async ({ page }) => {
   await page.goto("/app/projects");
-  await expect(page.locator('[data-shell-region="panel"]')).toHaveCount(0);
+  await expect(page.locator('[data-shell-region="panel"]')).not.toBeVisible();
 
   await page.getByTestId("shell-panel-open").click();
   await expect(page.locator('[data-shell-region="panel"]')).toBeVisible();
@@ -69,7 +72,7 @@ test("the side panel stays open across a reload", async ({ page }) => {
   await expect(page.locator('[data-shell-region="panel"]')).toBeVisible();
 
   await page.getByTestId("shell-panel-close").click();
-  await expect(page.locator('[data-shell-region="panel"]')).toHaveCount(0);
+  await expect(page.locator('[data-shell-region="panel"]')).not.toBeVisible();
 });
 
 test.describe("an Organization that hosts nothing", () => {

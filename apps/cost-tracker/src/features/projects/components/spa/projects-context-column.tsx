@@ -14,7 +14,7 @@ export async function ProjectsContextColumn() {
   return (
     <div
       data-shell-region="context"
-      className="flex w-72 shrink-0 flex-col border-r border-border bg-muted"
+      className="flex w-72 shrink-0 flex-col border-r border-border bg-card"
     >
       <ProjectContextList title={t("list.label")} />
     </div>
