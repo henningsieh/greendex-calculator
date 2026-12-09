@@ -110,6 +110,10 @@ const REGISTRY_OBJECT = /export const ENTITY_ICONS = \{([\s\S]*?)\} as const/;
 const ASYNC_DEFAULT_EXPORT = /export\s+default\s+async\s+function/;
 /** Every asynchronous component ships the skeleton that replaces it. */
 const ASYNC_COMPONENT_EXPORT = /export\s+(?:default\s+)?async\s+function\s+(\w+)/;
+/** A client component that reads with a query hook loads asynchronously too. */
+const QUERY_COMPONENT_EXPORT = /export\s+function\s+(\w+)|export\s+const\s+(\w+)/;
+const QUERY_HOOK =
+  /\b(useQuery|useSuspenseQuery|useInfiniteQuery|useQueries)\s*\(/;
 const SKELETON_EXPORT =
   /export\s+(?:default\s+)?(?:async\s+)?function\s+\w*Skeleton|export\s+const\s+\w*Skeleton/;
 
@@ -305,10 +309,14 @@ const featureComponents = walk("src/features", [".tsx"]).filter((file) =>
 for (const file of featureComponents) {
   const source = readFileSync(join(app, file), "utf8");
   const asyncExport = ASYNC_COMPONENT_EXPORT.exec(source);
-  if (!asyncExport) continue;
+  const queryExport = QUERY_HOOK.test(source)
+    ? QUERY_COMPONENT_EXPORT.exec(source)
+    : null;
+  const name = asyncExport?.[1] ?? queryExport?.[1] ?? queryExport?.[2];
+  if (!name) continue;
   if (SKELETON_EXPORT.test(source)) continue;
   failures.push(
-    `${file} exports ${asyncExport[1] ?? "an async component"} without a matching ${asyncExport[1] ?? ""}Skeleton; every asynchronously loaded component ships the skeleton that replaces it.`,
+    `${file} exports ${name} without a matching Skeleton; every component that loads asynchronously — awaited on the server or queried on the client — ships the skeleton that replaces it.`,
   );
 }
 

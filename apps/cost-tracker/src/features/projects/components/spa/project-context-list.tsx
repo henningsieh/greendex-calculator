@@ -134,46 +134,49 @@ export function ProjectContextList({ title }: { title: string }) {
       </div>
 
       <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
-        {rows.map(function (row) {
-          const href = `/app/projects/${row.id}`;
-          const current = pathname === href;
-
-          return (
-            <li key={row.id}>
-              <Link
-                href={href}
-                aria-current={current ? "page" : undefined}
-                data-testid="project-list-row"
-                data-active={current ? "true" : undefined}
-                className={cn(
-                  motion.listRow,
-                  "flex flex-col gap-1 rounded-lg px-2.5 py-2",
-                  "hover:bg-accent",
-                  "data-active:bg-accent",
-                  "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                )}
-              >
-                <span className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
-                    {row.name}
-                  </span>
-                </span>
-                <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <StatusDot status={row.status} />
-                  <span className="truncate">{t(`status.${row.status}`)}</span>
-                  <span className="truncate">
-                    · {row.location ?? row.country}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-        {rows.length === 0 && !projects.isPending ? (
+        {projects.isPending ? <ProjectListRowsSkeleton /> : null}
+        {projects.isSuccess && rows.length === 0 ? (
           <li className="px-2.5 py-6 text-sm text-muted-foreground">
             {t("emptyDescription")}
           </li>
         ) : null}
+        {projects.isPending
+          ? null
+          : rows.map(function (row) {
+              const href = "/app/projects/" + row.id;
+              const current = pathname === href;
+
+              return (
+                <li key={row.id}>
+                  <Link
+                    href={href}
+                    aria-current={current ? "page" : undefined}
+                    data-testid="project-list-row"
+                    data-active={current ? "true" : undefined}
+                    className={cn(
+                      motion.listRow,
+                      "flex flex-col gap-1 rounded-lg px-2.5 py-2",
+                      "hover:bg-accent",
+                      "data-active:bg-accent",
+                      "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                    )}
+                  >
+                    <span className="min-w-0 truncate text-sm font-medium text-foreground">
+                      {row.name}
+                    </span>
+                    <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <StatusDot status={row.status} />
+                      <span className="truncate">
+                        {t("status." + row.status)}
+                      </span>
+                      <span className="truncate">
+                        · {row.location ?? row.country}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
       </ul>
     </div>
   );
@@ -191,5 +194,24 @@ function StatusDot({ status }: { status: ProjectListRow["status"] }) {
       aria-hidden="true"
       className={cn("size-1.5 shrink-0 rounded-full", STATUS_STYLES[status])}
     />
+  );
+}
+
+/**
+ * The list's own loading state: one line pair per real row, so the list does
+ * not jump when the query resolves.
+ */
+export function ProjectListRowsSkeleton({ rows = 5 }: { rows?: number }) {
+  return (
+    <div aria-hidden="true" data-testid="project-list-skeleton">
+      {Array.from({ length: rows }, function (_, index) {
+        return (
+          <div key={index} className="flex flex-col gap-1 px-2.5 py-2">
+            <span className="h-4 w-40 rounded-sm bg-muted motion-safe:animate-pulse" />
+            <span className="h-3 w-24 rounded-sm bg-muted motion-safe:animate-pulse" />
+          </div>
+        );
+      })}
+    </div>
   );
 }

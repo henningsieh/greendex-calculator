@@ -1,6 +1,7 @@
 import { getTranslations } from "@greendex/i18n/server";
 
 import { ProjectContextList } from "@/features/projects/components/spa/project-context-list";
+import { ProjectListRowsSkeleton } from "@/features/projects/components/spa/project-context-list";
 
 /**
  * Below `xl` the shortcut list has no room: it is convenience, and the middle
@@ -43,15 +44,8 @@ export function ProjectsContextColumnSkeleton() {
         <span className="block h-8 rounded-lg bg-muted motion-safe:animate-pulse" />
         <span className="block h-6 w-40 rounded-lg bg-muted motion-safe:animate-pulse" />
       </div>
-      <div className="flex flex-col gap-1 px-2 pt-2">
-        {[0, 1, 2].map(function (row) {
-          return (
-            <div key={row} className="flex flex-col gap-1 px-2.5 py-2">
-              <span className="h-4 w-32 rounded-sm bg-muted motion-safe:animate-pulse" />
-              <span className="h-3 w-20 rounded-sm bg-muted motion-safe:animate-pulse" />
-            </div>
-          );
-        })}
+      <div className="px-2 pt-2">
+        <ProjectListRowsSkeleton rows={3} />
       </div>
     </div>
   );
