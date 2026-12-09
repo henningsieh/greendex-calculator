@@ -1,8 +1,15 @@
-import { getTranslations } from "@greendex/i18n/server";
+import { Suspense } from "react";
 
-import { DestinationPlaceholder } from "@/features/shell/components/destination-placeholder";
+import {
+  DestinationPlaceholder,
+  DestinationPlaceholderSkeleton,
+} from "@/features/shell/components/spa/destination-placeholder";
 
-export default async function SpaSettingsPage() {
-  const t = await getTranslations("shell");
-  return <DestinationPlaceholder title={t("account.settings")} />;
+/** Synchronous shell; the copy streams inside its own boundary. */
+export default function SpaSettingsPage() {
+  return (
+    <Suspense fallback={<DestinationPlaceholderSkeleton />}>
+      <DestinationPlaceholder labelKey="account.settings" />
+    </Suspense>
+  );
 }

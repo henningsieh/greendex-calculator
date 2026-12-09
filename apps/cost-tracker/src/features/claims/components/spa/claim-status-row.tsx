@@ -1,4 +1,6 @@
-import { getTranslations } from "@greendex/i18n/server";
+"use client";
+
+import { useTranslations } from "@greendex/i18n/client";
 
 import type { ClaimStatus } from "@/features/claims/types";
 
@@ -11,9 +13,15 @@ const DOT: Record<ClaimStatus, string> = {
   submitted: "bg-primary",
 };
 
-/** Claim status as text and dot, owned by the shell's own components. */
-export async function ClaimStatusRow({ status }: { status: ClaimStatus }) {
-  const t = await getTranslations("claims.workspace.status");
+/**
+ * Claim status as text and dot.
+ *
+ * Client-side on purpose: the label comes from the claims bundle, the caller is
+ * a server-rendered panel, and a synchronous component needs no skeleton of its
+ * own inside that panel.
+ */
+export function ClaimStatusRow({ status }: { status: ClaimStatus }) {
+  const t = useTranslations("claims.workspace.status");
 
   return (
     <span

@@ -98,6 +98,17 @@ const NATIVE_TAG = /(?<![\w$])<([a-z][a-z0-9-]*)(?=[\s/>])/g;
 const CLIENT_DIRECTIVE = /^"use client";/m;
 const CLIENT_FETCH = /\b(useQuery|useSuspenseQuery|useQueries)\s*\(/;
 
+/**
+ * A page stays synchronous: its data work belongs in a child inside
+ * `<Suspense>`, because on a client navigation only what lies below the shared
+ * layout re-renders and the shell's boundary is above that scope.
+ */
+const ASYNC_DEFAULT_EXPORT = /export\s+default\s+async\s+function/;
+/** Every asynchronous component ships the skeleton that replaces it. */
+const ASYNC_COMPONENT_EXPORT = /export\s+(?:default\s+)?async\s+function\s+(\w+)/;
+const SKELETON_EXPORT =
+  /export\s+(?:default\s+)?(?:async\s+)?function\s+\w*Skeleton|export\s+const\s+\w*Skeleton/;
+
 function walk(directory: string, suffixes: readonly string[]): string[] {
   const entries: string[] = [];
 
@@ -247,6 +258,29 @@ for (const file of [...panelSources, ...contextSources]) {
 
 if (!appSources.includes(dashboardPage))
   failures.push(`${dashboardPage} is missing; the shell has nothing to wrap.`);
+
+for (const file of appSources) {
+  if (!file.endsWith("/page.tsx")) continue;
+  const source = readFileSync(join(app, file), "utf8");
+  if (ASYNC_DEFAULT_EXPORT.test(source))
+    failures.push(
+      `${file} exports an async page; keep the page synchronous and put the awaited work in a child inside <Suspense>, or a client navigation cannot commit the shell first.`,
+    );
+}
+
+const featureComponents = walk("src/features", [".tsx"]).filter((file) =>
+  file.includes("/components/spa/"),
+);
+
+for (const file of featureComponents) {
+  const source = readFileSync(join(app, file), "utf8");
+  const asyncExport = ASYNC_COMPONENT_EXPORT.exec(source);
+  if (!asyncExport) continue;
+  if (SKELETON_EXPORT.test(source)) continue;
+  failures.push(
+    `${file} exports ${asyncExport[1] ?? "an async component"} without a matching ${asyncExport[1] ?? ""}Skeleton; every asynchronously loaded component ships the skeleton that replaces it.`,
+  );
+}
 
 if (failures.length > 0) {
   console.error("[spa-shell] The Cost Tracker SPA policy is broken:");
