@@ -139,7 +139,7 @@
         "partners": "Partenaires",
         "partnersTotal": "Partenaires ({count} au total)"
       },
-      "selectProjectHint": "Choisis un projet dans la liste."
+      "selectProjectHint": "Choisis un projet."
     },
     "loading": {
       "projects": "Chargement des projets",
@@ -210,7 +210,7 @@
       "noClaim": "Pas encore commencé",
       "participants": "Participants",
       "noSelectionTitle": "Aucun projet sélectionné",
-      "noSelectionHint": "Choisis d'abord un projet dans la liste."
+      "noSelectionHint": "Choisis d'abord un projet."
     }
   }
 }

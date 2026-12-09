@@ -139,7 +139,7 @@
         "partners": "Partners",
         "partnersTotal": "Partners ({count} totaal)"
       },
-      "selectProjectHint": "Kies een project uit de lijst."
+      "selectProjectHint": "Kies een project."
     },
     "loading": {
       "projects": "Projecten laden",
@@ -210,7 +210,7 @@
       "noClaim": "Nog niet begonnen",
       "participants": "Deelnemers",
       "noSelectionTitle": "Geen project geselecteerd",
-      "noSelectionHint": "Kies eerst een project uit de lijst."
+      "noSelectionHint": "Kies eerst een project."
     }
   }
 }
