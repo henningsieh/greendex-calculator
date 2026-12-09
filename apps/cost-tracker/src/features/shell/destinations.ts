@@ -24,7 +24,7 @@ export const destinations: readonly Destination[] = [
   {
     id: "dashboard",
     labelKey: "nav.dashboard",
-    icon: "home",
+    icon: "dashboard",
     href: "/app",
     match: "exact",
   },

@@ -10,6 +10,7 @@ export type DestinationId =
 
 /** Key of the shared entity icon registry, so a record keeps its pictogram. */
 export type DestinationIcon =
+  | "dashboard"
   | "home"
   | "project"
   | "claim"
