@@ -3,13 +3,13 @@ import type { LucideProps } from "lucide-react";
 import {
   BuildingComplexIcon,
   ClipboardCheckIcon,
-  FolderKanbanIcon,
   HouseIcon,
   HotelIcon,
   LayoutDashboardIcon,
   User2Icon,
   UserRoundCogIcon,
   Users2Icon,
+  ParkIcon,
 } from "lucide-react";
 
 /* Central entity → icon mapping. An Organization, Project, Partner
@@ -20,7 +20,7 @@ export const ENTITY_ICONS = {
   account: UserRoundCogIcon,
   dashboard: LayoutDashboardIcon,
   home: HouseIcon,
-  project: FolderKanbanIcon,
+  project: ParkIcon,
   organization: BuildingComplexIcon,
   partner: HotelIcon,
   participant: User2Icon,

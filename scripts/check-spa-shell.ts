@@ -97,6 +97,10 @@ const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["']([^"']+)["']/g;
 const NATIVE_TAG = /(?<![\w$])<([a-z][a-z0-9-]*)(?=[\s/>])/g;
 const CLIENT_DIRECTIVE = /^"use client";/m;
 const CLIENT_FETCH = /\b(useQuery|useSuspenseQuery|useQueries)\s*\(/;
+const LUCIDE_IMPORT = /from\s*"lucide-react"/;
+const LUCIDE_NAMES = /import\s*\{([^}]*)\}\s*from\s*"lucide-react"/g;
+/** The registry object itself: `entity: IconName`. */
+const REGISTRY_OBJECT = /export const ENTITY_ICONS = \{([\s\S]*?)\} as const/;
 
 /**
  * A page stays synchronous: its data work belongs in a child inside
@@ -204,11 +208,37 @@ function visitImports(file: string, root: string): void {
 
 for (const root of roots) visitImports(root, root);
 
+/**
+ * One registry owns the entity pictograms. A component that imports one of
+ * those names straight from lucide would silently fork the entity's icon, so
+ * the set is read from the registry itself rather than written down here.
+ */
+const registryPath = join(sourceRoot, "ui-sdk/entity-icon.tsx");
+const registryObject =
+  REGISTRY_OBJECT.exec(readFileSync(registryPath, "utf8"))?.[1] ?? "";
+const entityIconNames = new Set(
+  [...registryObject.matchAll(/\w+\s*:\s*([A-Z][A-Za-z0-9]*Icon)/g)].map(
+    (match) => match[1] ?? "",
+  ),
+);
+
 // Every reachable module counts, not only the shell's own files.
 for (const absolute of [...visited]) {
   if (!existsSync(absolute)) continue;
   if (!absolute.endsWith(".tsx")) continue;
+  if (absolute === registryPath) continue;
   const source = readFileSync(absolute, "utf8");
+
+  if (LUCIDE_IMPORT.test(source)) {
+    for (const block of source.matchAll(LUCIDE_NAMES)) {
+      for (const name of (block[1] ?? "").split(",").map((n) => n.trim())) {
+        if (!entityIconNames.has(name)) continue;
+        failures.push(
+          `${relativeId(absolute)} imports ${name} from lucide directly; entity pictograms come from @/ui-sdk/entity-icon only.`,
+        );
+      }
+    }
+  }
   for (const match of source.matchAll(NATIVE_TAG)) {
     const name = match[1] ?? "";
     if (SEMANTIC_ELEMENTS.has(name) || SVG_ELEMENTS.has(name)) continue;
