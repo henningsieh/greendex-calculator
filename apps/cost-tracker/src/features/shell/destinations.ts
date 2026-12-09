@@ -21,30 +21,40 @@ export const DESTINATION_IDS = [
 ] as const satisfies readonly DestinationId[];
 
 export const destinations: readonly Destination[] = [
-  { id: "dashboard", labelKey: "nav.dashboard", icon: "home", href: "/app" },
+  {
+    id: "dashboard",
+    labelKey: "nav.dashboard",
+    icon: "home",
+    href: "/app",
+    match: "exact",
+  },
   {
     id: "projects",
     labelKey: "nav.projects",
     icon: "project",
     href: "/app/projects",
+    match: "children",
   },
   {
     id: "claims",
     labelKey: "nav.claimReviews",
     icon: "claim",
     href: "/app/claims",
+    match: "children",
   },
   {
     id: "partners",
     labelKey: "nav.partnerOrganizations",
     icon: "partner",
     href: "/app/partners",
+    match: "children",
   },
   {
     id: "organization",
     labelKey: "nav.organization",
     icon: "organization",
     href: "/app/organization",
+    match: "children",
   },
 ];
 

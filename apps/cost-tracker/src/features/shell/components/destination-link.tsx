@@ -21,7 +21,10 @@ export function DestinationLink({
 }) {
   const pathname = usePathname();
   const current =
-    pathname === destination.href || pathname.startsWith(`${destination.href}/`);
+    destination.match === "exact"
+      ? pathname === destination.href
+      : pathname === destination.href ||
+        pathname.startsWith(`${destination.href}/`);
 
   return (
     <li className="relative">

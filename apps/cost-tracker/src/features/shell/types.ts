@@ -22,6 +22,12 @@ export interface Destination {
   labelKey: string;
   icon: DestinationIcon;
   href: AppHref;
+  /**
+   * How the current path selects this destination. `exact` marks a root whose
+   * every child is another destination — the Dashboard must not stay active
+   * while Projekte is open.
+   */
+  match: "exact" | "children";
 }
 
 /** What the caller may open, decided once on the server. */

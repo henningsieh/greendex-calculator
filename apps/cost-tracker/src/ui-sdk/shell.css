@@ -21,7 +21,10 @@
 }
 
 [data-shell-panel] {
-  width: var(--panel-width, 420px);
+  /* Never wider than the room beside the context column, whatever the cookie
+     says: a saved width from a larger window must not push the header's
+     controls out of view. */
+  width: min(var(--panel-width, 420px), max(0px, calc(100% - 18rem)));
 }
 
 [data-shell][data-panel-expanded="true"] [data-work] {
