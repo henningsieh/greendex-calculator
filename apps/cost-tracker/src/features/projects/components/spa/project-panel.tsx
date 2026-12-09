@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ClaimStatusRow } from "@/features/claims/components/spa/claim-status-row";
 import { ProjectPanelRow } from "@/features/projects/components/spa/project-panel-row";
 import { readProject } from "@/features/projects/project-read.server";
+import { orpc } from "@/lib/orpc/orpc";
 
 /**
  * The relations of the selected Project, rendered into the side panel. The
@@ -49,6 +50,15 @@ export async function ProjectPanel({
     );
   }
 
+  // The Hosting side reads Participants, never Participation records: they come
+  // grouped by the Organization that represents them, including Partners with
+  // no Participants at all.
+  const report = await orpc.participations
+    .listHostedReport({ projectId: id })
+    .catch(function () {
+      return null;
+    });
+
   return (
     <div className="flex flex-col gap-1.5" data-testid="project-panel">
       <ProjectPanelRow
@@ -81,9 +91,26 @@ export async function ProjectPanel({
       </ul>
       <ProjectPanelRow
         entity="participants"
-        label={t("participations")}
+        label={t("participants")}
         value={<span className="tabular-nums">{project.participantCount}</span>}
       />
+      <ul className="flex flex-col gap-1 pl-8">
+        {report?.organizations.map(function (group) {
+          return (
+            <li
+              key={group.id}
+              className="flex items-center justify-between gap-2 text-xs"
+            >
+              <span className="min-w-0 truncate text-muted-foreground">
+                {group.name}
+              </span>
+              <span className="shrink-0 tabular-nums">
+                {group.participantCount}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

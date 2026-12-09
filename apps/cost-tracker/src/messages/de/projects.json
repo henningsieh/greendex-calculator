@@ -207,7 +207,8 @@
       "claims": "Erstattungsanträge",
       "participations": "Teilnahmen",
       "payoutAccounts": "Auszahlungskonten",
-      "noClaim": "Noch nicht begonnen"
+      "noClaim": "Noch nicht begonnen",
+      "participants": "Teilnehmende"
     }
   }
 }

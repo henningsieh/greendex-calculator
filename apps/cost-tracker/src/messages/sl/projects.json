@@ -207,7 +207,8 @@
       "claims": "Zahtevki za povračilo",
       "participations": "Udeležbe",
       "payoutAccounts": "Izplačilni računi",
-      "noClaim": "Še ni začeto"
+      "noClaim": "Še ni začeto",
+      "participants": "Udeleženci"
     }
   }
 }

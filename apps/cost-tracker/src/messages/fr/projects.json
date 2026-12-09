@@ -207,7 +207,8 @@
       "claims": "Demandes de remboursement",
       "participations": "Participations",
       "payoutAccounts": "Comptes de paiement",
-      "noClaim": "Pas encore commencé"
+      "noClaim": "Pas encore commencé",
+      "participants": "Participants"
     }
   }
 }

@@ -207,7 +207,8 @@
       "claims": "Claims",
       "participations": "Participations",
       "payoutAccounts": "Payout accounts",
-      "noClaim": "Not started"
+      "noClaim": "Not started",
+      "participants": "Participants"
     }
   }
 }

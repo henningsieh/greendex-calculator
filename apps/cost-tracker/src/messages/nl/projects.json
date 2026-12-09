@@ -207,7 +207,8 @@
       "claims": "Declaraties",
       "participations": "Deelnames",
       "payoutAccounts": "Uitbetaalrekeningen",
-      "noClaim": "Nog niet begonnen"
+      "noClaim": "Nog niet begonnen",
+      "participants": "Deelnemers"
     }
   }
 }
