@@ -208,7 +208,9 @@
       "participations": "Partecipazioni",
       "payoutAccounts": "Conti di pagamento",
       "noClaim": "Non ancora iniziato",
-      "participants": "Partecipanti"
+      "participants": "Partecipanti",
+      "noSelectionTitle": "Nessun progetto selezionato",
+      "noSelectionHint": "Scegli prima un progetto dall'elenco."
     }
   }
 }

@@ -75,6 +75,21 @@ test("the side panel stays open across a reload", async ({ page }) => {
   await expect(page.locator('[data-shell-region="panel"]')).not.toBeVisible();
 });
 
+test("the panel empties when no project is selected", async ({ page }) => {
+  await page.goto("/app/projects");
+
+  const openTrigger = page.getByTestId("shell-panel-open");
+  if (await openTrigger.isVisible()) await openTrigger.click();
+
+  await page.getByTestId("project-list-row").first().click();
+  await expect(page.getByTestId("project-panel")).toBeVisible();
+
+  // A soft navigation back to the list must not keep the previous Project in
+  // the panel: a parallel slot without a match for the URL would.
+  await page.getByTestId("destination-projects").click();
+  await expect(page.getByTestId("project-panel-empty")).toBeVisible();
+});
+
 test.describe("an Organization that hosts nothing", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 

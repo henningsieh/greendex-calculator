@@ -208,7 +208,9 @@
       "participations": "Deelnames",
       "payoutAccounts": "Uitbetaalrekeningen",
       "noClaim": "Nog niet begonnen",
-      "participants": "Deelnemers"
+      "participants": "Deelnemers",
+      "noSelectionTitle": "Geen project geselecteerd",
+      "noSelectionHint": "Kies eerst een project uit de lijst."
     }
   }
 }
