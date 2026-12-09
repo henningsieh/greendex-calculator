@@ -2,7 +2,13 @@ import { getTranslations } from "@greendex/i18n/server";
 
 import { ProjectContextList } from "@/features/projects/components/spa/project-context-list";
 
-const COLUMN_CLASS = "flex w-72 shrink-0 flex-col border-r border-border bg-card";
+/**
+ * Below `xl` the shortcut list has no room: it is convenience, and the middle
+ * area carries the selectable list once it exists. One class keeps the column
+ * and its skeleton in step.
+ */
+const COLUMN_CLASS =
+  "hidden w-72 shrink-0 flex-col border-r border-border bg-card xl:flex";
 
 /**
  * The Projekte destination's list as the shell's context column.

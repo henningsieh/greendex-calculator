@@ -21,10 +21,10 @@
 }
 
 [data-shell-panel] {
-  /* Never wider than the room beside the context column, whatever the cookie
-     says: a saved width from a larger window must not push the header's
-     controls out of view. */
-  width: min(var(--panel-width, 420px), max(0px, calc(100% - 18rem)));
+  /* The User's width is a ceiling, not the value: a saved 420 px would squeeze
+     the middle on a narrow window and look lost on a wide one. The share stays
+     inside 320–720 px, so the header's controls always fit. */
+  width: min(var(--panel-width, 420px), clamp(20rem, 40%, 45rem));
 }
 
 [data-shell][data-panel-expanded="true"] [data-work] {
@@ -33,6 +33,13 @@
 
 [data-shell][data-panel-expanded="true"] [data-shell-panel] {
   width: calc(100% - 18rem);
+}
+
+/* The context column is gone below `xl`, so an expanded panel owns the row. */
+@media (max-width: 79.99rem) {
+  [data-shell][data-panel-expanded="true"] [data-shell-panel] {
+    width: 100%;
+  }
 }
 
 /* One control, two glyphs: the CSS picks which one belongs to the state, so the
