@@ -15,6 +15,8 @@ import { fileURLToPath } from "node:url";
 
 import { test } from "vitest";
 
+import { rootRouterLineBudget } from "./check-agent-instructions.policy";
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Each case runs the real hook, including its separate Vitest policy process.
 const hookCheckTimeoutMs = 30_000;
@@ -132,7 +134,7 @@ check("instruction guard reads staged instructions", async (f) => {
   const original = readFileSync(path.join(f.repo, "AGENTS.md"), "utf8");
   f.write(
     "AGENTS.md",
-    original.replace("<!-- AGENT-INSTRUCTION-INDEX-START -->", ""),
+    `${original}\n${"excess line\n".repeat(rootRouterLineBudget)}`,
   );
   f.git("add", "AGENTS.md");
   f.write("AGENTS.md", original);

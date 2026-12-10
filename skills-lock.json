@@ -6,38 +6,74 @@
       "source": "better-auth/skills",
       "sourceType": "github"
     },
+    "next-bundle-optimizer": {
+      "commit": "51b0760161feed544c10b83d4b4400088b159745",
+      "computedHash": "2a2d38e9ba5476f6eef7a86cc1531801b454fdcd5ee8b96745973e01b5d25397",
+      "installMode": "copy",
+      "skillPath": "skills/next-bundle-optimizer/SKILL.md",
+      "source": "vercel/next.js",
+      "sourceType": "github"
+    },
     "next-cache-components-adoption": {
-      "computedHash": "",
+      "commit": "51b0760161feed544c10b83d4b4400088b159745",
+      "computedHash": "337c8f8a3e1f10341978cab858008f707e3a77e313de7e85d4e94e915c354a6b",
+      "installMode": "copy",
       "skillPath": "skills/next-cache-components-adoption/SKILL.md",
       "source": "vercel/next.js",
       "sourceType": "github"
     },
     "next-cache-components-optimizer": {
-      "computedHash": "",
+      "commit": "51b0760161feed544c10b83d4b4400088b159745",
+      "computedHash": "fb37bb1709345039ee9e172ad97df5e80d49c6066f57ba00fb80e660fac3a85f",
+      "installMode": "copy",
       "skillPath": "skills/next-cache-components-optimizer/SKILL.md",
       "source": "vercel/next.js",
       "sourceType": "github"
     },
     "next-dev-loop": {
-      "computedHash": "8ea92d8106d3968b7e0bf433fab5a1faf52b3011e5df8b45d05d36019c7b55ec",
+      "commit": "51b0760161feed544c10b83d4b4400088b159745",
+      "computedHash": "b017504d5638aed70c9f9be8d2d5719de929144217beccef6a436a1a4df6f604",
+      "installMode": "copy",
       "skillPath": "skills/next-dev-loop/SKILL.md",
       "source": "vercel/next.js",
       "sourceType": "github"
     },
     "next-partial-prefetching-adoption": {
-      "computedHash": "",
+      "commit": "51b0760161feed544c10b83d4b4400088b159745",
+      "computedHash": "83e1947ddb52fc9470e8e99b2907d9024c5c376090d524a1d30e29b08ff90c7c",
+      "installMode": "copy",
       "skillPath": "skills/next-partial-prefetching-adoption/SKILL.md",
       "source": "vercel/next.js",
       "sourceType": "github"
     },
+    "next-partial-prefetching-optimizer": {
+      "commit": "51b0760161feed544c10b83d4b4400088b159745",
+      "computedHash": "c4d4d98b669a36694762293387d9a14a4242daa025453a21d766311e5eda759e",
+      "installMode": "copy",
+      "skillPath": "skills/next-partial-prefetching-optimizer/SKILL.md",
+      "source": "vercel/next.js",
+      "sourceType": "github"
+    },
+    "next-performance": {
+      "commit": "51b0760161feed544c10b83d4b4400088b159745",
+      "computedHash": "2fb210201ecac38fa78da58ddeab7df296212f9522426ab4f69a010521c33123",
+      "installMode": "copy",
+      "skillPath": "skills/next-performance/SKILL.md",
+      "source": "vercel/next.js",
+      "sourceType": "github"
+    },
     "shadcn": {
-      "computedHash": "",
+      "commit": "28ec0d7ad085fac9a03605318684cc8faa29917b",
+      "computedHash": "4dee4ec2edcaf15a52f1a9288e35695376dfebc601a942277a96fa4eb40f1ef9",
+      "installMode": "copy",
       "skillPath": "skills/shadcn/SKILL.md",
       "source": "shadcn-ui/ui",
       "sourceType": "github"
     },
     "turborepo": {
-      "computedHash": "",
+      "commit": "34129a8d09246b49c18a2d41413f9fac4b911502",
+      "computedHash": "49bb6427015253ce5d93f15dfa6c9ade3f8528f0fbe54769b6da1e1458f058d4",
+      "installMode": "copy",
       "skillPath": "skills/turborepo/SKILL.md",
       "source": "vercel/turborepo",
       "sourceType": "github"

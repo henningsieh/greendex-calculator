@@ -30,11 +30,11 @@ When set to `yes`, PRs run through the same labels and states as issues, using t
 
 GitHub shares one number space across issues and PRs, so a bare `#42` may be either: resolve with `gh pr view 42` and fall back to `gh issue view 42`.
 
-## When a skill says "publish to the issue tracker"
+## When a workflow says "publish to the issue tracker"
 
 Create a GitHub issue.
 
-## When a skill says "fetch the relevant ticket"
+## When a workflow says "fetch the relevant ticket"
 
 Run `gh issue view <number> --comments`.
 

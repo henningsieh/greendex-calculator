@@ -19,6 +19,9 @@ const checks: Check[] = [
     command: "pnpm",
     args: ["run", "check:cost-tracker-workflows"],
   },
+  // Two Oxlint passes are the fixed point: collapsing (`mt-2 mb-2` → `my-2`)
+  // removes a class and leaves whitespace for `no-unnecessary-whitespace`.
+  // Oxlint does not re-run rules against its own fixed output.
   { name: "tailwind", command: "pnpm", args: ["run", "check:tailwind"] },
   {
     name: "schema-derivation",

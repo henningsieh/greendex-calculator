@@ -97,7 +97,7 @@ sees the differential knows the test measures the property.
 
 ## `instant()` is not a stopwatch
 
-See: [`instant()`](https://nextjs.org/docs/app/guides/instant-navigation#prevent-regressions-with-e2e-tests).
+See: [`instant()`](https://nextjs.org/docs/app/guides/testing/playwright#testing-instant-navigations).
 
 The test does not measure how fast a navigation is. `instant()` gates dynamic data so the content
 of the static shell can be asserted; the signal is presence, not speed. Under the lock, an instant
@@ -153,6 +153,6 @@ Two defenses; use both:
 
 - Always measure on a production build, never `next dev`; SKILL.md phase A owns this invariant and
   its rationale.
-- Run the RED once and trust a conclusive result; rerun it only when two observed results conflict. An intermittently red gate is not a gate. If it flakes, determine
+- Run the RED several times; an intermittently red gate is not a gate. If it flakes, determine
   whether the cause is infrastructure (transient errors) or a real race before trusting either
   color.

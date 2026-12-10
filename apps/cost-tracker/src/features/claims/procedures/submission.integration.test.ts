@@ -263,7 +263,7 @@ async function prepare(amountEur = "1000.01") {
   return { train, plane };
 }
 
-// The role × procedure matrix is documented in apps/cost-tracker/docs/claim-authorization-matrix.md.
+// This suite is the role × procedure matrix source of truth; each cell is an independently named case.
 // Each generated case has a role and procedure in its test name for auditability.
 const claimProcedures = [
   "claims.getDraft",

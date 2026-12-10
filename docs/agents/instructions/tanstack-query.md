@@ -16,7 +16,7 @@ For every Query change:
 4. Compare examples with Greendex source and installed declarations; source and installed types win.
 5. Finish when every changed Query concern has an authoritative source.
 
-No dedicated Query skill is installed; use the versioned official pages and installed declarations. The [integration registry](../integrations.md#tanstack-query) is only the aggregate navigation surface.
+Use the versioned official pages and installed declarations. The [integration registry](../integrations.md#tanstack-query) is only the aggregate navigation surface.
 
 ## Project sources of truth
 
@@ -47,7 +47,7 @@ No dedicated Query skill is installed; use the versioned official pages and inst
 - Invalidate with oRPC-generated query keys or options rather than reconstructing keys independently.
 - Keep server-prefetched data and client-owned revalidation under one ownership model so rendered values cannot diverge.
 - Follow [oRPC project rules](orpc.md) when changing generated utilities, server clients, or procedure consumers.
-- For Cost Tracker route-specific audit findings and their verification status, open [Prefetch/Suspense audit](../../../apps/cost-tracker/docs/prefetch-suspense-audit.md) when changing its server-prefetched routes. Treat this instruction file as the convention; the audit is a snapshot, not another source of rules.
+- For Cost Tracker route-specific audit findings and their verification status, open [Prefetch/Suspense audit](../../../apps/cost-tracker/docs/archive/prefetch-suspense-audit.md) when changing its server-prefetched routes. Treat this instruction file as the convention; the audit is a snapshot, not another source of rules.
 
 ## Official v5 entry points
 

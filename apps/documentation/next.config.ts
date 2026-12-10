@@ -10,6 +10,11 @@ const nextConfig = {
   partialPrefetching: true,
   typedRoutes: true,
   reactStrictMode: true,
+  experimental: {
+    // One root AGENTS.md: never let `next dev`/`next build` write app-level
+    // agent files (upgrade reminders).
+    agentUpgrade: false,
+  },
   // NOTE (#246): the former `/docs/:path*.mdx` rewrite was removed — a
   // wildcard segment combined with a `.mdx` suffix never matches, so every
   // `.mdx` URL fell through to the locale middleware and 404ed. Markdown is
