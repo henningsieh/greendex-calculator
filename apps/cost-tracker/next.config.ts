@@ -26,6 +26,9 @@ const nextConfig = {
   // page root, so link targets are typed from Next's own route type.
   typedRoutes: true,
   experimental: {
+    // One root AGENTS.md: never let `next dev`/`next build` write app-level
+    // agent files (upgrade reminders).
+    agentUpgrade: false,
     requestInsights: true,
     turbopackFileSystemCacheForBuild: true,
     turbopackFileSystemCacheForDev: true,

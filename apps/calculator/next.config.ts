@@ -60,6 +60,9 @@ const nextConfig = {
   },
 
   experimental: {
+    // One root AGENTS.md: never let `next dev`/`next build` write app-level
+    // agent files (upgrade reminders).
+    agentUpgrade: false,
     // Record App Router request spans for the Next.js devtools MCP server
     requestInsights: true,
     // Enable filesystem caching for `next dev`
