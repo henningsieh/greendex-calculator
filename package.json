@@ -36,7 +36,7 @@
   },
   "dependencies": {
     "dotenv-cli": "catalog:",
-    "turbo": "^2.11.11"
+    "turbo": "^2.11.14"
   },
   "devDependencies": {
     "@greendex/database": "workspace:*",
@@ -47,10 +47,10 @@
     "drizzle-orm": "catalog:",
     "eslint-plugin-better-tailwindcss": "catalog:",
     "husky": "^9.1.7",
-    "oxc-parser": "0.158.0",
+    "oxc-parser": "0.162.0",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
-    "oxlint-tsgolint": "^7.0.2007",
+    "oxlint-tsgolint": "^7.0.2009",
     "tailwindcss": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:",

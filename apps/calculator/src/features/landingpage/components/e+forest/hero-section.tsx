@@ -18,7 +18,7 @@ export async function HeroSection({ locale }: { locale: string }) {
         alt={t("title")}
         className="object-cover"
         fill
-        priority
+        preload
         src={eForestConfig.heroImage}
         style={{ objectPosition: "bottom" }}
       />

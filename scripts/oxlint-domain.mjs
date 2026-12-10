@@ -666,17 +666,15 @@ export default {
               const frame = parent.parent;
               if (frame?.type !== "JSXOpeningElement" || !isFrame(frame.name))
                 continue;
-              if (
-                !(
-                  loadingFile &&
-                  !isSuspense(node.name) &&
-                  imported(
-                    frame.name,
-                    "ProtectedPageFrame",
-                    "/protected-page-layout",
-                  )
+              if (!(
+                loadingFile &&
+                !isSuspense(node.name) &&
+                imported(
+                  frame.name,
+                  "ProtectedPageFrame",
+                  "/protected-page-layout",
                 )
-              ) {
+              )) {
                 context.report({ node, messageId: "header" });
               }
               break;

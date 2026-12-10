@@ -13,7 +13,7 @@ export async function AboutHeader({ locale }: { locale: string }) {
         alt="About Greendex"
         className="object-cover"
         fill
-        priority
+        preload
         src="/about-bg-header.jpg"
         style={{ objectPosition: "bottom" }}
       />

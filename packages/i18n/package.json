@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@greendex/config": "workspace:*",
-    "temporal-polyfill": "^1.0.8"
+    "temporal-polyfill": "^1.0.9"
   },
   "devDependencies": {
     "@types/react": "catalog:",
