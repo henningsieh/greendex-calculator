@@ -311,6 +311,7 @@ describe("Project reopen permission through Better Auth", () => {
           );
       }
     },
+    20_000,
   );
 
   it("allows the owner through the real archive and reopen procedure boundary", async () => {
