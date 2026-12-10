@@ -60,7 +60,8 @@
       "noMatches": "Aucun résultat — affinez la recherche ou collez l’identifiant complet"
     },
     "errorBoundary": {
-      "unableToLoad": "Impossible de charger {resource}"
+      "unableToLoad": "Impossible de charger {resource}",
+      "unavailable": "Le contenu n'a pas pu être chargé"
     },
     "loading": "Chargement de Cost Tracker",
     "landing": {

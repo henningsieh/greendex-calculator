@@ -129,12 +129,10 @@ export const assignPartnerCoordinator = authorized
       )
       .limit(1);
     if (!actor) throw situation.notMember();
-    if (
-      !(
-        hasOrganizationRole(actor.role, ORGANIZATION_ROLES.OrganizationOwner) ||
-        hasOrganizationRole(actor.role, ORGANIZATION_ROLES.OrganizationAdmin)
-      )
-    )
+    if (!(
+      hasOrganizationRole(actor.role, ORGANIZATION_ROLES.OrganizationOwner) ||
+      hasOrganizationRole(actor.role, ORGANIZATION_ROLES.OrganizationAdmin)
+    ))
       throw situation.organizationManagementRequired();
     const [target] = await db
       .select({ id: member.id, role: member.role })
@@ -212,12 +210,10 @@ export const removePartnerCoordinator = authorized
       )
       .limit(1);
     if (!actor) throw situation.notMember();
-    if (
-      !(
-        hasOrganizationRole(actor.role, ORGANIZATION_ROLES.OrganizationOwner) ||
-        hasOrganizationRole(actor.role, ORGANIZATION_ROLES.OrganizationAdmin)
-      )
-    )
+    if (!(
+      hasOrganizationRole(actor.role, ORGANIZATION_ROLES.OrganizationOwner) ||
+      hasOrganizationRole(actor.role, ORGANIZATION_ROLES.OrganizationAdmin)
+    ))
       throw situation.organizationManagementRequired();
     await db.transaction(async (tx) => {
       await lockActiveProject(tx, partnership.projectId, errors);

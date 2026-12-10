@@ -1,9 +1,6 @@
-import { Suspense } from "react";
-
-import {
-  NoProjectSelected,
-  NoProjectSelectedSkeleton,
-} from "@/features/projects/components/spa/no-project-selected";
+import { NoProjectSelected } from "@/features/projects/components/spa/no-project-selected";
+import { NoProjectSelectedSkeleton } from "@/features/projects/components/spa/no-project-selected-skeleton";
+import { AsyncRegion } from "@/ui-sdk/async-region";
 
 /**
  * The panel for `/app/projects`. A page of its own, because a parallel slot
@@ -12,8 +9,8 @@ import {
  */
 export default function ProjectsPanelIndexPage() {
   return (
-    <Suspense fallback={<NoProjectSelectedSkeleton />}>
+    <AsyncRegion fallback={<NoProjectSelectedSkeleton />}>
       <NoProjectSelected />
-    </Suspense>
+    </AsyncRegion>
   );
 }

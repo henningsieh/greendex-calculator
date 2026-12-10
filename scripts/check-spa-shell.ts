@@ -114,6 +114,8 @@ const ASYNC_COMPONENT_EXPORT = /export\s+(?:default\s+)?async\s+function\s+(\w+)
 const QUERY_COMPONENT_EXPORT = /export\s+function\s+(\w+)|export\s+const\s+(\w+)/;
 const QUERY_HOOK =
   /\b(useQuery|useSuspenseQuery|useInfiniteQuery|useQueries)\s*\(/;
+/** A skeleton lives on its own, never beside the component it replaces. */
+const SKELETON_FILE = /-skeleton\.tsx$/;
 const SKELETON_EXPORT =
   /export\s+(?:default\s+)?(?:async\s+)?function\s+\w*Skeleton|export\s+const\s+\w*Skeleton/;
 
@@ -233,6 +235,11 @@ for (const absolute of [...visited]) {
   if (absolute === registryPath) continue;
   const source = readFileSync(absolute, "utf8");
 
+  if (SKELETON_EXPORT.test(source) && !SKELETON_FILE.test(relativeId(absolute)))
+    failures.push(
+      `${relativeId(absolute)} exports a skeleton; a skeleton lives in its own <name>-skeleton.tsx file.`,
+    );
+
   if (LUCIDE_IMPORT.test(source)) {
     for (const block of source.matchAll(LUCIDE_NAMES)) {
       for (const name of (block[1] ?? "").split(",").map((n) => n.trim())) {
@@ -296,6 +303,10 @@ if (!appSources.includes(dashboardPage))
 for (const file of appSources) {
   if (!file.endsWith("/page.tsx")) continue;
   const source = readFileSync(join(app, file), "utf8");
+  if (/import[^;]*\bSuspense\b[^;]*from\s*"react"/.test(source))
+    failures.push(
+      `${file} imports Suspense directly; use @/ui-sdk/async-region so every asynchronous region carries its error boundary.`,
+    );
   if (ASYNC_DEFAULT_EXPORT.test(source))
     failures.push(
       `${file} exports an async page; keep the page synchronous and put the awaited work in a child inside <Suspense>, or a client navigation cannot commit the shell first.`,
@@ -314,9 +325,20 @@ for (const file of featureComponents) {
     : null;
   const name = asyncExport?.[1] ?? queryExport?.[1] ?? queryExport?.[2];
   if (!name) continue;
-  if (SKELETON_EXPORT.test(source)) continue;
+  // The skeleton is a sibling module: <name>-skeleton.tsx next to the component.
+  const sibling = join(
+    dirname(join(app, file)),
+    `${
+      file
+        .split("/")
+        .pop()
+        ?.replace(/\.tsx$/, "") ?? ""
+    }-skeleton.tsx`,
+  );
+  if (existsSync(sibling) && SKELETON_EXPORT.test(readFileSync(sibling, "utf8")))
+    continue;
   failures.push(
-    `${file} exports ${name} without a matching Skeleton; every component that loads asynchronously — awaited on the server or queried on the client — ships the skeleton that replaces it.`,
+    `${file} exports ${name} without a sibling skeleton module; add ${file.replace(/\.tsx$/, "")}-skeleton.tsx exporting ${name}ShapeSkeleton.`,
   );
 }
 

@@ -60,7 +60,8 @@
       "noMatches": "No matches — refine or paste full ID"
     },
     "errorBoundary": {
-      "unableToLoad": "Unable to load {resource}"
+      "unableToLoad": "Unable to load {resource}",
+      "unavailable": "Content could not be loaded"
     },
     "loading": "Loading Cost Tracker",
     "landing": {

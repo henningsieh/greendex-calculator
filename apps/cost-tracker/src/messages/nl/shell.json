@@ -60,7 +60,8 @@
       "noMatches": "Geen resultaten — verfijn je zoekopdracht of plak de volledige ID"
     },
     "errorBoundary": {
-      "unableToLoad": "{resource} kan niet worden geladen"
+      "unableToLoad": "{resource} kan niet worden geladen",
+      "unavailable": "Inhoud kon niet worden geladen"
     },
     "loading": "Cost Tracker laden",
     "landing": {

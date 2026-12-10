@@ -1,9 +1,6 @@
-import { Suspense } from "react";
-
-import {
-  ProjectDetail,
-  ProjectDetailSkeleton,
-} from "@/features/projects/components/spa/project-detail";
+import { ProjectDetail } from "@/features/projects/components/spa/project-detail";
+import { ProjectDetailSkeleton } from "@/features/projects/components/spa/project-detail-skeleton";
+import { AsyncRegion } from "@/ui-sdk/async-region";
 
 /**
  * Synchronous on purpose. On a client navigation only what lies below the
@@ -16,8 +13,8 @@ export default function ProjectDetailPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense fallback={<ProjectDetailSkeleton />}>
+    <AsyncRegion fallback={<ProjectDetailSkeleton />}>
       <ProjectDetail params={params} />
-    </Suspense>
+    </AsyncRegion>
   );
 }

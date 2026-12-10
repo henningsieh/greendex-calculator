@@ -1,9 +1,6 @@
-import { Suspense } from "react";
-
-import {
-  ProjectPanel,
-  ProjectPanelSkeleton,
-} from "@/features/projects/components/spa/project-panel";
+import { ProjectPanel } from "@/features/projects/components/spa/project-panel";
+import { ProjectPanelSkeleton } from "@/features/projects/components/spa/project-panel-skeleton";
+import { AsyncRegion } from "@/ui-sdk/async-region";
 
 /**
  * The side panel's own boundary, for the same reason as the page: the shell's
@@ -15,8 +12,8 @@ export default function ProjectPanelPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense fallback={<ProjectPanelSkeleton />}>
+    <AsyncRegion fallback={<ProjectPanelSkeleton />}>
       <ProjectPanel params={params} />
-    </Suspense>
+    </AsyncRegion>
   );
 }

@@ -60,7 +60,8 @@
       "noMatches": "Ni zadetkov — zožite iskanje ali prilepite celoten ID"
     },
     "errorBoundary": {
-      "unableToLoad": "Ni mogoče naložiti: {resource}"
+      "unableToLoad": "Ni mogoče naložiti: {resource}",
+      "unavailable": "Vsebine ni bilo mogoče naložiti"
     },
     "loading": "Nalaganje Cost Trackerja",
     "landing": {

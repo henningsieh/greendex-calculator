@@ -7,6 +7,7 @@ import { SearchIcon, XIcon } from "lucide-react";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 import { useMemo } from "react";
 
+import { ProjectListRowsSkeleton } from "@/features/projects/components/spa/project-context-list-skeleton";
 import { PROJECT_STATUSES, type ProjectListRow } from "@/features/projects/types";
 import { Link, usePathname } from "@/lib/i18n/routing";
 import { orpcQuery } from "@/lib/orpc/orpc";
@@ -38,12 +39,19 @@ export function ProjectContextList({ title }: { title: string }) {
     parseAsStringLiteral(SORT_KEYS).withDefault("name"),
   );
 
-  const projects = useQuery(
-    orpcQuery.projects.listHosted.queryOptions({
+  const projects = useQuery({
+    ...orpcQuery.projects.listHosted.queryOptions({
       input: { pageSize: 25 },
       meta: { costTrackerORPC: true },
     }),
-  );
+    // A failed load belongs to the AsyncRegion around this list: it shows the
+    // error and offers the retry. Without this the list would render nothing.
+    throwOnError: true,
+  });
+
+  // Rendering-time throw, so the AsyncRegion above this list shows the error and
+  // its retry instead of an empty column.
+  if (projects.isError) throw projects.error;
 
   const rows = useMemo(
     function () {
@@ -194,24 +202,5 @@ function StatusDot({ status }: { status: ProjectListRow["status"] }) {
       aria-hidden="true"
       className={cn("size-1.5 shrink-0 rounded-full", STATUS_STYLES[status])}
     />
-  );
-}
-
-/**
- * The list's own loading state: one line pair per real row, so the list does
- * not jump when the query resolves.
- */
-export function ProjectListRowsSkeleton({ rows = 5 }: { rows?: number }) {
-  return (
-    <div aria-hidden="true" data-testid="project-list-skeleton">
-      {Array.from({ length: rows }, function (_, index) {
-        return (
-          <div key={index} className="flex flex-col gap-1 px-2.5 py-2">
-            <span className="h-4 w-40 rounded-sm bg-muted motion-safe:animate-pulse" />
-            <span className="h-3 w-24 rounded-sm bg-muted motion-safe:animate-pulse" />
-          </div>
-        );
-      })}
-    </div>
   );
 }
