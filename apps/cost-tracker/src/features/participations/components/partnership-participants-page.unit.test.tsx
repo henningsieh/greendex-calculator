@@ -39,6 +39,32 @@ vi.mock("@/lib/tanstack-react-query/hydration", () => ({
   getQueryClient: () =>
     new QueryClient({ defaultOptions: { queries: { retry: false } } }),
 }));
+// The real auth client opens a broadcast channel for session refresh; its
+// teardown cannot complete in this environment and surfaces as an unhandled
+// error after the test finishes. The double answers what the page reads.
+vi.mock("@/lib/auth-client", () => ({
+  authClient: {
+    useSession: () => ({
+      data: {
+        user: { id: "coordinator" },
+        session: { activeOrganizationId: "partner" },
+      },
+      isPending: false,
+      isRefetching: false,
+      error: null,
+    }),
+    useActiveOrganization: () => ({
+      data: {
+        id: "partner",
+        members: [{ userId: "coordinator", role: "owner" }],
+      },
+      isPending: false,
+      isRefetching: false,
+      error: null,
+    }),
+    organization: { checkRolePermission: () => true },
+  },
+}));
 vi.mock("@/lib/orpc/orpc", () => ({
   orpcQuery: {
     projectPartnerships: {
