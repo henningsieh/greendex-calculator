@@ -101,12 +101,17 @@ function isRegularIndexFile(file) {
 }
 
 const stagedFiles = paths.filter(isRegularIndexFile);
+// Vendored skills keep their upstream bytes and hashes; format and lint only
+// the repository's own sources.
+const projectFiles = stagedFiles.filter(
+  (file) => !file.startsWith(".agents/skills/"),
+);
 
-const format = stagedFiles.filter(
+const format = projectFiles.filter(
   (file) =>
     /\.(cjs|cts|css|json|jsonc|js|jsx|md|mdx|mjs|mts|ts|tsx|yaml|yml)$/.test(
       file,
-    ) && !/^(docs|\.specify|specs)\//.test(file),
+    ) && !/^(docs|\.specify|specs|\.agents\/skills)\//.test(file),
 );
 for (const file of format) {
   const target = path.join(snapshot, file);
@@ -118,11 +123,11 @@ for (const file of format) {
   stageIfChanged(file, before);
 }
 
-const lint = stagedFiles.filter((file) =>
+const lint = projectFiles.filter((file) =>
   /\.(cjs|cts|js|jsx|mjs|mts|ts|tsx)$/.test(file),
 );
 
-const tailwindCandidates = stagedFiles.filter((file) =>
+const tailwindCandidates = projectFiles.filter((file) =>
   /\.(jsx|tsx)$/.test(file),
 );
 if (tailwindCandidates.length) {

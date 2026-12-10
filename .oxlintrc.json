@@ -278,6 +278,8 @@
     {
       "files": ["apps/cost-tracker/src/**"],
       "rules": {
+        "greendex-domain/banned-domain-identifier": "error",
+        "greendex-domain/runtime-env-seam": "error",
         "shadcn/no-restyle": [
           "error",
           {

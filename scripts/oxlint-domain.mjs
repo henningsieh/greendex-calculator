@@ -927,5 +927,104 @@ export default {
         };
       },
     },
+    /**
+     * The Cost Tracker glossary lists terms that must not become identifiers.
+     * Keeping the banned vocabulary executable stops a synonym from quietly
+     * becoming a second domain model in types, schemas, or helper modules.
+     */
+    "banned-domain-identifier": {
+      meta: {
+        type: "problem",
+        messages: {
+          banned:
+            "`{{name}}` is an _Avoid_ term in apps/cost-tracker/GLOSSARY.md; use the canonical domain term for this concept.",
+        },
+      },
+      create(context) {
+        const banned = new Set([
+          "Beneficiary",
+          "ClaimParticipant",
+          "Claimant",
+          "CoordinationId",
+          "CoordinationIdSchema",
+          "CostSubmission",
+          "HostOrganization",
+          "OrganizationPartnership",
+        ]);
+        const report = (node, name) =>
+          context.report({ node, messageId: "banned", data: { name } });
+        const check = (node) => {
+          if (node.type === "Identifier" && banned.has(node.name)) {
+            report(node, node.name);
+          }
+        };
+        return {
+          Identifier: check,
+          JSXIdentifier(node) {
+            if (banned.has(node.name)) report(node, node.name);
+          },
+        };
+      },
+    },
+    /**
+     * The app validates its environment once. Route, feature, and component
+     * modules read the validated object from `@/env`; only the schema module
+     * and instrumentation may touch `process.env` directly.
+     */
+    "runtime-env-seam": {
+      meta: {
+        type: "problem",
+        messages: {
+          seam: "Read environment values through `@/env`; direct `process.env` access is limited to apps/cost-tracker/src/env.ts and instrumentation.ts.",
+        },
+      },
+      create(context) {
+        const filename = (
+          context.filename ??
+          context.getFilename?.() ??
+          ""
+        ).replaceAll("\\", "/");
+        const marker = "apps/cost-tracker/src/";
+        const relative = filename.includes(marker)
+          ? filename.split(marker).at(-1)
+          : undefined;
+        const allowed =
+          ["env.ts", "environment-schemas.ts", "instrumentation.ts"].includes(
+            relative,
+          ) ||
+          /(?:^|\/)(?:__tests__|test)\//u.test(filename) ||
+          /\.(?:test|spec)\.[cm]?[jt]sx?$/u.test(filename);
+        if (allowed) return {};
+        const isProcessEnv = (node) =>
+          node?.type === "MemberExpression" &&
+          node.object.type === "Identifier" &&
+          node.object.name === "process" &&
+          ((!node.computed &&
+            node.property.type === "Identifier" &&
+            node.property.name === "env") ||
+            (node.property.type === "Literal" && node.property.value === "env"));
+        return {
+          MemberExpression(node) {
+            if (isProcessEnv(node)) {
+              context.report({ node, messageId: "seam" });
+            }
+          },
+          VariableDeclarator(node) {
+            if (node.id.type !== "ObjectPattern") return;
+            const fromProcessEnv = isProcessEnv(node.init);
+            const extractsEnv =
+              node.init?.type === "Identifier" &&
+              node.init.name === "process" &&
+              node.id.properties.some(
+                (property) =>
+                  property.type === "Property" && propertyKey(property) === "env",
+              );
+            if (fromProcessEnv || extractsEnv) {
+              context.report({ node, messageId: "seam" });
+            }
+          },
+        };
+      },
+    },
   },
 };
