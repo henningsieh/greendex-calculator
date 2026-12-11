@@ -3,7 +3,7 @@ import { getTranslations } from "@greendex/i18n/server";
 export async function Header() {
   const t = await getTranslations("projects.dashboard");
   return (
-    <header className="flex flex-col gap-2">
+    <header className="flex min-h-24 flex-col gap-2">
       <p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
         {t("eyebrow")}
       </p>

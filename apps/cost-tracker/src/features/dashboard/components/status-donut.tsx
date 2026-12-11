@@ -19,7 +19,9 @@ export function StatusDonut({
   ready: number;
   archived: number;
 }) {
-  const t = useTranslations("projects.dashboard");
+  // The slice labels are the Project list's own vocabulary, so the legend and
+  // the list can never drift apart.
+  const t = useTranslations("projects");
   const counts: Record<ProjectStatus, number> = { open, ready, archived };
   const total = open + ready + archived;
   const slices = PROJECT_STATUSES.map(function (key, index) {
@@ -40,7 +42,7 @@ export function StatusDonut({
   return (
     <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
       <p className="text-sm font-semibold text-card-foreground">
-        {t("donutTitle")}
+        {t("dashboard.donutTitle")}
       </p>
       <div className="mt-3 flex flex-col gap-4 xs:flex-row xs:items-center xs:gap-5">
         <svg
@@ -48,7 +50,7 @@ export function StatusDonut({
           data-testid="spa-status-donut"
           className="size-28 shrink-0 xs:size-32"
         >
-          <title>{t("donutSummary", { open, ready, archived })}</title>
+          <title>{t("dashboard.donutSummary", { open, ready, archived })}</title>
           <circle
             cx="21"
             cy="21"
@@ -94,7 +96,7 @@ export function StatusDonut({
                   className={"size-3 shrink-0 rounded-full" + slice.chartDot}
                 />
                 <span className="truncate text-muted-foreground">
-                  {t(slice.key)}
+                  {t(`list.status.${slice.key}`)}
                 </span>
                 <span className="ml-auto font-semibold text-card-foreground tabular-nums">
                   {slice.count}
