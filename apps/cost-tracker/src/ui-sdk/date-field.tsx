@@ -1,0 +1,110 @@
+"use client";
+import { useLocale } from "@greendex/i18n/client";
+import {
+  CalendarDay,
+  CalendarGrid,
+  CalendarHeading,
+  CalendarNext,
+  CalendarPrevious,
+  CalendarWeekday,
+  CalendarWeekdays,
+  CalendarWeeks,
+  DatePicker,
+  DatePickerClear,
+  DatePickerContent,
+  DatePickerHint,
+  DatePickerInput,
+  DatePickerTrigger,
+} from "@ui-sdk/react/date-picker";
+import { Label } from "@ui-sdk/react/label";
+import {
+  CalendarDaysIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  XIcon,
+} from "lucide-react";
+import { useId } from "react";
+
+import styles from "./date-field.module.css";
+
+const iconButton =
+  "grid size-8 shrink-0 cursor-pointer place-items-center rounded-md border-none bg-transparent p-0 text-muted-foreground shadow-none hover:bg-primary/10 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none";
+
+export function DateField({
+  label,
+  value,
+  onChange,
+  testId,
+}: {
+  label: string;
+  value: Date | null;
+  onChange: (value: Date | null) => void;
+  testId: string;
+}) {
+  const locale = useLocale();
+  const id = useId();
+  return (
+    <div className="grid min-w-0 gap-1.5">
+      <Label className="text-xs font-medium" htmlFor={id}>
+        {label}
+      </Label>
+      <DatePicker
+        locale={locale}
+        value={value?.toISOString().slice(0, 10) ?? null}
+        onValueChange={(next) => {
+          if (typeof next === "string" || next === null)
+            onChange(next ? new Date(next) : null);
+        }}
+        className={styles.picker}
+      >
+        <div className={styles.field}>
+          <div className="relative min-w-0 flex-1">
+            <DatePickerInput
+              placeholder=" "
+              id={id}
+              aria-label={label}
+              data-testid={testId}
+              className={styles.input}
+            />
+            <DatePickerHint className={styles.hint}>
+              {(state) => state.placeholder}
+            </DatePickerHint>
+          </div>
+          <DatePickerClear className={iconButton + "data-empty:hidden"}>
+            <XIcon aria-hidden className="size-4" />
+          </DatePickerClear>
+          <DatePickerTrigger
+            data-testid={testId + "-trigger"}
+            className={iconButton}
+          >
+            <CalendarDaysIcon aria-hidden className="size-4" />
+          </DatePickerTrigger>
+        </div>
+        <DatePickerContent className={styles.popup}>
+          <div className="col-span-full flex w-full items-center justify-between">
+            <CalendarPrevious className={iconButton}>
+              <ChevronLeftIcon aria-hidden className="size-4" />
+            </CalendarPrevious>
+            <CalendarHeading className="text-sm font-semibold" />
+            <CalendarNext className={iconButton}>
+              <ChevronRightIcon aria-hidden className="size-4" />
+            </CalendarNext>
+          </div>
+          <CalendarGrid className="w-full">
+            <CalendarWeekdays>
+              {(index) => (
+                <CalendarWeekday
+                  index={index}
+                  className="text-xs font-medium text-muted-foreground"
+                />
+              )}
+            </CalendarWeekdays>
+            <CalendarWeeks>
+              {(cell) => <CalendarDay value={cell.date} className={styles.day} />}
+            </CalendarWeeks>
+          </CalendarGrid>
+        </DatePickerContent>
+      </DatePicker>
+    </div>
+  );
+}

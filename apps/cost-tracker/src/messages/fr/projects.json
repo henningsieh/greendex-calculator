@@ -138,7 +138,11 @@
         "partners": "Partenaires",
         "partnersTotal": "Partenaires ({count} au total)"
       },
-      "selectProjectHint": "Choisis un projet."
+      "selectProjectHint": "Choisis un projet.",
+      "clearSearch": "Effacer la recherche",
+      "hostRole": "Hôte",
+      "partnerRole": "Partenaire",
+      "loadMore": "Charger plus de projets"
     },
     "loading": {
       "projects": "Chargement des projets",
@@ -209,7 +213,8 @@
       "noClaim": "Pas encore commencé",
       "participants": "Participants",
       "noSelectionTitle": "Aucun projet sélectionné",
-      "noSelectionHint": "Choisis d'abord un projet."
+      "noSelectionHint": "Choisis un projet pour voir les demandes de remboursement et les participants.",
+      "pending": "Cette vue n’est pas encore disponible."
     }
   }
 }

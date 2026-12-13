@@ -154,6 +154,10 @@ const PROJECT_SORT_DESCRIPTORS = {
       field: "name" as const,
     }),
   },
+  location: {
+    getExpression: () => projectsTable.location,
+    value: () => ({ field: "location" as const }),
+  },
   startDate: {
     getExpression: () => projectsTable.startDate,
     value: (row: ProjectListCursorRow) => ({
@@ -194,10 +198,22 @@ function getOrder(
   ];
 }
 
+const cursorTextColumns = {
+  name: projectsTable.name,
+  location: projectsTable.location,
+};
+type CursorText = Pick<
+  typeof projectsTable.$inferSelect,
+  keyof typeof cursorTextColumns
+>;
+function needsCursorText(sort: ProjectListInput["sort"]) {
+  return sort.some(({ field }) => field === "name" || field === "location");
+}
+
 function getCursorFilter(
   sort: ProjectListInput["sort"],
   cursor: ProjectListCursor,
-  cursorName: string | undefined,
+  anchor: CursorText | undefined,
 ): SQL {
   const equals: SQL[] = [];
   const alternatives: SQL[] = [];
@@ -206,13 +222,13 @@ function getCursorFilter(
     if (
       !value ||
       value.field !== criterion.field ||
-      (value.field === "name" && cursorName === undefined)
+      ((value.field === "name" || value.field === "location") && !anchor)
     )
       throw new Error("Invalid cursor sort values");
     const expression = PROJECT_SORT_DESCRIPTORS[criterion.field].getExpression();
     const parameter =
-      value.field === "name"
-        ? cursorName
+      value.field === "name" || value.field === "location"
+        ? anchor?.[value.field]
         : value.field === "startDate"
           ? sql.param(new Date(value.value), projectsTable.startDate)
           : value.field === "endDate"
@@ -452,17 +468,17 @@ export const listHosted = authorized
     }
     const pageFilters = [...filteredScopeFilters];
     if (cursor) {
-      let cursorName: string | undefined;
-      if (input.sort.some(({ field }) => field === "name")) {
+      let cursorText: CursorText | undefined;
+      if (needsCursorText(input.sort)) {
         const [anchor] = await db
-          .select({ name: projectsTable.name })
+          .select(cursorTextColumns)
           .from(projectsTable)
           .where(and(...wholeFilters, eq(projectsTable.id, cursor.id)))
           .limit(1);
         if (!anchor) throw createSituationErrors(errors).invalidProjectCursor();
-        cursorName = anchor.name;
+        cursorText = anchor;
       }
-      pageFilters.push(getCursorFilter(input.sort, cursor, cursorName));
+      pageFilters.push(getCursorFilter(input.sort, cursor, cursorText));
     }
 
     const [pageRows, wholeMetricRows, filteredMetricRows, partnerOptions] =
@@ -565,10 +581,10 @@ export const listPartner = authorized
     const filteredScopeFilters = [...wholeFilters, ...getProjectFilters(input)];
     const pageFilters = [...filteredScopeFilters];
     if (cursor) {
-      let cursorName: string | undefined;
-      if (input.sort.some(({ field }) => field === "name")) {
+      let cursorText: CursorText | undefined;
+      if (needsCursorText(input.sort)) {
         const [anchor] = await db
-          .select({ name: projectsTable.name })
+          .select(cursorTextColumns)
           .from(projectPartnerOrganizationsTable)
           .innerJoin(
             projectsTable,
@@ -577,9 +593,9 @@ export const listPartner = authorized
           .where(and(...wholeFilters, eq(projectsTable.id, cursor.id)))
           .limit(1);
         if (!anchor) throw createSituationErrors(errors).invalidProjectCursor();
-        cursorName = anchor.name;
+        cursorText = anchor;
       }
-      pageFilters.push(getCursorFilter(input.sort, cursor, cursorName));
+      pageFilters.push(getCursorFilter(input.sort, cursor, cursorText));
     }
 
     const [pageRows, wholeMetricRows, filteredMetricRows] = await Promise.all([

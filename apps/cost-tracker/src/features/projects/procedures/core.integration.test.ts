@@ -67,7 +67,7 @@ describe("projects procedures", () => {
       name: `${"Long project name ".repeat(100)}Sort fixture ${Math.floor(index / 4) % 2}`,
       startDate: new Date(Date.UTC(2026, 0, 1 + (index % 4))),
       endDate: new Date(Date.UTC(2026, 1, 1 + (Math.floor(index / 8) % 2))),
-      location: "Berlin",
+      location: index % 3 === 0 ? "Berlin" : "Paris",
       country: (["AT", "DE", "FR"] as const)[index % 3],
       organizationId: host,
       costTrackerArchived: index >= 24,
@@ -162,6 +162,10 @@ describe("projects procedures", () => {
           undefined,
           customSort,
           countrySort,
+          [
+            { field: "location" as const, direction: "asc" as const },
+            { field: "name" as const, direction: "desc" as const },
+          ],
           ...[2, 3, 4].map((depth) => deepSort.slice(0, depth)),
         ]) {
           const expected = !sort
@@ -178,8 +182,8 @@ describe("projects procedures", () => {
                             ? a.endDate.getTime() - b.endDate.getTime()
                             : field === "name"
                               ? a.name.localeCompare(b.name)
-                              : field === "country"
-                                ? a.country.localeCompare(b.country)
+                              : field === "country" || field === "location"
+                                ? a[field].localeCompare(b[field])
                                 : a.rank - b.rank;
                       if (difference)
                         return direction === "asc" ? difference : -difference;

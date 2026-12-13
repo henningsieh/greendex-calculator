@@ -138,7 +138,11 @@
         "partners": "Partners",
         "partnersTotal": "Partners ({count} total)"
       },
-      "selectProjectHint": "Choose a project."
+      "selectProjectHint": "Choose a project.",
+      "clearSearch": "Clear search",
+      "hostRole": "Host",
+      "partnerRole": "Partner",
+      "loadMore": "Load more projects"
     },
     "loading": {
       "projects": "Loading Projects",
@@ -209,7 +213,8 @@
       "noClaim": "Not started",
       "participants": "Participants",
       "noSelectionTitle": "No project selected",
-      "noSelectionHint": "Choose a project first."
+      "noSelectionHint": "Select a project to see its claims and who’s taking part.",
+      "pending": "This view isn’t available yet."
     }
   }
 }

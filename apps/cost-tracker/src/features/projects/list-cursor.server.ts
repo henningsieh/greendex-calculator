@@ -25,9 +25,9 @@ const CursorSchema = z.object({
           field: z.literal("status"),
           value: z.number().int().min(0).max(2),
         }),
-        // Names are unbounded in the shared Project model. Resolve the name
-        // from the cursor's ID inside the authorized scope, not in the token.
+        // Resolve unbounded text inside the authorized scope, not from the token.
         z.object({ field: z.literal("name") }),
+        z.object({ field: z.literal("location") }),
         z.object({ field: z.literal("startDate"), value: z.iso.datetime() }),
         z.object({ field: z.literal("endDate"), value: z.iso.datetime() }),
         // The stored ISO country code, not its localized label: the page after

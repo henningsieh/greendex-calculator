@@ -138,7 +138,11 @@
         "partners": "Partnerji",
         "partnersTotal": "Partnerji (skupaj {count})"
       },
-      "selectProjectHint": "Izberi projekt."
+      "selectProjectHint": "Izberi projekt.",
+      "clearSearch": "Počisti iskanje",
+      "hostRole": "Gostitelj",
+      "partnerRole": "Partner",
+      "loadMore": "Naloži več projektov"
     },
     "loading": {
       "projects": "Nalaganje projektov",
@@ -209,7 +213,8 @@
       "noClaim": "Še ni začeto",
       "participants": "Udeleženci",
       "noSelectionTitle": "Noben projekt ni izbran",
-      "noSelectionHint": "Najprej izberi projekt."
+      "noSelectionHint": "Izberi projekt za ogled zahtevkov za povračilo in udeležencev.",
+      "pending": "Ta pogled še ni na voljo."
     }
   }
 }

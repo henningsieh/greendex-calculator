@@ -19,6 +19,18 @@ export function destinationHref(destination: string): AppHref {
  * caller used to repeat the same cast. The cast lives here instead: callers
  * pass a raw id, and encoding plus the typed-href union stay in one place.
  */
+export function spaProjectPath(projectId: string): AppHref {
+  return `/app/projects/${encodeURIComponent(projectId)}`;
+}
+
+export function spaParticipantsPath(projectId: string): AppHref {
+  return `/app/projects/${encodeURIComponent(projectId)}/participants`;
+}
+
+export function spaParticipationsPath(partnershipId: string): AppHref {
+  return `/app/partnerships/${encodeURIComponent(partnershipId)}/participations`;
+}
+
 export function projectPath(projectId: string): AppHref {
   return `/projects/${encodeURIComponent(projectId)}` as AppHref;
 }

@@ -20,11 +20,11 @@ export const sidebarPreference: Preference<boolean> = {
 };
 
 export const projectVisibilityColumns = [
+  "location",
+  "country",
   "startDate",
   "endDate",
-  "country",
   "settlement",
-  "location",
   "participants",
 ] as const;
 export type ProjectVisibility = Partial<

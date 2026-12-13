@@ -4,7 +4,7 @@ import { ProjectContextList } from "@/features/projects/components/spa/project-c
 
 /**
  * Below `xl` the shortcut list has no room: it is convenience, and the middle
- * area carries the selectable list once it exists. One class keeps the column
+ * area already carries the full register. One class keeps the column
  * and its skeleton in step.
  */
 export const COLUMN_CLASS =

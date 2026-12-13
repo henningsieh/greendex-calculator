@@ -114,6 +114,7 @@ export function canonicalProjectStatuses(
 export const PROJECT_SORT_FIELDS = [
   "status",
   "name",
+  "location",
   "startDate",
   "endDate",
   "country",

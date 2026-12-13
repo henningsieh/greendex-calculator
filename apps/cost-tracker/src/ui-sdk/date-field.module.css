@@ -1,0 +1,88 @@
+.picker {
+  width: 100%;
+  min-width: 0;
+}
+.field {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-inline: 0.25rem;
+  min-height: 2.25rem;
+  background: var(--background);
+  border: 1px solid var(--input);
+  border-radius: 0.5rem;
+}
+.field:focus-within,
+.picker[data-open] .field {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 25%, transparent);
+}
+.field:focus-within [data-slot="date-picker-trigger"],
+.picker[data-open] [data-slot="date-picker-trigger"] {
+  color: var(--primary);
+}
+.picker[data-invalid] .field {
+  border-color: var(--destructive);
+}
+.input,
+.hint {
+  padding-inline: 0.5rem;
+  font: 500 0.875rem var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.input {
+  width: 100%;
+  background: transparent;
+  color: var(--foreground);
+  border: 0;
+  box-shadow: none;
+  outline: none;
+}
+.hint {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--muted-foreground);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.input:not(:placeholder-shown) + .hint {
+  visibility: hidden;
+}
+.popup {
+  z-index: 50;
+  width: min(19rem, calc(100vw - 1rem));
+  border: 1px solid var(--border);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border-radius: 0.75rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+}
+.day {
+  height: 2.25rem;
+  border-radius: 0.5rem;
+  font: 500 0.8125rem var(--font-mono);
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+}
+.day[data-outside] {
+  color: var(--muted-foreground);
+}
+.day[data-today] {
+  color: var(--primary);
+  font-weight: 700;
+}
+.day:hover {
+  background: var(--muted);
+}
+.day:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.day[data-selected] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}

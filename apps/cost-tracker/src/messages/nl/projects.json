@@ -138,7 +138,11 @@
         "partners": "Partners",
         "partnersTotal": "Partners ({count} totaal)"
       },
-      "selectProjectHint": "Kies een project."
+      "selectProjectHint": "Kies een project.",
+      "clearSearch": "Zoekopdracht wissen",
+      "hostRole": "Gastheer",
+      "partnerRole": "Partner",
+      "loadMore": "Meer projecten laden"
     },
     "loading": {
       "projects": "Projecten laden",
@@ -209,7 +213,8 @@
       "noClaim": "Nog niet begonnen",
       "participants": "Deelnemers",
       "noSelectionTitle": "Geen project geselecteerd",
-      "noSelectionHint": "Kies eerst een project."
+      "noSelectionHint": "Kies een project om de declaraties en deelnemers te bekijken.",
+      "pending": "Deze weergave is nog niet beschikbaar."
     }
   }
 }

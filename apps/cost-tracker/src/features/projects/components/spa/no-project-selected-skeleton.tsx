@@ -1,13 +1,12 @@
-/** Same box and line heights as NoProjectSelected. */
 export function NoProjectSelectedSkeleton() {
   return (
     <div
-      aria-hidden="true"
-      className="flex flex-col gap-2 rounded-xl border border-border bg-background p-4"
+      aria-hidden
+      className="flex flex-col items-center gap-3 pt-18 motion-safe:animate-pulse"
     >
-      <span className="size-8 rounded-lg bg-muted motion-safe:animate-pulse" />
-      <span className="h-4 w-40 rounded-sm bg-muted motion-safe:animate-pulse" />
-      <span className="h-4 w-52 rounded-sm bg-muted motion-safe:animate-pulse" />
+      <span className="size-14 rounded-2xl bg-muted" />
+      <span className="h-5 w-36 rounded-sm bg-muted" />
+      <span className="h-4 w-3/4 rounded-sm bg-muted" />
     </div>
   );
 }
