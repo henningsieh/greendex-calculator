@@ -1,14 +1,8 @@
 "use client";
 import { useTranslations } from "@greendex/i18n/client";
-import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
-  PlusIcon,
-  XIcon,
-} from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon, PlusIcon, XIcon } from "lucide-react";
 
+import { DirectionArrow } from "@/features/projects/components/spa/sort-indicator";
 import type { ProjectListState } from "@/features/projects/types";
 import {
   DEFAULT_PROJECT_SORT,
@@ -16,6 +10,7 @@ import {
 } from "@/features/projects/validation-schemas";
 import { Count } from "@/ui-sdk/data-value";
 import { ListButton, ListPanelHeader } from "@/ui-sdk/list-controls";
+import { useListReorder } from "@/ui-sdk/use-list-reorder";
 
 type Order = ProjectListState["sort"];
 function useFieldNames() {
@@ -35,14 +30,13 @@ export function OrderSummary({ order }: { order: Order }) {
   return (
     <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
       {order.map(({ field, direction }, i) => (
-        <span key={field} className="inline-flex items-center gap-1">
+        <span
+          key={field}
+          className="inline-flex items-center gap-1 [&_svg]:size-3"
+        >
           <Count value={i + 1} />
           {labels[field]}
-          {direction === "asc" ? (
-            <ArrowUpIcon aria-hidden className="size-3" />
-          ) : (
-            <ArrowDownIcon aria-hidden className="size-3" />
-          )}
+          <DirectionArrow descending={direction === "desc"} />
         </span>
       ))}
     </span>
@@ -58,6 +52,7 @@ export function ProjectOrder({
 }) {
   const t = useTranslations("projects.list");
   const labels = useFieldNames();
+  const list = useListReorder(order.map((rule) => rule.field).join(","));
   const isDefault =
     order.length === DEFAULT_PROJECT_SORT.length &&
     order.every(
@@ -87,7 +82,7 @@ export function ProjectOrder({
       <p className="max-w-prose text-xs/relaxed text-muted-foreground">
         {t("sortDescription")}
       </p>
-      <ol className="divide-y divide-border">
+      <ol ref={list} className="relative divide-y divide-border">
         {order.map(({ field, direction }, i) => {
           const asc = direction === "asc";
           const label = labels[field];
@@ -129,11 +124,7 @@ export function ProjectOrder({
                   )
                 }
               >
-                {asc ? (
-                  <ArrowUpIcon aria-hidden />
-                ) : (
-                  <ArrowDownIcon aria-hidden />
-                )}
+                <DirectionArrow descending={!asc} />
                 {directionText}
               </ListButton>
               <div className="ms-auto flex gap-1">

@@ -164,3 +164,52 @@ test("partner shortcuts share the list and participation links stay in the SPA",
     page.locator("[data-work] a[href$='/app/projects']"),
   ).toBeVisible();
 });
+
+test("register panels retarget an interrupted close and respect keyboard and reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/app/projects");
+  const sort = page.getByTestId("register-sort");
+  const fields = page.getByTestId("register-fields");
+  const panel = page.getByTestId("register-panel");
+  await sort.press("Enter");
+  await expect(panel).toBeVisible();
+  expect(await panel.evaluate((node) => node.getAnimations().length)).toBe(0);
+  await page.evaluate(() => {
+    const panel = document.querySelector('[data-testid="register-panel"]');
+    if (!panel) throw new Error("Missing panel");
+    const observer = new MutationObserver(() => {
+      if (!panel.hasAttribute("inert")) return;
+      for (const animation of panel.getAnimations()) animation.pause();
+      observer.disconnect();
+    });
+    observer.observe(panel, { attributes: true, attributeFilter: ["inert"] });
+  });
+  await sort.click();
+  await expect(panel).toHaveAttribute("inert", "");
+  await fields.click();
+  await expect(fields).toHaveAttribute("aria-expanded", "true");
+  await expect(panel).not.toHaveAttribute("inert", "");
+  await expect(panel.getByRole("checkbox").first()).toBeVisible();
+  await fields.press("Enter");
+  await expect(panel).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await sort.click();
+  await expect(panel).toBeVisible();
+  expect(
+    await panel.evaluate((node) =>
+      node.getAnimations({ subtree: true }).some((animation) => {
+        const effect = animation.effect;
+        return (
+          effect instanceof KeyframeEffect &&
+          effect
+            .getKeyframes()
+            .some((frame) => "height" in frame || "transform" in frame)
+        );
+      }),
+    ),
+  ).toBe(false);
+  await sort.click();
+  await expect(panel).toHaveCount(0);
+});

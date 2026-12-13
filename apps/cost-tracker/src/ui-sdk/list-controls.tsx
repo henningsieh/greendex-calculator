@@ -7,6 +7,9 @@ import { CheckIcon, SearchIcon, XIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
+import { useActivationPop } from "@/ui-sdk/interaction-motion";
+
+import motion from "./motion.module.css";
 
 export function ListButton({
   className,
@@ -61,16 +64,20 @@ export function ListChoice({
   onChange: (checked: boolean) => void;
   disabled?: boolean;
 }) {
+  const check = useActivationPop<SVGSVGElement>(checked, 0.85, 1.08);
   return (
     <Label className="flex min-h-9 min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 text-sm hover:bg-muted has-disabled:opacity-50">
       <Checkbox
         checked={checked}
         disabled={disabled}
         onCheckedChange={(value) => onChange(value === true)}
-        className="grid size-4 shrink-0 place-items-center rounded-sm border border-muted-foreground focus-visible:ring-2 focus-visible:ring-ring data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground"
+        className={cn(
+          motion.choice,
+          "grid size-4 shrink-0 place-items-center rounded-sm border border-muted-foreground focus-visible:ring-2 focus-visible:ring-ring data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground",
+        )}
       >
-        <CheckboxIndicator>
-          <CheckIcon aria-hidden className="size-3" />
+        <CheckboxIndicator keepMounted className="data-unchecked:invisible">
+          <CheckIcon ref={check} aria-hidden className="size-3" />
         </CheckboxIndicator>
       </Checkbox>
       <span className="min-w-0 wrap-anywhere">{children}</span>

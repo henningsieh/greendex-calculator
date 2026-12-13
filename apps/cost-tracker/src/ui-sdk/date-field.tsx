@@ -26,6 +26,7 @@ import {
 import { useId } from "react";
 
 import styles from "./date-field.module.css";
+import motion from "./motion.module.css";
 
 const iconButton =
   "grid size-8 shrink-0 cursor-pointer place-items-center rounded-md border-none bg-transparent p-0 text-muted-foreground shadow-none hover:bg-primary/10 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none";
@@ -80,7 +81,7 @@ export function DateField({
             <CalendarDaysIcon aria-hidden className="size-4" />
           </DatePickerTrigger>
         </div>
-        <DatePickerContent className={styles.popup}>
+        <DatePickerContent className={`${styles.popup} ${motion.popup}`}>
           <div className="col-span-full flex w-full items-center justify-between">
             <CalendarPrevious className={iconButton}>
               <ChevronLeftIcon aria-hidden className="size-4" />

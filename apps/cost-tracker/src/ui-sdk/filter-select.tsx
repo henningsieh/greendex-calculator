@@ -11,6 +11,8 @@ import { ChevronDownIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
+import motion from "./motion.module.css";
+
 export interface FilterSelectOption<T extends string> {
   value: T;
   label: string;
@@ -60,7 +62,12 @@ export function FilterSelect<T extends string>({
           className="size-3.5 shrink-0 text-muted-foreground"
         />
       </SelectTrigger>
-      <SelectContent className="z-50 min-w-44 overflow-hidden rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg">
+      <SelectContent
+        className={cn(
+          motion.popup,
+          "z-50 min-w-44 overflow-hidden rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg",
+        )}
+      >
         {options.map(function (option) {
           return (
             <SelectItem

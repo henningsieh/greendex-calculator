@@ -47,6 +47,36 @@ test("the shell renders its surfaces around the Dashboard", async ({ page }) => 
   );
 });
 
+test("sidebar hints follow hover and keyboard focus without moving it", async ({
+  page,
+}) => {
+  await page.goto("/app");
+  const dashboard = page.getByTestId("destination-dashboard");
+  const projects = page.getByTestId("destination-projects");
+  const hint = page.getByRole("tooltip").and(page.locator("[data-open]"));
+  // A pointer entering the server-rendered link before hydration needs to re-enter.
+  await expect(async () => {
+    await page.mouse.move(0, 0);
+    await dashboard.hover();
+    await expect(hint).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15000 });
+  await expect(dashboard).toHaveAttribute(
+    "aria-labelledby",
+    (await hint.getAttribute("id"))!,
+  );
+  await page.mouse.move(0, 0);
+  await dashboard.focus();
+  await page.keyboard.press("Tab");
+  await expect(projects).toBeFocused();
+  await expect(hint).toHaveAttribute(
+    "id",
+    (await projects.getAttribute("aria-labelledby"))!,
+  );
+  await page.keyboard.press("Escape");
+  await expect(hint).toBeHidden();
+  await expect(projects).toBeFocused();
+});
+
 test("choosing Projekte fills the context column and the middle", async ({
   page,
 }) => {

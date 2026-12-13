@@ -20,6 +20,7 @@ import { CountryValue } from "@/ui-sdk/country-value";
 import { Count } from "@/ui-sdk/data-value";
 import { EntityIcon } from "@/ui-sdk/entity-icon";
 import { FilterSelect } from "@/ui-sdk/filter-select";
+import { motionInput } from "@/ui-sdk/interaction-motion";
 import { ListSearch, ListButton } from "@/ui-sdk/list-controls";
 
 import motion from "@/ui-sdk/motion.module.css";
@@ -127,7 +128,7 @@ export function ProjectContextList({ title }: { title: string }) {
     search,
   } = useShortcuts();
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div {...motionInput} className="flex h-full min-h-0 flex-col">
       <header className="flex h-14 shrink-0 items-center gap-2 px-4">
         <EntityIcon entity="project" className="size-4 text-muted-foreground" />
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</h2>
@@ -207,11 +208,14 @@ export function ProjectContextList({ title }: { title: string }) {
                       "flex flex-col gap-1.5 rounded-lg px-2.5 py-2 no-underline hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-active:bg-primary/10",
                     )}
                   >
-                    <span
-                      className="truncate text-sm font-semibold text-foreground"
-                      title={row.name}
-                    >
-                      {row.name}
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span
+                        className="flex-1 truncate text-sm font-semibold text-foreground"
+                        title={row.name}
+                      >
+                        {row.name}
+                      </span>
+                      <StatusDot status={row.status} />
                     </span>
                     <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
                       <CountryValue
@@ -220,18 +224,7 @@ export function ProjectContextList({ title }: { title: string }) {
                         place={row.location}
                         fallback={row.country}
                       />
-                    </span>
-                    <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                      <StatusDot status={row.status} />
-                      <span className="truncate">
-                        {t(`status.${row.status}`)}
-                      </span>
-                      <span
-                        className={cn(
-                          "ms-auto shrink-0 font-medium",
-                          scope === "partner" && "text-primary",
-                        )}
-                      >
+                      <span className="ms-auto shrink-0 rounded-md border border-border px-1.5 py-0.5 text-[0.6875rem] leading-tight text-muted-foreground">
                         {t(scope === "hosted" ? "hostRole" : "partnerRole")}
                       </span>
                     </span>
@@ -264,10 +257,15 @@ const STATUS_STYLES: Record<ProjectListRow["status"], string> = {
 };
 
 function StatusDot({ status }: { status: ProjectListRow["status"] }) {
+  const t = useTranslations("projects.list");
+  const label = t(`status.${status}`);
   return (
     <span
-      aria-hidden="true"
-      className={cn("size-1.5 shrink-0 rounded-full", STATUS_STYLES[status])}
-    />
+      title={label}
+      data-status={status}
+      className={cn("size-2 shrink-0 rounded-full", STATUS_STYLES[status])}
+    >
+      <span className="sr-only">{label}</span>
+    </span>
   );
 }

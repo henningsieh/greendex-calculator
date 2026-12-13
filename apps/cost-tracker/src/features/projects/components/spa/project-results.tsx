@@ -1,12 +1,6 @@
 "use client";
 import { useTranslations } from "@greendex/i18n/client";
-import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  ArrowUpDownIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-} from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 import {
   spaProjectPath,
@@ -16,6 +10,7 @@ import {
 import { useParticipationLabel } from "@/features/breadcrumbs/use-participation-label";
 import { ProjectStatusPill } from "@/features/projects/components/spa/project-status-pill";
 import { ProjectResultsSkeleton } from "@/features/projects/components/spa/projects-index-skeleton";
+import { SortIndicator } from "@/features/projects/components/spa/sort-indicator";
 import type {
   ProjectListData,
   ProjectListRow,
@@ -202,7 +197,6 @@ function ProjectColumn({
   const rule = order[index];
   const ascending = rule?.direction === "asc";
   const direction = ascending ? "ascending" : "descending";
-  const Icon = rule ? (ascending ? ArrowUpIcon : ArrowDownIcon) : ArrowUpDownIcon;
   const description = rule
     ? t("sortHeaderActive", {
         field: label,
@@ -243,13 +237,7 @@ function ProjectColumn({
         )}
       >
         <span className="min-w-0 wrap-anywhere">{label}</span>
-        <span
-          aria-hidden
-          className="inline-flex shrink-0 items-center [&_svg]:size-3"
-        >
-          {rule && <Count value={index + 1} />}
-          <Icon />
-        </span>
+        <SortIndicator priority={index + 1} descending={!ascending} />
       </ListButton>
     </th>
   );

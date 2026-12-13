@@ -48,7 +48,9 @@ import { Count } from "@/ui-sdk/data-value";
 import { EmptyState } from "@/ui-sdk/empty-state";
 import { EntityIcon } from "@/ui-sdk/entity-icon";
 import { FilterSelect } from "@/ui-sdk/filter-select";
+import { motionInput } from "@/ui-sdk/interaction-motion";
 import { ListButton, ListChoice, ListSearch } from "@/ui-sdk/list-controls";
+import { useSwitchingPanel } from "@/ui-sdk/use-switching-panel";
 
 type Preference = { accountKey: string; visibility: ProjectVisibility };
 export function ProjectRegister({
@@ -173,7 +175,12 @@ function AvailableRegister({
   } = useRegister(scopes);
   const t = useTranslations("projects.list");
   const format = useDateFormat();
-  const [panel, setPanel] = useState<"filters" | "sort" | "fields" | null>(null);
+  const {
+    panel,
+    closing,
+    ref: panelRef,
+    toggle,
+  } = useSwitchingPanel<"filters" | "sort" | "fields">();
   const [visibility, setVisibility] = useState(preference.visibility);
   const fields = useProjectFields(scope);
   function persist(next: ProjectVisibility) {
@@ -197,6 +204,7 @@ function AvailableRegister({
   ] as const;
   return (
     <section
+      {...motionInput}
       data-testid="projects-index"
       className="@container/content mx-auto max-w-384 px-3 py-4 sm:px-5 lg:px-6"
     >
@@ -215,14 +223,23 @@ function AvailableRegister({
         )}
         <ListButton
           aria-label={t("refresh")}
+          aria-busy={query.isFetching}
+          className="disabled:opacity-100"
           title={t("refresh")}
           disabled={query.isFetching}
           onClick={() => void query.refetch()}
         >
-          <RefreshCwIcon aria-hidden />
+          <RefreshCwIcon
+            aria-hidden
+            className={
+              query.isFetching
+                ? "text-primary motion-safe:animate-spin"
+                : undefined
+            }
+          />
         </ListButton>
       </header>
-      <div className="mb-5 space-y-3 rounded-xl border border-border bg-card p-3 @xl/content:p-4">
+      <div className="mb-5 rounded-xl border border-border bg-card p-3 @xl/content:p-4">
         <div aria-label={t("relationship")} className="flex flex-wrap gap-1">
           {PROJECT_LIST_SCOPES.map((value) => (
             <ListButton
@@ -245,7 +262,7 @@ function AvailableRegister({
             </ListButton>
           ))}
         </div>
-        <div className="flex flex-col gap-2 @2xl/content:flex-row @2xl/content:flex-wrap">
+        <div className="my-3 flex flex-col gap-2 @2xl/content:flex-row @2xl/content:flex-wrap">
           <ListSearch
             label={t("searchPlaceholder")}
             clearLabel={t("clearSearch")}
@@ -260,10 +277,10 @@ function AvailableRegister({
                 key={id}
                 className="px-1.5 @md/content:px-2.5"
                 data-testid={`register-${id}`}
-                aria-expanded={panel === id}
+                aria-expanded={!closing && panel === id}
                 aria-label={label}
                 title={label}
-                onClick={() => setPanel(panel === id ? null : id)}
+                onClick={() => toggle(id)}
               >
                 <Icon aria-hidden />
                 <span
@@ -317,43 +334,52 @@ function AvailableRegister({
           <OrderSummary order={state.sort} />
         </div>
         {panel && (
-          <div className="border-t border-border pt-3">
-            {panel === "filters" && (
-              <ProjectFilters
-                state={state}
-                url={url}
-                update={update}
-                clear={clear}
-                canClear={filterCount > 0 || Boolean(search.draft || url.search)}
-              />
-            )}
-            {panel === "sort" && (
-              <ProjectOrder
-                order={state.sort}
-                change={(sort) => update({ sort })}
-              />
-            )}
-            {panel === "fields" && (
-              <div className="flex flex-wrap gap-2">
-                {fields.map(({ id, label }) => (
-                  <ListChoice
-                    key={id}
-                    checked={visibility[id] !== false}
-                    onChange={(checked) => {
-                      const next = { ...visibility };
-                      if (checked) delete next[id];
-                      else next[id] = false;
-                      persist(next);
-                    }}
-                  >
-                    {label}
-                  </ListChoice>
-                ))}
-                <ListButton onClick={() => persist({})}>
-                  {t("resetColumns")}
-                </ListButton>
-              </div>
-            )}
+          <div
+            ref={panelRef}
+            inert={closing}
+            className="flow-root"
+            data-testid="register-panel"
+          >
+            <div key={panel} className="mt-3 border-t border-border pt-3">
+              {panel === "filters" && (
+                <ProjectFilters
+                  state={state}
+                  url={url}
+                  update={update}
+                  clear={clear}
+                  canClear={
+                    filterCount > 0 || Boolean(search.draft || url.search)
+                  }
+                />
+              )}
+              {panel === "sort" && (
+                <ProjectOrder
+                  order={state.sort}
+                  change={(sort) => update({ sort })}
+                />
+              )}
+              {panel === "fields" && (
+                <div className="flex flex-wrap gap-2">
+                  {fields.map(({ id, label }) => (
+                    <ListChoice
+                      key={id}
+                      checked={visibility[id] !== false}
+                      onChange={(checked) => {
+                        const next = { ...visibility };
+                        if (checked) delete next[id];
+                        else next[id] = false;
+                        persist(next);
+                      }}
+                    >
+                      {label}
+                    </ListChoice>
+                  ))}
+                  <ListButton onClick={() => persist({})}>
+                    {t("resetColumns")}
+                  </ListButton>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>

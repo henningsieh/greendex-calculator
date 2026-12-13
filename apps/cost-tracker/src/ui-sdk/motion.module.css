@@ -1,7 +1,6 @@
 /* SPA motion, in one place.
  *
- * Only what the design system needs today: an icon control, a list row, and the
- * side panel. Curves come from the theme tokens (--ease-out), so motion and
+ * Curves come from the theme tokens (--ease-out), so motion and
  * colour cannot drift apart. Every rule names its properties: no
  * `transition: all`.
  *
@@ -18,32 +17,68 @@
     transform 140ms ease;
 }
 
-/* A control that carries a marker. The marker lives beside the control, not
- * inside it, so the field scales without dragging the marker along. */
-.markerControl {
+.destination {
+  color: var(--muted-foreground);
   transition:
-    background-color 180ms ease,
-    color 180ms ease,
-    border-color 180ms ease,
-    transform 140ms ease;
+    background-color 160ms var(--ease-out),
+    color 140ms var(--ease-out);
+}
+.destination[data-active="true"] {
+  color: var(--primary);
+  background-color: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+.destination > svg {
+  transition: transform 150ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .destination:hover {
+    color: var(--primary);
+    background-color: color-mix(in srgb, var(--primary) 8%, transparent);
+  }
+  .destination[data-active="true"]:hover {
+    background-color: color-mix(in srgb, var(--primary) 16%, transparent);
+  }
+  .destination:hover > svg {
+    transform: translateY(-1px) scale(1.08);
+  }
+}
+.destination:active > svg {
+  transform: scale(0.96);
+}
+.destinationHint {
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity 125ms var(--ease-out),
+    scale 125ms var(--ease-out);
+}
+.destinationHint:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+  scale: 0.97;
+}
+.destinationHint[data-instant],
+.destination:focus-visible {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .destination {
+    transition-duration: 90ms;
+  }
+  .destination:is(:hover, :active) > svg {
+    transform: none;
+    transition: none;
+  }
+  .destinationHint:is([data-starting-style], [data-ending-style]) {
+    scale: 1;
+  }
+  .destinationHint:not([data-instant]) {
+    transition: opacity 90ms var(--ease-out);
+  }
 }
 
 .listRow {
   transition:
     background-color 180ms ease,
     color 180ms ease;
-}
-
-/* The active marker belongs to the active entry and reacts to nothing else:
- * hover neither shows nor hides it, and the field's own scaling cannot reach
- * it because the marker is a sibling, not a child. */
-.indicator {
-  opacity: 0;
-  transition: opacity 180ms ease;
-}
-
-.destination[data-active="true"] + .indicator {
-  opacity: 1;
 }
 
 /* Expanding replaces the middle area. Tweening that layout clipped the middle
@@ -61,20 +96,17 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .iconControl:hover,
-  .markerControl:hover {
+  .iconControl:hover {
     transform: scale(1.04);
   }
 }
 
-.iconControl:active,
-.markerControl:active {
+.iconControl:active {
   transform: scale(0.97);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .iconControl,
-  .markerControl,
   .listRow,
   .panel {
     transition-duration: 0ms;
@@ -85,9 +117,54 @@
   }
 
   .iconControl:hover,
-  .iconControl:active,
-  .markerControl:hover,
-  .markerControl:active {
+  .iconControl:active {
     transform: none;
+  }
+}
+
+.popup {
+  transform-origin: var(--transform-origin);
+}
+
+:global([data-pointer-motion]) .popup {
+  transition:
+    opacity 160ms var(--ease-out),
+    scale 160ms var(--ease-out);
+  &:is([data-starting-style], [data-ending-style]) {
+    scale: 0.97;
+    opacity: 0;
+  }
+  &[data-ending-style] {
+    transition-duration: 110ms;
+  }
+}
+
+:global([data-pointer-motion]) .choice {
+  transition:
+    background-color 100ms var(--ease-out),
+    border-color 100ms var(--ease-out);
+}
+.direction[data-descending] {
+  rotate: 180deg;
+}
+:global([data-pointer-motion]) .direction {
+  transition: rotate 140ms var(--ease-out);
+}
+.priority[data-inactive] {
+  opacity: 0;
+}
+:global([data-pointer-motion]) .priority {
+  transition: opacity 100ms var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  :global([data-pointer-motion]) .popup {
+    transition: opacity 90ms var(--ease-out);
+    &:is([data-starting-style], [data-ending-style]) {
+      scale: 1;
+      transition-duration: 90ms;
+    }
+  }
+  :global([data-pointer-motion]) .direction {
+    transition: none;
   }
 }
