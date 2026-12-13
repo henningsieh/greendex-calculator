@@ -9,7 +9,11 @@ import {
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 
-import { PROJECT_PAGE_SIZES, PROJECT_STATUSES } from "@/features/projects/types";
+import {
+  PROJECT_PAGE_SIZES,
+  PROJECT_STATUSES,
+  ProjectStatusSchema,
+} from "@/features/projects/types";
 import type { ProjectStatus } from "@/features/projects/types";
 
 const projectColumns = createSelectSchema(projectsTable);
@@ -147,7 +151,7 @@ const ProjectListInputBaseSchema = z
     dateFrom: z.date().optional(),
     dateTo: z.date().optional(),
     status: z
-      .array(z.enum(PROJECT_STATUSES))
+      .array(ProjectStatusSchema)
       .default([])
       .transform(canonicalProjectStatuses),
     sort: ProjectSortOrderSchema.default(DEFAULT_PROJECT_SORT),
@@ -185,7 +189,7 @@ const ProjectListRowSchema = projectColumns
     location: true,
     country: true,
   })
-  .extend({ status: z.enum(PROJECT_STATUSES) });
+  .extend({ status: ProjectStatusSchema });
 
 const ProjectListMetricsSchema = z.object({
   projectCount: z.number().int().nonnegative(),
@@ -256,6 +260,7 @@ const ProjectDetailBaseSchema = projectColumns
     archived: true,
   })
   .extend({
+    status: ProjectStatusSchema,
     // Headcount of active (non-merged) Project Participations, scoped to
     // what the relationship may see: the whole Project for hosts, the own
     // represented Participants for partners.

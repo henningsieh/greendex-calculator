@@ -90,6 +90,7 @@ export const listSetupLinks = authorized
     z.array(
       z.object({
         id: z.string(),
+        projectId: z.string(),
         projectName: z.string(),
         costTrackerArchived: z.boolean(),
         recipientEmail: z.string(),
@@ -110,6 +111,7 @@ export const listSetupLinks = authorized
     db
       .select({
         id: links.id,
+        projectId: links.projectId,
         projectName: projectsTable.name,
         costTrackerArchived: projectsTable.costTrackerArchived,
         recipientEmail: links.recipientEmail,

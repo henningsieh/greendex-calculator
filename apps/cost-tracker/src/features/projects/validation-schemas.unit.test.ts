@@ -212,6 +212,37 @@ describe("Project list input", () => {
 });
 
 describe("Project outputs", () => {
+  it.each(["hosted", "partner"])(
+    "requires a lifecycle status for %s projects",
+    (relationship) => {
+      const date = new Date();
+      const base = {
+        ...validCreateInput(),
+        id: "project",
+        archived: false,
+        participantCount: 0,
+        daysLeft: 1,
+        relationship,
+        canArchive: false,
+        canReopen: false,
+        partnerOrganizations: [],
+        hostingOrganization: { id: "host", name: "Host" },
+        partnership: {
+          id: "assignment",
+          claimStatus: null,
+          assignedAt: date,
+          updatedAt: date,
+        },
+      };
+      expect(
+        ProjectDetailSchema.safeParse({ ...base, status: "open" }).success,
+      ).toBe(true);
+      expect(ProjectDetailSchema.safeParse(base).success).toBe(false);
+      expect(
+        ProjectDetailSchema.safeParse({ ...base, status: "unknown" }).success,
+      ).toBe(false);
+    },
+  );
   it.each(["  id  ", "", "   ", "a".repeat(129)])(
     "preserves organization and partnership identifiers %s",
     (id) => {
@@ -239,6 +270,7 @@ describe("Project outputs", () => {
         participantCount: 2,
         daysLeft: 5,
         relationship: "partner",
+        status: "open",
         hostingOrganization: { id, name: "Host" },
         partnership: { id, claimStatus: null, assignedAt: date, updatedAt: date },
       });

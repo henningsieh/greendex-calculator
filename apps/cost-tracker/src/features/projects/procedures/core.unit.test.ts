@@ -55,6 +55,7 @@ const detail = {
   location: "Paris",
   country: "FR",
   archived: false,
+  statusRank: 0,
   hostingOrganizationId: "host",
   hostingOrganizationName: "Hosting Organization",
   partnershipId: "checked",
@@ -83,6 +84,7 @@ it("returns the checked Project Partnership and its Claim for the assigned Coord
   await expect(client.getProject(input)).resolves.toMatchObject({
     id: "workshop",
     relationship: "partner",
+    status: "open",
     participantCount: 7,
     partnership: {
       id: "checked",

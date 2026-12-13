@@ -91,7 +91,7 @@ function getProjectStatusConditions(): Record<ProjectStatus, SQL> {
   };
 }
 
-function getProjectStatusRank() {
+export function getProjectStatusRank() {
   const conditions = getProjectStatusConditions();
   const rankCases = sql.join(
     PROJECT_STATUSES.map(

@@ -1,5 +1,5 @@
 import type { UseQueryStatesReturn } from "nuqs";
-import type { z } from "zod";
+import { z } from "zod";
 
 import type { projectListParsers } from "@/features/projects/list-query-options";
 import type {
@@ -38,7 +38,8 @@ export type ProjectPartnershipSummary = z.infer<
 >;
 
 export const PROJECT_STATUSES = ["open", "ready", "archived"] as const;
-export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
+export const ProjectStatusSchema = z.enum(PROJECT_STATUSES);
+export type ProjectStatus = z.infer<typeof ProjectStatusSchema>;
 
 export const PROJECT_LIST_SCOPES = ["hosted", "partner"] as const;
 export type ProjectListScope = (typeof PROJECT_LIST_SCOPES)[number];

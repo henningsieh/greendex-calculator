@@ -18,9 +18,16 @@ import { assignedHostProjectIds } from "@/features/projects/procedures/assigned-
 import { requireHostCoordination } from "@/features/projects/procedures/coordination";
 import { authorizeCostTrackerProjectLifecycle } from "@/features/projects/procedures/lifecycle-authorization";
 import {
+  getProjectStatusRank,
   getHostedProjectScopeFilters,
   getPartnerProjectScopeFilters,
 } from "@/features/projects/procedures/list";
+import { projectStatus } from "@/features/projects/project-lifecycle";
+import {
+  PROJECT_STATUSES,
+  ProjectStatusSchema,
+  type ProjectStatus,
+} from "@/features/projects/types";
 import {
   ProjectDetailInputSchema,
   ProjectDetailSchema,
@@ -50,6 +57,7 @@ export type ProjectRelationship =
     }
   | {
       kind: "partner";
+      status: ProjectStatus;
       projectId: string;
       name: string;
       startDate: Date;
@@ -74,6 +82,7 @@ export async function resolveRelationship({
   const [row] = await db
     .select({
       projectId: projectsTable.id,
+      statusRank: getProjectStatusRank(),
       name: projectsTable.name,
       startDate: projectsTable.startDate,
       endDate: projectsTable.endDate,
@@ -154,9 +163,11 @@ export async function resolveRelationship({
   }
 
   if (row.partnershipId && row.partnershipCreatedAt && row.partnershipUpdatedAt) {
+    const status = ProjectStatusSchema.parse(PROJECT_STATUSES[row.statusRank]);
     return {
       kind: "partner",
       ...commonWithCount,
+      status,
       partnershipId: row.partnershipId,
       assignedAt: row.partnershipCreatedAt,
       assignmentUpdatedAt: row.partnershipUpdatedAt,
@@ -440,6 +451,7 @@ export const getProject = authorized
       return {
         ...project,
         relationship: "partner" as const,
+        status: relationship.status,
         hostingOrganization: relationship.hostingOrganization,
         partnership: {
           claimStatus: claim?.status ?? null,
@@ -511,6 +523,10 @@ export const getProject = authorized
       });
       return {
         archived: hostedProject.archived,
+        status: projectStatus(
+          hostedProject.archived,
+          partnerOrganizations.map((item) => item.claimStatus),
+        ),
         partnerOrganizations,
         canArchive:
           decisions.get(hostedProject.id)?.get("archive")?.allowed === true,
