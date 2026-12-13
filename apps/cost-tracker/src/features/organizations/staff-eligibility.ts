@@ -1,4 +1,7 @@
-import { ORGANIZATION_ROLES, parseOrganizationRoles } from "@greendex/auth";
+import {
+  ORGANIZATION_ROLES,
+  parseOrganizationRoles,
+} from "@greendex/auth/organization-roles";
 
 /**
  * Membership roles that confer staff authority in Cost Tracker. Derived from

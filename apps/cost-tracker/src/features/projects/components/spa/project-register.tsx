@@ -11,6 +11,8 @@ import {
 import { useQueryStates } from "nuqs";
 import { useEffect, useState } from "react";
 
+import { useReadyOrganizationContext } from "@/features/organizations/organization-switch";
+import { isStaffOrganizationRole } from "@/features/organizations/staff-eligibility";
 import {
   ProjectFilters,
   type UpdateRegister,
@@ -53,30 +55,29 @@ import { ListButton, ListChoice, ListSearch } from "@/ui-sdk/list-controls";
 import { useSwitchingPanel } from "@/ui-sdk/use-switching-panel";
 
 type Preference = { accountKey: string; visibility: ProjectVisibility };
-export function ProjectRegister({
-  preference,
-  staff,
-}: {
-  preference: Preference;
-  staff: boolean;
-}) {
-  const t = useTranslations("projects.list");
+export function ProjectRegister({ preference }: { preference: Preference }) {
   const scopes = useQuery({
     ...getProjectAvailableScopesQueryOptions(),
     throwOnError: true,
   });
   if (!scopes.data) return <ProjectRegisterSkeleton />;
-  if (!scopes.data.hosted && !scopes.data.partner)
-    return (
-      <div data-testid={staff ? "projects-empty" : "projects-unavailable"}>
-        <EmptyState
-          icon={<EntityIcon entity="project" />}
-          title={t("emptyTitle")}
-          description={t("emptyDescription")}
-        />
-      </div>
-    );
+  if (!scopes.data.hosted && !scopes.data.partner) return <EmptyRegister />;
   return <AvailableRegister scopes={scopes.data} preference={preference} />;
+}
+
+function EmptyRegister() {
+  const t = useTranslations("projects.list");
+  const context = useReadyOrganizationContext({ allowBackgroundRefetch: true });
+  const staff = isStaffOrganizationRole(context?.role);
+  return (
+    <div data-testid={staff ? "projects-empty" : "projects-unavailable"}>
+      <EmptyState
+        icon={<EntityIcon entity="project" />}
+        title={t("emptyTitle")}
+        description={t("emptyDescription")}
+      />
+    </div>
+  );
 }
 
 function useRegister(scopes: ProjectListScopeAvailability) {
