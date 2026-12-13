@@ -114,7 +114,7 @@
       "moveSortDown": "Move {field} down",
       "removeSort": "Remove {field} from sorting",
       "remove": "Remove",
-      "addSort": "Add sort",
+      "addSort": "Add sorting",
       "clearPartners": "Clear Partner filters",
       "resetSort": "Reset sort",
       "noMatch": "No Projects match this scope and filter.",
