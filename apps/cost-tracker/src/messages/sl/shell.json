@@ -15,6 +15,9 @@
       "edition": "GreenDex Cost Tracker · izdaja Erasmus"
     },
     "common": {
+      "notifications": "Obvestila",
+      "dismiss": "Zapri obvestilo",
+      "saving": "Shranjevanje sprememb …",
       "signIn": "Prijava",
       "retry": "Poskusi znova",
       "loading": "Nalaganje"

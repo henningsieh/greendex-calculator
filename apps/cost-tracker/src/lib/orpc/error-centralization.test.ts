@@ -20,6 +20,9 @@ const privateInvariantThrows: Record<string, string[]> = {
     'new Error("Invalid denial renderer origin")',
     'new Error("Denial renderer failed")',
   ],
+  "features/shell/components/notifications.tsx": [
+    'new Error("Missing SPA notifications")',
+  ],
   "features/participations/components/participant-coordination-frame.tsx": [
     'new Error("ParticipantCoordinationFrame is required")',
   ],

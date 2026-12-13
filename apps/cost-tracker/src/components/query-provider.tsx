@@ -8,6 +8,10 @@ import { ErrorPresentation } from "@/components/error-presentation/error-present
 import { toast } from "@/components/ui/toast";
 import { createORPCErrorToastGrouper } from "@/lib/orpc/error-toast-grouping";
 import { createQueryClient } from "@/lib/tanstack-react-query/client";
+import {
+  createRefreshErrors,
+  RefreshErrors,
+} from "@/lib/tanstack-react-query/refresh-errors";
 
 // Client-only: excluded from the prerendered shell so it stays deterministic
 // under Cache Components (devtools construct browser tooling during render).
@@ -21,6 +25,7 @@ const ReactQueryDevtools = dynamic(
 );
 
 export function QueryProvider({ children }: { children: React.ReactNode }) {
+  const [refreshErrors] = useState(createRefreshErrors);
   const [queryClient] = useState(() => {
     const errorToastGrouper = createORPCErrorToastGrouper();
 
@@ -34,6 +39,7 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
+        if (refreshErrors.report(error)) return;
         toast.add({
           description: <ErrorPresentation error={error} />,
           title: "Could not refresh data",
@@ -45,7 +51,7 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {children}
+      <RefreshErrors value={refreshErrors}>{children}</RefreshErrors>
       <ReactQueryDevtools initialIsOpen={false} />
     </QueryClientProvider>
   );

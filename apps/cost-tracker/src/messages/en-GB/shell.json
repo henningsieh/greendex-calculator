@@ -15,6 +15,9 @@
       "edition": "GreenDex Cost Tracker · Erasmus Edition"
     },
     "common": {
+      "notifications": "Notifications",
+      "dismiss": "Dismiss notification",
+      "saving": "Saving changes…",
       "signIn": "Sign in",
       "retry": "Retry",
       "loading": "Loading"

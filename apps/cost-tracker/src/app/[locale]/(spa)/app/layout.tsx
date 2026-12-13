@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { resolveDestinationAvailability } from "@/features/shell/access";
 import { DestinationColumn } from "@/features/shell/components/destination-column";
+import { SpaNotifications } from "@/features/shell/components/notifications";
 import { PanelOpenTrigger } from "@/features/shell/components/panel-controls";
 import { ShellSkeleton } from "@/features/shell/components/shell-skeleton";
 import { SidePanel } from "@/features/shell/components/side-panel";
@@ -31,9 +32,11 @@ export default function SpaAppLayout({
 }>) {
   return (
     <Suspense fallback={<ShellSkeleton />}>
-      <ShellBoundary context={context} panel={panel}>
-        {children}
-      </ShellBoundary>
+      <SpaNotifications>
+        <ShellBoundary context={context} panel={panel}>
+          {children}
+        </ShellBoundary>
+      </SpaNotifications>
     </Suspense>
   );
 }
