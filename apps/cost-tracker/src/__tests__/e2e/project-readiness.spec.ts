@@ -265,7 +265,9 @@ test.describe.serial("Project readiness journey 28 and N2", () => {
       partnerRow(page, ids.partnerA).locator('[data-claim-status="rejected"]'),
     ).toBeVisible();
     await expect(
-      partnerRow(page, ids.partnerB).locator('[data-claim-status="none"]'),
+      partnerRow(page, ids.partnerB).locator(
+        '[data-claim-status="in_preparation"]',
+      ),
     ).toBeVisible();
     await expect(page.getByTestId("archive-project")).toHaveCount(0);
     await expect(page.getByTestId("project-status")).toHaveAttribute(
@@ -287,12 +289,14 @@ test.describe.serial("Project readiness journey 28 and N2", () => {
     );
     await openHostedProject(page, mainURL);
     await expect(
-      partnerRow(page, ids.partnerB).locator('[data-claim-status="none"]'),
+      partnerRow(page, ids.partnerB).locator(
+        '[data-claim-status="in_preparation"]',
+      ),
     ).toBeVisible();
-    // Text-free: no partner row carries the editable-claim state.
+    // Only the Partnership without a Claim presents as in preparation.
     await expect(
       page.locator('[data-claim-status="in_preparation"]'),
-    ).toHaveCount(0);
+    ).toHaveCount(1);
     await expect(page.getByTestId("archive-project")).toHaveCount(0);
   });
 
@@ -300,7 +304,9 @@ test.describe.serial("Project readiness journey 28 and N2", () => {
     const page = await hostContext!.newPage();
     await openHostedProject(page, isolationURL);
     await expect(
-      partnerRow(page, ids.partnerA).locator('[data-claim-status="none"]'),
+      partnerRow(page, ids.partnerA).locator(
+        '[data-claim-status="in_preparation"]',
+      ),
     ).toBeVisible();
     await expect(page.getByTestId("archive-project")).toHaveCount(0);
 

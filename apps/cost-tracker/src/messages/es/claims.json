@@ -205,7 +205,6 @@
       }
     },
     "workspace": {
-      "noClaim": "Sin solicitud de reembolso",
       "label": "Espacio de trabajo de la solicitud de reembolso",
       "bandTitle": "Espacio de trabajo de la solicitud de reembolso",
       "submissionLabel": "Envío",

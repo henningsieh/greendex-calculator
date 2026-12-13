@@ -378,7 +378,7 @@ describe("Project workspace", () => {
       ["partnership-2", "paid"],
       ["partnership-3", "rejected"],
       ["partnership-4", "submitted"],
-      ["partnership-5", "none"],
+      ["partnership-5", "in_preparation"],
       ["partnership-6", "in_preparation"],
     ]) {
       const partnership = partnerships.find(

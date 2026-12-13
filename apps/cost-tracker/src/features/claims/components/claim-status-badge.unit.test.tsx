@@ -15,13 +15,16 @@ describe("ClaimStatusBadge", () => {
     "paid",
   ] as const)("renders %s", (status) => {
     renderWithMessages(<ClaimStatusBadge status={status} />);
-    expect(screen.getByTestId("claim-status")).toHaveAttribute(
-      "data-variant",
-      "claim-state",
-    );
-    expect(screen.getByTestId("claim-status")).toHaveAttribute(
-      "data-claim-status",
-      status ?? "none",
-    );
+    const badge = screen.getByTestId("claim-status");
+    const expected = status ?? "in_preparation";
+    expect(badge).toHaveAttribute("data-variant", "claim-state");
+    expect(badge).toHaveAttribute("data-status", expected);
+    expect(badge).toHaveAttribute("data-claim-status", expected);
+  });
+
+  it("does not expose a status while loading", () => {
+    renderWithMessages(<ClaimStatusBadge loading status={null} />);
+    expect(screen.getByTestId("loading-skeleton")).toBeInTheDocument();
+    expect(screen.queryByTestId("claim-status")).not.toBeInTheDocument();
   });
 });

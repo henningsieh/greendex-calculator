@@ -205,7 +205,6 @@
       }
     },
     "workspace": {
-      "noClaim": "Geen declaratie",
       "label": "Declaratie-werkruimte",
       "bandTitle": "Declaratie-werkruimte",
       "submissionLabel": "Indiening",

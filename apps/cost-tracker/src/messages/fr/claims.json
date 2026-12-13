@@ -205,7 +205,6 @@
       }
     },
     "workspace": {
-      "noClaim": "Aucune demande",
       "label": "Espace de travail de la demande",
       "bandTitle": "Espace de travail de la demande",
       "submissionLabel": "Soumission",

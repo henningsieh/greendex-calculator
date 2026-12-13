@@ -205,7 +205,6 @@
       }
     },
     "workspace": {
-      "noClaim": "No Claim",
       "label": "Claim workspace",
       "bandTitle": "Claim workspace",
       "submissionLabel": "Submission",

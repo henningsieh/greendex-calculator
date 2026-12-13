@@ -2,6 +2,7 @@
 import { useTranslations } from "@greendex/i18n/client";
 import { use } from "react";
 
+import { isClaimAwaitingReview } from "@/features/claims/claim-lifecycle";
 import { ClaimStatusRow } from "@/features/claims/components/spa/claim-status-row";
 import { LoadError } from "@/features/participations/components/spa/panel-controls";
 import {
@@ -59,7 +60,9 @@ function HostOverview({ project }: { project: Hosted }) {
   const groups = report.data?.organizations;
   const byOrg = new Map(groups?.map((g) => [g.id, g]));
   const partners = project.partnerOrganizations;
-  const reviews = partners.filter((p) => p.claimStatus === "submitted").length;
+  const reviews = partners.filter(({ claimStatus }) =>
+    isClaimAwaitingReview(claimStatus),
+  ).length;
   return (
     <>
       <AgreementProgress report={report} />
@@ -69,7 +72,11 @@ function HostOverview({ project }: { project: Hosted }) {
           <h2 className="text-lg font-semibold">
             {t("workspace.partnerships")} <Count value={partners.length} />
           </h2>
-          <span className="text-xs text-muted-foreground">
+          <span
+            data-testid="project-claims-in-review"
+            data-count={reviews}
+            className="text-xs text-muted-foreground"
+          >
             {t("workspace.claimsInReview")} <Count value={reviews} />
           </span>
         </div>
@@ -99,13 +106,7 @@ function HostOverview({ project }: { project: Hosted }) {
                     </div>
                   </div>
                   <div className="grid gap-1.5 text-xs @lg/work:justify-items-end">
-                    {item.claimStatus ? (
-                      <ClaimStatusRow status={item.claimStatus} />
-                    ) : (
-                      <span className="text-muted-foreground">
-                        {t("panel.noClaim")}
-                      </span>
-                    )}
+                    <ClaimStatusRow status={item.claimStatus} />
                     {group && <GroupProgress group={group} />}
                   </div>
                 </li>
@@ -133,11 +134,7 @@ function PartnerOverview({ project }: { project: Partner }) {
         <div>
           <dt>{t("panel.claim")}</dt>
           <dd>
-            {item.claimStatus ? (
-              <ClaimStatusRow status={item.claimStatus} />
-            ) : (
-              t("panel.noClaim")
-            )}
+            <ClaimStatusRow status={item.claimStatus} />
           </dd>
         </div>
         <div>

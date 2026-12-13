@@ -1,0 +1,81 @@
+import { act, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+
+import { renderWithMessages } from "@/__tests__/render-with-messages";
+import type { ClaimStatus } from "@/features/claims/types";
+import { ProjectDetail } from "@/features/projects/components/spa/project-detail";
+
+const useProject = vi.hoisted(() => vi.fn());
+vi.mock("@/features/participations/components/spa/workspace-data", () => ({
+  useProject,
+  useReport: () => ({}),
+  useRoster: () => ({}),
+}));
+vi.mock("./project-header", () => ({ ProjectHeader: () => null }));
+
+function partnership(claimStatus: ClaimStatus | null, index: number) {
+  return {
+    id: `partnership-${index}`,
+    organizationId: `organization-${index}`,
+    organizationName: `Partner ${index}`,
+    assignedAt: new Date("2026-01-01"),
+    updatedAt: new Date("2026-01-01"),
+    claimStatus,
+  };
+}
+
+async function renderDetail() {
+  await act(async () => {
+    renderWithMessages(
+      <ProjectDetail params={Promise.resolve({ id: "project" })} />,
+    );
+  });
+}
+
+it("shows every Hosted Project Claim and counts only submitted Claims awaiting review", async () => {
+  const statuses = [
+    null,
+    "in_preparation",
+    "submitted",
+    "correction_requested",
+    "approved",
+    "paid",
+    "rejected",
+    "submitted",
+  ] as const;
+  useProject.mockReturnValue({
+    data: {
+      id: "project",
+      relationship: "hosted",
+      partnerOrganizations: statuses.map(partnership),
+    },
+  });
+  await renderDetail();
+
+  expect(screen.getByTestId("project-claims-in-review")).toHaveAttribute(
+    "data-count",
+    "2",
+  );
+  const rows = screen.getAllByTestId("claim-status");
+  expect(rows.map((row) => row.dataset.status)).toEqual([
+    "in_preparation",
+    ...statuses.slice(1),
+  ]);
+});
+
+it("shows the Partner Project Claim in preparation before its first save", async () => {
+  useProject.mockReturnValue({
+    data: {
+      id: "project",
+      relationship: "partner",
+      hostingOrganization: { name: "Organizer" },
+      partnership: partnership(null, 0),
+    },
+  });
+  await renderDetail();
+
+  expect(screen.getByTestId("claim-status")).toHaveAttribute(
+    "data-status",
+    "in_preparation",
+  );
+});
