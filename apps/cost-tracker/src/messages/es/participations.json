@@ -144,6 +144,7 @@
       "partner": "Organización asociada"
     },
     "details": {
+      "countrySaved": "País actualizado",
       "countryFor": "País de",
       "notSet": "Sin definir",
       "saveCountry": "Guardar el país de",
@@ -218,6 +219,8 @@
       }
     },
     "surface": {
+      "clearSearch": "Borrar búsqueda",
+      "cancel": "Cancelar",
       "addPerson": "Añadir persona",
       "addRegistered": "Añadir",
       "inviteEmail": "Invitar",

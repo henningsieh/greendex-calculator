@@ -8,6 +8,10 @@
       "loading": "Auswahloptionen werden geladen…"
     },
     "manager": {
+      "organizationSearch": "Organisationsname oder ID",
+      "noOrganizations": "Keine passenden Organisationen.",
+      "previousPage": "Vorherige Seite",
+      "nextPage": "Nächste Seite",
       "assignmentActions": "Zuordnungsaktionen",
       "assignExisting": "Bestehende Organisation zuweisen",
       "hostedProject": "Gehostetes Projekt",
@@ -28,6 +32,8 @@
       "removed": "Projektpartnerschaft entfernt."
     },
     "setup": {
+      "linkCreated": "Setup-Link erstellt",
+      "linkClosed": "Setup-Link geschlossen",
       "title": "Setup-Link für Partner",
       "description": "Teile diesen empfängergebundenen Link privat. Er gewährt keinen Zugriff auf die Gastgeberorganisation.",
       "hostedProject": "Gehostetes Projekt",

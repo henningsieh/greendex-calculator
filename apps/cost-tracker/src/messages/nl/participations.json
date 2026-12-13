@@ -144,6 +144,7 @@
       "partner": "Partnerorganisatie"
     },
     "details": {
+      "countrySaved": "Land bijgewerkt",
       "countryFor": "Land voor",
       "notSet": "Niet ingesteld",
       "saveCountry": "Land opslaan voor",
@@ -218,6 +219,8 @@
       }
     },
     "surface": {
+      "clearSearch": "Zoekopdracht wissen",
+      "cancel": "Annuleren",
       "addPerson": "Persoon toevoegen",
       "addRegistered": "Toevoegen",
       "inviteEmail": "Uitnodigen",

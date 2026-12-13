@@ -8,6 +8,10 @@
       "loading": "Selectieopties laden…"
     },
     "manager": {
+      "organizationSearch": "Organisatienaam of ID",
+      "noOrganizations": "Geen overeenkomende organisaties.",
+      "previousPage": "Vorige pagina",
+      "nextPage": "Volgende pagina",
       "assignmentActions": "Toewijzingsacties",
       "assignExisting": "Bestaande organisatie toewijzen",
       "hostedProject": "Gehost project",
@@ -28,6 +32,8 @@
       "removed": "Projectpartnerschap verwijderd."
     },
     "setup": {
+      "linkCreated": "Instellingslink aangemaakt",
+      "linkClosed": "Instellingslink gesloten",
       "title": "Instellingslink voor partner",
       "description": "Deel deze aan de ontvanger gebonden link privé. Hij geeft geen toegang tot de organiserende organisatie.",
       "hostedProject": "Gehost project",

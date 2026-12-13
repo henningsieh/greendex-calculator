@@ -8,6 +8,10 @@
       "loading": "Chargement des options de sélection…"
     },
     "manager": {
+      "organizationSearch": "Nom ou ID de l’organisation",
+      "noOrganizations": "Aucune organisation correspondante.",
+      "previousPage": "Page précédente",
+      "nextPage": "Page suivante",
       "assignmentActions": "Actions d’attribution",
       "assignExisting": "Affecter une organisation existante",
       "hostedProject": "Projet hébergé",
@@ -28,6 +32,8 @@
       "removed": "Partenariat de projet supprimé."
     },
     "setup": {
+      "linkCreated": "Lien de configuration créé",
+      "linkClosed": "Lien de configuration fermé",
       "title": "Lien de configuration du partenaire",
       "description": "Partagez ce lien, réservé au destinataire, en privé. Il n’accorde pas l’accès à l’organisation d’accueil.",
       "hostedProject": "Projet hébergé",

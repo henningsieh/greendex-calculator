@@ -21,9 +21,10 @@ export async function SidePanel({
   return (
     <aside
       aria-label={panelTitle}
+      tabIndex={-1}
       data-shell-region="panel"
       data-shell-panel="region"
-      className="relative flex h-full min-w-0 shrink-0 flex-col border-l border-border bg-card"
+      className="relative flex h-full min-w-0 shrink-0 flex-col border-l border-border bg-card outline-none"
     >
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-3">
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">

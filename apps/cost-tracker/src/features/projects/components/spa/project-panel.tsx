@@ -1,116 +1,112 @@
-import { getTranslations } from "@greendex/i18n/server";
-import { notFound } from "next/navigation";
+"use client";
+import { useTranslations } from "@greendex/i18n/client";
+import { useSearchParams } from "next/navigation";
+import { use, useEffect, useRef } from "react";
 
-import { ClaimStatusRow } from "@/features/claims/components/spa/claim-status-row";
-import { ProjectPanelRow } from "@/features/projects/components/spa/project-panel-row";
-import { readProject } from "@/features/projects/project-read.server";
-import { orpc } from "@/lib/orpc/orpc";
+import { HostPeople } from "@/features/participations/components/spa/host-people";
+import { LoadError } from "@/features/participations/components/spa/panel-controls";
+import { PartnerPeople } from "@/features/participations/components/spa/partner-people";
+import { useProject } from "@/features/participations/components/spa/workspace-data";
+import { Partners } from "@/features/partnerships/components/spa/project-partners";
+import { openWorkPanel } from "@/features/shell/components/panel-controls";
+import { Count } from "@/ui-sdk/data-value";
+import {
+  UnderlineTabs,
+  UnderlineTabsList,
+  UnderlineTabsPanel,
+  UnderlineTabsTab,
+} from "@/ui-sdk/underline-tabs";
 
-/**
- * The relations of the selected Project, rendered into the side panel. The
- * route owns this content; the page wraps it in its own Suspense boundary so a
- * client navigation shows the skeleton immediately.
- */
-export async function ProjectPanel({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const t = await getTranslations("projects.panel");
+import { ProjectPanelSkeleton } from "./project-panel-skeleton";
 
-  const project = await readProject(id);
-  if (!project) notFound();
-
-  if (project.relationship === "partner") {
-    return (
-      <div className="flex flex-col gap-1.5" data-testid="project-panel">
-        <ProjectPanelRow
-          entity="claim"
-          label={t("claim")}
-          value={
-            project.partnership.claimStatus ? (
-              <ClaimStatusRow status={project.partnership.claimStatus} />
-            ) : (
-              <span className="text-muted-foreground">{t("noClaim")}</span>
-            )
-          }
-        />
-        <ProjectPanelRow
-          entity="participants"
-          label={t("participations")}
-          value={<span className="tabular-nums">{project.participantCount}</span>}
-        />
-        <ProjectPanelRow
-          entity="organization"
-          label={t("payoutAccounts")}
-          value={<span className="text-muted-foreground">—</span>}
-        />
-      </div>
-    );
-  }
-
-  // The Hosting side reads Participants, never Participation records: they come
-  // grouped by the Organization that represents them, including Partners with
-  // no Participants at all.
-  const report = await orpc.participations
-    .listHostedReport({ projectId: id })
-    .catch(function () {
-      return null;
-    });
-
+function TabCount({ value }: { value: number }) {
   return (
-    <div className="flex flex-col gap-1.5" data-testid="project-panel">
-      <ProjectPanelRow
-        entity="claim"
-        label={t("claims")}
-        value={
-          <span className="tabular-nums">
-            {project.partnerOrganizations.length}
-          </span>
-        }
-      />
-      <ul className="flex flex-col gap-1 pl-8">
-        {project.partnerOrganizations.map(function (partnership) {
-          return (
-            <li
-              key={partnership.id}
-              className="flex items-center justify-between gap-2 text-xs"
+    <span
+      data-count={value}
+      className="inline-flex min-w-5 shrink-0 justify-center rounded-full bg-muted px-1.5 py-0.5"
+    >
+      <Count value={value} />
+    </span>
+  );
+}
+
+export function ProjectPanel({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const t = useTranslations("projects");
+  const query = useProject(id);
+  const requested = useSearchParams().get("panel") === "people";
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (requested && root.current) openWorkPanel(root.current);
+  }, [requested, id]);
+  const project = query?.data;
+  return (
+    <div
+      ref={root}
+      data-project-panel=""
+      className="mx-auto max-w-3xl text-sm wrap-anywhere"
+    >
+      {query?.isError ? (
+        <LoadError query={query} />
+      ) : !project ? (
+        <ProjectPanelSkeleton />
+      ) : (
+        <UnderlineTabs key={id} defaultValue="people" data-testid="project-panel">
+          <h3 className="pb-2 text-base font-semibold tracking-tight">
+            {project.name}
+          </h3>
+          {project.archived && (
+            <p className="pb-2 text-xs text-muted-foreground">
+              {t("workspace.archiveReadOnly")}
+            </p>
+          )}
+          <UnderlineTabsList
+            aria-label={project.name}
+            className="mb-4 [&>button]:inline-flex [&>button]:min-w-0 [&>button]:items-center [&>button]:justify-center [&>button]:gap-1.5 [&>button]:px-2 [&>button]:text-xs [&>button]:whitespace-normal"
+          >
+            <UnderlineTabsTab
+              value="people"
+              data-project-tab="people"
+              data-testid="people-tab"
             >
-              <span className="min-w-0 truncate text-muted-foreground">
-                {partnership.organizationName}
-              </span>
-              {partnership.claimStatus ? (
-                <ClaimStatusRow status={partnership.claimStatus} />
-              ) : (
-                <span className="text-muted-foreground">{t("noClaim")}</span>
+              {t(
+                project.relationship === "hosted"
+                  ? "panel.participants"
+                  : "panel.participations",
               )}
-            </li>
-          );
-        })}
-      </ul>
-      <ProjectPanelRow
-        entity="participants"
-        label={t("participants")}
-        value={<span className="tabular-nums">{project.participantCount}</span>}
-      />
-      <ul className="flex flex-col gap-1 pl-8">
-        {report?.organizations.map(function (group) {
-          return (
-            <li
-              key={group.id}
-              className="flex items-center justify-between gap-2 text-xs"
+              <TabCount value={project.participantCount} />
+            </UnderlineTabsTab>
+            <UnderlineTabsTab
+              data-project-tab="manage"
+              value="manage"
+              data-testid="manage-tab"
             >
-              <span className="min-w-0 truncate text-muted-foreground">
-                {group.name}
-              </span>
-              <span className="shrink-0 tabular-nums">
-                {group.participantCount}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+              {project.relationship === "hosted" ? (
+                <>
+                  {t("workspace.statPartners")}
+                  <TabCount value={project.partnerOrganizations.length} />
+                </>
+              ) : (
+                t("panel.manage")
+              )}
+            </UnderlineTabsTab>
+          </UnderlineTabsList>
+          <UnderlineTabsPanel value="people" className="space-y-4">
+            {project.relationship === "hosted" ? (
+              <HostPeople project={project} />
+            ) : (
+              <PartnerPeople project={project} manage={false} />
+            )}
+          </UnderlineTabsPanel>
+          <UnderlineTabsPanel value="manage" className="space-y-3">
+            {project.relationship === "hosted" ? (
+              <Partners project={project} />
+            ) : (
+              <PartnerPeople project={project} manage />
+            )}
+          </UnderlineTabsPanel>
+        </UnderlineTabs>
+      )}
     </div>
   );
 }

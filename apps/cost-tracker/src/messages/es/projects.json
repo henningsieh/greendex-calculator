@@ -150,6 +150,11 @@
       "workspace": "Cargando espacio de trabajo del proyecto"
     },
     "workspace": {
+      "reopening": "Reabriendo proyecto…",
+      "actions": "Acciones del proyecto",
+      "copyLink": "Copiar enlace del proyecto",
+      "linkCopied": "Enlace del proyecto copiado",
+      "copyFailed": "No se pudo copiar el enlace. Copia la dirección del navegador.",
       "active": "Activo",
       "archived": "Archivado",
       "archive": "Archivar proyecto",
@@ -206,6 +211,7 @@
       "remaining": "Restante"
     },
     "panel": {
+      "manage": "Administración",
       "claim": "Solicitud de reembolso",
       "claims": "Solicitudes de reembolso",
       "participations": "Participaciones",

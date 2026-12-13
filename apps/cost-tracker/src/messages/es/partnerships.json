@@ -8,6 +8,10 @@
       "loading": "Cargando opciones de selección…"
     },
     "manager": {
+      "organizationSearch": "Nombre o ID de la organización",
+      "noOrganizations": "No hay organizaciones que coincidan.",
+      "previousPage": "Página anterior",
+      "nextPage": "Página siguiente",
       "assignmentActions": "Acciones de asignación",
       "assignExisting": "Asignar organización existente",
       "hostedProject": "Proyecto alojado",
@@ -28,6 +32,8 @@
       "removed": "Colaboración de proyecto eliminada."
     },
     "setup": {
+      "linkCreated": "Enlace de configuración creado",
+      "linkClosed": "Enlace de configuración cerrado",
       "title": "Enlace de configuración para socios",
       "description": "Comparte este enlace vinculado al destinatario de forma privada. No concede acceso a la organización anfitriona.",
       "hostedProject": "Proyecto alojado",

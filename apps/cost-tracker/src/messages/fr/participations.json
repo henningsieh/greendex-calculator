@@ -144,6 +144,7 @@
       "partner": "Organisation partenaire"
     },
     "details": {
+      "countrySaved": "Pays mis à jour",
       "countryFor": "Pays pour",
       "notSet": "Non renseigné",
       "saveCountry": "Enregistrer le pays pour",
@@ -218,6 +219,8 @@
       }
     },
     "surface": {
+      "clearSearch": "Effacer la recherche",
+      "cancel": "Annuler",
       "addPerson": "Ajouter une personne",
       "addRegistered": "Ajouter",
       "inviteEmail": "Inviter",

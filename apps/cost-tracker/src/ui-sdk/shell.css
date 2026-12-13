@@ -51,3 +51,13 @@
 [data-shell][data-panel-expanded="true"] [data-panel-icon="restore"] {
   display: block;
 }
+
+/* A mobile roster takes the work area instead of squeezing the record. */
+@media (max-width: 47.99rem) {
+  [data-shell][data-panel="open"]:has([data-project-panel]) [data-work] {
+    display: none;
+  }
+  [data-shell-panel]:has([data-project-panel]) {
+    width: 100%;
+  }
+}

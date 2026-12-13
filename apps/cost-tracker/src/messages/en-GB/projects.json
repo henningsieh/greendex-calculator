@@ -150,6 +150,11 @@
       "workspace": "Loading Project workspace"
     },
     "workspace": {
+      "reopening": "Reopening project…",
+      "actions": "Project actions",
+      "copyLink": "Copy project link",
+      "linkCopied": "Project link copied",
+      "copyFailed": "Couldn’t copy the link. Copy the address from your browser.",
       "active": "Active",
       "archived": "Archived",
       "archive": "Archive project",
@@ -206,6 +211,7 @@
       "remaining": "Remaining"
     },
     "panel": {
+      "manage": "Administration",
       "claim": "Claim",
       "claims": "Claims",
       "participations": "Participations",

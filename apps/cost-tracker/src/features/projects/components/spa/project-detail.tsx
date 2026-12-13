@@ -1,74 +1,160 @@
-import { getDateFormat } from "@greendex/i18n/datetime/server";
-import { getTranslations } from "@greendex/i18n/server";
-import { notFound } from "next/navigation";
+"use client";
+import { useTranslations } from "@greendex/i18n/client";
+import { use } from "react";
 
-import { ProjectStatusPill } from "@/features/projects/components/spa/project-status-pill";
-import { readProject } from "@/features/projects/project-read.server";
+import { ClaimStatusRow } from "@/features/claims/components/spa/claim-status-row";
+import { LoadError } from "@/features/participations/components/spa/panel-controls";
+import {
+  AgreementProgress,
+  GroupProgress,
+  RosterSummary,
+} from "@/features/participations/components/spa/participation-summary";
+import {
+  useProject,
+  useReport,
+  useRoster,
+  type Hosted,
+  type Partner,
+} from "@/features/participations/components/spa/workspace-data";
+import { Link } from "@/lib/i18n/routing";
 import { CountryValue } from "@/ui-sdk/country-value";
+import { Count, DateValue } from "@/ui-sdk/data-value";
 
-export const ARTICLE_CLASS = "mx-auto flex w-full max-w-3xl flex-col gap-6 p-8";
-export const CARD_CLASS =
-  "grid gap-4 rounded-2xl border border-border bg-card p-5 sm:grid-cols-3";
+import { ProjectDetailSkeleton } from "./project-detail-skeleton";
+import { ProjectHeader } from "./project-header";
 
-/**
- * The Project in the middle area. Asynchronous on purpose: the page above wraps
- * it in its own Suspense boundary, so a client navigation commits the shell and
- * this skeleton immediately and the record streams in behind it.
- */
-export async function ProjectDetail({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const t = await getTranslations("projects.workspace");
-  const format = await getDateFormat();
-
-  const project = await readProject(id);
-  if (!project) notFound();
-
+export function ProjectDetail({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const t = useTranslations("projects");
+  const query = useProject(id);
+  if (!query || query.isPending) return <ProjectDetailSkeleton />;
+  if (query.isError)
+    return (
+      <div className="p-6">
+        <Link href="/app/projects">{t("page.title")}</Link>
+        <LoadError query={query} />
+      </div>
+    );
+  const project = query.data;
   return (
-    <article data-testid="project-detail" className={ARTICLE_CLASS}>
-      <header className="flex flex-col gap-3">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            {project.name}
-          </h1>
-          <ProjectStatusPill status={project.archived ? "archived" : "open"} />
-        </div>
-        <p className="text-sm text-muted-foreground">
-          <CountryValue code={project.country} place={project.location} />
-        </p>
-      </header>
-
-      <dl className={CARD_CLASS}>
-        <div className="flex flex-col gap-1">
-          <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            {t("participants")}
-          </dt>
-          <dd className="text-lg font-semibold tabular-nums">
-            {project.participantCount}
-          </dd>
-        </div>
-        <div className="flex flex-col gap-1">
-          <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            {t("period")}
-          </dt>
-          <dd className="text-sm text-foreground">
-            {format.range(project.startDate, project.endDate, "date.medium")}
-          </dd>
-        </div>
-        <div className="flex flex-col gap-1">
-          <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            {t("remaining")}
-          </dt>
-          <dd className="text-lg font-semibold tabular-nums">
-            {project.daysLeft < 0
-              ? t("ended")
-              : t("daysLeft", { count: project.daysLeft })}
-          </dd>
-        </div>
-      </dl>
+    <article
+      data-testid="project-detail"
+      data-project-id={id}
+      className="@container/work mx-auto w-full max-w-5xl"
+    >
+      <div className="space-y-7 p-4 @lg/work:px-8 @lg/work:py-6 @3xl/work:px-12">
+        <ProjectHeader project={project} />
+        {project.relationship === "hosted" ? (
+          <HostOverview project={project} />
+        ) : (
+          <PartnerOverview project={project} />
+        )}
+      </div>
     </article>
+  );
+}
+function HostOverview({ project }: { project: Hosted }) {
+  const t = useTranslations("projects");
+  const report = useReport(project.id);
+  const groups = report.data?.organizations;
+  const byOrg = new Map(groups?.map((g) => [g.id, g]));
+  const partners = project.partnerOrganizations;
+  const reviews = partners.filter((p) => p.claimStatus === "submitted").length;
+  return (
+    <>
+      <AgreementProgress report={report} />
+
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-semibold">
+            {t("workspace.partnerships")} <Count value={partners.length} />
+          </h2>
+          <span className="text-xs text-muted-foreground">
+            {t("workspace.claimsInReview")} <Count value={reviews} />
+          </span>
+        </div>
+        {!partners.length ? (
+          <p className="text-sm text-muted-foreground">
+            {t("workspace.noPartners")}
+          </p>
+        ) : (
+          <ul className="divide-y divide-border rounded-xl border border-border bg-card px-4">
+            {partners.map((item) => {
+              const group = byOrg.get(item.organizationId);
+              return (
+                <li
+                  key={item.id}
+                  className="grid items-center gap-3 py-4 text-sm @lg/work:grid-cols-[1fr_auto]"
+                >
+                  <div className="grid min-w-0 gap-1.5">
+                    <h3 className="font-semibold wrap-anywhere">
+                      {item.organizationName}
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                      {group && <CountryValue code={group.country} />}
+                      <span>
+                        {t("workspace.assigned")}{" "}
+                        <DateValue value={item.assignedAt} />
+                      </span>
+                    </div>
+                  </div>
+                  <div className="grid gap-1.5 text-xs @lg/work:justify-items-end">
+                    {item.claimStatus ? (
+                      <ClaimStatusRow status={item.claimStatus} />
+                    ) : (
+                      <span className="text-muted-foreground">
+                        {t("panel.noClaim")}
+                      </span>
+                    )}
+                    {group && <GroupProgress group={group} />}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </>
+  );
+}
+
+function PartnerOverview({ project }: { project: Partner }) {
+  const t = useTranslations("projects");
+  const item = project.partnership;
+  const roster = useRoster(item.id);
+  return (
+    <section className="space-y-4">
+      <h2 className="text-lg font-semibold">{t("workspace.partnership")}</h2>
+      <dl className="divide-y divide-border rounded-xl border border-border bg-card px-4 text-sm [&_dd]:font-medium [&_dd]:wrap-anywhere [&_dt]:text-muted-foreground [&>div]:flex [&>div]:flex-wrap [&>div]:items-center [&>div]:justify-between [&>div]:gap-2 [&>div]:py-3">
+        <div>
+          <dt>{t("workspace.hostingOrganization")}</dt>
+          <dd>{project.hostingOrganization.name}</dd>
+        </div>
+        <div>
+          <dt>{t("panel.claim")}</dt>
+          <dd>
+            {item.claimStatus ? (
+              <ClaimStatusRow status={item.claimStatus} />
+            ) : (
+              t("panel.noClaim")
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt>{t("workspace.assigned")}</dt>
+          <dd>
+            <DateValue value={item.assignedAt} />
+          </dd>
+        </div>
+        <div>
+          <dt>{t("workspace.assignmentUpdated")}</dt>
+          <dd>
+            <DateValue value={item.updatedAt} />
+          </dd>
+        </div>
+        {roster.data && <RosterSummary data={roster.data} />}
+      </dl>
+      {roster.isError && <LoadError query={roster} />}
+    </section>
   );
 }

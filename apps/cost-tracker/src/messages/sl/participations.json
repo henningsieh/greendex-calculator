@@ -144,6 +144,7 @@
       "partner": "Partnerska organizacija"
     },
     "details": {
+      "countrySaved": "Država posodobljena",
       "countryFor": "Država za",
       "notSet": "Ni nastavljeno",
       "saveCountry": "Shrani državo za",
@@ -218,6 +219,8 @@
       }
     },
     "surface": {
+      "clearSearch": "Počisti iskanje",
+      "cancel": "Prekliči",
       "addPerson": "Dodaj osebo",
       "addRegistered": "Dodaj",
       "inviteEmail": "Povabi",

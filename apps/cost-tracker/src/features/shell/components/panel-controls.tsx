@@ -63,6 +63,15 @@ function shellRoot(element: Element | null): HTMLElement | null {
   return element?.closest<HTMLElement>("[data-shell]") ?? null;
 }
 
+export function openWorkPanel(element: Element) {
+  const root = shellRoot(element);
+  if (!root) return;
+  applyState(root, { ...readState(root), open: true });
+  root
+    .querySelector<HTMLElement>("[data-shell-panel]")
+    ?.focus({ preventScroll: true });
+}
+
 /** The affordance that opens a closed panel. Lives beside the panel, not in it. */
 export function PanelOpenTrigger() {
   const t = useTranslations("shell");
@@ -73,9 +82,7 @@ export function PanelOpenTrigger() {
       data-testid="shell-panel-open"
       data-panel-trigger="closed"
       onClick={function (event) {
-        const root = shellRoot(event.currentTarget);
-        if (!root) return;
-        applyState(root, { ...readState(root), open: true });
+        openWorkPanel(event.currentTarget);
       }}
       className={cn(
         motion.iconControl,
@@ -111,6 +118,14 @@ export function PanelControls({ state }: { state: ShellPanelState }) {
     const root = shellRoot(event.currentTarget);
     if (!root) return;
     applyState(root, { ...readState(root), open: false, expanded: false });
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("panel") === "people") {
+      url.searchParams.delete("panel");
+      window.history.replaceState(null, "", url);
+    }
+    root
+      .querySelector<HTMLElement>("[data-panel-trigger]")
+      ?.focus({ preventScroll: true });
   }, []);
 
   function handleResizeStart(event: PointerEvent<HTMLDivElement>) {

@@ -150,6 +150,11 @@
       "workspace": "Nalaganje delovnega prostora projekta"
     },
     "workspace": {
+      "reopening": "Ponovno odpiranje projekta …",
+      "actions": "Dejanja projekta",
+      "copyLink": "Kopiraj povezavo do projekta",
+      "linkCopied": "Povezava do projekta je kopirana",
+      "copyFailed": "Kopiranje ni uspelo. Kopirajte naslov iz brskalnika.",
       "active": "Aktiven",
       "archived": "Arhivirano",
       "archive": "Arhiviraj projekt",
@@ -206,6 +211,7 @@
       "remaining": "Preostalo"
     },
     "panel": {
+      "manage": "Administracija",
       "claim": "Zahtevek za povračilo",
       "claims": "Zahtevki za povračilo",
       "participations": "Udeležbe",

@@ -8,6 +8,10 @@
       "loading": "Nalaganje možnosti izbire…"
     },
     "manager": {
+      "organizationSearch": "Ime ali ID organizacije",
+      "noOrganizations": "Ni ustreznih organizacij.",
+      "previousPage": "Prejšnja stran",
+      "nextPage": "Naslednja stran",
       "assignmentActions": "Dejanja dodelitve",
       "assignExisting": "Dodeli obstoječo organizacijo",
       "hostedProject": "Gostovani projekt",
@@ -28,6 +32,8 @@
       "removed": "Projektno partnerstvo je odstranjeno."
     },
     "setup": {
+      "linkCreated": "Povezava za nastavitev ustvarjena",
+      "linkClosed": "Povezava za nastavitev zaprta",
       "title": "Nastavitvena povezava za partnerja",
       "description": "To povezavo, vezano na prejemnika, delite zasebno. Ne daje dostopa do gostiteljske organizacije.",
       "hostedProject": "Gostovani projekt",

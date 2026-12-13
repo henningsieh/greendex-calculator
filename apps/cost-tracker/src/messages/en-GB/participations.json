@@ -144,6 +144,7 @@
       "partner": "Partner"
     },
     "details": {
+      "countrySaved": "Country updated",
       "countryFor": "Country for",
       "notSet": "Not set",
       "saveCountry": "Save country for",
@@ -218,6 +219,8 @@
       }
     },
     "surface": {
+      "clearSearch": "Clear search",
+      "cancel": "Cancel",
       "addPerson": "Add person",
       "addRegistered": "Add",
       "inviteEmail": "Invite",

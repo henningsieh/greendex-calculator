@@ -150,6 +150,11 @@
       "workspace": "Projektarbeitsbereich wird geladen"
     },
     "workspace": {
+      "reopening": "Projekt wird wieder geöffnet…",
+      "actions": "Projektaktionen",
+      "copyLink": "Projektlink kopieren",
+      "linkCopied": "Projektlink kopiert",
+      "copyFailed": "Kopieren fehlgeschlagen. Kopiere die Adresse aus dem Browser.",
       "active": "Aktiv",
       "archived": "Archiviert",
       "archive": "Projekt archivieren",
@@ -206,6 +211,7 @@
       "remaining": "Verbleibend"
     },
     "panel": {
+      "manage": "Verwaltung",
       "claim": "Erstattungsantrag",
       "claims": "Erstattungsanträge",
       "participations": "Teilnahmen",

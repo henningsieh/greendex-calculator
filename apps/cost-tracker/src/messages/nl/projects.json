@@ -150,6 +150,11 @@
       "workspace": "Projectwerkruimte laden"
     },
     "workspace": {
+      "reopening": "Project heropenen…",
+      "actions": "Projectacties",
+      "copyLink": "Projectlink kopiëren",
+      "linkCopied": "Projectlink gekopieerd",
+      "copyFailed": "Kopiëren mislukt. Kopieer het adres uit je browser.",
       "active": "Actief",
       "archived": "Gearchiveerd",
       "archive": "Project archiveren",
@@ -206,6 +211,7 @@
       "remaining": "Resterend"
     },
     "panel": {
+      "manage": "Beheer",
       "claim": "Declaratie",
       "claims": "Declaraties",
       "participations": "Deelnames",

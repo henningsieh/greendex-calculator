@@ -8,6 +8,10 @@
       "loading": "Loading selection options…"
     },
     "manager": {
+      "organizationSearch": "Organization name or ID",
+      "noOrganizations": "No matching organizations.",
+      "previousPage": "Previous page",
+      "nextPage": "Next page",
       "assignmentActions": "Assignment actions",
       "assignExisting": "Assign existing organization",
       "hostedProject": "Hosted Project",
@@ -28,6 +32,8 @@
       "removed": "Project Partnership removed."
     },
     "setup": {
+      "linkCreated": "Setup link created",
+      "linkClosed": "Setup link closed",
       "title": "Partner Setup Link",
       "description": "Share this recipient-bound link privately. It does not grant Hosting Organization access.",
       "hostedProject": "Hosted Project",

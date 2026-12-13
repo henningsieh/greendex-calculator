@@ -96,11 +96,34 @@ test("the register and shortcuts have independent controls while the list loads"
   await expect(register.getByRole("table")).toBeHidden();
   const card = register.locator("li[data-project-id]").first();
   await expect(card).toBeVisible();
-  await card.locator('a[href$="/participants"]').click();
-  await expect(page).toHaveURL(/\/app\/projects\/[^/]+\/participants$/);
+  const detailResponse = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/rpc/projects/get") && response.ok(),
+  );
+  await card.locator('a[href$="?panel=people"]').click();
+  await expect(page).toHaveURL(/\/app\/projects\/[^/?]+\?panel=people$/);
+  const { json: detail } = await (await detailResponse).json();
   await expect(
-    page.locator("[data-work] a[href$='/app/projects']"),
-  ).toBeVisible();
+    page.getByTestId("people-tab").locator("[data-count]"),
+  ).toHaveAttribute("data-count", String(detail.participantCount));
+  await expect(
+    page.getByTestId("manage-tab").locator("[data-count]"),
+  ).toHaveAttribute("data-count", String(detail.partnerOrganizations.length));
+  await expect(page.getByTestId("people-search")).toBeVisible();
+  await page.getByTestId("manage-tab").click();
+  await expect(page.getByTestId("manage-tab")).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.getByTestId("shell-panel-close").click();
+  await expect(page).not.toHaveURL(/panel=people/);
+  await expect(
+    page.getByTestId("project-detail").getByTestId("project-status"),
+  ).toHaveAttribute("data-status", /^(open|ready|archived)$/);
+  await page.reload();
+  await expect(page.getByTestId("shell-panel-open")).toBeVisible();
+  await page.getByTestId("project-open-people").click();
+  await expect(page.getByTestId("people-search")).toBeVisible();
 });
 
 test("partner shortcuts share the list and participation links stay in the SPA", async ({
@@ -147,22 +170,79 @@ test("partner shortcuts share the list and participation links stay in the SPA",
       .and(page.locator('[data-scope="partner"]'))
       .locator('[data-country="FR"] svg'),
   ).toBeVisible();
+  await page.route("**/api/rpc/duplicateReviews/list", (route) =>
+    route.fulfill({ json: { json: [] } }),
+  );
+  const pageErrors: Error[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error));
+  const date = "2026-03-01T00:00:00.000Z";
+  await page.route("**/api/rpc/projects/get", (route) =>
+    route.fulfill({
+      json: {
+        json: {
+          id: "partner-project",
+          relationship: "partner",
+          name: "Partner fixture",
+          status: "ready",
+          location: "Paris",
+          country: "FR",
+          startDate: date,
+          endDate: date,
+          daysLeft: -1,
+          archived: false,
+          participantCount: 1,
+          hostingOrganization: { name: "Host" },
+          partnership: {
+            id: "assigned-partnership",
+            assignedAt: date,
+            updatedAt: date,
+            claimStatus: null,
+          },
+        },
+        meta: [
+          ["date", "startDate"],
+          ["date", "endDate"],
+          ["date", "partnership", "assignedAt"],
+          ["date", "partnership", "updatedAt"],
+        ],
+      },
+    }),
+  );
+  await page.route("**/api/rpc/participations/listPartnership", (route) =>
+    route.fulfill({
+      json: {
+        json: {
+          organizationNames: { partner: "Partner" },
+          participations: [
+            { id: "person", displayName: "Example", email: null, country: "FR" },
+          ],
+          invitations: [],
+          registrationLinks: [],
+          organizerCount: null,
+          projectArchived: false,
+        },
+      },
+    }),
+  );
   await page.getByTestId("register-partner").click();
   const register = page.getByTestId("projects-index");
   await register
     .getByRole("table")
-    .locator('a[href$="/assigned-partnership/participations"]')
+    .locator('a[href$="/partner-project?panel=people"]')
     .click();
-  await expect(page).toHaveURL(
-    /\/app\/partnerships\/assigned-partnership\/participations$/,
-  );
+  await expect(page).toHaveURL(/\/app\/projects\/partner-project\?panel=people$/);
   await expect(
-    page.locator("[data-work] a[href$='/app/projects']"),
-  ).toBeVisible();
+    page.getByTestId("project-detail").getByTestId("project-status"),
+  ).toHaveAttribute("data-status", "ready");
+  await expect(page.getByTestId("partner-person")).toBeVisible();
+  await page.getByTestId("people-search").fill("zzzz");
+  await expect(page.getByTestId("partner-person")).toHaveCount(0);
+  await page.getByTestId("manage-tab").click();
+  await expect(page.getByTestId("manage-invitations")).toBeVisible();
+  await expect(page.getByTestId("add-registered")).toHaveCount(0);
   await page.reload();
-  await expect(
-    page.locator("[data-work] a[href$='/app/projects']"),
-  ).toBeVisible();
+  await expect(page.getByTestId("partner-person")).toBeVisible();
+  expect(pageErrors).toEqual([]);
 });
 
 test("register panels retarget an interrupted close and respect keyboard and reduced motion", async ({
@@ -212,4 +292,88 @@ test("register panels retarget an interrupted close and respect keyboard and red
   ).toBe(false);
   await sort.click();
   await expect(panel).toHaveCount(0);
+});
+
+test("project actions respect lifecycle permissions and return keyboard focus", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1500, height: 940 });
+  let status: "ready" | "archived" = "ready";
+  const writes: string[] = [];
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/rpc/projects/get", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    Object.assign(body.json, {
+      status,
+      archived: status === "archived",
+      canArchive: status === "ready",
+      canReopen: status === "archived",
+    });
+    await route.fulfill({ json: body });
+  });
+  await page.route("**/api/rpc/projects/{archive,reopen}", async (route) => {
+    await gate;
+    const method = route.request().url().split("/").at(-1)!;
+    writes.push(method);
+    status = method === "archive" ? "archived" : "ready";
+    return route.fulfill({ json: { json: {} } });
+  });
+  await page.goto("/app/projects");
+  await page
+    .getByTestId("project-list-row")
+    .and(page.locator('[data-scope="hosted"]'))
+    .first()
+    .click();
+  const trigger = page.getByTestId("project-actions");
+  const lifecycle = page.getByTestId("project-lifecycle");
+  const confirm = page.getByTestId("project-confirm");
+  const dialog = page.getByRole("dialog");
+  await expect(page.getByTestId("agreement-version")).toBeVisible();
+  await trigger.press("Enter");
+  await page.keyboard.press("End");
+  await expect(lifecycle).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  expect(writes).toEqual([]);
+  await trigger.click();
+  await lifecycle.click();
+  const notification = page.getByTestId("spa-notification");
+  await confirm.click();
+  try {
+    await expect(confirm).toHaveAttribute("aria-busy", "true");
+    await expect(notification).toHaveAttribute("data-type", "loading");
+    await expect(dialog.getByRole("status")).toHaveCount(0);
+    await expect(notification).toBeInViewport();
+  } finally {
+    release();
+  }
+  await expect(dialog).toBeHidden();
+  await expect(notification).toHaveAttribute("data-type", "success");
+  await expect(notification).toHaveCount(1);
+  await notification.getByRole("button").click();
+  await expect(notification).toHaveCount(0);
+  await expect(
+    page.getByTestId("project-detail").getByTestId("project-status"),
+  ).toHaveAttribute("data-status", "archived");
+  await trigger.click();
+  await lifecycle.click();
+  await expect(confirm).toBeDisabled();
+  await dialog.getByRole("textbox").fill("   ");
+  await expect(confirm).toBeDisabled();
+  await dialog.getByRole("textbox").fill("Administration");
+  await expect(confirm).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  expect(writes).toEqual(["archive"]);
+  await page
+    .getByTestId("project-detail")
+    .locator("a[href$='/app/projects']")
+    .click();
+  await expect(page.getByTestId("projects-index")).toBeVisible();
 });

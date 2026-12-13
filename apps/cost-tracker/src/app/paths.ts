@@ -23,12 +23,8 @@ export function spaProjectPath(projectId: string): AppHref {
   return `/app/projects/${encodeURIComponent(projectId)}`;
 }
 
-export function spaParticipantsPath(projectId: string): AppHref {
-  return `/app/projects/${encodeURIComponent(projectId)}/participants`;
-}
-
-export function spaParticipationsPath(partnershipId: string): AppHref {
-  return `/app/partnerships/${encodeURIComponent(partnershipId)}/participations`;
+export function spaProjectPeoplePath(projectId: string): AppHref {
+  return `${spaProjectPath(projectId)}?panel=people` as AppHref;
 }
 
 export function projectPath(projectId: string): AppHref {

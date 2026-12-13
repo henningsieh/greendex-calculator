@@ -150,6 +150,11 @@
       "workspace": "Caricamento dell’area di lavoro del progetto"
     },
     "workspace": {
+      "reopening": "Riapertura del progetto…",
+      "actions": "Azioni del progetto",
+      "copyLink": "Copia link del progetto",
+      "linkCopied": "Link del progetto copiato",
+      "copyFailed": "Copia non riuscita. Copia l’indirizzo dal browser.",
       "active": "Attivo",
       "archived": "Archiviato",
       "archive": "Archivia progetto",
@@ -206,6 +211,7 @@
       "remaining": "Rimanenti"
     },
     "panel": {
+      "manage": "Amministrazione",
       "claim": "Richiesta di rimborso",
       "claims": "Richieste di rimborso",
       "participations": "Partecipazioni",

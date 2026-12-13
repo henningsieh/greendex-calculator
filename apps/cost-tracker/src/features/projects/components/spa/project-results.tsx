@@ -2,11 +2,7 @@
 import { useTranslations } from "@greendex/i18n/client";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
-import {
-  spaProjectPath,
-  spaParticipantsPath,
-  spaParticipationsPath,
-} from "@/app/paths";
+import { spaProjectPath, spaProjectPeoplePath } from "@/app/paths";
 import { useParticipationLabel } from "@/features/breadcrumbs/use-participation-label";
 import { ProjectStatusPill } from "@/features/projects/components/spa/project-status-pill";
 import { ProjectResultsSkeleton } from "@/features/projects/components/spa/projects-index-skeleton";
@@ -91,11 +87,7 @@ function FieldValue({
       return (
         <Link
           prefetch={false}
-          href={
-            "partnershipId" in row
-              ? spaParticipationsPath(row.partnershipId)
-              : spaParticipantsPath(row.id)
-          }
+          href={spaProjectPeoplePath(row.id)}
           className="relative inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg px-1 text-xs font-medium text-primary no-underline hover:underline focus-visible:ring-2 focus-visible:ring-ring"
         >
           <EntityIcon entity="participants" className="size-4 shrink-0" />
