@@ -21,7 +21,6 @@ import {
   EllipsisIcon,
   LinkIcon,
   LoaderCircleIcon,
-  UsersIcon,
 } from "lucide-react";
 import { useRef, useState } from "react";
 
@@ -37,6 +36,8 @@ import { useNotifications } from "@/features/shell/components/notifications";
 import { openWorkPanel } from "@/features/shell/components/panel-controls";
 import { orpc } from "@/lib/orpc/orpc";
 import { ListButton } from "@/ui-sdk/list-controls";
+
+import { ProjectManagementLabel } from "./project-management-label";
 
 import motion from "@/ui-sdk/motion.module.css";
 
@@ -119,13 +120,13 @@ export function ProjectActions({ project }: { project: Project }) {
           </MenuItem>
           <MenuItem
             value="manage"
+            data-testid="project-open-management"
             className={item}
             onSelect={() => {
               if (trigger.current) openProjectTab(trigger.current, "manage");
             }}
           >
-            <UsersIcon aria-hidden />
-            {t(hosted ? "workspace.statPartners" : "panel.manage")}
+            <ProjectManagementLabel hosted={hosted} />
           </MenuItem>
           {(archive || reopen) && (
             <>

@@ -4,11 +4,19 @@ test("the register and shortcuts have independent controls while the list loads"
   page,
 }) => {
   await page.setViewportSize({ width: 1550, height: 940 });
+  let browserScopeRequests = 0;
+  const scopeUrl = "**/api/rpc/projects/scopes";
+  await page.route(scopeUrl, (route) => {
+    browserScopeRequests++;
+    return route.abort();
+  });
   await page.goto("/app/projects");
   const register = page.getByTestId("projects-index");
   await expect(register.getByRole("table")).toBeVisible();
   const shortcut = page.getByTestId("project-list-row").first();
   await expect(shortcut.locator("[data-country] svg")).toBeVisible();
+  expect(browserScopeRequests).toBe(0);
+  await page.unroute(scopeUrl);
   const original = await shortcut.getAttribute("href");
   let resume!: () => void;
   const gate = new Promise<void>((resolve) => {
@@ -110,11 +118,14 @@ test("the register and shortcuts have independent controls while the list loads"
     page.getByTestId("manage-tab").locator("[data-count]"),
   ).toHaveAttribute("data-count", String(detail.partnerOrganizations.length));
   await expect(page.getByTestId("people-search")).toBeVisible();
-  await page.getByTestId("manage-tab").click();
-  await expect(page.getByTestId("manage-tab")).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
+  await page.getByTestId("shell-panel-close").click();
+  const partnersTab = page.getByTestId("manage-tab");
+  await page.getByTestId("project-actions").click();
+  const openPartners = page.getByTestId("project-open-management");
+  await expect(openPartners.locator("svg.lucide-hotel")).toBeVisible();
+  await openPartners.click();
+  await expect(partnersTab).toHaveAttribute("aria-selected", "true");
+  await expect(partnersTab.locator("svg.lucide-hotel")).toBeVisible();
   await page.getByTestId("shell-panel-close").click();
   await expect(page).not.toHaveURL(/panel=people/);
   await expect(
@@ -165,6 +176,10 @@ test("partner shortcuts share the list and participation links stay in the SPA",
   await expect(
     shortcuts.and(page.locator('[data-scope="hosted"]')).first(),
   ).toBeVisible();
+  // The initial scopes are server-hydrated. Revalidate the stale query to
+  // exercise the mocked dual-scope response without changing shared seed data.
+  await page.clock.setFixedTime(new Date(Date.now() + 61_000));
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
   await expect(
     shortcuts
       .and(page.locator('[data-scope="partner"]'))

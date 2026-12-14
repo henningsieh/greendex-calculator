@@ -9,6 +9,10 @@ import { PanelOpenTrigger } from "@/features/shell/components/panel-controls";
 import { ShellSkeleton } from "@/features/shell/components/shell-skeleton";
 import { SidePanel } from "@/features/shell/components/side-panel";
 import { resolveDestinations } from "@/features/shell/destinations";
+import {
+  getQueryClient,
+  HydrateClient,
+} from "@/lib/tanstack-react-query/hydration";
 import { readShellPanelPreference } from "@/lib/ui-preferences/server";
 
 import "@/ui-sdk/shell.css";
@@ -18,8 +22,7 @@ import "@/ui-sdk/shell.css";
  *
  * Server-rendered on purpose: destinations come from the existing permission
  * gates, the panel state comes from a cookie, and the only client components are
- * leaves (one navigation link, the panel's controls). Nothing wraps the page, so
- * the instant validator can still render it on the server.
+ * leaves (one navigation link, the panel's controls).
  */
 export default function SpaAppLayout({
   children,
@@ -51,9 +54,10 @@ async function ShellBoundary({
   panel: React.ReactNode;
 }>) {
   await connection();
+  const queryClient = getQueryClient();
   const t = await getTranslations("shell");
   const [availability, panelState] = await Promise.all([
-    resolveDestinationAvailability(),
+    resolveDestinationAvailability(queryClient),
     readShellPanelPreference(),
   ]);
 
@@ -67,21 +71,23 @@ async function ShellBoundary({
     >
       <DestinationColumn entries={resolveDestinations(availability)} />
 
-      <div className="relative flex min-w-0 flex-1">
-        {context}
-        <main
-          data-shell-region="work"
-          data-work="region"
-          className="relative min-w-0 flex-1 overflow-y-auto"
-        >
-          {children}
-          <PanelOpenTrigger />
-        </main>
+      <HydrateClient client={queryClient}>
+        <div className="relative flex min-w-0 flex-1">
+          {context}
+          <main
+            data-shell-region="work"
+            data-work="region"
+            className="relative min-w-0 flex-1 overflow-y-auto"
+          >
+            {children}
+            <PanelOpenTrigger />
+          </main>
 
-        <SidePanel state={panelState} panelTitle={t("panel.title")}>
-          {panel}
-        </SidePanel>
-      </div>
+          <SidePanel state={panelState} panelTitle={t("panel.title")}>
+            {panel}
+          </SidePanel>
+        </div>
+      </HydrateClient>
     </div>
   );
 }

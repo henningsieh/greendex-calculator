@@ -1,7 +1,9 @@
 import "server-only";
+import type { QueryClient } from "@tanstack/react-query";
 import { unstable_rethrow } from "next/navigation";
 
 import { canViewPartnerNetwork } from "@/features/organizations/access";
+import { getProjectAvailableScopesQueryOptions } from "@/features/projects/list-query-options";
 import type { DestinationAvailability } from "@/features/shell/types";
 import { orpc } from "@/lib/orpc/orpc";
 import { getSession } from "@/lib/session";
@@ -23,43 +25,31 @@ const NO_DESTINATIONS: DestinationAvailability = {
  * Review, `canViewPartnerNetwork` for Partner. Fail-closed: a failing lookup
  * hides the destination instead of offering one that would refuse.
  */
-export async function resolveDestinationAvailability(): Promise<DestinationAvailability> {
+export async function resolveDestinationAvailability(
+  queryClient: QueryClient,
+): Promise<DestinationAvailability> {
   const session = await getSession();
   if (!session?.session.activeOrganizationId) return NO_DESTINATIONS;
 
-  const [scopes, reviewAccess, partners, hostedProjects] = await Promise.all([
-    guard(
-      async () => {
-        const available = await orpc.projects.scopes();
-        return {
-          hosted: available.hosted,
-          any: available.hosted || available.partner,
-        };
-      },
-      { hosted: false, any: false },
-    ),
+  const [scopes, reviewAccess, partners] = await Promise.all([
+    guard(() => queryClient.query(getProjectAvailableScopesQueryOptions()), {
+      hosted: false,
+      partner: false,
+    }),
     guard(async () => (await orpc.claims.claimQueuePageAccess()).allowed, false),
     guard(() => canViewPartnerNetwork(), false),
-    // The read permission alone does not make an Organization a host: a
-    // Partner-only Organization holds it too. Only a hosted Project produces a
-    // queue to review.
-    guard(
-      async () =>
-        (await orpc.projects.listHosted({ pageSize: 25 })).metrics.whole
-          .projectCount,
-      0,
-    ),
   ]);
 
   // Reviewing needs both: the permission to review and an Organization that
   // actually hosts a Project. A Partner-only Organization has no queue, even
   // when its Owner holds the Organization-wide read permission.
-  const claims = reviewAccess && hostedProjects > 0;
+  const claims = reviewAccess && scopes.hosted;
+  const hasProjects = scopes.hosted || scopes.partner;
 
   // The Dashboard only summarises Projects the caller may already read.
   return {
-    dashboard: scopes.any,
-    projects: scopes.any,
+    dashboard: hasProjects,
+    projects: hasProjects,
     claims,
     partners,
     organization: true,

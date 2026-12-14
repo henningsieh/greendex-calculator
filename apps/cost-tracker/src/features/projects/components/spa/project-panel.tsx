@@ -17,6 +17,7 @@ import {
   UnderlineTabsTab,
 } from "@/ui-sdk/underline-tabs";
 
+import { ProjectManagementLabel } from "./project-management-label";
 import { ProjectPanelSkeleton } from "./project-panel-skeleton";
 
 function TabCount({ value }: { value: number }) {
@@ -81,13 +82,11 @@ export function ProjectPanel({ params }: { params: Promise<{ id: string }> }) {
               value="manage"
               data-testid="manage-tab"
             >
-              {project.relationship === "hosted" ? (
-                <>
-                  {t("workspace.statPartners")}
-                  <TabCount value={project.partnerOrganizations.length} />
-                </>
-              ) : (
-                t("panel.manage")
+              <ProjectManagementLabel
+                hosted={project.relationship === "hosted"}
+              />
+              {project.relationship === "hosted" && (
+                <TabCount value={project.partnerOrganizations.length} />
               )}
             </UnderlineTabsTab>
           </UnderlineTabsList>
