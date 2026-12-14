@@ -377,6 +377,8 @@ test("project lifecycle confirms before writing and keeps a failed reopen reason
   let status: "ready" | "archived" = "ready";
   const writes: string[] = [];
   const reopenReasons: string[] = [];
+  const dialog = page.getByRole("dialog");
+  const archiveDialogStates: boolean[] = [];
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
     release = resolve;
@@ -393,9 +395,12 @@ test("project lifecycle confirms before writing and keeps a failed reopen reason
     await route.fulfill({ json: body });
   });
   await page.route("**/api/rpc/projects/{archive,reopen}", async (route) => {
-    await gate;
     const method = route.request().url().split("/").at(-1)!;
     writes.push(method);
+    if (method === "archive") {
+      archiveDialogStates.push(await dialog.isVisible());
+      await gate;
+    }
     if (method === "reopen") {
       reopenReasons.push(route.request().postDataJSON().json.reason);
       if (reopenReasons.length === 1) {
@@ -413,7 +418,6 @@ test("project lifecycle confirms before writing and keeps a failed reopen reason
     .click();
   const trigger = page.getByTestId("project-actions");
   const lifecycle = page.getByTestId("project-lifecycle");
-  const dialog = page.getByRole("dialog");
   const confirm = dialog.getByTestId("confirm-dialog-execute");
   const cancel = dialog.getByTestId("confirm-dialog-cancel");
   await expect(page.getByTestId("agreement-version")).toBeVisible();
@@ -431,6 +435,7 @@ test("project lifecycle confirms before writing and keeps a failed reopen reason
   const notification = page.getByTestId("spa-notification");
   await confirm.click();
   try {
+    await expect.poll(() => archiveDialogStates).toEqual([false]);
     await expect(dialog).toBeHidden();
     await expect(notification).toHaveAttribute("data-type", "loading");
     await expect(notification).toBeInViewport();
@@ -455,6 +460,8 @@ test("project lifecycle confirms before writing and keeps a failed reopen reason
   await expect(confirm).toBeDisabled();
   await reason.fill("   ");
   await expect(confirm).toBeDisabled();
+  await reason.fill(" \u2028 ");
+  await expect(confirm).toBeDisabled();
   await reason.fill("Cancelled reason");
   await expect(confirm).toBeEnabled();
   await cancel.click();
@@ -464,7 +471,9 @@ test("project lifecycle confirms before writing and keeps a failed reopen reason
   await trigger.click();
   await lifecycle.click();
   await expect(reason).toHaveValue("");
-  await reason.fill("  Administration  ");
+  const submittedReason = "Administration\u2028updated";
+  await reason.fill(`  ${submittedReason}  `);
+  await expect(confirm).toBeEnabled();
   await confirm.click();
   await expect(dialog).toBeHidden();
   await expect(notification).toHaveAttribute("data-type", "error");
@@ -475,7 +484,7 @@ test("project lifecycle confirms before writing and keeps a failed reopen reason
   await trigger.click();
   await expect(lifecycle).toBeEnabled();
   await lifecycle.click();
-  await expect(reason).toHaveValue("  Administration  ");
+  await expect(reason).toHaveValue(`  ${submittedReason}  `);
   await confirm.click();
   await expect(dialog).toBeHidden();
   await expect(notification).toHaveAttribute("data-type", "success");
@@ -483,7 +492,7 @@ test("project lifecycle confirms before writing and keeps a failed reopen reason
     page.getByTestId("project-detail").getByTestId("project-status"),
   ).toHaveAttribute("data-status", "ready");
   expect(writes).toEqual(["archive", "reopen", "reopen"]);
-  expect(reopenReasons).toEqual(["Administration", "Administration"]);
+  expect(reopenReasons).toEqual([submittedReason, submittedReason]);
   await page
     .getByTestId("project-detail")
     .locator("a[href$='/app/projects']")

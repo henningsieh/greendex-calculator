@@ -6,7 +6,7 @@ async function canReviewClaims(): Promise<boolean> {
   try {
     return (await orpc.claims.claimQueuePageAccess()).allowed;
   } catch (error) {
-    rethrowRenderControlFlow(error);
+    await rethrowRenderControlFlow(error);
     return false;
   }
 }
@@ -23,7 +23,7 @@ export async function readDashboard(): Promise<DashboardData> {
   try {
     return await loadDashboard();
   } catch (error) {
-    rethrowRenderControlFlow(error);
+    await rethrowRenderControlFlow(error);
     throw error;
   }
 }

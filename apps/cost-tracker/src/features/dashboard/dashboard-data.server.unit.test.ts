@@ -11,6 +11,10 @@ const mocks = vi.hoisted(() => ({
   review: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
+vi.mock(import("@greendex/i18n/server"), async (original) => ({
+  ...(await original()),
+  getLocale: async () => "en-GB",
+}));
 vi.mock("@/lib/session", () => ({ requireSession: mocks.requireSession }));
 vi.mock("@/lib/orpc/orpc", () => ({
   orpc: {
@@ -38,7 +42,7 @@ it.each(["hosted", "partner", "review"] as const)(
   async (read) => {
     mocks[read].mockRejectedValue(createSituationErrors().unauthenticated());
     await expect(readDashboard()).rejects.toMatchObject({
-      digest: expect.stringContaining(";/login;"),
+      digest: expect.stringContaining(";/en-GB/login;"),
     });
   },
 );

@@ -14,6 +14,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("server-only", () => ({}));
+vi.mock(import("@greendex/i18n/server"), async (original) => ({
+  ...(await original()),
+  getLocale: async () => "de",
+}));
 vi.mock("@/lib/session", () => ({ getSession: mocks.getSession }));
 vi.mock("@/features/organizations/access", () => ({
   canViewPartnerNetwork: mocks.canViewPartnerNetwork,
@@ -78,7 +82,7 @@ describe("shell destination availability", () => {
     await expect(
       resolveDestinationAvailability(createQueryClient()),
     ).rejects.toMatchObject({
-      digest: expect.stringContaining(";/login;"),
+      digest: expect.stringContaining(";/de/login;"),
     });
     expect(console.error).not.toHaveBeenCalled();
   });

@@ -506,6 +506,20 @@ test("the panel empties when no project is selected", async ({ page }) => {
   await expect(page.getByTestId("project-panel-empty")).toBeVisible();
 });
 
+test("Dashboard restores the empty panel after leaving Settings by rail", async ({
+  page,
+}) => {
+  await page.goto("/app/settings");
+  await page.getByTestId("spa-settings-edit-name").click();
+  await expect(page.getByTestId("spa-settings-name-input")).toBeFocused();
+  await page.getByTestId("destination-dashboard").click();
+  await expect(page.getByTestId("spa-dashboard")).toBeVisible();
+  await page.getByTestId("shell-panel-open").click();
+  const panel = page.getByRole("complementary");
+  await expect(panel.getByTestId("workspace-panel-empty")).toBeVisible();
+  await expect(panel.getByRole("textbox")).toHaveCount(0);
+});
+
 test("Settings starts with an overview and leaves the Project panel preferences intact", async ({
   page,
 }) => {

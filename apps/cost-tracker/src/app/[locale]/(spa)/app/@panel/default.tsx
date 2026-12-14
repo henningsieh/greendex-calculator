@@ -4,5 +4,12 @@ import { getTranslations } from "@greendex/i18n/server";
 export default async function EmptyPanel() {
   const t = await getTranslations("shell");
 
-  return <p className="text-sm text-muted-foreground">{t("panel.empty")}</p>;
+  return (
+    <p
+      data-testid="workspace-panel-empty"
+      className="text-sm text-muted-foreground"
+    >
+      {t("panel.empty")}
+    </p>
+  );
 }

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Button } from "@ui-sdk/react/button";
 import { Input } from "@ui-sdk/react/input";
@@ -176,6 +176,25 @@ it("settles false if the requester is removed in the same commit as the request"
   );
   await userEvent.click(screen.getByTestId("request-confirmation"));
   await waitFor(() => expect(decision).toHaveBeenCalledExactlyOnceWith(false));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+it("keeps a confirmed action when the requester unmounts while closing", async () => {
+  const decision = vi.fn();
+  const onConfirm = vi.fn();
+  const provider = render(
+    <ConfirmationProvider>
+      <Requester options={{ ...question, onConfirm }} onDecision={decision} />
+    </ConfirmationProvider>,
+  );
+  await userEvent.click(screen.getByTestId("request-confirmation"));
+  const { execute } = actions(await screen.findByRole("dialog"));
+  act(() => {
+    fireEvent.click(execute);
+    provider.rerender(<ConfirmationProvider>{null}</ConfirmationProvider>);
+  });
+  await waitFor(() => expect(decision).toHaveBeenCalledExactlyOnceWith(true));
+  expect(onConfirm).toHaveBeenCalledExactlyOnceWith(expect.any(FormData));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 

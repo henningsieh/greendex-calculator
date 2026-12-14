@@ -60,7 +60,7 @@ async function guard<T>(check: () => Promise<T>, fallback: T): Promise<T> {
   try {
     return await check();
   } catch (error) {
-    rethrowRenderControlFlow(error);
+    await rethrowRenderControlFlow(error);
     console.error("Destination gate lookup failed", { error });
     return fallback;
   }

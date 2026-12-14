@@ -11,6 +11,10 @@ const mocks = vi.hoisted(() => ({
   assigned: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
+vi.mock(import("@greendex/i18n/server"), async (original) => ({
+  ...(await original()),
+  getLocale: async () => "fr",
+}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/lib/auth", () => ({
   auth: { api: { getActiveMemberRole: mocks.getActiveMemberRole } },
@@ -74,7 +78,7 @@ describe("Organization presentation access failures", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       await expect(canViewPartnerNetwork()).rejects.toMatchObject({
-        digest: expect.stringContaining(";/login;"),
+        digest: expect.stringContaining(";/fr/login;"),
       });
       expect(log).not.toHaveBeenCalled();
       expect(mocks.assigned).not.toHaveBeenCalled();

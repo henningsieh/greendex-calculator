@@ -111,7 +111,7 @@ export function ConfirmationProvider({ children }: { children: ReactNode }) {
       const focus = options.returnFocus;
       return new Promise<boolean>((resolve) => {
         function abort() {
-          request.decision = false;
+          request.decision ??= false;
           setDialog(null);
         }
         const request: ConfirmationRequest = {

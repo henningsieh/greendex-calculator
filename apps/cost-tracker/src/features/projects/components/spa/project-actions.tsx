@@ -92,7 +92,7 @@ export function ProjectActions({ project }: { project: Project }) {
                 name="reason"
                 defaultValue={retryReason}
                 required
-                pattern=".*\S.*"
+                pattern="[\s\S]*\S[\s\S]*"
                 maxLength={
                   ReopenProjectInputSchema.shape.reason.maxLength ?? undefined
                 }

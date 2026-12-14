@@ -26,7 +26,7 @@ export async function resolveActiveMembershipRole(): Promise<string | undefined>
     return membership.role;
   } catch (error) {
     // Prerender interruptions are framework control flow, not access denials.
-    rethrowRenderControlFlow(error);
+    await rethrowRenderControlFlow(error);
     console.error("Active Organization role lookup failed", { error });
     return undefined;
   }
@@ -56,7 +56,7 @@ export async function canViewPartnerNetwork(): Promise<boolean> {
     return assigned.length > 0;
   } catch (error) {
     // Prerender interruptions are framework control flow, not access denials.
-    rethrowRenderControlFlow(error);
+    await rethrowRenderControlFlow(error);
     console.error("Partner network access lookup failed", { error });
     return false;
   }
