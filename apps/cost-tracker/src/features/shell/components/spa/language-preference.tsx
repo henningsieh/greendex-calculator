@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@greendex/i18n/client";
 import {
   createContext,
   use,
@@ -75,4 +76,13 @@ export function useSpaLanguagePreference() {
 export function useLanguageChangeGuard(check: LanguageChangeGuard) {
   const { registerGuard } = useSpaLanguage();
   useLayoutEffect(() => registerGuard(check), [registerGuard, check]);
+}
+
+export function useLanguagePreferenceLabels() {
+  const t = useTranslations("shell.languageSwitcher");
+  return {
+    label: t("label"),
+    description: t("description"),
+    changing: t("changing"),
+  };
 }

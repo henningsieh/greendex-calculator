@@ -41,6 +41,10 @@ The optional `body` accepts rich content, including named controls such as a req
 
 Log out uses the shared dialog with Cancel and Log out actions. Closing or cancelling never sends a sign-out request. Focus returns to the rail avatar, and the menu owns pending feedback and retry after confirmation.
 
+## Settings draft
+
+A changed name uses the shared confirmation before closing the editor, opening a different editor or applying an actual language change from either entry point. Keep editing is the safe choice; dismissing has the same effect. Discard continues the original action after the dialog closes. The close button, target row or rail avatar is the stable focus target when the User keeps editing. The form's explicit Cancel discards without confirming.
+
 ## Project workspace
 
 In `/app`, archive, reopen, Project Partnership removal, Project Participation removal and Group Organizer revocation all use the shared dialog. Reopening requires a non-blank reason. The dialog closes before the write; the workspace reports progress and outcomes through SPA notifications and prevents duplicate writes while pending. If reopening fails, opening the confirmation again restores the submitted reason for retry.

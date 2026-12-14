@@ -6,11 +6,12 @@ import { resolveDestinationAvailability } from "@/features/shell/access";
 import { ConfirmationProvider } from "@/features/shell/components/confirmation-provider";
 import { DestinationColumn } from "@/features/shell/components/destination-column";
 import { SpaNotifications } from "@/features/shell/components/notifications";
-import { PanelOpenTrigger } from "@/features/shell/components/panel-controls";
+import { PanelControls } from "@/features/shell/components/panel-controls";
 import { ShellSkeleton } from "@/features/shell/components/shell-skeleton";
 import { SidePanel } from "@/features/shell/components/side-panel";
 import { AccountIdentityProvider } from "@/features/shell/components/spa/account-identity";
 import { SpaLanguagePreferenceProvider } from "@/features/shell/components/spa/language-preference";
+import { ShellWorkArea } from "@/features/shell/components/spa/shell-work-area";
 import { resolveDestinations } from "@/features/shell/destinations";
 import { requireSession } from "@/lib/session";
 import {
@@ -84,21 +85,24 @@ async function ShellBoundary({
         <DestinationColumn entries={resolveDestinations(availability)} />
 
         <HydrateClient client={queryClient}>
-          <div className="relative flex min-w-0 flex-1">
-            {context}
-            <main
-              data-shell-region="work"
-              data-work="region"
-              className="relative min-w-0 flex-1 overflow-y-auto"
-            >
-              {children}
-              <PanelOpenTrigger />
-            </main>
-
-            <SidePanel state={panelState} panelTitle={t("panel.title")}>
-              {panel}
-            </SidePanel>
-          </div>
+          <ShellWorkArea
+            context={context}
+            panel={
+              <SidePanel
+                scope="workspace"
+                title={t("panel.title")}
+                controls={<PanelControls state={panelState} />}
+              >
+                {panel ?? (
+                  <p className="text-sm text-muted-foreground">
+                    {t("panel.empty")}
+                  </p>
+                )}
+              </SidePanel>
+            }
+          >
+            {children}
+          </ShellWorkArea>
         </HydrateClient>
       </div>
     </AccountIdentityProvider>

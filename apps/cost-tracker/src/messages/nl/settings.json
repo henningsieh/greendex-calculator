@@ -1,5 +1,22 @@
 {
   "settings": {
+    "spa": {
+      "profile": "Profiel",
+      "thisBrowser": "Deze browser",
+      "editName": "Naam bewerken",
+      "discard": {
+        "title": "Wijzigingen verwerpen?",
+        "description": "Je niet-opgeslagen naam gaat verloren.",
+        "confirm": "Wijzigingen verwerpen",
+        "keepEditing": "Verder bewerken"
+      },
+      "name": {
+        "cancel": "Annuleren",
+        "tooShort": "Voer minimaal 2 tekens in.",
+        "tooLong": "Voer maximaal 80 tekens in.",
+        "failed": "Je naam kon niet worden opgeslagen. Probeer het opnieuw."
+      }
+    },
     "page": {
       "eyebrow": "Instellingen",
       "title": "Accountinstellingen",

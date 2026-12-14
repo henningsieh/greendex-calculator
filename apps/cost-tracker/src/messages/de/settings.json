@@ -1,5 +1,22 @@
 {
   "settings": {
+    "spa": {
+      "profile": "Profil",
+      "thisBrowser": "Dieser Browser",
+      "editName": "Namen bearbeiten",
+      "discard": {
+        "title": "Änderungen verwerfen?",
+        "description": "Dein nicht gespeicherter Name geht verloren.",
+        "confirm": "Änderungen verwerfen",
+        "keepEditing": "Weiter bearbeiten"
+      },
+      "name": {
+        "cancel": "Abbrechen",
+        "tooShort": "Gib mindestens 2 Zeichen ein.",
+        "tooLong": "Gib höchstens 80 Zeichen ein.",
+        "failed": "Dein Name konnte nicht gespeichert werden. Versuche es erneut."
+      }
+    },
     "page": {
       "eyebrow": "Einstellungen",
       "title": "Kontoeinstellungen",

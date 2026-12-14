@@ -8,6 +8,14 @@ Theme and language choices apply immediately. Themes are saved in the current br
 
 Log out asks for confirmation before ending the current session. Cancelling returns focus to the avatar. While signing out, the action is unavailable; a failure leaves the User signed in and allows retry. A successful logout replaces the current location with the localized landing page.
 
+## SPA Settings overview
+
+`/app/settings` opens with the overview visible, no context column and no editor, even when the previous workspace panel was expanded. **Profile** shows the saved name and read-only email. **This browser** shows the selected appearance and language. Open a row to enter its named editor; the selected row is highlighted. The editor uses the shared panel controls and starts at the saved workspace width. Resizing, expanding and closing here leave the workspace preferences unchanged. On narrow screens the editor takes the entire work area. Closing restores focus to the row that opened it.
+
+The name editor saves only the current User's trimmed name (2–80 characters) through the existing authentication procedure. Save is unavailable for an unchanged name or while a save is pending. A failed save keeps the draft for retry. A successful save updates the overview and rail identity and refreshes the session-backed shell. Cancel abandons the draft directly. Closing the panel, switching editors or choosing a different language from the rail asks before discarding a changed name. Keep editing and dismissing the dialog both leave the draft intact.
+
+Appearance offers Follow device and the four Erasmus preview palettes. Changes and the `D` shortcut preference apply immediately and are remembered by this browser. The shortcut is inactive while typing. The Language editor lists all supported languages by native name and applies the selection immediately, preserving the route, query and fragment. Both editors and the rail menu reflect the same preference selections.
+
 ## Legacy settings
 
 The protected `/user-settings` route has separate Appearance and Account details tabs; only the selected concern is rendered.
