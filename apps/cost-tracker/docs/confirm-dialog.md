@@ -1,26 +1,40 @@
 # Confirm an action
 
-Use `useConfirmDialog` from `@/components/confirm-dialog` for actions that need confirmation.
-Render the returned `dialog` beside the trigger. Await `confirm` before starting the mutation.
+The Cost Tracker `/app` layout hosts one confirmation dialog for the entire SPA, including the context column and side panel. Use `useConfirmation()` from `@/features/shell/components/confirmation-provider`; do not render a local dialog beside the trigger.
 
 ```tsx
-const { confirm, dialog } = useConfirmDialog();
+const confirm = useConfirmation();
 
-async function remove() {
-  if (
-    await confirm({
-      title: t("remove.title"),
-      description: t("remove.description"),
-      confirmText: t("remove.execute"),
-      isDestructive: true,
-    })
-  ) {
-    mutation.mutate(id);
-  }
+async function remove(trigger: HTMLElement) {
+  const confirmed = await confirm({
+    title: t("remove.title"),
+    description: t("remove.description"),
+    confirmText: t("remove.execute"),
+    intent: "destructive",
+    returnFocus: trigger,
+  });
+  if (confirmed) mutation.mutate(id);
 }
 ```
 
-Omit `confirmText`, `cancelText`, and `closeText` to use translated Confirm, Cancel, and Close labels.
-Keep an explicit `confirmText` when the action requires specific wording.
-Dismissal and unmount resolve `false`. A concurrent request resolves `false` without replacing the open dialog.
-Keep mutation pending state in the caller and disable its trigger until that request settles.
+A decision is pending while the dialog is open. Execute closes it before returning `true` or starting any confirmed action. Cancel, Escape, the backdrop, Close, requester unmount and provider teardown return `false`. A concurrent request returns `false` immediately and does not replace the first. Keep mutation pending state, error feedback and retry in the caller; a decision is not a mutation result.
+
+The dialog focuses the safe choice first and contains keyboard focus until it closes. It returns focus to the invoker by default. Pass `returnFocus: () => triggerRef.current` for a menu action whose menu item disappears, such as a destination-rail account action. If the confirmed mutation removes the restored trigger, the caller should provide the next useful focus target.
+
+The default Confirm, Cancel and Close labels come from the localized `common.confirmDialog` bundle. Supply `confirmText` for an action-specific verb and use `cancelText` and `closeText` when the action needs its own labels. Use destructive intent only where the consequence warrants it.
+
+## Declarative confirmation and interactive content
+
+`ConfirmationTrigger` takes the same options through its `confirmation` prop. Provide either `onConfirm` (a synchronous or asynchronous callback) or `href` (an unprefixed app route that uses localized SPA navigation), never both. With neither, the hook simply returns the decision, as in the example above. A callback runs once after Execute and owns its mutation feedback even if it is asynchronous.
+
+The optional `body` accepts rich content, including named controls such as a required reason. The provider owns their form: do not nest another form. Express field requirements with native constraints (for a one-line non-blank reason, `required` and `pattern=".*\S.*"`). Execute stays disabled while the form is invalid. The callback receives the confirmed `FormData`; read and validate the submission at the feature boundary. Cancel never submits it, and each new request begins with a fresh body.
+
+```tsx
+<ConfirmationTrigger
+  confirmation={{ title, description, body, confirmText, onConfirm }}
+>
+  {triggerText}
+</ConfirmationTrigger>
+```
+
+The legacy routes outside `/app` still use `useConfirmDialog` from `@/components/confirm-dialog` and render its returned `dialog` beside the trigger.

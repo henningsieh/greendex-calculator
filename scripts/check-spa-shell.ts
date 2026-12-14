@@ -44,6 +44,7 @@ const SEMANTIC_ELEMENTS = new Set([
   "figcaption",
   "figure",
   "footer",
+  "form", // Native submission and constraints; the controls still come from ui-sdk.
   "h1",
   "h2",
   "h3",

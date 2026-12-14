@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { resolveDestinationAvailability } from "@/features/shell/access";
+import { ConfirmationProvider } from "@/features/shell/components/confirmation-provider";
 import { DestinationColumn } from "@/features/shell/components/destination-column";
 import { SpaNotifications } from "@/features/shell/components/notifications";
 import { PanelOpenTrigger } from "@/features/shell/components/panel-controls";
@@ -21,8 +22,8 @@ import "@/ui-sdk/shell.css";
  * The shell above every `/app` page.
  *
  * Server-rendered on purpose: destinations come from the existing permission
- * gates, the panel state comes from a cookie, and the only client components are
- * leaves (one navigation link, the panel's controls).
+ * gates and the panel state comes from a cookie. The client providers share
+ * notifications and confirmations across all three route slots.
  */
 export default function SpaAppLayout({
   children,
@@ -36,9 +37,11 @@ export default function SpaAppLayout({
   return (
     <Suspense fallback={<ShellSkeleton />}>
       <SpaNotifications>
-        <ShellBoundary context={context} panel={panel}>
-          {children}
-        </ShellBoundary>
+        <ConfirmationProvider>
+          <ShellBoundary context={context} panel={panel}>
+            {children}
+          </ShellBoundary>
+        </ConfirmationProvider>
       </SpaNotifications>
     </Suspense>
   );
