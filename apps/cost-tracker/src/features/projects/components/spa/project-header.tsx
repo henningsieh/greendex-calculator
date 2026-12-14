@@ -20,7 +20,7 @@ export function ProjectHeader({ project }: { project: Project }) {
       <div className="flex flex-wrap items-center justify-between gap-3 pe-7">
         <Link
           href="/app/projects"
-          className="inline-flex min-h-9 items-center gap-1.5 text-sm font-medium text-muted-foreground no-underline hover:text-primary"
+          className="inline-flex min-h-9 items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-primary"
         >
           <ArrowLeftIcon aria-hidden className="size-4" />
           {t("page.title")}

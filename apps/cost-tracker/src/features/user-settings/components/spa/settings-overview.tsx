@@ -89,6 +89,7 @@ export function SettingsOverview() {
   const { currentLanguage } = useSpaLanguagePreference();
   const confirm = useConfirmation();
   const draft = useNameDraft();
+  const editorDisabled = theme === null || draft.pending;
   const { change: changeDraft } = draft;
   const [editor, setEditor] = useState<Editor | null>(null);
   const scope = useRef<HTMLDivElement>(null);
@@ -190,7 +191,7 @@ export function SettingsOverview() {
                 value={name}
                 action={titles.name}
                 active={editor === "name"}
-                disabled={draft.pending}
+                disabled={editorDisabled}
                 open={(next, trigger) => void open(next, trigger)}
               />
               <div className="p-3">
@@ -213,7 +214,7 @@ export function SettingsOverview() {
                 value={themeName}
                 action={titles.appearance}
                 active={editor === "appearance"}
-                disabled={draft.pending}
+                disabled={editorDisabled}
                 open={(next, trigger) => void open(next, trigger)}
               />
               <SettingsRow
@@ -223,7 +224,7 @@ export function SettingsOverview() {
                 valueLanguage={currentLanguage?.code}
                 action={titles.language}
                 active={editor === "language"}
-                disabled={draft.pending}
+                disabled={editorDisabled}
                 open={(next, trigger) => void open(next, trigger)}
               />
             </dl>

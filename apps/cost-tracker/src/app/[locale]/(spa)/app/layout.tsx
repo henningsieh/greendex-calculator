@@ -1,5 +1,4 @@
 import { getTranslations } from "@greendex/i18n/server";
-import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { resolveDestinationAvailability } from "@/features/shell/access";
@@ -8,7 +7,6 @@ import { DestinationColumn } from "@/features/shell/components/destination-colum
 import { SpaNotifications } from "@/features/shell/components/notifications";
 import { PanelControls } from "@/features/shell/components/panel-controls";
 import { ShellSkeleton } from "@/features/shell/components/shell-skeleton";
-import { SidePanel } from "@/features/shell/components/side-panel";
 import { AccountIdentityProvider } from "@/features/shell/components/spa/account-identity";
 import { SpaLanguagePreferenceProvider } from "@/features/shell/components/spa/language-preference";
 import { ShellWorkArea } from "@/features/shell/components/spa/shell-work-area";
@@ -40,15 +38,17 @@ export default function SpaAppLayout({
 }>) {
   return (
     <Suspense fallback={<ShellSkeleton />}>
-      <SpaNotifications>
-        <ConfirmationProvider>
-          <SpaLanguagePreferenceProvider>
-            <ShellBoundary context={context} panel={panel}>
-              {children}
-            </ShellBoundary>
-          </SpaLanguagePreferenceProvider>
-        </ConfirmationProvider>
-      </SpaNotifications>
+      <div data-spa-root="" className="contents">
+        <SpaNotifications>
+          <ConfirmationProvider>
+            <SpaLanguagePreferenceProvider>
+              <ShellBoundary context={context} panel={panel}>
+                {children}
+              </ShellBoundary>
+            </SpaLanguagePreferenceProvider>
+          </ConfirmationProvider>
+        </SpaNotifications>
+      </div>
     </Suspense>
   );
 }
@@ -62,13 +62,12 @@ async function ShellBoundary({
   context: React.ReactNode;
   panel: React.ReactNode;
 }>) {
-  await connection();
+  const { user } = await requireSession();
   const queryClient = getQueryClient();
   const t = await getTranslations("shell");
-  const [availability, panelState, { user }] = await Promise.all([
+  const [availability, panelState] = await Promise.all([
     resolveDestinationAvailability(queryClient),
     readShellPanelPreference(),
-    requireSession(),
   ]);
 
   return (
@@ -87,19 +86,9 @@ async function ShellBoundary({
         <HydrateClient client={queryClient}>
           <ShellWorkArea
             context={context}
-            panel={
-              <SidePanel
-                scope="workspace"
-                title={t("panel.title")}
-                controls={<PanelControls state={panelState} />}
-              >
-                {panel ?? (
-                  <p className="text-sm text-muted-foreground">
-                    {t("panel.empty")}
-                  </p>
-                )}
-              </SidePanel>
-            }
+            panel={panel}
+            workspaceTitle={t("panel.title")}
+            workspaceControls={<PanelControls state={panelState} />}
           >
             {children}
           </ShellWorkArea>

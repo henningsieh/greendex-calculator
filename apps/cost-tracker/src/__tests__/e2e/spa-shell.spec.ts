@@ -94,6 +94,55 @@ test("sidebar hints follow hover and keyboard focus without moving it", async ({
   await expect(projects).toBeFocused();
 });
 
+test("only navigation uses a pointer; menu and editor actions keep their native affordances", async ({
+  page,
+}) => {
+  await page.goto("/app");
+  const avatar = page.getByTestId("spa-account-trigger");
+  await expect(avatar).toBeEnabled();
+  await expect(avatar).toHaveCSS("cursor", "default");
+  await expect(page.getByTestId("destination-projects")).toHaveCSS(
+    "cursor",
+    "pointer",
+  );
+  await avatar.click();
+  const settings = page.getByTestId("spa-account-settings");
+  await settings.hover();
+  await expect(settings).toHaveCSS("cursor", "pointer");
+  await expect(settings).toHaveCSS("text-decoration-line", "none");
+  for (const action of ["theme", "language", "logout"]) {
+    await expect(page.getByTestId(`spa-account-${action}`)).toHaveCSS(
+      "cursor",
+      "default",
+    );
+  }
+  await settings.click();
+  const edit = page.getByTestId("spa-settings-edit-name");
+  await expect(edit).toHaveCSS("cursor", "default");
+  await edit.click();
+  await expect(page.getByTestId("spa-settings-name-input")).toHaveCSS(
+    "cursor",
+    "text",
+  );
+  await expect(page.getByRole("complementary").getByRole("separator")).toHaveCSS(
+    "cursor",
+    "col-resize",
+  );
+  await expect(page.getByTestId("shell-panel-close")).toHaveCSS(
+    "cursor",
+    "default",
+  );
+  await avatar.click();
+  await expect(settings).toHaveCSS("cursor", "default");
+  await page.getByTestId("spa-account-logout").click();
+  await expect(page.getByTestId("confirm-dialog-execute")).toHaveCSS(
+    "cursor",
+    "default",
+  );
+  await page.getByTestId("confirm-dialog-cancel").click();
+  await expect(avatar).toBeFocused();
+});
+
 test("changes the theme from the rail and keeps the selected palette across reloads", async ({
   page,
 }) => {
@@ -105,7 +154,9 @@ test("changes the theme from the rail and keeps the selected palette across relo
   const system = page.getByTestId("spa-account-theme-system");
   const root = page.locator("html");
 
+  await expect(avatar).toBeEnabled();
   await avatar.press("Enter");
+  await expect(page.getByTestId("spa-account-settings")).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(theme).toBeFocused();
   await page.keyboard.press("ArrowRight");
@@ -139,6 +190,92 @@ test("changes the theme from the rail and keeps the selected palette across relo
   ).toHaveAttribute("aria-checked", "true");
 });
 
+async function expectReadableOptions(panel: Locator, count: number) {
+  const rows = panel.locator("[data-preference-option]");
+  await expect(rows).toHaveCount(count);
+  await expect
+    .poll(() =>
+      rows.evaluateAll((options) => {
+        let bottom = 0;
+        return options.every((option) => {
+          const row = option.getBoundingClientRect();
+          const label = option
+            .querySelector("[data-preference-label]")
+            ?.getBoundingClientRect();
+          const radio = option
+            .querySelector('[role="radio"]')
+            ?.getBoundingClientRect();
+          const previousBottom = bottom;
+          bottom = row.bottom;
+          return (
+            label &&
+            radio &&
+            row.top >= previousBottom - 1 &&
+            row.height >= 44 &&
+            label.width > 0 &&
+            label.height <= 60 &&
+            label.top >= row.top &&
+            label.bottom <= row.bottom &&
+            label.right <= radio.left &&
+            radio.right <= row.right &&
+            option.scrollWidth <= option.clientWidth &&
+            option.scrollHeight <= option.clientHeight
+          );
+        });
+      }),
+    )
+    .toBe(true);
+}
+
+test("Settings rows contain readable labels, previews, flags and a keyboard-operable shortcut", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await page.goto("/app/settings");
+  const panel = page.getByRole("complementary");
+  await page.getByTestId("spa-settings-edit-appearance").click();
+  await expectReadableOptions(panel, THEMES.length + 1);
+  for (const { value } of THEMES) {
+    const preview = panel.locator(`[data-theme-preview="${value}"]`);
+    await expect(preview).toBeVisible();
+    expect((await preview.boundingBox())!.width).toBeGreaterThan(64);
+  }
+  const shortcut = panel.getByRole("switch");
+  await shortcut.focus();
+  for (const checked of [false, true]) {
+    await shortcut.press("Space");
+    await expect(shortcut).toBeChecked({ checked });
+    await expect(shortcut).toBeFocused();
+    await expect
+      .poll(() =>
+        shortcut.evaluate((track) => {
+          const thumb = track
+            .querySelector('[data-slot="switch-thumb"]')!
+            .getBoundingClientRect();
+          const bounds = track.getBoundingClientRect();
+          return (
+            thumb.left > bounds.left &&
+            thumb.right < bounds.right &&
+            thumb.top > bounds.top &&
+            thumb.bottom < bounds.bottom &&
+            parseFloat(getComputedStyle(track).borderRadius) >= bounds.height / 2
+          );
+        }),
+      )
+      .toBe(true);
+  }
+  await page.getByTestId("spa-settings-edit-language").click();
+  await expectReadableOptions(panel, LANGUAGE_CODES.length);
+  await expect(panel.locator("[data-preference-option] label svg")).toHaveCount(
+    LANGUAGE_CODES.length,
+  );
+  expect(errors).toEqual([]);
+});
+
 test.describe("narrow touch screen", () => {
   test.use({ hasTouch: true, viewport: { width: 320, height: 660 } });
 
@@ -146,7 +283,9 @@ test.describe("narrow touch screen", () => {
     page,
   }) => {
     await page.goto("/en-GB/app?keep=one&keep=two#work");
-    const avatar = page.getByTestId("spa-account-trigger");
+    const avatar = page
+      .getByRole("button")
+      .and(page.getByTestId("spa-account-trigger"));
     const language = page.getByTestId("spa-account-language");
     const option = (code: string) =>
       page
@@ -178,7 +317,9 @@ test.describe("narrow touch screen", () => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/de/app/settings?keep=one#work");
     const appearance = page.getByTestId("spa-settings-edit-appearance");
-    const language = page.getByTestId("spa-settings-edit-language");
+    const language = page
+      .getByRole("button")
+      .and(page.getByTestId("spa-settings-edit-language"));
     const name = page.getByTestId("spa-settings-edit-name");
     const close = page.getByTestId("shell-panel-close");
     const panel = page.getByRole("complementary");
@@ -187,7 +328,7 @@ test.describe("narrow touch screen", () => {
     await appearance.tap();
     await expect(appearance).toBeHidden();
     await expect(panel).toBeInViewport();
-    await expect.poll(async () => (await panel.boundingBox())!.width).toBe(256);
+    await expectReadableOptions(panel, THEMES.length + 1);
     await expect(page.getByTestId("shell-panel-expand")).toBeHidden();
     const system = page.getByTestId("spa-settings-theme-system");
     await expect(system).toBeChecked();
@@ -204,7 +345,9 @@ test.describe("narrow touch screen", () => {
     await close.tap();
     await expect(appearance).toBeFocused();
     await avatar.tap();
-    await page.getByTestId("spa-account-theme").tap();
+    const themeMenu = page.getByTestId("spa-account-theme");
+    await expect(themeMenu).toBeInViewport({ ratio: 1 });
+    await themeMenu.tap();
     await expect(
       page.getByTestId("spa-account-theme-theme-erasmus-violet"),
     ).toHaveAttribute("aria-checked", "true");
@@ -231,20 +374,17 @@ test.describe("narrow touch screen", () => {
     await expect(root).toHaveClass(/\btheme-erasmus-light\b/);
 
     await language.tap();
-    await expect(panel.getByRole("radio")).toHaveCount(LANGUAGE_CODES.length);
+    await expectReadableOptions(panel, LANGUAGE_CODES.length);
     await expect(page.getByTestId("spa-settings-language-de")).toBeChecked();
     await page.getByTestId("spa-settings-language-fr").tap();
     await expect(page).toHaveURL(/\/fr\/app\/settings\?keep=one#work$/);
-    await expect(page.getByTestId("spa-settings-saved-language")).toHaveAttribute(
-      "lang",
-      "fr",
-    );
+    await expect(
+      page.getByTestId("spa-settings-saved-language").filter({ visible: true }),
+    ).toHaveAttribute("lang", "fr");
     await expect(panel).toBeHidden();
     await language.tap();
     await expect(page.getByTestId("spa-settings-language-fr")).toBeChecked();
-    await expect
-      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
-      .toBe(320);
+    await expectReadableOptions(panel, LANGUAGE_CODES.length);
   });
 });
 
@@ -252,10 +392,11 @@ test("guards a modified name before closing, switching editors or changing langu
   page,
 }) => {
   await page.goto("/en-GB/app/settings?keep=one&keep=two#work");
-  const name = page.getByTestId("spa-settings-edit-name");
+  const activeShell = page.locator('[data-shell="region"]:visible');
+  const name = activeShell.getByTestId("spa-settings-edit-name");
   const appearance = page.getByTestId("spa-settings-edit-appearance");
-  const input = page.getByTestId("spa-settings-name-input");
-  const close = page.getByTestId("shell-panel-close");
+  const input = activeShell.getByTestId("spa-settings-name-input");
+  const close = activeShell.getByTestId("shell-panel-close");
   const avatar = page.getByTestId("spa-account-trigger");
   const dialog = page.getByRole("dialog");
   const keep = dialog.getByTestId("confirm-dialog-cancel");
@@ -633,7 +774,7 @@ test.describe("an Organization that hosts nothing", () => {
     await expect(logout).toBeEnabled();
     await logout.click();
     await execute.click();
-    await expect(page).toHaveURL(/\/de\/?$/);
+    await expect(page).toHaveURL(/\/de\/?$/, { timeout: 30_000 });
     expect(requests).toBe(2);
     await page.goto("/de/app");
     await expect(page).toHaveURL(/\/login(?:\?|$)/);

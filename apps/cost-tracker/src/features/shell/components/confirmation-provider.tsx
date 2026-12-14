@@ -195,7 +195,7 @@ export function ConfirmationProvider({ children }: { children: ReactNode }) {
 }
 
 const actionClass =
-  "h-auto min-h-10 max-w-full cursor-pointer rounded-xl border border-transparent px-4 py-2 text-sm font-medium whitespace-normal wrap-anywhere focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+  "h-auto min-h-10 max-w-full rounded-xl border border-transparent px-4 py-2 text-sm font-medium whitespace-normal wrap-anywhere focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 
 function ConfirmationContent({
   request,
@@ -225,7 +225,7 @@ function ConfirmationContent({
         <DialogClose
           data-testid="confirm-dialog-close"
           aria-label={options.closeText ?? t("close")}
-          className="absolute inset-e-3 top-3 inline-grid size-9 cursor-pointer place-items-center rounded-lg border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute inset-e-3 top-3 inline-grid size-9 place-items-center rounded-lg border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
           <XIcon aria-hidden className="size-4" />
         </DialogClose>

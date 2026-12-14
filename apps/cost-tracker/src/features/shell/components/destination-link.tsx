@@ -36,7 +36,7 @@ export function SidebarLink({
         data-testid={testId}
         className={cn(
           motion.destination,
-          "relative flex size-11 shrink-0 items-center justify-center rounded-xl border-0 bg-transparent p-0 no-underline shadow-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none",
+          "relative flex size-11 shrink-0 items-center justify-center rounded-xl border-0 bg-transparent p-0 shadow-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none",
           className,
         )}
       >

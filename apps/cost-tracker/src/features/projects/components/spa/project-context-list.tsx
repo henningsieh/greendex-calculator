@@ -205,7 +205,7 @@ export function ProjectContextList({ title }: { title: string }) {
                     data-active={current ? "true" : undefined}
                     className={cn(
                       motion.listRow,
-                      "flex flex-col gap-1.5 rounded-lg px-2.5 py-2 no-underline hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-active:bg-primary/10",
+                      "flex flex-col gap-1.5 rounded-lg px-2.5 py-2 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-active:bg-primary/10",
                     )}
                   >
                     <span className="flex min-w-0 items-center gap-2">

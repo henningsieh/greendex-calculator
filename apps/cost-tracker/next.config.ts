@@ -18,6 +18,8 @@ const nextConfig = {
       }
     : {}),
   agentRules: false,
+  // The idle badge otherwise covers the account trigger at the foot of the rail.
+  devIndicators: false,
   cacheComponents: true,
   // Prefetch shared static shells; private and URL-dependent data streams per request.
   partialPrefetching: true,

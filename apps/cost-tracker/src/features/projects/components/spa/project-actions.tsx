@@ -44,7 +44,7 @@ export function openProjectTab(element: Element, section: "people" | "manage") {
 }
 
 const item =
-  "flex min-h-9 cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-sm outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0";
+  "flex min-h-9 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0";
 
 export function ProjectActions({ project }: { project: Project }) {
   const t = useTranslations("projects");
@@ -133,7 +133,7 @@ export function ProjectActions({ project }: { project: Project }) {
         aria-label={t("workspace.actions")}
         data-testid="project-actions"
         aria-busy={action.isPending}
-        className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border bg-card text-foreground hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-open:bg-accent"
+        className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-foreground hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-open:bg-accent"
       >
         <EllipsisIcon className="size-5" aria-hidden />
       </MenuTrigger>

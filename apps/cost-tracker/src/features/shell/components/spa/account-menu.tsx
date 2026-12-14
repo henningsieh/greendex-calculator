@@ -34,6 +34,7 @@ import { getPathname, Link, usePathname } from "@/lib/i18n/routing";
 import { orpc } from "@/lib/orpc/orpc";
 import { THEMES } from "@/lib/themes";
 import { useThemePreference } from "@/lib/use-theme-preference";
+import { CountryFlag } from "@/ui-sdk/country-flag";
 import { EntityIcon } from "@/ui-sdk/entity-icon";
 import { ThemeSwatch } from "@/ui-sdk/theme-swatch";
 
@@ -44,7 +45,7 @@ const avatar =
   "grid size-11 shrink-0 place-items-center rounded-full border border-transparent bg-primary/10 text-sm font-semibold text-primary";
 const popup = `${motion.popup} z-50 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg data-[presentation=popover]:max-h-(--available-height) data-[presentation=sheet]:max-h-[calc(100dvh-1rem)] data-[presentation=sheet]:w-full data-[presentation=sheet]:max-w-none data-[presentation=sheet]:rounded-b-none`;
 const item =
-  "flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-sm leading-tight outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:cursor-default data-disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0";
+  "flex min-h-9 items-center gap-2 rounded-md px-2.5 py-2 text-sm leading-tight outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:cursor-default data-disabled:opacity-60 [&_.lucide]:size-4 [&_svg]:shrink-0";
 
 export function SpaAccountMenu() {
   const t = useTranslations("shell");
@@ -102,11 +103,12 @@ export function SpaAccountMenu() {
       </div>
       <MenuTrigger
         ref={trigger}
+        disabled={theme === null}
         aria-busy={loggingOut || changingLanguage || undefined}
         aria-label={t("account.label")}
         aria-description={name.trim() || undefined}
         data-testid="spa-account-trigger"
-        className={`${avatar} relative cursor-pointer hover:bg-primary/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none data-open:bg-primary/20`}
+        className={`${avatar} relative hover:bg-primary/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none data-open:bg-primary/20`}
       >
         <span aria-hidden="true">{initials}</span>
         {loggingOut && (
@@ -169,7 +171,7 @@ export function SpaAccountMenu() {
                 <span className="min-w-0 flex-1 wrap-anywhere">
                   {t("themeSwitcher.followDevice")}
                 </span>
-                <MenuItemIndicator>
+                <MenuItemIndicator className="static shrink-0 text-primary">
                   <CheckIcon aria-hidden />
                 </MenuItemIndicator>
               </MenuRadioItem>
@@ -183,7 +185,7 @@ export function SpaAccountMenu() {
                 >
                   <ThemeSwatch value={value} />
                   <span className="min-w-0 flex-1 wrap-anywhere">{label}</span>
-                  <MenuItemIndicator>
+                  <MenuItemIndicator className="static shrink-0 text-primary">
                     <CheckIcon aria-hidden />
                   </MenuItemIndicator>
                 </MenuRadioItem>
@@ -211,7 +213,7 @@ export function SpaAccountMenu() {
                 void changeLanguage(code, () => trigger.current)
               }
             >
-              {languages.map(({ code, nativeName }) => (
+              {languages.map(({ code, nativeName, countryCode }) => (
                 <MenuRadioItem
                   key={code}
                   value={code}
@@ -220,10 +222,11 @@ export function SpaAccountMenu() {
                   data-testid={`spa-account-language-${code}`}
                   lang={code}
                 >
+                  <CountryFlag code={countryCode} />
                   <span className="min-w-0 flex-1 wrap-anywhere">
                     {nativeName}
                   </span>
-                  <MenuItemIndicator>
+                  <MenuItemIndicator className="static shrink-0 text-primary">
                     <CheckIcon aria-hidden />
                   </MenuItemIndicator>
                 </MenuRadioItem>

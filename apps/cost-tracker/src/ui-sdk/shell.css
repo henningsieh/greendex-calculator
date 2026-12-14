@@ -1,3 +1,45 @@
+/* SPA interaction contract. Include in-place SDK menus, dialogs and toasts.
+ * Keep text selection, editable fields and the panel resize grip native. */
+[data-spa-root]
+  :where(
+    a,
+    button,
+    label,
+    select,
+    summary,
+    input:is([type="checkbox"], [type="radio"], [type="button"], [type="submit"]),
+    [role="button"],
+    [role="tab"],
+    [role="option"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role^="menuitem"],
+    [role="combobox"]:not(input),
+    [role="link"],
+    [data-slot="tree-label"]
+  ):not([data-panel-edge]) {
+  cursor: default;
+  text-decoration: none;
+}
+
+[data-spa-root]
+  a[href]:not(
+    [href=""],
+    [href^="#"],
+    [aria-current="page"],
+    [aria-disabled="true"],
+    [download]
+  ) {
+  cursor: pointer;
+}
+
+[data-spa-root] a.link-prose[href] {
+  text-decoration: underline;
+  text-decoration-color: var(--brand);
+  text-underline-offset: 3px;
+}
+
 /* Workspace state is restored from its cookie. Settings uses the same controls
  * in a separate scope, inheriting the workspace width until resized locally. */
 [data-panel-trigger] {
