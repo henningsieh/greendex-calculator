@@ -39,9 +39,17 @@
       "settings": "Paramètres du compte",
       "signOut": "Se déconnecter",
       "signingOut": "Traitement…",
-      "label": "Compte"
+      "label": "Compte",
+      "logout": {
+        "action": "Se déconnecter",
+        "title": "Se déconnecter ?",
+        "description": "Vous pouvez vous reconnecter à Cost Tracker à tout moment.",
+        "pending": "Déconnexion en cours…",
+        "failed": "La déconnexion a échoué. Réessayez."
+      }
     },
     "themeSwitcher": {
+      "followDevice": "Utiliser le réglage de l’appareil",
       "label": "Thème de couleurs",
       "triggerFallback": "Thème",
       "ariaLabel": "Thème de couleurs : {theme}. Changer de thème",

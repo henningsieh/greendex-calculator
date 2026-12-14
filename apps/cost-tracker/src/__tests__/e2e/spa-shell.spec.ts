@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 
 import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
+import { LANGUAGE_CODES } from "@greendex/config/languages";
 import { db } from "@greendex/database";
 import { account, member, organization, user } from "@greendex/database/schema";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { hashPassword } from "better-auth/crypto";
 import { eq, inArray } from "drizzle-orm";
 
@@ -24,6 +25,20 @@ const partnerOnly = {
   password: randomUUID(),
 };
 registerPrivateValues(partnerOnly.password);
+
+// Compare fixture User data, not translated UI labels, without printing identity in failures.
+async function expectUserData(locator: Locator, value: string) {
+  await expect(locator).toBeVisible();
+  await expect
+    .poll(() =>
+      locator.evaluate((element, expected) => {
+        const rendered = document.createRange();
+        rendered.selectNodeContents(element);
+        return rendered.toString().trim() === expected;
+      }, value),
+    )
+    .toBe(true);
+}
 
 async function signIn(page: Page, email: string, password: string) {
   await page.goto("/login", { waitUntil: "domcontentloaded" });
@@ -75,6 +90,85 @@ test("sidebar hints follow hover and keyboard focus without moving it", async ({
   await page.keyboard.press("Escape");
   await expect(hint).toBeHidden();
   await expect(projects).toBeFocused();
+});
+
+test("changes the theme from the rail and keeps the selected palette across reloads", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/en-GB/app");
+  const avatar = page.getByTestId("spa-account-trigger");
+  const theme = page.getByTestId("spa-account-theme");
+  const violet = page.getByTestId("spa-account-theme-theme-erasmus-violet");
+  const system = page.getByTestId("spa-account-theme-system");
+  const root = page.locator("html");
+
+  await avatar.press("Enter");
+  await page.keyboard.press("ArrowDown");
+  await expect(theme).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(system).toBeFocused();
+  await expect(system).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("ArrowLeft");
+  await expect(theme).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await violet.click();
+  await expect(root).toHaveClass(/\btheme-erasmus-violet\b/);
+  await expect(avatar).toBeFocused();
+  await expect(page).toHaveURL(/\/en-GB\/app$/);
+
+  await page.reload();
+  await avatar.click();
+  await theme.hover();
+  await expect(violet).toHaveAttribute("aria-checked", "true");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(root).toHaveClass(/\btheme-erasmus-violet\b/);
+  await system.click();
+  await expect(root).toHaveClass(/\btheme-erasmus-dark\b/);
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(root).toHaveClass(/\btheme-erasmus-light\b/);
+
+  await avatar.focus();
+  await page.keyboard.press("d");
+  await avatar.press("Enter");
+  await theme.hover();
+  await expect(
+    page.getByTestId("spa-account-theme-theme-erasmus-dark"),
+  ).toHaveAttribute("aria-checked", "true");
+});
+
+test.describe("narrow touch screen", () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 660 } });
+
+  test("offers all languages and preserves the route, query and fragment when switching", async ({
+    page,
+  }) => {
+    await page.goto("/en-GB/app?keep=one&keep=two#work");
+    const avatar = page.getByTestId("spa-account-trigger");
+    const language = page.getByTestId("spa-account-language");
+    const option = (code: string) =>
+      page
+        .getByRole("menuitemradio")
+        .and(page.getByTestId(`spa-account-language-${code}`));
+
+    await avatar.tap();
+    await language.tap();
+    await expect(page.getByRole("menuitemradio")).toHaveCount(
+      LANGUAGE_CODES.length,
+    );
+    for (const code of LANGUAGE_CODES) {
+      await expect(option(code)).toHaveAttribute("lang", code);
+    }
+    await expect(option("en-GB")).toHaveAttribute("aria-checked", "true");
+    await expect(option("de")).toBeInViewport();
+    await option("de").tap();
+    await expect(page).toHaveURL(/\/de\/app\?keep=one&keep=two#work$/);
+
+    await avatar.tap();
+    await language.tap();
+    await expect(option("de")).toHaveAttribute("aria-checked", "true");
+    await expect(option("en-GB")).toHaveAttribute("aria-checked", "false");
+  });
 });
 
 test("choosing Projekte fills the context column and the middle", async ({
@@ -159,6 +253,105 @@ test.describe("an Organization that hosts nothing", () => {
       .delete(organization)
       .where(eq(organization.id, partnerOnly.organizationId));
     await db.delete(user).where(inArray(user.id, [partnerOnly.id]));
+  });
+
+  test("shows the signed-in User on the rail and marks Account settings as current", async ({
+    page,
+  }) => {
+    await signIn(page, partnerOnly.email, partnerOnly.password);
+    await page.goto("/en-GB/app");
+    const avatar = page.getByTestId("spa-account-trigger");
+    const settings = page.getByTestId("spa-account-settings");
+    await expectUserData(avatar, "SS");
+    await avatar.press("Enter");
+    await expect(settings).toBeFocused();
+    await expectUserData(
+      page.getByTestId("spa-account-name"),
+      "SPA Shell Partner",
+    );
+    await expectUserData(
+      page.getByTestId("spa-account-email"),
+      partnerOnly.email,
+    );
+    const destinationLinks = page
+      .getByRole("menuitem")
+      .and(page.locator("[href]"));
+    await expect(destinationLinks).toHaveCount(1);
+    await expect(settings).not.toHaveAttribute("aria-current", "page");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/en-GB\/app\/settings$/);
+    await avatar.click();
+    await expect(settings).toHaveAttribute("aria-current", "page");
+    await page.keyboard.press("Escape");
+    await expect(avatar).toBeFocused();
+  });
+
+  test("confirms logout, stays signed in after a failure, and retries to the localized landing page", async ({
+    page,
+  }) => {
+    await signIn(page, partnerOnly.email, partnerOnly.password);
+    await page.goto("/de/app");
+    let requests = 0;
+    let releaseFirstRequest!: () => void;
+    const firstRequest = new Promise<void>((resolve) => {
+      releaseFirstRequest = resolve;
+    });
+    await page.route("**/api/rpc/authentication/signOut", async (route) => {
+      requests += 1;
+      if (requests === 1) {
+        await firstRequest;
+        await route.fulfill({ status: 500, json: {} });
+      } else {
+        await route.continue();
+      }
+    });
+
+    const avatar = page.getByTestId("spa-account-trigger");
+    const logout = page.getByTestId("spa-account-logout");
+    const dialog = page.getByRole("dialog");
+    const cancel = dialog.getByTestId("confirm-dialog-cancel");
+    const execute = dialog.getByTestId("confirm-dialog-execute");
+
+    await avatar.press("Enter");
+    await page.keyboard.press("End");
+    await expect(logout).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeHidden();
+    await expect(avatar).toBeFocused();
+    expect(requests).toBe(0);
+
+    await avatar.click();
+    await logout.click();
+    await execute.click();
+    try {
+      await expect(dialog).toBeHidden();
+      await expect(avatar).toHaveAttribute("aria-busy", "true");
+      await expect.poll(() => requests).toBe(1);
+      await avatar.click();
+      await expect(logout).toBeDisabled();
+      await logout.press("Enter");
+      await expect(dialog).toBeHidden();
+      expect(requests).toBe(1);
+      await page.keyboard.press("Escape");
+    } finally {
+      releaseFirstRequest();
+    }
+
+    await expect(page.getByTestId("spa-notification")).toHaveAttribute(
+      "data-type",
+      "error",
+    );
+    await expect(page).toHaveURL(/\/de\/app$/);
+    await avatar.click();
+    await expect(logout).toBeEnabled();
+    await logout.click();
+    await execute.click();
+    await expect(page).toHaveURL(/\/de\/?$/);
+    expect(requests).toBe(2);
+    await page.goto("/de/app");
+    await expect(page).toHaveURL(/\/login(?:\?|$)/);
   });
 
   test("sees no Claim Reviews destination", async ({ page }) => {

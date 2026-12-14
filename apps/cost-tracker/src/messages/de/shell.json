@@ -39,9 +39,17 @@
       "settings": "Kontoeinstellungen",
       "signOut": "Abmelden",
       "signingOut": "Wird ausgeführt…",
-      "label": "Konto"
+      "label": "Konto",
+      "logout": {
+        "action": "Abmelden",
+        "title": "Abmelden?",
+        "description": "Du kannst dich jederzeit wieder bei Cost Tracker anmelden.",
+        "pending": "Abmeldung läuft…",
+        "failed": "Abmeldung fehlgeschlagen. Bitte versuche es erneut."
+      }
     },
     "themeSwitcher": {
+      "followDevice": "Geräteeinstellung verwenden",
       "label": "Farbschema",
       "triggerFallback": "Theme",
       "ariaLabel": "Farbschema: {theme}. Theme wechseln",

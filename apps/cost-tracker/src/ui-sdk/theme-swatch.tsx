@@ -2,10 +2,7 @@ import { cn } from "cn";
 
 import { THEMES } from "@/lib/themes";
 
-/* Central theme preview dot. Single source of truth for how a theme looks
-   in every picker (header switcher, user-settings Appearance): amplified
-   stage-hue swatch from the theme registry, ring-delineated so dark dots
-   read on dark menus and light dots on light menus. */
+/** The ring keeps the registry's preview colors visible against similar menu backgrounds. */
 export function ThemeSwatch({
   value,
   className,

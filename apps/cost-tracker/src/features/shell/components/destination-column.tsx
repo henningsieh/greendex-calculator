@@ -1,10 +1,10 @@
 import { getTranslations } from "@greendex/i18n/server";
-import { Settings2Icon } from "lucide-react";
 
 import {
   DestinationLink,
   SidebarLink,
 } from "@/features/shell/components/destination-link";
+import { SpaAccountMenu } from "@/features/shell/components/spa/account-menu";
 import type { Destination } from "@/features/shell/types";
 import { StarWreath } from "@/ui-sdk/star-wreath";
 
@@ -38,9 +38,7 @@ export async function DestinationColumn({
         })}
       </ul>
 
-      <SidebarLink href="/app/settings" label={t("account.settings")}>
-        <Settings2Icon aria-hidden="true" className="size-5" />
-      </SidebarLink>
+      <SpaAccountMenu />
     </nav>
   );
 }

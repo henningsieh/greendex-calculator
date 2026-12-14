@@ -17,6 +17,7 @@ import {
 import { SidebarMenuButton } from "@/components/ui/sidebar";
 import { useSignOut } from "@/features/authentication/hooks/use-sign-out";
 import type { UserSummary } from "@/features/authentication/types";
+import { userInitials } from "@/features/authentication/user-initials";
 import { usePathname } from "@/lib/i18n/routing";
 import { Link } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
@@ -30,19 +31,6 @@ interface AccountMenuProps extends UserSummary {
   /** Stock Button variant; layout-only className may be added separately. */
   variant?: ComponentProps<typeof Button>["variant"];
   className?: string;
-}
-
-function getInitials(name: string) {
-  const initials = name
-    .trim()
-    .split(/\s+/)
-    .map((part) => part[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-
-  return initials || "?";
 }
 
 /**
@@ -94,7 +82,7 @@ export function AccountMenu({
             aria-hidden="true"
             className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/12 text-xs font-semibold text-primary"
           >
-            {getInitials(name)}
+            {userInitials(name)}
           </span>
           <span
             className={cn(

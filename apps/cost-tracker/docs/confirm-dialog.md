@@ -37,6 +37,10 @@ The optional `body` accepts rich content, including named controls such as a req
 </ConfirmationTrigger>
 ```
 
+## Account menu
+
+Log out uses the shared dialog with Cancel and Log out actions. Closing or cancelling never sends a sign-out request. Focus returns to the rail avatar, and the menu owns pending feedback and retry after confirmation.
+
 ## Project workspace
 
 In `/app`, archive, reopen, Project Partnership removal, Project Participation removal and Group Organizer revocation all use the shared dialog. Reopening requires a non-blank reason. The dialog closes before the write; the workspace reports progress and outcomes through SPA notifications and prevents duplicate writes while pending. If reopening fails, opening the confirmation again restores the submitted reason for retry.

@@ -2,8 +2,7 @@
 
 import { useTranslations } from "@greendex/i18n/client";
 import { MonitorIcon } from "lucide-react";
-import { useTheme } from "next-themes";
-import { useId, useSyncExternalStore } from "react";
+import { useId } from "react";
 
 import {
   Field,
@@ -18,15 +17,8 @@ import {
   themeShortcutKey,
   useThemeShortcutPreference,
 } from "@/lib/theme-shortcut";
-import { THEMES, isThemeValue, type ThemeValue } from "@/lib/themes";
-
-const subscribeToHydration = () => () => undefined;
-
-function themeChoice(theme: string | undefined) {
-  if (theme === "light") return "theme-erasmus-light";
-  if (theme === "dark") return "theme-erasmus-dark";
-  return isThemeValue(theme) ? theme : "system";
-}
+import { THEMES, type ThemeValue } from "@/lib/themes";
+import { useThemePreference } from "@/lib/use-theme-preference";
 
 function ThemePreview({ theme }: { theme: ThemeValue }) {
   return (
@@ -60,15 +52,10 @@ function ThemePreview({ theme }: { theme: ThemeValue }) {
 
 export function ThemeSettings() {
   const t = useTranslations("settings.theme");
-  const mounted = useSyncExternalStore(
-    subscribeToHydration,
-    () => true,
-    () => false,
-  );
-  const { setTheme, theme, systemTheme } = useTheme();
+  const { setTheme, theme, systemTheme } = useThemePreference();
   const [shortcutEnabled, setShortcutEnabled] = useThemeShortcutPreference();
   const id = useId();
-  const selectedTheme = mounted ? themeChoice(theme) : "";
+  const selectedTheme = theme ?? "";
 
   return (
     <div className="@container flex max-w-3xl min-w-0 flex-col gap-8">
@@ -82,11 +69,9 @@ export function ThemeSettings() {
         <RadioGroup
           aria-labelledby={`${id}-theme`}
           className="@sm:grid-cols-2"
-          disabled={!mounted}
+          disabled={theme === null}
           value={selectedTheme}
-          onValueChange={(value) => {
-            if (value === "system" || isThemeValue(value)) setTheme(value);
-          }}
+          onValueChange={setTheme}
         >
           <FieldLabel htmlFor={`${id}-system`} className="@sm:col-span-2">
             <Field orientation="horizontal">

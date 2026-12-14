@@ -39,9 +39,17 @@
       "settings": "Nastavitve računa",
       "signOut": "Odjava",
       "signingOut": "Obdelovanje…",
-      "label": "Račun"
+      "label": "Račun",
+      "logout": {
+        "action": "Odjava",
+        "title": "Odjava?",
+        "description": "V Cost Tracker se lahko kadar koli znova prijavite.",
+        "pending": "Odjava poteka…",
+        "failed": "Odjava ni uspela. Poskusite znova."
+      }
     },
     "themeSwitcher": {
+      "followDevice": "Uporabite nastavitev naprave",
       "label": "Barvna tema",
       "triggerFallback": "Tema",
       "ariaLabel": "Barvna tema: {theme}. Preklopi temo",

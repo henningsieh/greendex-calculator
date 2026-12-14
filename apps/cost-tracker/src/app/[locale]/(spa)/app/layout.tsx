@@ -9,7 +9,10 @@ import { SpaNotifications } from "@/features/shell/components/notifications";
 import { PanelOpenTrigger } from "@/features/shell/components/panel-controls";
 import { ShellSkeleton } from "@/features/shell/components/shell-skeleton";
 import { SidePanel } from "@/features/shell/components/side-panel";
+import { AccountIdentityProvider } from "@/features/shell/components/spa/account-identity";
+import { SpaLanguagePreferenceProvider } from "@/features/shell/components/spa/language-preference";
 import { resolveDestinations } from "@/features/shell/destinations";
+import { requireSession } from "@/lib/session";
 import {
   getQueryClient,
   HydrateClient,
@@ -38,9 +41,11 @@ export default function SpaAppLayout({
     <Suspense fallback={<ShellSkeleton />}>
       <SpaNotifications>
         <ConfirmationProvider>
-          <ShellBoundary context={context} panel={panel}>
-            {children}
-          </ShellBoundary>
+          <SpaLanguagePreferenceProvider>
+            <ShellBoundary context={context} panel={panel}>
+              {children}
+            </ShellBoundary>
+          </SpaLanguagePreferenceProvider>
         </ConfirmationProvider>
       </SpaNotifications>
     </Suspense>
@@ -59,38 +64,43 @@ async function ShellBoundary({
   await connection();
   const queryClient = getQueryClient();
   const t = await getTranslations("shell");
-  const [availability, panelState] = await Promise.all([
+  const [availability, panelState, { user }] = await Promise.all([
     resolveDestinationAvailability(queryClient),
     readShellPanelPreference(),
+    requireSession(),
   ]);
 
   return (
-    <div
-      data-shell="region"
-      data-panel={panelState.open ? "open" : "closed"}
-      data-panel-expanded={panelState.expanded ? "true" : "false"}
-      style={{ "--panel-width": `${panelState.width}px` } as React.CSSProperties}
-      className="flex h-svh w-full overflow-hidden bg-background text-foreground"
-    >
-      <DestinationColumn entries={resolveDestinations(availability)} />
+    <AccountIdentityProvider user={{ name: user.name, email: user.email }}>
+      <div
+        data-shell="region"
+        data-panel={panelState.open ? "open" : "closed"}
+        data-panel-expanded={panelState.expanded ? "true" : "false"}
+        style={
+          { "--panel-width": `${panelState.width}px` } as React.CSSProperties
+        }
+        className="flex h-svh w-full overflow-hidden bg-background text-foreground"
+      >
+        <DestinationColumn entries={resolveDestinations(availability)} />
 
-      <HydrateClient client={queryClient}>
-        <div className="relative flex min-w-0 flex-1">
-          {context}
-          <main
-            data-shell-region="work"
-            data-work="region"
-            className="relative min-w-0 flex-1 overflow-y-auto"
-          >
-            {children}
-            <PanelOpenTrigger />
-          </main>
+        <HydrateClient client={queryClient}>
+          <div className="relative flex min-w-0 flex-1">
+            {context}
+            <main
+              data-shell-region="work"
+              data-work="region"
+              className="relative min-w-0 flex-1 overflow-y-auto"
+            >
+              {children}
+              <PanelOpenTrigger />
+            </main>
 
-          <SidePanel state={panelState} panelTitle={t("panel.title")}>
-            {panel}
-          </SidePanel>
-        </div>
-      </HydrateClient>
-    </div>
+            <SidePanel state={panelState} panelTitle={t("panel.title")}>
+              {panel}
+            </SidePanel>
+          </div>
+        </HydrateClient>
+      </div>
+    </AccountIdentityProvider>
   );
 }

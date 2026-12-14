@@ -39,9 +39,17 @@
       "settings": "Account settings",
       "signOut": "Sign out",
       "signingOut": "Working…",
-      "label": "Account"
+      "label": "Account",
+      "logout": {
+        "action": "Log out",
+        "title": "Log out?",
+        "description": "You can sign back in to Cost Tracker at any time.",
+        "pending": "Logging out…",
+        "failed": "Could not log out. Please try again."
+      }
     },
     "themeSwitcher": {
+      "followDevice": "Follow device",
       "label": "Color theme",
       "triggerFallback": "Theme",
       "ariaLabel": "Color theme: {theme}. Switch theme",
