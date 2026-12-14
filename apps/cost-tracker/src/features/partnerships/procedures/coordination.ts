@@ -6,9 +6,10 @@ import {
   partnerCoordinatorAssignmentsTable as assignments,
   projectPartnerOrganizationsTable as partnerships,
   projectsTable as projects,
+  user,
 } from "@greendex/database/schema";
 import { openapi } from "@orpc/openapi";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { requireCostTrackerRole } from "@/features/organizations/roles";
@@ -94,6 +95,24 @@ export async function requirePartnerCoordination(
     return { ...scope, organizationManager: false };
   }
   throw situation.partnerCoordinationRequired();
+}
+
+/** Only show managers assignments for current members of this Partner Organization. */
+export async function readPartnerOrganizers(
+  scope: Awaited<ReturnType<typeof requirePartnerCoordination>>,
+  partnershipId: string,
+) {
+  if (!scope.organizationManager) return null;
+  return db
+    .selectDistinct({ userId: user.id, name: user.name, email: user.email })
+    .from(assignments)
+    .innerJoin(user, eq(user.id, assignments.userId))
+    .innerJoin(
+      member,
+      and(eq(member.organizationId, scope.partnerId), eq(member.userId, user.id)),
+    )
+    .where(eq(assignments.partnershipId, partnershipId))
+    .orderBy(asc(user.name), asc(user.id));
 }
 
 /** Organization owners/admins appoint and revoke Partner coordinators without altering roles. */

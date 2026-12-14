@@ -56,6 +56,9 @@
       }
     },
     "groupOrganizer": {
+      "add": "Groepsorganisator toevoegen",
+      "empty": "Er zijn nog geen groepsorganisatoren toegewezen.",
+      "noneAvailable": "Er zijn geen andere geschikte leden in deze organisatie.",
       "loadingUsers": "Geregistreerde gebruikers laden…",
       "unavailable": "Beheer van groepsorganisatoren is niet beschikbaar",
       "retryUsers": "Opnieuw proberen",

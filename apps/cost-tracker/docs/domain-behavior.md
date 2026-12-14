@@ -34,6 +34,10 @@ Participant-only Memberships are read-only for Project management: neither the U
 - Eligibility inspection and replay remain server-authoritative. Only an Organization Owner can redeem or recover a completed setup. Replaying successful setup creates no duplicate Partnership or Membership. Setup never grants Hosting Organization Membership.
 - Completion does not silently change an unrelated acting Organization. The User explicitly selects the Partner through Better Auth. One protected-context refresh completes before a separate Project navigation becomes available in the original session. Missing or refused context selection leaves Project navigation unavailable.
 
+## Group Organizers
+
+The Project overview and management panel count explicit assignments to the current Project Partnership, not everyone eligible to coordinate it. Partner Organization Owners and Admins see assigned members with **Revoke**. **Add Group Organizer** lists only unassigned Owners, Admins and Project Coordinators from that Organization. Archived Projects are read-only. Assigning or revoking does not change Membership roles or Organization-wide authority.
+
 ## Journeys and transport
 
 - Exactly one Participant Journey is permitted per Project Participation in the MVP. A Partner-side Project Coordinator records origin, destination, trip type (`one-way` or `round-trip`), and Erasmus Distance-Calculator distance for funding-band selection. The journey is shared with Calculator, not a cost record.

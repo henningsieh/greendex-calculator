@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 test("the register and shortcuts have independent controls while the list loads", async ({
   page,
@@ -190,6 +190,47 @@ test("partner shortcuts share the list and participation links stay in the SPA",
   );
   const pageErrors: Error[] = [];
   page.on("pageerror", (error) => pageErrors.push(error));
+  await mockPartnerProject(page);
+  await page.route("**/api/rpc/participations/listPartnership", (route) =>
+    route.fulfill({
+      json: {
+        json: {
+          organizationNames: { partner: "Partner" },
+          participations: [
+            { id: "person", displayName: "Example", email: null, country: "FR" },
+          ],
+          invitations: [],
+          registrationLinks: [],
+          organizerCount: null,
+          organizers: null,
+          projectArchived: false,
+        },
+      },
+    }),
+  );
+  await page.getByTestId("register-partner").click();
+  const register = page.getByTestId("projects-index");
+  await register
+    .getByRole("table")
+    .locator('a[href$="/partner-project?panel=people"]')
+    .click();
+  await expect(page).toHaveURL(/\/app\/projects\/partner-project\?panel=people$/);
+  await expect(
+    page.getByTestId("project-detail").getByTestId("project-status"),
+  ).toHaveAttribute("data-status", "ready");
+  await expect(page.getByTestId("partner-person")).toBeVisible();
+  await page.getByTestId("people-search").fill("zzzz");
+  await expect(page.getByTestId("partner-person")).toHaveCount(0);
+  await page.getByTestId("manage-tab").click();
+  await expect(page.getByTestId("manage-invitations")).toBeVisible();
+  await expect(page.getByTestId("add-registered")).toHaveCount(0);
+  await expect(page.getByTestId("manage-organizers")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId("partner-person")).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
+async function mockPartnerProject(page: Page) {
   const date = "2026-03-01T00:00:00.000Z";
   await page.route("**/api/rpc/projects/get", (route) =>
     route.fulfill({
@@ -223,41 +264,116 @@ test("partner shortcuts share the list and participation links stay in the SPA",
       },
     }),
   );
+}
+
+test("Group Organizers separate assignments from eligible members and refresh both counts", async ({
+  page,
+}) => {
+  const { user, session } = await (
+    await page.request.get("/api/auth/get-session")
+  ).json();
+  const members = ["owner", "coordinator", "participant"].map((role) => ({
+    userId: role,
+    role,
+    name: role,
+    email: `${role}@example.invalid`,
+  }));
+  const assigned = new Set(["owner"]);
+  const writes: string[] = [];
+  await mockPartnerProject(page);
+  await page.route("**/api/rpc/duplicateReviews/list", (route) =>
+    route.fulfill({ json: { json: [] } }),
+  );
+  await page.route("**/api/rpc/organizations/listMembers", (route) =>
+    route.fulfill({ json: { json: { members } } }),
+  );
   await page.route("**/api/rpc/participations/listPartnership", (route) =>
     route.fulfill({
       json: {
         json: {
           organizationNames: { partner: "Partner" },
-          participations: [
-            { id: "person", displayName: "Example", email: null, country: "FR" },
-          ],
+          participations: [],
           invitations: [],
           registrationLinks: [],
-          organizerCount: null,
           projectArchived: false,
+          entryContext: {
+            userId: user.id,
+            partnerOrganizationId: session.activeOrganizationId,
+            hostOrganizationId: "host",
+            assignedCoordinator: false,
+          },
+          organizers: members.filter((member) => assigned.has(member.userId)),
+          organizerCount: assigned.size,
         },
       },
     }),
   );
-  await page.getByTestId("register-partner").click();
-  const register = page.getByTestId("projects-index");
-  await register
-    .getByRole("table")
-    .locator('a[href$="/partner-project?panel=people"]')
-    .click();
-  await expect(page).toHaveURL(/\/app\/projects\/partner-project\?panel=people$/);
-  await expect(
-    page.getByTestId("project-detail").getByTestId("project-status"),
-  ).toHaveAttribute("data-status", "ready");
-  await expect(page.getByTestId("partner-person")).toBeVisible();
-  await page.getByTestId("people-search").fill("zzzz");
-  await expect(page.getByTestId("partner-person")).toHaveCount(0);
+  await page.route(
+    "**/api/rpc/projectPartnerships/{assignPartnerCoordinator,removePartnerCoordinator}",
+    (route) => {
+      const request = route.request();
+      const { userId, partnershipId } = request.postDataJSON().json;
+      expect(partnershipId).toBe("assigned-partnership");
+      const add = request.url().endsWith("/assignPartnerCoordinator");
+      writes.push(`${add ? "assign" : "revoke"}:${userId}`);
+      if (add) assigned.add(userId);
+      else assigned.delete(userId);
+      return route.fulfill({
+        json: { json: add ? { assigned: true } : { removed: true } },
+      });
+    },
+  );
+  await page.goto("/app/projects/partner-project?panel=people");
   await page.getByTestId("manage-tab").click();
-  await expect(page.getByTestId("manage-invitations")).toBeVisible();
-  await expect(page.getByTestId("add-registered")).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByTestId("partner-person")).toBeVisible();
-  expect(pageErrors).toEqual([]);
+  const manage = page.getByTestId("manage-organizers");
+  await manage.click();
+  const rows = page.getByTestId("assigned-organizer");
+  const candidates = page.getByTestId("organizer-candidate");
+  async function expectCount(count: number) {
+    await expect(rows).toHaveCount(count);
+    await expect(manage.locator("[data-count]")).toHaveAttribute(
+      "data-count",
+      String(count),
+    );
+    await expect(page.getByTestId("organizer-summary")).toHaveAttribute(
+      "data-count",
+      String(count),
+    );
+    await expect(rows.getByRole("button")).toHaveCount(count);
+  }
+  await expectCount(1);
+  await expect(candidates).toHaveCount(0);
+  await page.getByTestId("add-organizer").click();
+  await expect(candidates).toHaveCount(1);
+  await expect(candidates.getByRole("button")).toHaveCount(1);
+  const search = page.getByTestId("partner-tools").getByRole("textbox");
+  await search.fill("participant@example.invalid");
+  await expect(candidates).toHaveCount(0);
+  await search.fill("coordinator@example.invalid");
+  await candidates.getByRole("button").click();
+  await expectCount(2);
+  await expect(page.getByTestId("add-organizer")).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  await page.getByTestId("add-organizer").click();
+  await expect(candidates).toHaveCount(0);
+  await rows.last().getByRole("button").click();
+  await page.getByTestId("confirm-dialog-cancel").click();
+  expect(writes).toEqual(["assign:coordinator"]);
+  await rows.last().getByRole("button").click();
+  await page.getByTestId("confirm-dialog-execute").click();
+  await expectCount(1);
+  await expect(candidates).toHaveCount(1);
+  await rows.getByRole("button").click();
+  await page.getByTestId("confirm-dialog-execute").click();
+  await expectCount(0);
+  await expect(candidates).toHaveCount(2);
+  expect(writes).toEqual([
+    "assign:coordinator",
+    "revoke:coordinator",
+    "revoke:owner",
+  ]);
 });
 
 test("register panels retarget an interrupted close and respect keyboard and reduced motion", async ({

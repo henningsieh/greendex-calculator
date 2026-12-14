@@ -56,6 +56,9 @@
       }
     },
     "groupOrganizer": {
+      "add": "Ajouter un responsable de groupe",
+      "empty": "Aucun responsable de groupe désigné.",
+      "noneAvailable": "Aucun autre membre de cette organisation ne peut être désigné.",
       "loadingUsers": "Chargement des utilisateurs enregistrés…",
       "unavailable": "Gestion des responsables de groupe indisponible",
       "retryUsers": "Réessayer",
