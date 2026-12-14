@@ -1,11 +1,11 @@
 import "server-only";
 import type { QueryClient } from "@tanstack/react-query";
-import { unstable_rethrow } from "next/navigation";
 
 import { canViewPartnerNetwork } from "@/features/organizations/access";
 import { getProjectAvailableScopesQueryOptions } from "@/features/projects/list-query-options";
 import type { DestinationAvailability } from "@/features/shell/types";
 import { orpc } from "@/lib/orpc/orpc";
+import { rethrowRenderControlFlow } from "@/lib/orpc/render-errors";
 import { getSession } from "@/lib/session";
 
 const NO_DESTINATIONS: DestinationAvailability = {
@@ -60,7 +60,7 @@ async function guard<T>(check: () => Promise<T>, fallback: T): Promise<T> {
   try {
     return await check();
   } catch (error) {
-    unstable_rethrow(error);
+    rethrowRenderControlFlow(error);
     console.error("Destination gate lookup failed", { error });
     return fallback;
   }
