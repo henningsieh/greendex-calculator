@@ -309,12 +309,74 @@ test("register panels retarget an interrupted close and respect keyboard and red
   await expect(panel).toHaveCount(0);
 });
 
-test("project actions respect lifecycle permissions and return keyboard focus", async ({
+test("removing a Project Partnership requires a decision before updating the workspace", async ({
+  page,
+}) => {
+  const partnershipId = "confirmation-fixture";
+  let removed = false;
+  await page.route("**/api/rpc/projects/get", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.json.archived = false;
+    body.json.partnerOrganizations = removed
+      ? []
+      : [
+          {
+            id: partnershipId,
+            organizationId: "confirmation-partner",
+            organizationName: "Confirmation fixture",
+            assignedAt: "2026-03-01T00:00:00.000Z",
+            claimStatus: null,
+          },
+        ];
+    body.meta = (body.meta ?? []).filter(
+      ([, field]: [string, string]) => field !== "partnerOrganizations",
+    );
+    if (!removed)
+      body.meta.push(["date", "partnerOrganizations", 0, "assignedAt"]);
+    await route.fulfill({ json: body });
+  });
+  const writes: unknown[] = [];
+  await page.route("**/api/rpc/projectPartnerships/remove", (route) => {
+    writes.push(route.request().postDataJSON().json);
+    removed = true;
+    return route.fulfill({ json: { json: {} } });
+  });
+  await page.goto("/app/projects");
+  await page
+    .getByTestId("project-list-row")
+    .and(page.locator('[data-scope="hosted"]'))
+    .first()
+    .click();
+  await page.getByTestId("project-actions").click();
+  await page.getByTestId("project-open-management").click();
+  const trigger = page.getByTestId("remove-project-partnership");
+  const dialog = page.getByRole("dialog");
+  const cancel = dialog.getByTestId("confirm-dialog-cancel");
+  await trigger.press("Enter");
+  await expect(cancel).toBeFocused();
+  await cancel.click();
+  await expect(trigger).toBeFocused();
+  expect(writes).toEqual([]);
+
+  await trigger.click();
+  await dialog.getByTestId("confirm-dialog-execute").click();
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toHaveCount(0);
+  await expect(page.getByTestId("spa-notification")).toHaveAttribute(
+    "data-type",
+    "success",
+  );
+  expect(writes).toEqual([{ id: partnershipId }]);
+});
+
+test("project lifecycle confirms before writing and keeps a failed reopen reason for retry", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1500, height: 940 });
   let status: "ready" | "archived" = "ready";
   const writes: string[] = [];
+  const reopenReasons: string[] = [];
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
     release = resolve;
@@ -334,6 +396,12 @@ test("project actions respect lifecycle permissions and return keyboard focus", 
     await gate;
     const method = route.request().url().split("/").at(-1)!;
     writes.push(method);
+    if (method === "reopen") {
+      reopenReasons.push(route.request().postDataJSON().json.reason);
+      if (reopenReasons.length === 1) {
+        return route.fulfill({ status: 500, json: {} });
+      }
+    }
     status = method === "archive" ? "archived" : "ready";
     return route.fulfill({ json: { json: {} } });
   });
@@ -345,14 +413,16 @@ test("project actions respect lifecycle permissions and return keyboard focus", 
     .click();
   const trigger = page.getByTestId("project-actions");
   const lifecycle = page.getByTestId("project-lifecycle");
-  const confirm = page.getByTestId("project-confirm");
   const dialog = page.getByRole("dialog");
+  const confirm = dialog.getByTestId("confirm-dialog-execute");
+  const cancel = dialog.getByTestId("confirm-dialog-cancel");
   await expect(page.getByTestId("agreement-version")).toBeVisible();
   await trigger.press("Enter");
   await page.keyboard.press("End");
   await expect(lifecycle).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(dialog).toBeVisible();
+  await expect(cancel).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
   expect(writes).toEqual([]);
@@ -361,10 +431,13 @@ test("project actions respect lifecycle permissions and return keyboard focus", 
   const notification = page.getByTestId("spa-notification");
   await confirm.click();
   try {
-    await expect(confirm).toHaveAttribute("aria-busy", "true");
+    await expect(dialog).toBeHidden();
     await expect(notification).toHaveAttribute("data-type", "loading");
-    await expect(dialog.getByRole("status")).toHaveCount(0);
     await expect(notification).toBeInViewport();
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await expect(lifecycle).toBeDisabled();
+    await page.keyboard.press("Escape");
   } finally {
     release();
   }
@@ -378,14 +451,39 @@ test("project actions respect lifecycle permissions and return keyboard focus", 
   ).toHaveAttribute("data-status", "archived");
   await trigger.click();
   await lifecycle.click();
+  const reason = dialog.getByRole("textbox");
   await expect(confirm).toBeDisabled();
-  await dialog.getByRole("textbox").fill("   ");
+  await reason.fill("   ");
   await expect(confirm).toBeDisabled();
-  await dialog.getByRole("textbox").fill("Administration");
+  await reason.fill("Cancelled reason");
   await expect(confirm).toBeEnabled();
-  await page.keyboard.press("Escape");
+  await cancel.click();
   await expect(trigger).toBeFocused();
   expect(writes).toEqual(["archive"]);
+
+  await trigger.click();
+  await lifecycle.click();
+  await expect(reason).toHaveValue("");
+  await reason.fill("  Administration  ");
+  await confirm.click();
+  await expect(dialog).toBeHidden();
+  await expect(notification).toHaveAttribute("data-type", "error");
+  await expect(
+    page.getByTestId("project-detail").getByTestId("project-status"),
+  ).toHaveAttribute("data-status", "archived");
+  await notification.getByRole("button").click();
+  await trigger.click();
+  await expect(lifecycle).toBeEnabled();
+  await lifecycle.click();
+  await expect(reason).toHaveValue("  Administration  ");
+  await confirm.click();
+  await expect(dialog).toBeHidden();
+  await expect(notification).toHaveAttribute("data-type", "success");
+  await expect(
+    page.getByTestId("project-detail").getByTestId("project-status"),
+  ).toHaveAttribute("data-status", "ready");
+  expect(writes).toEqual(["archive", "reopen", "reopen"]);
+  expect(reopenReasons).toEqual(["Administration", "Administration"]);
   await page
     .getByTestId("project-detail")
     .locator("a[href$='/app/projects']")

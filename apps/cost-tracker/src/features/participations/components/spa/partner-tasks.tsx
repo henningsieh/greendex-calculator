@@ -15,7 +15,7 @@ import { ListButton } from "@/ui-sdk/list-controls";
 
 import {
   Disclosure,
-  Confirm,
+  ConfirmRemovalButton,
   field,
   LoadError,
   primary,
@@ -218,9 +218,11 @@ export function Organizers({ partnershipId, editable }: Scope) {
                 >
                   {t("groupOrganizer.assign")}
                 </ListButton>
-                <Confirm
+                <ConfirmRemovalButton
                   pending={action.isPending}
                   label={t("groupOrganizer.revoke")}
+                  title={t("confirmations.revokeOrganizer.title")}
+                  confirmText={t("confirmations.revokeOrganizer.execute")}
                   description={t("confirmations.revokeOrganizer.description", {
                     user: member.email,
                   })}

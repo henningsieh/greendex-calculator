@@ -12,7 +12,7 @@ import { FilterSelect } from "@/ui-sdk/filter-select";
 import { ListButton } from "@/ui-sdk/list-controls";
 
 import {
-  Confirm,
+  ConfirmRemovalButton,
   Disclosure,
   LoadError,
   matches,
@@ -234,8 +234,10 @@ function Joined({
                     person={person}
                     partnershipId={partnershipId}
                   />
-                  <Confirm
+                  <ConfirmRemovalButton
                     label={t("surface.remove")}
+                    title={t("confirmations.removeParticipation.title")}
+                    confirmText={t("confirmations.removeParticipation.execute")}
                     description={t(
                       "confirmations.removeParticipation.description",
                       { participant: person.displayName },

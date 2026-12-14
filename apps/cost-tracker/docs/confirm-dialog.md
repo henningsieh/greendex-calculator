@@ -37,4 +37,8 @@ The optional `body` accepts rich content, including named controls such as a req
 </ConfirmationTrigger>
 ```
 
+## Project workspace
+
+In `/app`, archive, reopen, Project Partnership removal, Project Participation removal and Group Organizer revocation all use the shared dialog. Reopening requires a non-blank reason. The dialog closes before the write; the workspace reports progress and outcomes through SPA notifications and prevents duplicate writes while pending. If reopening fails, opening the confirmation again restores the submitted reason for retry.
+
 The legacy routes outside `/app` still use `useConfirmDialog` from `@/components/confirm-dialog` and render its returned `dialog` beside the trigger.
