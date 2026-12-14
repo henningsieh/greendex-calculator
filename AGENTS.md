@@ -4,6 +4,7 @@
 
 ## Critical Rules
 
+- **Worktree setup:** Immediately after creating or receiving a worktree, before installs, edits, tests or handoff, symlink missing `.env` files from the configured local checkout at the same paths in `apps/{calculator,cost-tracker,documentation}` and `packages/database`. Verify all four are Git-ignored (`git check-ignore -q`) and readable (`test -r`). Stop and report missing or unsafe paths. Never overwrite existing files, edit shared targets, print secrets or stage these files.
 - Before writing or editing tests, read [Tests](docs/agents/instructions/code-standards.md#tests). Assert UI behavior without display copy.
 - Never run destructive git commands (`push --force`, `reset --hard`, …). Read-only git plus `add` / `commit` / `checkout -b`, file reads, and searches are allowed.
 - Builds and deploys are Coolify-managed — see the [Coolify runbook](docs/agents/instructions/coolify.md); never hand-edit generated compose output. Never commit credentials.
