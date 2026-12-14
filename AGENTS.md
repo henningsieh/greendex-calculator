@@ -4,6 +4,8 @@
 
 ## Critical Rules
 
+- **Every worktree, every task:** Before installs, edits (including docs), tests or handoff, use the absolute checkout path in `GREENDEX_ENV_SOURCE` or, if unset, the first `worktree` path in `git worktree list --porcelain`. Check the source and destination paths for `.env` in `apps/{calculator,cost-tracker,documentation}` and `packages/database` with `git check-ignore -q`. Symlink only missing files to their matching readable source files. Verify all four with `test -f` and `test -r`; stop and report any missing or unsafe path. Never overwrite existing files or dangling links, edit shared targets, print secrets or stage these files.
+- **Worktree ports:** Override ports per process, not in shared files. For example, after checking port 3101 is unused, run `DOCUMENTATION_PORT=3101 pnpm --dir apps/documentation run dev`. Choose a different free port for each worktree; the Documentation predev script stops listeners on the selected port.
 - Before writing or editing tests, read [Tests](docs/agents/instructions/code-standards.md#tests). Assert UI behavior without display copy.
 - Never run destructive git commands (`push --force`, `reset --hard`, …). Read-only git plus `add` / `commit` / `checkout -b`, file reads, and searches are allowed.
 - Builds and deploys are Coolify-managed — see the [Coolify runbook](docs/agents/instructions/coolify.md); never hand-edit generated compose output. Never commit credentials.
