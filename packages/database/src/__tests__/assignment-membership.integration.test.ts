@@ -170,9 +170,10 @@ describe("assignment Membership lifetime", () => {
           "INSERT INTO host_project_assignment (project_id, user_id) VALUES ($1, $2)",
           [project, person],
         );
+        const assignmentRejection = expect(assignment).rejects.toThrow();
         await new Promise((resolve) => setTimeout(resolve, 100));
         await deleter.query("COMMIT");
-        await expect(assignment).rejects.toThrow();
+        await assignmentRejection;
         await writer.query("ROLLBACK");
         expect(
           (
