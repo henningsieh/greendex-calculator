@@ -1,14 +1,20 @@
 "use client";
 import { useTranslations } from "@greendex/i18n/client";
 import { useSearchParams } from "next/navigation";
-import { use, useEffect, useRef } from "react";
+import { use, useEffect, useRef, useState } from "react";
 
-import { HostPeople } from "@/features/participations/components/spa/host-people";
 import { LoadError } from "@/features/participations/components/spa/panel-controls";
-import { PartnerPeople } from "@/features/participations/components/spa/partner-people";
 import { useProject } from "@/features/participations/components/spa/workspace-data";
-import { Partners } from "@/features/partnerships/components/spa/project-partners";
 import { openWorkPanel } from "@/features/shell/components/panel-controls";
+import {
+  resolvePanels,
+  resolvePanelSelection,
+} from "@/features/shell/panel-registry";
+import {
+  readBrowserPreference,
+  writePreference,
+} from "@/lib/ui-preferences/browser";
+import { panelSelectionPreference } from "@/lib/ui-preferences/definitions";
 import { Count } from "@/ui-sdk/data-value";
 import {
   UnderlineTabs,
@@ -17,27 +23,36 @@ import {
   UnderlineTabsTab,
 } from "@/ui-sdk/underline-tabs";
 
-import { ProjectManagementLabel } from "./project-management-label";
 import { ProjectPanelSkeleton } from "./project-panel-skeleton";
 
-function TabCount({ value }: { value: number }) {
-  return (
-    <span
-      data-count={value}
-      className="inline-flex min-w-5 shrink-0 justify-center rounded-full bg-muted px-1.5 py-0.5"
-    >
-      <Count value={value} />
-    </span>
-  );
-}
+const preference = panelSelectionPreference("project");
 
 export function ProjectPanel({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  return <ProjectPanelForRecord key={id} id={id} />;
+}
+
+function ProjectPanelForRecord({ id }: { id: string }) {
   const t = useTranslations("projects");
   const query = useProject(id);
   const requested = useSearchParams().get("panel") === "people";
   const root = useRef<HTMLDivElement>(null);
+  const panels = resolvePanels("project");
+  const [selected, setSelected] = useState<string | null>(() =>
+    resolvePanelSelection(
+      panels,
+      requested ? "people" : readBrowserPreference(preference),
+    ),
+  );
   useEffect(() => {
+    // Re-read the browser cookie when a cached route is reactivated.
+    // oxlint-disable-next-line react/set-state-in-effect -- synchronize external preference on navigation
+    setSelected(
+      resolvePanelSelection(
+        resolvePanels("project"),
+        requested ? "people" : readBrowserPreference(preference),
+      ),
+    );
     if (requested && root.current) openWorkPanel(root.current);
   }, [requested, id]);
   const project = query?.data;
@@ -45,6 +60,7 @@ export function ProjectPanel({ params }: { params: Promise<{ id: string }> }) {
     <div
       ref={root}
       data-project-panel=""
+      data-project-id={project?.id}
       className="mx-auto max-w-3xl text-sm wrap-anywhere"
     >
       {query?.isError ? (
@@ -52,7 +68,15 @@ export function ProjectPanel({ params }: { params: Promise<{ id: string }> }) {
       ) : !project ? (
         <ProjectPanelSkeleton />
       ) : (
-        <UnderlineTabs key={id} defaultValue="people" data-testid="project-panel">
+        <UnderlineTabs
+          value={resolvePanelSelection(panels, selected ?? undefined)}
+          onValueChange={(value) => {
+            if (!value || !panels.some((panel) => panel.id === value)) return;
+            setSelected(value);
+            writePreference(preference, value);
+          }}
+          data-testid="project-panel"
+        >
           <h3 className="pb-2 text-base font-semibold tracking-tight">
             {project.name}
           </h3>
@@ -65,45 +89,38 @@ export function ProjectPanel({ params }: { params: Promise<{ id: string }> }) {
             aria-label={project.name}
             className="mb-4 [&>button]:inline-flex [&>button]:min-w-0 [&>button]:items-center [&>button]:justify-center [&>button]:gap-1.5 [&>button]:px-2 [&>button]:text-xs [&>button]:whitespace-normal"
           >
-            <UnderlineTabsTab
-              value="people"
-              data-project-tab="people"
-              data-testid="people-tab"
-            >
-              {t(
-                project.relationship === "hosted"
-                  ? "panel.participants"
-                  : "panel.participations",
-              )}
-              <TabCount value={project.participantCount} />
-            </UnderlineTabsTab>
-            <UnderlineTabsTab
-              data-project-tab="manage"
-              value="manage"
-              data-testid="manage-tab"
-            >
-              <ProjectManagementLabel
-                hosted={project.relationship === "hosted"}
-              />
-              {project.relationship === "hosted" && (
-                <TabCount value={project.partnerOrganizations.length} />
-              )}
-            </UnderlineTabsTab>
+            {panels.map((panel) => {
+              const label = panel.label(project);
+              return (
+                <UnderlineTabsTab
+                  key={panel.id}
+                  value={panel.id}
+                  data-project-tab={panel.id}
+                  data-testid={`${panel.id}-tab`}
+                >
+                  {label.icon}
+                  {t(label.key)}
+                  {label.count !== undefined && (
+                    <span
+                      data-count={label.count}
+                      className="inline-flex min-w-5 shrink-0 justify-center rounded-full bg-muted px-1.5 py-0.5"
+                    >
+                      <Count value={label.count} />
+                    </span>
+                  )}
+                </UnderlineTabsTab>
+              );
+            })}
           </UnderlineTabsList>
-          <UnderlineTabsPanel value="people" className="space-y-4">
-            {project.relationship === "hosted" ? (
-              <HostPeople project={project} />
-            ) : (
-              <PartnerPeople project={project} manage={false} />
-            )}
-          </UnderlineTabsPanel>
-          <UnderlineTabsPanel value="manage" className="space-y-3">
-            {project.relationship === "hosted" ? (
-              <Partners project={project} />
-            ) : (
-              <PartnerPeople project={project} manage />
-            )}
-          </UnderlineTabsPanel>
+          {panels.map((panel) => (
+            <UnderlineTabsPanel
+              key={panel.id}
+              value={panel.id}
+              className={panel.panelClassName}
+            >
+              {panel.render(project)}
+            </UnderlineTabsPanel>
+          ))}
         </UnderlineTabs>
       )}
     </div>

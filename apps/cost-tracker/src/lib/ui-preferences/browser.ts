@@ -14,3 +14,18 @@ export function writePreference<T>(preference: Preference<T>, value: T): void {
     // Preferences must not prevent interaction when browser storage is unavailable.
   }
 }
+
+export function readBrowserPreference<T>(preference: Preference<T>): T {
+  try {
+    const entry = document.cookie
+      .split("; ")
+      .find((cookie) => cookie.startsWith(`${preference.name}=`));
+    return preference.parse(
+      entry
+        ? decodeURIComponent(entry.slice(preference.name.length + 1))
+        : undefined,
+    );
+  } catch {
+    return preference.defaultValue;
+  }
+}

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   projectVisibilityPreference,
+  panelSelectionPreference,
   sidebarPreference,
 } from "@/lib/ui-preferences/definitions";
 
@@ -11,6 +12,15 @@ describe("UI preference cookie definitions", () => {
     expect(sidebarPreference.parse("true")).toBe(true);
     expect(sidebarPreference.parse(undefined)).toBe(true);
     expect(sidebarPreference.parse("invalid")).toBe(true);
+  });
+
+  it("keeps panel selections separate by workspace kind", () => {
+    const project = panelSelectionPreference("project");
+    const settings = panelSelectionPreference("settings");
+    expect(project.name).not.toBe(settings.name);
+    expect(project.parse(project.serialize("manage"))).toBe("manage");
+    expect(project.parse(undefined)).toBeUndefined();
+    expect(project.parse("invalid id")).toBeUndefined();
   });
 
   it("round trips only supported hidden columns", () => {

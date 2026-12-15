@@ -116,3 +116,16 @@ export const shellPanelPreference: Preference<ShellPanelState> = {
     return `${value.open ? "1" : "0"}:${clampPanelWidth(value.width)}:${value.expanded ? "1" : "0"}:1`;
   },
 };
+
+/** Selection belongs to the workspace kind, never an individual record. */
+export function panelSelectionPreference(
+  scope: "project" | "settings",
+): Preference<string | undefined> {
+  return {
+    name: `panel_selection_${scope}`,
+    defaultValue: undefined,
+    parse: (value) =>
+      value && /^[a-z][a-z0-9-]{0,63}$/.test(value) ? value : undefined,
+    serialize: (value) => value ?? "",
+  };
+}
