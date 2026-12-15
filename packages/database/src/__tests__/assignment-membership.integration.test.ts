@@ -2,20 +2,27 @@
 import { randomUUID } from "node:crypto";
 
 import { Pool } from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 4 });
-const host = randomUUID();
-const partner = randomUUID();
-const stranger = randomUUID();
-const person = randomUUID();
-const project = randomUUID();
-const partnership = randomUUID();
-const hostMember = randomUUID();
-const rejoinedMember = randomUUID();
-const partnerMember = randomUUID();
+let host: string;
+let partner: string;
+let stranger: string;
+let person: string;
+let project: string;
+let partnership: string;
+let hostMember: string;
+let partnerMember: string;
 
-beforeAll(async () => {
+beforeEach(async () => {
+  host = randomUUID();
+  partner = randomUUID();
+  stranger = randomUUID();
+  person = randomUUID();
+  project = randomUUID();
+  partnership = randomUUID();
+  hostMember = randomUUID();
+  partnerMember = randomUUID();
   for (const id of [host, partner, stranger])
     await pool.query(
       "INSERT INTO organization (id, name, slug, country, created_at) VALUES ($1, $1, $1, $2, now())",
@@ -39,15 +46,28 @@ beforeAll(async () => {
   );
 });
 
-afterAll(async () => {
+afterEach(async () => {
   await pool.query("DELETE FROM organization WHERE id = ANY($1::text[])", [
     [host, partner, stranger],
   ]);
   await pool.query('DELETE FROM "user" WHERE id = $1', [person]);
-  await pool.end();
 });
 
+afterAll(() => pool.end());
+
 describe("assignment Membership lifetime", () => {
+  it("rejects a second Membership in the same Organization even before an assignment exists", async () => {
+    await expect(
+      pool.query(
+        "INSERT INTO member (id, organization_id, user_id, role, created_at) VALUES ($1, $2, $3, $4, now())",
+        [randomUUID(), host, person, "participant"],
+      ),
+    ).rejects.toMatchObject({
+      code: "23505",
+      constraint: "member_organization_user_unique",
+    });
+  });
+
   it("binds exact scope, rejects identity transfers and does not revive grants", async () => {
     await pool.query(
       "INSERT INTO host_project_assignment (project_id, user_id) VALUES ($1, $2)",
@@ -106,7 +126,7 @@ describe("assignment Membership lifetime", () => {
     ).rejects.toThrow();
     await pool.query(
       "INSERT INTO member (id, organization_id, user_id, role, created_at) VALUES ($1, $2, $3, $4, now())",
-      [rejoinedMember, host, person, "project-coordinator"],
+      [randomUUID(), host, person, "project-coordinator"],
     );
     expect(
       (
@@ -141,10 +161,11 @@ describe("assignment Membership lifetime", () => {
       try {
         await deleter.query("BEGIN");
         await writer.query(`BEGIN ISOLATION LEVEL ${isolation}`);
-        await writer.query("SELECT id FROM member WHERE id = $1", [
-          rejoinedMember,
+        await writer.query("SELECT id FROM member WHERE id = $1", [hostMember]);
+        const deletion = await deleter.query("DELETE FROM member WHERE id = $1", [
+          hostMember,
         ]);
-        await deleter.query("DELETE FROM member WHERE id = $1", [rejoinedMember]);
+        expect(deletion.rowCount).toBe(1);
         const assignment = writer.query(
           "INSERT INTO host_project_assignment (project_id, user_id) VALUES ($1, $2)",
           [project, person],
@@ -161,10 +182,6 @@ describe("assignment Membership lifetime", () => {
             )
           ).rowCount,
         ).toBe(0);
-        await pool.query(
-          "INSERT INTO member (id, organization_id, user_id, role, created_at) VALUES ($1, $2, $3, $4, now())",
-          [rejoinedMember, host, person, "project-coordinator"],
-        );
       } finally {
         await deleter.query("ROLLBACK");
         await writer.query("ROLLBACK");
@@ -177,13 +194,7 @@ describe("assignment Membership lifetime", () => {
   it.each(["host", "partner"])(
     "cascades a concurrently committed %s assignment when deletion follows insertion",
     async (side) => {
-      const membership = side === "host" ? rejoinedMember : randomUUID();
-      const organization = side === "host" ? host : partner;
-      if (side === "partner")
-        await pool.query(
-          "INSERT INTO member (id, organization_id, user_id, role, created_at) VALUES ($1, $2, $3, $4, now())",
-          [membership, organization, person, "project-coordinator"],
-        );
+      const membership = side === "host" ? hostMember : partnerMember;
       const writer = await pool.connect();
       const deleter = await pool.connect();
       const table =
@@ -204,7 +215,7 @@ describe("assignment Membership lifetime", () => {
         ]);
         await new Promise((resolve) => setTimeout(resolve, 100));
         await writer.query("COMMIT");
-        await deletion;
+        expect((await deletion).rowCount).toBe(1);
         await deleter.query("COMMIT");
         expect(
           (
