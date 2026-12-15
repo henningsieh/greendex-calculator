@@ -32,7 +32,7 @@
       "settings": "Impostazioni",
       "team": "Team",
       "dashboard": "Dashboard",
-      "claimReviews": "Richieste di rimborso"
+      "claimReviews": "Richieste da verificare"
     },
     "account": {
       "openMenu": "Apri il menu dell’account di {name}",

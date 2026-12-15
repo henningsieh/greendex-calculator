@@ -32,7 +32,7 @@
       "settings": "Paramètres",
       "team": "Équipe",
       "dashboard": "Tableau de bord",
-      "claimReviews": "Demandes de remboursement"
+      "claimReviews": "Demandes à vérifier"
     },
     "account": {
       "openMenu": "Ouvrir le menu du compte de {name}",

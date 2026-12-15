@@ -6,7 +6,7 @@ import { AsyncRegion } from "@/ui-sdk/async-region";
 export default function ClaimsPage() {
   return (
     <AsyncRegion fallback={<DestinationPlaceholderSkeleton />}>
-      <DestinationPlaceholder labelKey="nav.claimReview" />
+      <DestinationPlaceholder labelKey="nav.claimReviews" />
     </AsyncRegion>
   );
 }
