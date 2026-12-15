@@ -427,12 +427,6 @@ async function ensureCostScenarios(db: SeedDatabase): Promise<void> {
     }
     {
       const rows = [
-        { projectId: project, userId: coordinator },
-      ] satisfies (typeof hostAssignments.$inferInsert)[];
-      await ensureSeedHostAssignments(db, rows);
-    }
-    {
-      const rows = [
         { id: own, projectId: project, organizationId: partner },
         { id: foreign, projectId: project, organizationId: other },
         { id: next, projectId: secondProject, organizationId: partner },
@@ -671,12 +665,6 @@ async function ensureOnboardingProgressScenario(db: SeedDatabase): Promise<void>
         },
       ] satisfies (typeof projects.$inferInsert)[];
       await ensureSeedProjects(db, rows);
-    }
-    {
-      const rows = [
-        { projectId: project, userId: coordinator },
-      ] satisfies (typeof hostAssignments.$inferInsert)[];
-      await ensureSeedHostAssignments(db, rows);
     }
     {
       const rows = [
@@ -1134,13 +1122,22 @@ async function ensurePartnershipScenarios(db: SeedDatabase): Promise<string[]> {
     await ensureSeedOrganizations(db, rows);
   }
   {
-    const rows = [coord, stranger].map((userId) => ({
-      id: createId(),
-      userId,
-      organizationId: visibilityPartner,
-      role: ORGANIZATION_ROLES.ProjectCoordinator,
-      createdAt: now,
-    })) satisfies (typeof member.$inferInsert)[];
+    const rows = [
+      ...[coord, stranger].map((userId) => ({
+        id: createId(),
+        userId,
+        organizationId: visibilityPartner,
+        role: ORGANIZATION_ROLES.ProjectCoordinator,
+        createdAt: now,
+      })),
+      {
+        id: createId(),
+        userId: actor,
+        organizationId: host,
+        role: ORGANIZATION_ROLES.OrganizationOwner,
+        createdAt: now,
+      },
+    ] satisfies (typeof member.$inferInsert)[];
     await ensureSeedMemberships(db, rows);
   }
   {
@@ -1172,13 +1169,6 @@ async function ensurePartnershipScenarios(db: SeedDatabase): Promise<string[]> {
       endDate: new Date("2024-04-03"),
     })) satisfies (typeof projects.$inferInsert)[];
     await ensureSeedProjects(db, rows);
-  }
-  {
-    const rows = [project, foreignProject].map((projectId) => ({
-      projectId,
-      userId: actor,
-    })) satisfies (typeof hostAssignments.$inferInsert)[];
-    await ensureSeedHostAssignments(db, rows);
   }
   {
     const rows = [
@@ -1412,12 +1402,6 @@ async function ensureJourneyScenarios(db: SeedDatabase): Promise<string[]> {
         organizationId: host,
       })) satisfies (typeof projects.$inferInsert)[];
       await ensureSeedProjects(db, rows);
-    }
-    {
-      const rows = [
-        { projectId: project, userId: coordinator },
-      ] satisfies (typeof hostAssignments.$inferInsert)[];
-      await ensureSeedHostAssignments(db, rows);
     }
     {
       const rows = [

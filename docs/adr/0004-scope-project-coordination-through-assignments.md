@@ -28,6 +28,8 @@ Better Auth's built-in `admin` role already means Organization-wide administrati
   - `project-coordinator` + Project-Partnership assignment = Partner-side coordination.
 - A coordinator may work only on explicitly assigned Projects or Project Partnerships. Assignment to one Project never grants access to another.
 - Organization-wide authority stays with `owner` and `admin`; coordination never implies Organization management.
+- An assignment depends on the User's Organization Membership in the Hosting Organization for a hosted Project, or in the Partner Organization for a Project Partnership. Removing that Membership removes its assignments atomically. A later Membership does not restore them; a new assignment is required. Changing a Membership's roles does not itself remove assignments.
+- The database binds each assignment to its exact Membership and scope with foreign keys. A trigger supplies the binding for existing assignment writers; this preserves their two-ID interface while the foreign keys serialize competing deletion and assignment. Identity or scope changes are rejected while dependent assignments exist, rather than silently transferring grants. A future supported transfer must explicitly clear or reassign those grants.
 
 ### Host Organization example
 

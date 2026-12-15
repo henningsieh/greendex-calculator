@@ -232,7 +232,15 @@ describe("assignment-scoped participation coordination", () => {
       .values({ ...seed, id: crypto.randomUUID() })
       .returning();
     if (!fixture) throw new Error("Owned Project fixture required");
+    const foreignMembershipId = crypto.randomUUID();
     try {
+      await db.insert(member).values({
+        id: foreignMembershipId,
+        organizationId: other,
+        userId: coordinator,
+        role: ORGANIZATION_ROLES.ProjectCoordinator,
+        createdAt: new Date(),
+      });
       const [ownFixture, foreignFixture] = await db
         .insert(partnerships)
         .values([
@@ -296,6 +304,7 @@ describe("assignment-scoped participation coordination", () => {
       ).rejects.toMatchObject({ code: "FORBIDDEN" });
     } finally {
       await db.delete(projects).where(eq(projects.id, fixture.id));
+      await db.delete(member).where(eq(member.id, foreignMembershipId));
     }
   });
   it("searches only currently onboarded Host users by ID, email, or profile name without disclosing email", async () => {

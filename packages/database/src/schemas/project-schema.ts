@@ -16,6 +16,7 @@ import {
   boolean,
   check,
   customType,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -29,7 +30,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-import { organization, user } from "./auth-schema";
+import { member, organization, user } from "./auth-schema";
 
 /**
  * Custom Drizzle type for distance values.
@@ -121,6 +122,10 @@ export const projectsTable = pgTable(
       .notNull(),
   },
   (table) => [
+    uniqueIndex("project_id_organization_unique").on(
+      table.id,
+      table.organizationId,
+    ),
     index("project_hosted_overview_date_idx").on(
       table.organizationId,
       table.archived,
@@ -227,6 +232,10 @@ export const projectPartnerOrganizationsTable = pgTable(
       table.projectId,
       table.organizationId,
     ),
+    uniqueIndex("partnership_id_organization_unique").on(
+      table.id,
+      table.organizationId,
+    ),
     index("project_partner_organization_project_idx").on(table.projectId),
     index("project_partner_organization_organization_idx").on(
       table.organizationId,
@@ -244,9 +253,27 @@ export const hostProjectAssignmentsTable = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    organizationId: text("organization_id")
+      .default(sql`NULL`)
+      .notNull(),
+    membershipId: text("membership_id")
+      .default(sql`NULL`)
+      .notNull(),
     assignedAt: timestamp("assigned_at").defaultNow().notNull(),
   },
-  (table) => [primaryKey({ columns: [table.projectId, table.userId] })],
+  (table) => [
+    primaryKey({ columns: [table.projectId, table.userId] }),
+    foreignKey({
+      name: "host_assignment_project_scope_fk",
+      columns: [table.projectId, table.organizationId],
+      foreignColumns: [projectsTable.id, projectsTable.organizationId],
+    }),
+    foreignKey({
+      name: "host_assignment_membership_fk",
+      columns: [table.membershipId, table.organizationId, table.userId],
+      foreignColumns: [member.id, member.organizationId, member.userId],
+    }).onDelete("cascade"),
+  ],
 );
 
 /** Explicit Partner-side coordination assignment; membership alone is not authority. */
@@ -261,9 +288,30 @@ export const partnerCoordinatorAssignmentsTable = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    organizationId: text("organization_id")
+      .default(sql`NULL`)
+      .notNull(),
+    membershipId: text("membership_id")
+      .default(sql`NULL`)
+      .notNull(),
     assignedAt: timestamp("assigned_at").defaultNow().notNull(),
   },
-  (table) => [primaryKey({ columns: [table.partnershipId, table.userId] })],
+  (table) => [
+    primaryKey({ columns: [table.partnershipId, table.userId] }),
+    foreignKey({
+      name: "partner_assignment_partnership_scope_fk",
+      columns: [table.partnershipId, table.organizationId],
+      foreignColumns: [
+        projectPartnerOrganizationsTable.id,
+        projectPartnerOrganizationsTable.organizationId,
+      ],
+    }),
+    foreignKey({
+      name: "partner_assignment_membership_fk",
+      columns: [table.membershipId, table.organizationId, table.userId],
+      foreignColumns: [member.id, member.organizationId, member.userId],
+    }).onDelete("cascade"),
+  ],
 );
 
 /** App-owned, email-specific invitation to set up a Project Partnership. */
