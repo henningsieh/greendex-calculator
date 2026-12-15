@@ -116,7 +116,7 @@ export function SpaNotifications({ children }: { children: ReactNode }) {
             <ToastTitle className="min-w-0 text-sm font-medium wrap-anywhere" />
             <ToastClose
               aria-label={t("dismiss")}
-              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
               <XIcon aria-hidden className="size-4" />
             </ToastClose>

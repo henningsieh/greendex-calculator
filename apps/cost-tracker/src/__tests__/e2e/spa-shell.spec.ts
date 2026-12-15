@@ -1,11 +1,14 @@
 import { randomUUID } from "node:crypto";
 
 import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
+import { LANGUAGE_CODES } from "@greendex/config/languages";
 import { db } from "@greendex/database";
 import { account, member, organization, user } from "@greendex/database/schema";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { hashPassword } from "better-auth/crypto";
 import { eq, inArray } from "drizzle-orm";
+
+import { THEMES } from "@/lib/themes";
 
 import { expect, registerPrivateValues, test } from "./fixtures/artifact-privacy";
 
@@ -24,6 +27,20 @@ const partnerOnly = {
   password: randomUUID(),
 };
 registerPrivateValues(partnerOnly.password);
+
+// Compare fixture User data, not translated UI labels, without printing identity in failures.
+async function expectUserData(locator: Locator, value: string) {
+  await expect(locator).toBeVisible();
+  await expect
+    .poll(() =>
+      locator.evaluate((element, expected) => {
+        const rendered = document.createRange();
+        rendered.selectNodeContents(element);
+        return rendered.toString().trim() === expected;
+      }, value),
+    )
+    .toBe(true);
+}
 
 async function signIn(page: Page, email: string, password: string) {
   await page.goto("/login", { waitUntil: "domcontentloaded" });
@@ -77,6 +94,375 @@ test("sidebar hints follow hover and keyboard focus without moving it", async ({
   await expect(projects).toBeFocused();
 });
 
+test("only navigation uses a pointer; menu and editor actions keep their native affordances", async ({
+  page,
+}) => {
+  await page.goto("/app");
+  const avatar = page.getByTestId("spa-account-trigger");
+  await expect(avatar).toBeEnabled();
+  await expect(avatar).toHaveCSS("cursor", "default");
+  await expect(page.getByTestId("destination-projects")).toHaveCSS(
+    "cursor",
+    "pointer",
+  );
+  await avatar.click();
+  const settings = page.getByTestId("spa-account-settings");
+  await settings.hover();
+  await expect(settings).toHaveCSS("cursor", "pointer");
+  await expect(settings).toHaveCSS("text-decoration-line", "none");
+  for (const action of ["theme", "language", "logout"]) {
+    await expect(page.getByTestId(`spa-account-${action}`)).toHaveCSS(
+      "cursor",
+      "default",
+    );
+  }
+  await settings.click();
+  const edit = page.getByTestId("spa-settings-edit-name");
+  await expect(edit).toHaveCSS("cursor", "default");
+  await edit.click();
+  await expect(page.getByTestId("spa-settings-name-input")).toHaveCSS(
+    "cursor",
+    "text",
+  );
+  await expect(page.getByRole("complementary").getByRole("separator")).toHaveCSS(
+    "cursor",
+    "col-resize",
+  );
+  await expect(page.getByTestId("shell-panel-close")).toHaveCSS(
+    "cursor",
+    "default",
+  );
+  await avatar.click();
+  await expect(settings).toHaveCSS("cursor", "default");
+  await page.getByTestId("spa-account-logout").click();
+  await expect(page.getByTestId("confirm-dialog-execute")).toHaveCSS(
+    "cursor",
+    "default",
+  );
+  await page.getByTestId("confirm-dialog-cancel").click();
+  await expect(avatar).toBeFocused();
+});
+
+test("changes the theme from the rail and keeps the selected palette across reloads", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/en-GB/app");
+  const avatar = page.getByTestId("spa-account-trigger");
+  const theme = page.getByTestId("spa-account-theme");
+  const violet = page.getByTestId("spa-account-theme-theme-erasmus-violet");
+  const system = page.getByTestId("spa-account-theme-system");
+  const root = page.locator("html");
+
+  await expect(avatar).toBeEnabled();
+  await avatar.press("Enter");
+  await expect(page.getByTestId("spa-account-settings")).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(theme).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(system).toBeFocused();
+  await expect(system).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("ArrowLeft");
+  await expect(theme).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await violet.click();
+  await expect(root).toHaveClass(/\btheme-erasmus-violet\b/);
+  await expect(avatar).toBeFocused();
+  await expect(page).toHaveURL(/\/en-GB\/app$/);
+
+  await page.reload();
+  await avatar.click();
+  await theme.hover();
+  await expect(violet).toHaveAttribute("aria-checked", "true");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(root).toHaveClass(/\btheme-erasmus-violet\b/);
+  await system.click();
+  await expect(root).toHaveClass(/\btheme-erasmus-dark\b/);
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(root).toHaveClass(/\btheme-erasmus-light\b/);
+
+  await avatar.focus();
+  await page.keyboard.press("d");
+  await avatar.press("Enter");
+  await theme.hover();
+  await expect(
+    page.getByTestId("spa-account-theme-theme-erasmus-dark"),
+  ).toHaveAttribute("aria-checked", "true");
+});
+
+async function expectReadableOptions(panel: Locator, count: number) {
+  const rows = panel.locator("[data-preference-option]");
+  await expect(rows).toHaveCount(count);
+  await expect
+    .poll(() =>
+      rows.evaluateAll((options) => {
+        let bottom = 0;
+        return options.every((option) => {
+          const row = option.getBoundingClientRect();
+          const label = option
+            .querySelector("[data-preference-label]")
+            ?.getBoundingClientRect();
+          const radio = option
+            .querySelector('[role="radio"]')
+            ?.getBoundingClientRect();
+          const previousBottom = bottom;
+          bottom = row.bottom;
+          return (
+            label &&
+            radio &&
+            row.top >= previousBottom - 1 &&
+            row.height >= 44 &&
+            label.width > 0 &&
+            label.height <= 60 &&
+            label.top >= row.top &&
+            label.bottom <= row.bottom &&
+            label.right <= radio.left &&
+            radio.right <= row.right &&
+            option.scrollWidth <= option.clientWidth &&
+            option.scrollHeight <= option.clientHeight
+          );
+        });
+      }),
+    )
+    .toBe(true);
+}
+
+test("Settings rows contain readable labels, previews, flags and a keyboard-operable shortcut", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await page.goto("/app/settings");
+  const panel = page.getByRole("complementary");
+  await page.getByTestId("spa-settings-edit-appearance").click();
+  await expectReadableOptions(panel, THEMES.length + 1);
+  for (const { value } of THEMES) {
+    const preview = panel.locator(`[data-theme-preview="${value}"]`);
+    await expect(preview).toBeVisible();
+    expect((await preview.boundingBox())!.width).toBeGreaterThan(64);
+  }
+  const shortcut = panel.getByRole("switch");
+  await shortcut.focus();
+  for (const checked of [false, true]) {
+    await shortcut.press("Space");
+    await expect(shortcut).toBeChecked({ checked });
+    await expect(shortcut).toBeFocused();
+    await expect
+      .poll(() =>
+        shortcut.evaluate((track) => {
+          const thumb = track
+            .querySelector('[data-slot="switch-thumb"]')!
+            .getBoundingClientRect();
+          const bounds = track.getBoundingClientRect();
+          return (
+            thumb.left > bounds.left &&
+            thumb.right < bounds.right &&
+            thumb.top > bounds.top &&
+            thumb.bottom < bounds.bottom &&
+            parseFloat(getComputedStyle(track).borderRadius) >= bounds.height / 2
+          );
+        }),
+      )
+      .toBe(true);
+  }
+  await page.getByTestId("spa-settings-edit-language").click();
+  await expectReadableOptions(panel, LANGUAGE_CODES.length);
+  await expect(panel.locator("[data-preference-option] label svg")).toHaveCount(
+    LANGUAGE_CODES.length,
+  );
+  expect(errors).toEqual([]);
+});
+
+test.describe("narrow touch screen", () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 660 } });
+
+  test("offers all languages and preserves the route, query and fragment when switching", async ({
+    page,
+  }) => {
+    await page.goto("/en-GB/app?keep=one&keep=two#work");
+    const avatar = page
+      .getByRole("button")
+      .and(page.getByTestId("spa-account-trigger"));
+    const language = page.getByTestId("spa-account-language");
+    const option = (code: string) =>
+      page
+        .getByRole("menuitemradio")
+        .and(page.getByTestId(`spa-account-language-${code}`));
+
+    await avatar.tap();
+    await language.tap();
+    await expect(page.getByRole("menuitemradio")).toHaveCount(
+      LANGUAGE_CODES.length,
+    );
+    for (const code of LANGUAGE_CODES) {
+      await expect(option(code)).toHaveAttribute("lang", code);
+    }
+    await expect(option("en-GB")).toHaveAttribute("aria-checked", "true");
+    await expect(option("de")).toBeInViewport();
+    await option("de").tap();
+    await expect(page).toHaveURL(/\/de\/app\?keep=one&keep=two#work$/);
+
+    await avatar.tap();
+    await language.tap();
+    await expect(option("de")).toHaveAttribute("aria-checked", "true");
+    await expect(option("en-GB")).toHaveAttribute("aria-checked", "false");
+  });
+
+  test("Settings editors fill the work area and share persisted preferences with the rail", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/de/app/settings?keep=one#work");
+    const appearance = page.getByTestId("spa-settings-edit-appearance");
+    const language = page
+      .getByRole("button")
+      .and(page.getByTestId("spa-settings-edit-language"));
+    const name = page.getByTestId("spa-settings-edit-name");
+    const close = page.getByTestId("shell-panel-close");
+    const panel = page.getByRole("complementary");
+    const avatar = page.getByTestId("spa-account-trigger");
+    const root = page.locator("html");
+    await appearance.tap();
+    await expect(appearance).toBeHidden();
+    await expect(panel).toBeInViewport();
+    await expectReadableOptions(panel, THEMES.length + 1);
+    await expect(page.getByTestId("shell-panel-expand")).toBeHidden();
+    const system = page.getByTestId("spa-settings-theme-system");
+    await expect(system).toBeChecked();
+    for (const { value } of THEMES) {
+      await panel.locator(`[data-theme-preview="${value}"]`).tap();
+      await expect(page.getByTestId(`spa-settings-theme-${value}`)).toBeChecked();
+      await expect(root).toHaveClass(new RegExp(`\\b${value}\\b`));
+    }
+    const shortcut = page
+      .getByRole("switch")
+      .and(page.getByTestId("spa-settings-theme-shortcut"));
+    await shortcut.tap();
+    await expect(shortcut).not.toBeChecked();
+    await close.tap();
+    await expect(appearance).toBeFocused();
+    await avatar.tap();
+    const themeMenu = page.getByTestId("spa-account-theme");
+    await expect(themeMenu).toBeInViewport({ ratio: 1 });
+    await themeMenu.tap();
+    await expect(
+      page.getByTestId("spa-account-theme-theme-erasmus-violet"),
+    ).toHaveAttribute("aria-checked", "true");
+    await page.getByTestId("spa-account-theme-system").tap();
+    await expect(root).toHaveClass(/\btheme-erasmus-light\b/);
+    await page.reload();
+    await expect(panel).toBeHidden();
+    await appearance.tap();
+    await expect(system).toBeChecked();
+    await expect(shortcut).not.toBeChecked();
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(root).toHaveClass(/\btheme-erasmus-dark\b/);
+    await page.keyboard.press("d");
+    await expect(root).toHaveClass(/\btheme-erasmus-dark\b/);
+    await shortcut.tap();
+    await close.tap();
+    await name.tap();
+    const input = page.getByTestId("spa-settings-name-input");
+    await expect(input).toBeFocused();
+    await input.press("d");
+    await expect(root).toHaveClass(/\btheme-erasmus-dark\b/);
+    await page.getByTestId("spa-settings-cancel").tap();
+    await page.keyboard.press("d");
+    await expect(root).toHaveClass(/\btheme-erasmus-light\b/);
+
+    await language.tap();
+    await expectReadableOptions(panel, LANGUAGE_CODES.length);
+    await expect(page.getByTestId("spa-settings-language-de")).toBeChecked();
+    await page.getByTestId("spa-settings-language-fr").tap();
+    await expect(page).toHaveURL(/\/fr\/app\/settings\?keep=one#work$/);
+    await expect(
+      page.getByTestId("spa-settings-saved-language").filter({ visible: true }),
+    ).toHaveAttribute("lang", "fr");
+    await expect(panel).toBeHidden();
+    await language.tap();
+    await expect(page.getByTestId("spa-settings-language-fr")).toBeChecked();
+    await expectReadableOptions(panel, LANGUAGE_CODES.length);
+  });
+});
+
+test("guards a modified name before closing, switching editors or changing language from the rail", async ({
+  page,
+}) => {
+  await page.goto("/en-GB/app/settings?keep=one&keep=two#work");
+  const activeShell = page.locator('[data-shell="region"]:visible');
+  const name = activeShell.getByTestId("spa-settings-edit-name");
+  const appearance = page.getByTestId("spa-settings-edit-appearance");
+  const input = activeShell.getByTestId("spa-settings-name-input");
+  const close = activeShell.getByTestId("shell-panel-close");
+  const avatar = page.getByTestId("spa-account-trigger");
+  const dialog = page.getByRole("dialog");
+  const keep = dialog.getByTestId("confirm-dialog-cancel");
+  const discard = dialog.getByTestId("confirm-dialog-execute");
+  const draft = "Draft Only";
+
+  await name.click();
+  const saved = await input.inputValue();
+  await input.fill(draft);
+  await close.click();
+  await expect(keep).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(close).toBeFocused();
+  await expect(input).toHaveValue(draft);
+  await close.click();
+  await discard.click();
+  await expect(name).toBeFocused();
+
+  await name.click();
+  await expect(input).toHaveValue(saved);
+  await input.fill(draft);
+  await appearance.click();
+  await keep.click();
+  await expect(appearance).toBeFocused();
+  await expect(input).toHaveValue(draft);
+  await appearance.click();
+  await discard.click();
+  await expect(appearance).toHaveAttribute("aria-expanded", "true");
+  await expect(input).toBeHidden();
+  await name.click();
+  await expect(input).toHaveValue(saved);
+
+  await input.fill(draft);
+  async function chooseRailLanguage(code: string) {
+    await avatar.click();
+    await page.getByTestId("spa-account-language").hover();
+    await page.getByTestId(`spa-account-language-${code}`).click();
+  }
+  await chooseRailLanguage("en-GB");
+  await expect(dialog).toBeHidden();
+  await expect(input).toHaveValue(draft);
+  await chooseRailLanguage("de");
+  await expect(keep).toBeFocused();
+  await keep.click();
+  await expect(avatar).toBeFocused();
+  await expect(input).toHaveValue(draft);
+  await expect(page).toHaveURL(/\/en-GB\/app\/settings/);
+
+  await page.getByTestId("spa-settings-cancel").click();
+  await expect(dialog).toBeHidden();
+  await expect(name).toBeFocused();
+  await name.click();
+  await expect(input).toHaveValue(saved);
+  await input.fill(draft);
+  await chooseRailLanguage("de");
+  await discard.click();
+  await expect(page).toHaveURL(/\/de\/app\/settings\?keep=one&keep=two#work$/);
+  await expect(name).toBeVisible();
+  await expect(input).toBeHidden();
+  await name.click();
+  await expect(input).toHaveValue(saved);
+  await close.click();
+  await expect(dialog).toBeHidden();
+  await expect(name).toBeFocused();
+});
+
 test("choosing Projekte fills the context column and the middle", async ({
   page,
 }) => {
@@ -120,6 +506,82 @@ test("the panel empties when no project is selected", async ({ page }) => {
   await expect(page.getByTestId("project-panel-empty")).toBeVisible();
 });
 
+test("Dashboard restores the empty panel after leaving Settings by rail", async ({
+  page,
+}) => {
+  await page.goto("/app/settings");
+  await page.getByTestId("spa-settings-edit-name").click();
+  await expect(page.getByTestId("spa-settings-name-input")).toBeFocused();
+  await page.getByTestId("destination-dashboard").click();
+  await expect(page.getByTestId("spa-dashboard")).toBeVisible();
+  await page.getByTestId("shell-panel-open").click();
+  const panel = page.getByRole("complementary");
+  await expect(panel.getByTestId("workspace-panel-empty")).toBeVisible();
+  await expect(panel.getByRole("textbox")).toHaveCount(0);
+});
+
+test("Settings starts with an overview and leaves the Project panel preferences intact", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto("/en-GB/app/projects");
+  await page.getByTestId("project-list-row").first().click();
+  const open = page.getByTestId("shell-panel-open");
+  const expand = page.getByTestId("shell-panel-expand");
+  const close = page.getByTestId("shell-panel-close");
+  const panel = page.getByRole("complementary");
+  if (await open.isVisible()) await open.click();
+  await expect(page.getByTestId("project-panel")).toBeVisible();
+  const projectUrl = page.url();
+  const workspaceWidth = (await panel.boundingBox())!.width;
+  await expand.click();
+  await expect(expand).toHaveAttribute("aria-expanded", "true");
+
+  const avatar = page.getByTestId("spa-account-trigger");
+  await avatar.click();
+  await page.getByTestId("spa-account-settings").click();
+  const name = page.getByTestId("spa-settings-edit-name");
+  const appearance = page.getByTestId("spa-settings-edit-appearance");
+  await expect(name).toBeVisible();
+  await expect(panel).toBeHidden();
+  await expect(page.getByTestId("project-panel")).toHaveCount(0);
+  await expect(open).toBeHidden();
+
+  await appearance.press("Enter");
+  await expect(appearance).toHaveAttribute("aria-expanded", "true");
+  await expect(panel).toBeFocused();
+  await expect
+    .poll(async () => (await panel.boundingBox())!.width)
+    .toBe(workspaceWidth);
+  const edge = panel.getByRole("separator");
+  await edge.press("ArrowLeft");
+  await expect
+    .poll(async () => (await panel.boundingBox())!.width)
+    .toBeGreaterThan(workspaceWidth);
+  await name.click();
+  await expect(name).toHaveAttribute("aria-expanded", "true");
+  await expect(appearance).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByTestId("spa-settings-name-input")).toBeFocused();
+  await expand.click();
+  await expect(appearance).toBeHidden();
+  await expect.poll(async () => (await panel.boundingBox())!.width).toBe(1536);
+  await expand.click();
+  await expect(appearance).toBeVisible();
+  await close.click();
+  await expect(panel).toBeHidden();
+  await expect(name).toBeFocused();
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  await page.goBack();
+  await expect(page).toHaveURL(projectUrl);
+  await expect(page.getByTestId("project-panel")).toBeVisible();
+  await expect(expand).toHaveAttribute("aria-expanded", "true");
+  await expand.click();
+  await expect
+    .poll(async () => (await panel.boundingBox())!.width)
+    .toBe(workspaceWidth);
+});
+
 test.describe("an Organization that hosts nothing", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -159,6 +621,177 @@ test.describe("an Organization that hosts nothing", () => {
       .delete(organization)
       .where(eq(organization.id, partnerOnly.organizationId));
     await db.delete(user).where(inArray(user.id, [partnerOnly.id]));
+  });
+
+  test("shows the signed-in User on the rail and marks Account settings as current", async ({
+    page,
+  }) => {
+    await signIn(page, partnerOnly.email, partnerOnly.password);
+    await page.goto("/en-GB/app");
+    const avatar = page.getByTestId("spa-account-trigger");
+    const settings = page.getByTestId("spa-account-settings");
+    await expectUserData(avatar, "SS");
+    await avatar.press("Enter");
+    await expect(settings).toBeFocused();
+    await expectUserData(
+      page.getByTestId("spa-account-name"),
+      "SPA Shell Partner",
+    );
+    await expectUserData(
+      page.getByTestId("spa-account-email"),
+      partnerOnly.email,
+    );
+    const destinationLinks = page
+      .getByRole("menuitem")
+      .and(page.locator("[href]"));
+    await expect(destinationLinks).toHaveCount(1);
+    await expect(settings).not.toHaveAttribute("aria-current", "page");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/en-GB\/app\/settings$/);
+    await avatar.click();
+    await expect(settings).toHaveAttribute("aria-current", "page");
+    await page.keyboard.press("Escape");
+    await expect(avatar).toBeFocused();
+  });
+
+  test("validates and saves the name, retains a failed edit, and refreshes the shell identity", async ({
+    page,
+  }) => {
+    await signIn(page, partnerOnly.email, partnerOnly.password);
+    await page.goto("/fr/app/settings");
+    let requests = 0;
+    let rejectFirst!: () => void;
+    const rejecting = new Promise<void>((resolve) => {
+      rejectFirst = resolve;
+    });
+    await page.route("**/api/rpc/authentication/updateUser", async (route) => {
+      requests += 1;
+      if (requests === 1) {
+        await rejecting;
+        await route.fulfill({ status: 500, json: {} });
+      } else {
+        await route.continue();
+      }
+    });
+
+    await page.getByTestId("spa-settings-edit-name").click();
+    const input = page.getByTestId("spa-settings-name-input");
+    const email = page.getByTestId("spa-settings-email-input");
+    const save = page.getByTestId("spa-settings-save");
+    const saved = page.getByTestId("spa-settings-saved-name");
+    const avatar = page.getByTestId("spa-account-trigger");
+    const originalName = await input.inputValue();
+    await expect(save).toBeDisabled();
+    await expect(email).toHaveAttribute("readonly", "");
+    await expect(email).toHaveValue(partnerOnly.email);
+    await input.fill(" x ");
+    await save.click();
+    await expect(input).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByTestId("spa-settings-name-validation")).toBeVisible();
+    expect(requests).toBe(0);
+
+    await input.fill("  Draft Display  ");
+    await save.click();
+    try {
+      await expect(save).toBeDisabled();
+      await expect(input).toHaveAttribute("readonly", "");
+      await input.press("Enter");
+      await expect.poll(() => requests).toBe(1);
+      await expectUserData(saved, originalName);
+      await avatar.click();
+      await expectUserData(page.getByTestId("spa-account-name"), originalName);
+      await page.keyboard.press("Escape");
+    } finally {
+      rejectFirst();
+    }
+    await expect(page.getByTestId("spa-settings-name-error")).toBeVisible();
+    await expect(input).toHaveValue("  Draft Display  ");
+    await save.click();
+    await expectUserData(saved, "Draft Display");
+    await expect(input).toHaveValue("Draft Display");
+    await expect(save).toBeDisabled();
+    await expect(page.getByTestId("spa-notification")).toHaveAttribute(
+      "data-type",
+      "success",
+    );
+    await expectUserData(avatar, "DD");
+    await avatar.click();
+    await expectUserData(page.getByTestId("spa-account-name"), "Draft Display");
+    await page.keyboard.press("Escape");
+    await page.getByTestId("shell-panel-close").click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    expect(requests).toBe(2);
+    await page.reload();
+    await expectUserData(saved, "Draft Display");
+    await expectUserData(avatar, "DD");
+  });
+
+  test("confirms logout, stays signed in after a failure, and retries to the localized landing page", async ({
+    page,
+  }) => {
+    await signIn(page, partnerOnly.email, partnerOnly.password);
+    await page.goto("/de/app");
+    let requests = 0;
+    let releaseFirstRequest!: () => void;
+    const firstRequest = new Promise<void>((resolve) => {
+      releaseFirstRequest = resolve;
+    });
+    await page.route("**/api/rpc/authentication/signOut", async (route) => {
+      requests += 1;
+      if (requests === 1) {
+        await firstRequest;
+        await route.fulfill({ status: 500, json: {} });
+      } else {
+        await route.continue();
+      }
+    });
+
+    const avatar = page.getByTestId("spa-account-trigger");
+    const logout = page.getByTestId("spa-account-logout");
+    const dialog = page.getByRole("dialog");
+    const cancel = dialog.getByTestId("confirm-dialog-cancel");
+    const execute = dialog.getByTestId("confirm-dialog-execute");
+
+    await avatar.press("Enter");
+    await page.keyboard.press("End");
+    await expect(logout).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeHidden();
+    await expect(avatar).toBeFocused();
+    expect(requests).toBe(0);
+
+    await avatar.click();
+    await logout.click();
+    await execute.click();
+    try {
+      await expect(dialog).toBeHidden();
+      await expect(avatar).toHaveAttribute("aria-busy", "true");
+      await expect.poll(() => requests).toBe(1);
+      await avatar.click();
+      await expect(logout).toBeDisabled();
+      await logout.press("Enter");
+      await expect(dialog).toBeHidden();
+      expect(requests).toBe(1);
+      await page.keyboard.press("Escape");
+    } finally {
+      releaseFirstRequest();
+    }
+
+    await expect(page.getByTestId("spa-notification")).toHaveAttribute(
+      "data-type",
+      "error",
+    );
+    await expect(page).toHaveURL(/\/de\/app$/);
+    await avatar.click();
+    await expect(logout).toBeEnabled();
+    await logout.click();
+    await execute.click();
+    await expect(page).toHaveURL(/\/de\/?$/, { timeout: 30_000 });
+    expect(requests).toBe(2);
+    await page.goto("/de/app");
+    await expect(page).toHaveURL(/\/login(?:\?|$)/);
   });
 
   test("sees no Claim Reviews destination", async ({ page }) => {

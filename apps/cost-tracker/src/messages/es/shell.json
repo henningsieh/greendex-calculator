@@ -39,9 +39,17 @@
       "settings": "Ajustes de la cuenta",
       "signOut": "Cerrar sesión",
       "signingOut": "Procesando…",
-      "label": "Cuenta"
+      "label": "Cuenta",
+      "logout": {
+        "action": "Cerrar sesión",
+        "title": "¿Cerrar sesión?",
+        "description": "Puedes volver a iniciar sesión en Cost Tracker en cualquier momento.",
+        "pending": "Cerrando sesión…",
+        "failed": "No se pudo cerrar sesión. Inténtalo de nuevo."
+      }
     },
     "themeSwitcher": {
+      "followDevice": "Usar el ajuste del dispositivo",
       "label": "Tema de color",
       "triggerFallback": "Tema",
       "ariaLabel": "Tema de color: {theme}. Cambiar tema",

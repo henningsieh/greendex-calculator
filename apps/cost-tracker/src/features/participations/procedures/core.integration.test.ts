@@ -221,7 +221,7 @@ afterEach(async () => {
 });
 
 describe("assignment-scoped participation coordination", () => {
-  it("counts only the manager's exact Partnership and omits the count from Claim", async () => {
+  it("lists and counts only the manager's exact Partnership assignments and omits them from Claim", async () => {
     const [seed] = await db
       .select()
       .from(projects)
@@ -232,7 +232,15 @@ describe("assignment-scoped participation coordination", () => {
       .values({ ...seed, id: crypto.randomUUID() })
       .returning();
     if (!fixture) throw new Error("Owned Project fixture required");
+    const foreignMembershipId = crypto.randomUUID();
     try {
+      await db.insert(member).values({
+        id: foreignMembershipId,
+        organizationId: other,
+        userId: coordinator,
+        role: ORGANIZATION_ROLES.ProjectCoordinator,
+        createdAt: new Date(),
+      });
       const [ownFixture, foreignFixture] = await db
         .insert(partnerships)
         .values([
@@ -246,60 +254,57 @@ describe("assignment-scoped participation coordination", () => {
         .insert(assignments)
         .values({ partnershipId: foreignFixture.id, userId: coordinator });
       actor = SEED_IDS.user.participationOwner;
-      expect(
-        (
-          await client.participations.listPartnership({
-            partnershipId: ownFixture.id,
-          })
-        ).organizerCount,
-      ).toBe(0);
+      const roster = () =>
+        client.participations.listPartnership({ partnershipId: ownFixture.id });
+      await expect(roster()).resolves.toMatchObject({
+        organizerCount: 0,
+        organizers: [],
+      });
       await client.assignments.assign({
         partnershipId: ownFixture.id,
         userId: candidate,
       });
-      expect(
-        (
-          await client.participations.listPartnership({
-            partnershipId: ownFixture.id,
-          })
-        ).organizerCount,
-      ).toBe(1);
-      expect(
-        await client.participations.listForClaim({
-          partnershipId: ownFixture.id,
-        }),
-      ).not.toHaveProperty("organizerCount");
+      await expect(roster()).resolves.toMatchObject({
+        organizerCount: 1,
+        organizers: [
+          {
+            userId: candidate,
+            name: expect.any(String),
+            email: expect.any(String),
+          },
+        ],
+      });
+      const claim = await client.participations.listForClaim({
+        partnershipId: ownFixture.id,
+      });
+      expect(claim).not.toHaveProperty("organizerCount");
+      expect(claim).not.toHaveProperty("organizers");
       await expect(
         client.participations.listPartnership({
           partnershipId: foreignFixture.id,
         }),
       ).rejects.toMatchObject({ code: "NOT_FOUND" });
       actor = candidate;
-      expect(
-        (
-          await client.participations.listPartnership({
-            partnershipId: ownFixture.id,
-          })
-        ).organizerCount,
-      ).toBeNull();
+      await expect(roster()).resolves.toMatchObject({
+        organizerCount: null,
+        organizers: null,
+      });
       actor = SEED_IDS.user.participationOwner;
       await client.assignments.remove({
         partnershipId: ownFixture.id,
         userId: candidate,
       });
-      expect(
-        (
-          await client.participations.listPartnership({
-            partnershipId: ownFixture.id,
-          })
-        ).organizerCount,
-      ).toBe(0);
+      await expect(roster()).resolves.toMatchObject({
+        organizerCount: 0,
+        organizers: [],
+      });
       activeOrg = host;
       await expect(
         client.participations.listPartnership({ partnershipId: ownFixture.id }),
       ).rejects.toMatchObject({ code: "FORBIDDEN" });
     } finally {
       await db.delete(projects).where(eq(projects.id, fixture.id));
+      await db.delete(member).where(eq(member.id, foreignMembershipId));
     }
   });
   it("searches only currently onboarded Host users by ID, email, or profile name without disclosing email", async () => {

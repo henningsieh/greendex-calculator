@@ -1,63 +1,120 @@
-/* Shell state.
- *
- * The web server renders these attributes from the User's cookie; a client leaf
- * flips them on interaction. The CSS below is the whole behaviour, so the layout
- * itself never needs a client component.
- *
- * Nothing tweens: every variant that animated a layout property clipped the
- * middle area or reflowed its text while it ran.
- */
+/* SPA interaction contract. Include in-place SDK menus, dialogs and toasts.
+ * Keep text selection, editable fields and the panel resize grip native. */
+[data-spa-root]
+  :where(
+    a,
+    button,
+    label,
+    select,
+    summary,
+    input:is([type="checkbox"], [type="radio"], [type="button"], [type="submit"]),
+    [role="button"],
+    [role="tab"],
+    [role="option"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role^="menuitem"],
+    [role="combobox"]:not(input),
+    [role="link"],
+    [data-slot="tree-label"]
+  ):not([data-panel-edge]) {
+  cursor: default;
+  text-decoration: none;
+}
 
+[data-spa-root]
+  a[href]:not(
+    [href=""],
+    [href^="#"],
+    [aria-current="page"],
+    [aria-disabled="true"],
+    [download]
+  ) {
+  cursor: pointer;
+}
+
+[data-spa-root] a.link-prose[href] {
+  text-decoration: underline;
+  text-decoration-color: var(--brand);
+  text-underline-offset: 3px;
+}
+
+/* Workspace state is restored from its cookie. Settings uses the same controls
+ * in a separate scope, inheriting the workspace width until resized locally. */
 [data-panel-trigger] {
   display: none;
 }
 
-[data-shell][data-panel="closed"] [data-panel-trigger] {
+[data-shell="region"][data-panel="closed"] [data-panel-trigger] {
   display: flex;
 }
 
-[data-shell][data-panel="closed"] [data-shell-panel] {
+[data-shell="region"][data-panel="closed"] [data-shell-panel="workspace"] {
   display: none;
 }
 
 [data-shell-panel] {
-  /* The User's width is a ceiling, not the value: a saved 420 px would squeeze
-     the middle on a narrow window and look lost on a wide one. The share stays
-     inside 320–720 px, so the header's controls always fit. */
   width: min(var(--panel-width, 420px), clamp(20rem, 40%, 45rem));
 }
 
-[data-shell][data-panel-expanded="true"] [data-work] {
+[data-shell="region"][data-panel-expanded="true"]
+  [data-shell-panel="workspace"]
+  [data-panel-edge],
+[data-shell="settings"][data-panel-expanded="true"] [data-panel-edge] {
   display: none;
 }
 
-[data-shell][data-panel-expanded="true"] [data-shell-panel] {
+[data-shell="region"][data-panel-expanded="true"] [data-work] {
+  display: none;
+}
+
+[data-shell="region"][data-panel-expanded="true"] [data-shell-panel="workspace"] {
   width: calc(100% - 18rem);
 }
 
 /* The context column is gone below `xl`, so an expanded panel owns the row. */
 @media (max-width: 79.99rem) {
-  [data-shell][data-panel-expanded="true"] [data-shell-panel] {
+  [data-shell="region"][data-panel-expanded="true"]
+    [data-shell-panel="workspace"] {
     width: 100%;
   }
 }
 
-/* One control, two glyphs: the CSS picks which one belongs to the state, so the
- * server-rendered button needs no client state to stay truthful. */
-[data-shell][data-panel-expanded="true"] [data-panel-icon="expand"] {
+[data-shell="settings"][data-panel-expanded="true"] [data-settings-overview] {
   display: none;
 }
 
-[data-shell][data-panel-expanded="true"] [data-panel-icon="restore"] {
+[data-shell="settings"][data-panel-expanded="true"]
+  [data-shell-panel="settings"] {
+  width: 100%;
+}
+
+[data-shell="region"][data-panel-expanded="true"]
+  [data-shell-panel="workspace"]
+  [data-panel-icon="expand"],
+[data-shell="settings"][data-panel-expanded="true"] [data-panel-icon="expand"] {
+  display: none;
+}
+
+[data-shell="region"][data-panel-expanded="true"]
+  [data-shell-panel="workspace"]
+  [data-panel-icon="restore"],
+[data-shell="settings"][data-panel-expanded="true"] [data-panel-icon="restore"] {
   display: block;
 }
 
-/* A mobile roster takes the work area instead of squeezing the record. */
+/* On mobile, both editor and roster take the work area. */
 @media (max-width: 47.99rem) {
-  [data-shell][data-panel="open"]:has([data-project-panel]) [data-work] {
+  [data-shell][data-panel="open"]:has([data-project-panel]) [data-work],
+  [data-shell="settings"][data-panel="open"] [data-settings-overview],
+  [data-shell-panel="settings"] [data-panel-edge],
+  [data-shell-panel="settings"] [data-panel-expand] {
     display: none;
   }
-  [data-shell-panel]:has([data-project-panel]) {
+
+  [data-shell-panel]:has([data-project-panel]),
+  [data-shell-panel="settings"] {
     width: 100%;
   }
 }

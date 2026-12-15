@@ -1,5 +1,22 @@
 {
   "settings": {
+    "spa": {
+      "profile": "Profil",
+      "thisBrowser": "Ce navigateur",
+      "editName": "Modifier le nom",
+      "discard": {
+        "title": "Abandonner les modifications ?",
+        "description": "Le nom non enregistré sera perdu.",
+        "confirm": "Abandonner les modifications",
+        "keepEditing": "Continuer la modification"
+      },
+      "name": {
+        "cancel": "Annuler",
+        "tooShort": "Saisissez au moins 2 caractères.",
+        "tooLong": "Saisissez au maximum 80 caractères.",
+        "failed": "Votre nom n’a pas pu être enregistré. Réessayez."
+      }
+    },
     "page": {
       "eyebrow": "Paramètres",
       "title": "Paramètres du compte",

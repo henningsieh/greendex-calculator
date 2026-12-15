@@ -2,6 +2,8 @@
 import { makeDynamicHangingPromise } from "next/dist/server/dynamic-rendering-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createSituationErrors } from "@/lib/orpc/errors";
+
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
   getActiveMemberRole: vi.fn(),
@@ -9,6 +11,10 @@ const mocks = vi.hoisted(() => ({
   assigned: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
+vi.mock(import("@greendex/i18n/server"), async (original) => ({
+  ...(await original()),
+  getLocale: async () => "fr",
+}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/lib/auth", () => ({
   auth: { api: { getActiveMemberRole: mocks.getActiveMemberRole } },
@@ -65,6 +71,22 @@ describe("Active Organization role resolution", () => {
 });
 
 describe("Organization presentation access failures", () => {
+  it("redirects when the session expires during the Partner permission check", async () => {
+    mocks.hasPermissions.mockRejectedValue(
+      createSituationErrors().unauthenticated(),
+    );
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await expect(canViewPartnerNetwork()).rejects.toMatchObject({
+        digest: expect.stringContaining(";/fr/login;"),
+      });
+      expect(log).not.toHaveBeenCalled();
+      expect(mocks.assigned).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+    }
+  });
+
   it.each([
     ["active Membership role", resolveActiveMembershipRole],
     ["Partner network", canViewPartnerNetwork],

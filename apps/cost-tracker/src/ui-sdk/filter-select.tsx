@@ -52,7 +52,7 @@ export function FilterSelect<T extends string>({
         aria-label={ariaLabel}
         data-testid={testId}
         className={cn(
-          "flex h-6.5 min-w-0 cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          "flex h-6.5 min-w-0 items-center justify-between gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
           className,
         )}
       >
@@ -73,7 +73,7 @@ export function FilterSelect<T extends string>({
             <SelectItem
               key={option.value}
               value={option.value}
-              className="cursor-pointer rounded-md px-2.5 py-1.5 text-xs text-popover-foreground select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-selected:font-semibold"
+              className="rounded-md px-2.5 py-1.5 text-xs text-popover-foreground select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-selected:font-semibold"
             >
               {option.label}
             </SelectItem>

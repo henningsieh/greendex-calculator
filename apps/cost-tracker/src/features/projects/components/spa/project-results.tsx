@@ -57,7 +57,7 @@ function ProjectName({ row }: { row: ProjectListRow }) {
     <Link
       href={spaProjectPath(row.id)}
       prefetch={false}
-      className="font-semibold wrap-anywhere text-foreground no-underline after:absolute after:inset-0 hover:text-primary focus-visible:after:ring-2 focus-visible:after:ring-ring"
+      className="font-semibold wrap-anywhere text-foreground after:absolute after:inset-0 hover:text-primary focus-visible:after:ring-2 focus-visible:after:ring-ring"
     >
       {row.name}
     </Link>
@@ -88,7 +88,7 @@ function FieldValue({
         <Link
           prefetch={false}
           href={spaProjectPeoplePath(row.id)}
-          className="relative inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg px-1 text-xs font-medium text-primary no-underline hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+          className="relative inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg px-1 text-xs font-medium text-primary hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
         >
           <EntityIcon entity="participants" className="size-4 shrink-0" />
           {label}

@@ -5,7 +5,6 @@ import {
   duplicateReviewTasksTable as reviewTasks,
   member,
   organization,
-  partnerCoordinatorAssignmentsTable as coordinatorAssignments,
   participantAgreementAcceptancesTable as acceptances,
   participantEntryTokensTable as entryTokens,
   participantJourneysTable as journeys,
@@ -16,17 +15,7 @@ import {
   user,
 } from "@greendex/database/schema";
 import { openapi } from "@orpc/openapi";
-import {
-  and,
-  asc,
-  count,
-  eq,
-  exists,
-  inArray,
-  isNull,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, asc, eq, exists, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { isPartnerEditLocked } from "@/features/claims/claim-lifecycle";
@@ -51,7 +40,10 @@ import {
   ParticipationScopeInputSchema as scopeInput,
   ParticipationRowInputSchema as rowInput,
 } from "@/features/participations/validation-schemas";
-import { requirePartnerCoordination } from "@/features/partnerships/procedures/coordination";
+import {
+  readPartnerOrganizers,
+  requirePartnerCoordination,
+} from "@/features/partnerships/procedures/coordination";
 import { requireHostCoordination } from "@/features/projects/procedures/coordination";
 import { ProjectDetailInputSchema } from "@/features/projects/validation-schemas";
 import {
@@ -281,6 +273,15 @@ export function createParticipationProcedures(
     .output(
       partnershipPeople.extend({
         organizerCount: z.number().int().nonnegative().nullable(),
+        organizers: z
+          .array(
+            z.object({
+              userId: z.string(),
+              name: z.string(),
+              email: z.string(),
+            }),
+          )
+          .nullable(),
         invitations: z.array(
           z.object({
             invitationId: z.string(),
@@ -307,7 +308,7 @@ export function createParticipationProcedures(
         context.session.activeOrganizationId,
         errors,
       );
-      const [people, issued, organizerCount] = await Promise.all([
+      const [people, issued, organizers] = await Promise.all([
         readPartnershipPeople(scope, input.partnershipId, context.user.id),
         db
           .select({
@@ -317,19 +318,12 @@ export function createParticipationProcedures(
           })
           .from(entryTokens)
           .where(eq(entryTokens.partnershipId, input.partnershipId)),
-        scope.organizationManager
-          ? db
-              .select({ value: count() })
-              .from(coordinatorAssignments)
-              .where(
-                eq(coordinatorAssignments.partnershipId, input.partnershipId),
-              )
-              .then(([row]) => row!.value)
-          : Promise.resolve(null),
+        readPartnerOrganizers(scope, input.partnershipId),
       ]);
       return {
         ...people,
-        organizerCount,
+        organizers,
+        organizerCount: organizers?.length ?? null,
         invitations: issued.flatMap(({ id, email, status }) =>
           email === null ? [] : [{ invitationId: id, email, status }],
         ),

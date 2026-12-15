@@ -4,7 +4,14 @@ import {
 } from "@greendex/config/eu-countries";
 import { ORGANIZATION_ROLES } from "@greendex/config/organization-roles";
 import { relations } from "drizzle-orm";
-import { pgTable, text, timestamp, boolean, index } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  text,
+  timestamp,
+  boolean,
+  index,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -109,6 +116,15 @@ export const member = pgTable(
   (table) => [
     index("member_organizationId_idx").on(table.organizationId),
     index("member_userId_idx").on(table.userId),
+    uniqueIndex("member_organization_user_unique").on(
+      table.organizationId,
+      table.userId,
+    ),
+    uniqueIndex("member_identity_unique").on(
+      table.id,
+      table.organizationId,
+      table.userId,
+    ),
   ],
 );
 

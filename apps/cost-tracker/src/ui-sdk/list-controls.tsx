@@ -18,7 +18,7 @@ export function ListButton({
   return (
     <Button
       className={cn(
-        "inline-flex size-auto min-h-9 max-w-full min-w-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-transparent bg-transparent px-2.5 text-xs font-medium whitespace-normal text-foreground shadow-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default disabled:opacity-40 aria-expanded:border-primary/30 aria-expanded:bg-primary/10 aria-expanded:text-primary aria-pressed:border-primary/30 aria-pressed:bg-primary/10 aria-pressed:text-primary [&_svg]:size-4 [&_svg]:shrink-0",
+        "inline-flex size-auto min-h-9 max-w-full min-w-9 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-transparent px-2.5 text-xs font-medium whitespace-normal text-foreground shadow-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default disabled:opacity-40 aria-expanded:border-primary/30 aria-expanded:bg-primary/10 aria-expanded:text-primary aria-pressed:border-primary/30 aria-pressed:bg-primary/10 aria-pressed:text-primary [&_svg]:size-4 [&_svg]:shrink-0",
         className,
       )}
       {...props}
@@ -66,7 +66,7 @@ export function ListChoice({
 }) {
   const check = useActivationPop<SVGSVGElement>(checked, 0.85, 1.08);
   return (
-    <Label className="flex min-h-9 min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 text-sm hover:bg-muted has-disabled:opacity-50">
+    <Label className="flex min-h-9 min-w-0 items-center gap-2 rounded-md px-2 text-sm hover:bg-muted has-disabled:opacity-50">
       <Checkbox
         checked={checked}
         disabled={disabled}

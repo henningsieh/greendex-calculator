@@ -23,6 +23,15 @@ const privateInvariantThrows: Record<string, string[]> = {
   "features/shell/components/notifications.tsx": [
     'new Error("Missing SPA notifications")',
   ],
+  "features/shell/components/confirmation-provider.tsx": [
+    'new Error("Missing SPA confirmation provider")',
+  ],
+  "features/shell/components/spa/account-identity.tsx": [
+    'new Error("Missing SPA account identity")',
+  ],
+  "features/shell/components/spa/language-preference.tsx": [
+    'new Error("Missing SPA language preference")',
+  ],
   "features/participations/components/participant-coordination-frame.tsx": [
     'new Error("ParticipantCoordinationFrame is required")',
   ],

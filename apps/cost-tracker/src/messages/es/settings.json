@@ -1,5 +1,22 @@
 {
   "settings": {
+    "spa": {
+      "profile": "Perfil",
+      "thisBrowser": "Este navegador",
+      "editName": "Editar nombre",
+      "discard": {
+        "title": "¿Descartar los cambios?",
+        "description": "Se perderá el nombre que no has guardado.",
+        "confirm": "Descartar cambios",
+        "keepEditing": "Seguir editando"
+      },
+      "name": {
+        "cancel": "Cancelar",
+        "tooShort": "Introduce al menos 2 caracteres.",
+        "tooLong": "Introduce un máximo de 80 caracteres.",
+        "failed": "No se ha podido guardar tu nombre. Inténtalo de nuevo."
+      }
+    },
     "page": {
       "eyebrow": "Ajustes",
       "title": "Ajustes de la cuenta",

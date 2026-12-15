@@ -56,6 +56,9 @@
       }
     },
     "groupOrganizer": {
+      "add": "Añadir persona organizadora de grupo",
+      "empty": "Aún no se ha asignado a nadie para organizar el grupo.",
+      "noneAvailable": "No hay más miembros elegibles en esta organización.",
       "loadingUsers": "Cargando usuarios registrados…",
       "unavailable": "Gestión de personas organizadoras de grupo no disponible",
       "retryUsers": "Reintentar",

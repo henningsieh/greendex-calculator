@@ -11,15 +11,16 @@ import { getEUCountryOptions } from "@/ui-sdk/eu-country-names";
 import { FilterSelect } from "@/ui-sdk/filter-select";
 import { ListButton } from "@/ui-sdk/list-controls";
 
+import { Organizers } from "./group-organizers";
 import {
-  Confirm,
+  ConfirmRemovalButton,
   Disclosure,
   LoadError,
   matches,
   Search,
 } from "./panel-controls";
 import { PartnerPeopleSkeleton } from "./partner-people-skeleton";
-import { Invitations, Organizers, Reviews } from "./partner-tasks";
+import { Invitations, Reviews } from "./partner-tasks";
 import {
   type Partner,
   type Roster,
@@ -66,12 +67,21 @@ export function PartnerPeople({
           editable={editable}
         />
       </Disclosure>
-      {access.permitted && data.organizerCount !== null && (
+      {access.permitted && data.organizers && (
         <Disclosure
           title={t("page.groupOrganizers")}
-          meta={<Count value={data.organizerCount} />}
+          testId="manage-organizers"
+          meta={
+            <span data-count={data.organizers.length}>
+              <Count value={data.organizers.length} />
+            </span>
+          }
         >
-          <Organizers partnershipId={partnershipId} editable={editable} />
+          <Organizers
+            partnershipId={partnershipId}
+            editable={editable}
+            assigned={data.organizers}
+          />
         </Disclosure>
       )}
       <Reviews partnershipId={partnershipId} editable={editable} />
@@ -234,8 +244,10 @@ function Joined({
                     person={person}
                     partnershipId={partnershipId}
                   />
-                  <Confirm
+                  <ConfirmRemovalButton
                     label={t("surface.remove")}
+                    title={t("confirmations.removeParticipation.title")}
+                    confirmText={t("confirmations.removeParticipation.execute")}
                     description={t(
                       "confirmations.removeParticipation.description",
                       { participant: person.displayName },

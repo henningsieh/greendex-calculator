@@ -30,6 +30,7 @@ export const messageBundleRoutes = [
   ["features/projects/", "projects"],
   ["components/archived-action-explanation.tsx", "projects"],
   ["components/confirm-dialog.tsx", "common"],
+  ["features/shell/components/confirmation-provider.tsx", "common"],
   ["components/reason-field-error.tsx", "common"],
   ["lib/orpc/use-api-error-text.ts", "apiErrors"],
   ["components/error-presentation/", "apiErrors"],

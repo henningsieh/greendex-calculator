@@ -1,14 +1,17 @@
 import { getTranslations } from "@greendex/i18n/server";
-import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { resolveDestinationAvailability } from "@/features/shell/access";
+import { ConfirmationProvider } from "@/features/shell/components/confirmation-provider";
 import { DestinationColumn } from "@/features/shell/components/destination-column";
 import { SpaNotifications } from "@/features/shell/components/notifications";
-import { PanelOpenTrigger } from "@/features/shell/components/panel-controls";
+import { PanelControls } from "@/features/shell/components/panel-controls";
 import { ShellSkeleton } from "@/features/shell/components/shell-skeleton";
-import { SidePanel } from "@/features/shell/components/side-panel";
+import { AccountIdentityProvider } from "@/features/shell/components/spa/account-identity";
+import { SpaLanguagePreferenceProvider } from "@/features/shell/components/spa/language-preference";
+import { ShellWorkArea } from "@/features/shell/components/spa/shell-work-area";
 import { resolveDestinations } from "@/features/shell/destinations";
+import { requireSession } from "@/lib/session";
 import {
   getQueryClient,
   HydrateClient,
@@ -21,8 +24,8 @@ import "@/ui-sdk/shell.css";
  * The shell above every `/app` page.
  *
  * Server-rendered on purpose: destinations come from the existing permission
- * gates, the panel state comes from a cookie, and the only client components are
- * leaves (one navigation link, the panel's controls).
+ * gates and the panel state comes from a cookie. The client providers share
+ * notifications and confirmations across all three route slots.
  */
 export default function SpaAppLayout({
   children,
@@ -35,11 +38,17 @@ export default function SpaAppLayout({
 }>) {
   return (
     <Suspense fallback={<ShellSkeleton />}>
-      <SpaNotifications>
-        <ShellBoundary context={context} panel={panel}>
-          {children}
-        </ShellBoundary>
-      </SpaNotifications>
+      <div data-spa-root="" className="contents">
+        <SpaNotifications>
+          <ConfirmationProvider>
+            <SpaLanguagePreferenceProvider>
+              <ShellBoundary context={context} panel={panel}>
+                {children}
+              </ShellBoundary>
+            </SpaLanguagePreferenceProvider>
+          </ConfirmationProvider>
+        </SpaNotifications>
+      </div>
     </Suspense>
   );
 }
@@ -53,7 +62,7 @@ async function ShellBoundary({
   context: React.ReactNode;
   panel: React.ReactNode;
 }>) {
-  await connection();
+  const { user } = await requireSession();
   const queryClient = getQueryClient();
   const t = await getTranslations("shell");
   const [availability, panelState] = await Promise.all([
@@ -62,32 +71,29 @@ async function ShellBoundary({
   ]);
 
   return (
-    <div
-      data-shell="region"
-      data-panel={panelState.open ? "open" : "closed"}
-      data-panel-expanded={panelState.expanded ? "true" : "false"}
-      style={{ "--panel-width": `${panelState.width}px` } as React.CSSProperties}
-      className="flex h-svh w-full overflow-hidden bg-background text-foreground"
-    >
-      <DestinationColumn entries={resolveDestinations(availability)} />
+    <AccountIdentityProvider user={{ name: user.name, email: user.email }}>
+      <div
+        data-shell="region"
+        data-panel={panelState.open ? "open" : "closed"}
+        data-panel-expanded={panelState.expanded ? "true" : "false"}
+        style={
+          { "--panel-width": `${panelState.width}px` } as React.CSSProperties
+        }
+        className="flex h-svh w-full overflow-hidden bg-background text-foreground"
+      >
+        <DestinationColumn entries={resolveDestinations(availability)} />
 
-      <HydrateClient client={queryClient}>
-        <div className="relative flex min-w-0 flex-1">
-          {context}
-          <main
-            data-shell-region="work"
-            data-work="region"
-            className="relative min-w-0 flex-1 overflow-y-auto"
+        <HydrateClient client={queryClient}>
+          <ShellWorkArea
+            context={context}
+            panel={panel}
+            workspaceTitle={t("panel.title")}
+            workspaceControls={<PanelControls state={panelState} />}
           >
             {children}
-            <PanelOpenTrigger />
-          </main>
-
-          <SidePanel state={panelState} panelTitle={t("panel.title")}>
-            {panel}
-          </SidePanel>
-        </div>
-      </HydrateClient>
-    </div>
+          </ShellWorkArea>
+        </HydrateClient>
+      </div>
+    </AccountIdentityProvider>
   );
 }

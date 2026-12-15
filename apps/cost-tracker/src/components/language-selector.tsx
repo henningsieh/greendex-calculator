@@ -1,8 +1,8 @@
 "use client";
 
-import { useLocale, useTranslations } from "@greendex/i18n/client";
+import { useTranslations } from "@greendex/i18n/client";
 import { CheckIcon, ChevronDownIcon, GlobeIcon } from "lucide-react";
-import { useMemo, useTransition } from "react";
+import { useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -13,18 +13,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { getLanguageOptions } from "@/lib/i18n/languages";
-import { usePathname, useRouter } from "@/lib/i18n/routing";
-import type { LanguageCode } from "@/lib/i18n/types";
-
-const languages = getLanguageOptions();
-
-/** Reuse `path?query#hash` so changing language never drops navigation state. */
-function currentHref(pathname: string) {
-  if (typeof window === "undefined") return pathname;
-
-  return `${pathname}${window.location.search}${window.location.hash}`;
-}
+import { useLanguagePreference } from "@/lib/i18n/use-language-preference";
 
 /**
  * Header language picker. Mirrors the theme switcher's trigger and menu
@@ -33,12 +22,9 @@ function currentHref(pathname: string) {
  */
 export function LanguageSelector() {
   const t = useTranslations("shell.languageSwitcher");
-  const locale = useLocale();
-  const router = useRouter();
-  const pathname = usePathname();
-  const [isPending, startTransition] = useTransition();
-  const current = languages.find((language) => language.code === locale);
-  const CurrentFlag = current?.Flag ?? GlobeIcon;
+  const { locale, currentLanguage, languages, isPending, changeLanguage } =
+    useLanguagePreference();
+  const CurrentFlag = currentLanguage?.Flag ?? GlobeIcon;
   const languageNames = useMemo(
     () => new Intl.DisplayNames([locale], { type: "language" }),
     [locale],
@@ -55,14 +41,6 @@ export function LanguageSelector() {
     return `${languageName} · ${regionName}`;
   }
 
-  function changeLanguage(code: LanguageCode) {
-    if (code === locale || isPending) return;
-
-    startTransition(() => {
-      router.replace(currentHref(pathname), { locale: code });
-    });
-  }
-
   return (
     <>
       <output className="sr-only">{isPending ? t("changing") : ""}</output>
@@ -72,7 +50,7 @@ export function LanguageSelector() {
             <Button
               aria-busy={isPending}
               aria-label={t("ariaLabel", {
-                language: current?.nativeName ?? locale,
+                language: currentLanguage?.nativeName ?? locale,
               })}
               data-pending={isPending || undefined}
               data-testid="language-selector-trigger"
@@ -107,7 +85,7 @@ export function LanguageSelector() {
                   data-language={language.code}
                   disabled={isPending}
                   key={language.code}
-                  onClick={() => changeLanguage(language.code)}
+                  onClick={() => void changeLanguage(language.code)}
                 >
                   <Flag
                     aria-hidden="true"

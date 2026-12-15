@@ -1,43 +1,34 @@
-import { getTranslations } from "@greendex/i18n/server";
+import type { ReactNode, Ref } from "react";
 
-import { PanelControls } from "@/features/shell/components/panel-controls";
-import type { ShellPanelState } from "@/lib/ui-preferences/definitions";
-
-/**
- * The User's side panel: server-rendered chrome, one client leaf for its
- * controls. Whether it exists at all comes from the cookie the layout read.
- */
-export async function SidePanel({
-  state,
-  panelTitle,
+export function SidePanel({
+  scope,
+  title,
+  controls,
   children,
+  ref,
 }: {
-  state: ShellPanelState;
-  panelTitle: string;
-  children: React.ReactNode;
+  scope: "workspace" | "settings";
+  title: string;
+  controls: ReactNode;
+  children: ReactNode;
+  ref?: Ref<HTMLElement>;
 }) {
-  const t = await getTranslations("shell");
-
   return (
     <aside
-      aria-label={panelTitle}
+      ref={ref}
+      aria-label={title}
       tabIndex={-1}
       data-shell-region="panel"
-      data-shell-panel="region"
+      data-shell-panel={scope}
       className="relative flex h-full min-w-0 shrink-0 flex-col border-l border-border bg-card outline-none"
     >
-      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-3">
-        <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
-          {panelTitle}
+      <header className="flex min-h-14 shrink-0 items-center gap-2 border-b border-border px-3 py-2">
+        <h2 className="min-w-0 flex-1 text-sm font-semibold wrap-anywhere text-foreground">
+          {title}
         </h2>
-        <PanelControls state={state} />
+        {controls}
       </header>
-
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        {children ?? (
-          <p className="text-sm text-muted-foreground">{t("panel.empty")}</p>
-        )}
-      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
     </aside>
   );
 }

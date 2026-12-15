@@ -99,11 +99,11 @@ export function RosterSummary({ data }: { data: Roster }) {
           <Count value={data.registrationLinks.length} />
         </dd>
       </div>
-      {data.organizerCount !== null && (
+      {data.organizers && (
         <div>
           <dt>{t("page.groupOrganizers")}</dt>
-          <dd>
-            <Count value={data.organizerCount} />
+          <dd data-testid="organizer-summary" data-count={data.organizers.length}>
+            <Count value={data.organizers.length} />
           </dd>
         </div>
       )}

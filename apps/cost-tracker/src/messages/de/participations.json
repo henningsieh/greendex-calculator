@@ -56,6 +56,9 @@
       }
     },
     "groupOrganizer": {
+      "add": "Group Organizer hinzufügen",
+      "empty": "Noch keine Group Organizer zugewiesen.",
+      "noneAvailable": "In dieser Organisation sind keine weiteren geeigneten Mitglieder verfügbar.",
       "loadingUsers": "Registrierte Personen werden geladen…",
       "unavailable": "Group-Organizer-Verwaltung nicht verfügbar",
       "retryUsers": "Erneut versuchen",

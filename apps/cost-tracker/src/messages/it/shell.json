@@ -39,9 +39,17 @@
       "settings": "Impostazioni account",
       "signOut": "Esci",
       "signingOut": "Operazione in corso…",
-      "label": "Account"
+      "label": "Account",
+      "logout": {
+        "action": "Esci",
+        "title": "Uscire?",
+        "description": "Puoi accedere di nuovo a Cost Tracker in qualsiasi momento.",
+        "pending": "Disconnessione in corso…",
+        "failed": "Impossibile disconnettersi. Riprova."
+      }
     },
     "themeSwitcher": {
+      "followDevice": "Usa l’impostazione del dispositivo",
       "label": "Tema colore",
       "triggerFallback": "Tema",
       "ariaLabel": "Tema colore: {theme}. Cambia tema",

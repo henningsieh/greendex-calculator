@@ -9,7 +9,7 @@ import { setupLinkPath, shareableEntryUrl } from "@/app/paths";
 import { env } from "@/env";
 import { useReadyOrganizationContext } from "@/features/organizations/organization-switch";
 import {
-  Confirm,
+  ConfirmRemovalButton,
   Disclosure,
   field,
   LoadError,
@@ -66,9 +66,12 @@ export function Partners({ project }: { project: Hosted }) {
             <p className="font-medium">{item.organizationName}</p>
             <DateValue value={item.assignedAt} />
             {remove && !project.archived && (
-              <Confirm
+              <ConfirmRemovalButton
+                testId="remove-project-partnership"
                 pending={action.isPending}
                 label={t("manager.remove")}
+                title={t("confirmations.removePartnership.title")}
+                confirmText={t("confirmations.removePartnership.execute")}
                 description={t("confirmations.removePartnership.description", {
                   organization: item.organizationName,
                   project: project.name,

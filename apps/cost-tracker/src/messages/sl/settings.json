@@ -1,5 +1,22 @@
 {
   "settings": {
+    "spa": {
+      "profile": "Profil",
+      "thisBrowser": "Ta brskalnik",
+      "editName": "Uredi ime",
+      "discard": {
+        "title": "Želiš zavreči spremembe?",
+        "description": "Neshranjeno ime bo izgubljeno.",
+        "confirm": "Zavrzi spremembe",
+        "keepEditing": "Nadaljuj urejanje"
+      },
+      "name": {
+        "cancel": "Prekliči",
+        "tooShort": "Vnesi vsaj 2 znaka.",
+        "tooLong": "Vnesi največ 80 znakov.",
+        "failed": "Imena ni bilo mogoče shraniti. Poskusi znova."
+      }
+    },
     "page": {
       "eyebrow": "Nastavitve",
       "title": "Nastavitve računa",

@@ -56,6 +56,9 @@
       }
     },
     "groupOrganizer": {
+      "add": "Dodaj organizatorja skupine",
+      "empty": "Dodeljen ni še noben organizator skupine.",
+      "noneAvailable": "V tej organizaciji ni drugih primernih članov.",
       "loadingUsers": "Nalaganje registriranih uporabnikov…",
       "unavailable": "Upravljanje organizatorjev skupine ni na voljo",
       "retryUsers": "Poskusi znova",

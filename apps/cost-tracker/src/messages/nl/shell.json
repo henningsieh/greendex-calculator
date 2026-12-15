@@ -39,9 +39,17 @@
       "settings": "Accountinstellingen",
       "signOut": "Uitloggen",
       "signingOut": "Bezig…",
-      "label": "Account"
+      "label": "Account",
+      "logout": {
+        "action": "Uitloggen",
+        "title": "Uitloggen?",
+        "description": "Je kunt op elk moment opnieuw inloggen bij Cost Tracker.",
+        "pending": "Bezig met uitloggen…",
+        "failed": "Uitloggen mislukt. Probeer het opnieuw."
+      }
     },
     "themeSwitcher": {
+      "followDevice": "Apparaatinstelling gebruiken",
       "label": "Kleurthema",
       "triggerFallback": "Thema",
       "ariaLabel": "Kleurthema: {theme}. Thema wisselen",

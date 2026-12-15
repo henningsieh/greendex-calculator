@@ -6,7 +6,6 @@ import { useState } from "react";
 
 import { participantRegistrationLinkPath, shareableEntryUrl } from "@/app/paths";
 import { env } from "@/env";
-import { isStaffOrganizationRole } from "@/features/organizations/staff-eligibility";
 import { orpc, orpcQuery } from "@/lib/orpc/orpc";
 import type { Outputs } from "@/lib/orpc/router";
 import { Count } from "@/ui-sdk/data-value";
@@ -15,7 +14,6 @@ import { ListButton } from "@/ui-sdk/list-controls";
 
 import {
   Disclosure,
-  Confirm,
   field,
   LoadError,
   primary,
@@ -173,71 +171,6 @@ export function Invitations({
           )}
         </div>
       ))}
-    </>
-  );
-}
-
-export function Organizers({ partnershipId, editable }: Scope) {
-  const t = useTranslations("participations");
-  const action = useWorkspaceAction();
-  const query = useQuery(
-    orpcQuery.organizations.listMembers.queryOptions({
-      input: {},
-      ...workspacePolicy,
-    }),
-  );
-  if (query.isError) return <LoadError query={query} />;
-  if (!query.data) return <PartnerTasksSkeleton />;
-  const eligible = query.data.members.filter((member) =>
-    isStaffOrganizationRole(member.role),
-  );
-  return (
-    <>
-      <p className="text-xs text-muted-foreground">
-        {t("groupOrganizer.description")}
-      </p>
-      {!eligible.length && <p>{t("groupOrganizer.noEligible")}</p>}
-      {eligible.map((member) => {
-        const input = { partnershipId, userId: member.userId };
-        return (
-          <div key={member.userId}>
-            <p>{member.name}</p>
-            <p className="text-xs text-muted-foreground">{member.email}</p>
-            {editable && (
-              <>
-                <ListButton
-                  disabled={action.isPending}
-                  onClick={() =>
-                    action.mutate(async () => {
-                      await orpc.projectPartnerships.assignPartnerCoordinator(
-                        input,
-                      );
-                      return t("groupOrganizer.assigned");
-                    })
-                  }
-                >
-                  {t("groupOrganizer.assign")}
-                </ListButton>
-                <Confirm
-                  pending={action.isPending}
-                  label={t("groupOrganizer.revoke")}
-                  description={t("confirmations.revokeOrganizer.description", {
-                    user: member.email,
-                  })}
-                  onConfirm={() =>
-                    action.mutate(async () => {
-                      await orpc.projectPartnerships.removePartnerCoordinator(
-                        input,
-                      );
-                      return t("groupOrganizer.revoked");
-                    })
-                  }
-                />
-              </>
-            )}
-          </div>
-        );
-      })}
     </>
   );
 }

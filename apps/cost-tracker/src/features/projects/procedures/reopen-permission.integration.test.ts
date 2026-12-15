@@ -517,6 +517,13 @@ describe("Project reopen permission through Better Auth", () => {
       projectId,
       organizationId: foreignOrganizationId,
     });
+    await db.insert(member).values({
+      id: randomUUID(),
+      userId: actor.id,
+      organizationId: foreignOrganizationId,
+      role: "owner",
+      createdAt: new Date(),
+    });
     await db
       .insert(partnerCoordinatorAssignmentsTable)
       .values({ partnershipId, userId: actor.id });
@@ -529,13 +536,6 @@ describe("Project reopen permission through Better Auth", () => {
     await expect(client.archiveProject({ projectId })).rejects.toMatchObject({
       code: "FORBIDDEN",
       data: { reason: "HOST_COORDINATION_REQUIRED" },
-    });
-    await db.insert(member).values({
-      id: randomUUID(),
-      userId: actor.id,
-      organizationId: foreignOrganizationId,
-      role: "owner",
-      createdAt: new Date(),
     });
     await expect(client.archiveProject({ projectId })).rejects.toMatchObject({
       code: "FORBIDDEN",

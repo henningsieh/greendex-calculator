@@ -44,6 +44,7 @@ const SEMANTIC_ELEMENTS = new Set([
   "figcaption",
   "figure",
   "footer",
+  "form", // Native submission and constraints; the controls still come from ui-sdk.
   "h1",
   "h2",
   "h3",
@@ -231,6 +232,21 @@ const entityIconNames = new Set(
 // Every reachable module counts, not only the shell's own files.
 for (const absolute of [...visited]) {
   if (!existsSync(absolute)) continue;
+  if (
+    /\.(?:tsx?|css)$/.test(absolute) &&
+    absolute !== join(sourceRoot, "ui-sdk/shell.css")
+  ) {
+    const source = readFileSync(absolute, "utf8");
+    const override =
+      /\bcursor-pointer\b|\bcursor\s*:\s*pointer\b|(?:^|[\s:"'])underline(?=[\s"'`])|text-decoration(?:-line)?\s*:\s*underline\b/m.exec(
+        source,
+      );
+    if (override) {
+      failures.push(
+        `${relativeId(absolute)}:${lineOf(source, override.index)} overrides SPA interaction styling. Only ui-sdk/shell.css assigns navigation pointers; controls do not underline text.`,
+      );
+    }
+  }
   if (!absolute.endsWith(".tsx")) continue;
   if (absolute === registryPath) continue;
   const source = readFileSync(absolute, "utf8");

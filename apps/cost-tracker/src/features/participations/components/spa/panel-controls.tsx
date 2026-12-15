@@ -4,6 +4,7 @@ import { Input } from "@ui-sdk/react/input";
 import { ChevronDownIcon, CopyIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
+import { useConfirmation } from "@/features/shell/components/confirmation-provider";
 import { useNotifications } from "@/features/shell/components/notifications";
 import { useApiErrorText } from "@/lib/orpc/use-api-error-text";
 import { ListButton, ListSearch } from "@/ui-sdk/list-controls";
@@ -87,43 +88,42 @@ export function matches(search: string, ...values: (string | null)[]) {
     value?.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
   );
 }
-export function Confirm({
+export function ConfirmRemovalButton({
+  testId,
   label,
+  title,
   description,
+  confirmText,
   onConfirm,
   pending,
 }: {
+  testId?: string;
   label: string;
+  title: string;
   description: string;
+  confirmText: string;
   onConfirm: () => void;
   pending: boolean;
 }) {
-  const [confirm, setConfirm] = useState(false);
-  const t = useTranslations("participations");
-  return confirm ? (
-    <div className="space-y-2 rounded-lg bg-muted p-3">
-      <p>{description}</p>
-      <div className="flex flex-wrap gap-1">
-        <ListButton disabled={pending} onClick={() => setConfirm(false)}>
-          {t("surface.cancel")}
-        </ListButton>
-        <ListButton
-          disabled={pending}
-          className="text-destructive"
-          onClick={() => {
-            setConfirm(false);
-            onConfirm();
-          }}
-        >
-          {label}
-        </ListButton>
-      </div>
-    </div>
-  ) : (
+  const confirm = useConfirmation();
+  return (
     <ListButton
-      className="text-destructive"
+      data-testid={testId}
+      aria-haspopup="dialog"
+      aria-busy={pending}
+      className="text-destructive aria-disabled:cursor-default aria-disabled:opacity-40"
       disabled={pending}
-      onClick={() => setConfirm(true)}
+      focusableWhenDisabled
+      onClick={(event) => {
+        void confirm({
+          title,
+          description,
+          confirmText,
+          intent: "destructive",
+          returnFocus: event.currentTarget,
+          onConfirm,
+        });
+      }}
     >
       {label}
     </ListButton>

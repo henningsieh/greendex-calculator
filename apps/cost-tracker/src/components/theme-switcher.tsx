@@ -5,7 +5,6 @@ import { CheckIcon, ChevronDownIcon, PaletteIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 import * as React from "react";
 
-import { ThemeSwatch } from "@/components/theme-swatch";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -16,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { THEMES, isThemeValue } from "@/lib/themes";
+import { ThemeSwatch } from "@/ui-sdk/theme-swatch";
 
 const subscribeToHydration = () => () => undefined;
 

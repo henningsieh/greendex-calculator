@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 test("the register and shortcuts have independent controls while the list loads", async ({
   page,
@@ -190,6 +190,47 @@ test("partner shortcuts share the list and participation links stay in the SPA",
   );
   const pageErrors: Error[] = [];
   page.on("pageerror", (error) => pageErrors.push(error));
+  await mockPartnerProject(page);
+  await page.route("**/api/rpc/participations/listPartnership", (route) =>
+    route.fulfill({
+      json: {
+        json: {
+          organizationNames: { partner: "Partner" },
+          participations: [
+            { id: "person", displayName: "Example", email: null, country: "FR" },
+          ],
+          invitations: [],
+          registrationLinks: [],
+          organizerCount: null,
+          organizers: null,
+          projectArchived: false,
+        },
+      },
+    }),
+  );
+  await page.getByTestId("register-partner").click();
+  const register = page.getByTestId("projects-index");
+  await register
+    .getByRole("table")
+    .locator('a[href$="/partner-project?panel=people"]')
+    .click();
+  await expect(page).toHaveURL(/\/app\/projects\/partner-project\?panel=people$/);
+  await expect(
+    page.getByTestId("project-detail").getByTestId("project-status"),
+  ).toHaveAttribute("data-status", "ready");
+  await expect(page.getByTestId("partner-person")).toBeVisible();
+  await page.getByTestId("people-search").fill("zzzz");
+  await expect(page.getByTestId("partner-person")).toHaveCount(0);
+  await page.getByTestId("manage-tab").click();
+  await expect(page.getByTestId("manage-invitations")).toBeVisible();
+  await expect(page.getByTestId("add-registered")).toHaveCount(0);
+  await expect(page.getByTestId("manage-organizers")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId("partner-person")).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
+async function mockPartnerProject(page: Page) {
   const date = "2026-03-01T00:00:00.000Z";
   await page.route("**/api/rpc/projects/get", (route) =>
     route.fulfill({
@@ -223,41 +264,116 @@ test("partner shortcuts share the list and participation links stay in the SPA",
       },
     }),
   );
+}
+
+test("Group Organizers separate assignments from eligible members and refresh both counts", async ({
+  page,
+}) => {
+  const { user, session } = await (
+    await page.request.get("/api/auth/get-session")
+  ).json();
+  const members = ["owner", "coordinator", "participant"].map((role) => ({
+    userId: role,
+    role,
+    name: role,
+    email: `${role}@example.invalid`,
+  }));
+  const assigned = new Set(["owner"]);
+  const writes: string[] = [];
+  await mockPartnerProject(page);
+  await page.route("**/api/rpc/duplicateReviews/list", (route) =>
+    route.fulfill({ json: { json: [] } }),
+  );
+  await page.route("**/api/rpc/organizations/listMembers", (route) =>
+    route.fulfill({ json: { json: { members } } }),
+  );
   await page.route("**/api/rpc/participations/listPartnership", (route) =>
     route.fulfill({
       json: {
         json: {
           organizationNames: { partner: "Partner" },
-          participations: [
-            { id: "person", displayName: "Example", email: null, country: "FR" },
-          ],
+          participations: [],
           invitations: [],
           registrationLinks: [],
-          organizerCount: null,
           projectArchived: false,
+          entryContext: {
+            userId: user.id,
+            partnerOrganizationId: session.activeOrganizationId,
+            hostOrganizationId: "host",
+            assignedCoordinator: false,
+          },
+          organizers: members.filter((member) => assigned.has(member.userId)),
+          organizerCount: assigned.size,
         },
       },
     }),
   );
-  await page.getByTestId("register-partner").click();
-  const register = page.getByTestId("projects-index");
-  await register
-    .getByRole("table")
-    .locator('a[href$="/partner-project?panel=people"]')
-    .click();
-  await expect(page).toHaveURL(/\/app\/projects\/partner-project\?panel=people$/);
-  await expect(
-    page.getByTestId("project-detail").getByTestId("project-status"),
-  ).toHaveAttribute("data-status", "ready");
-  await expect(page.getByTestId("partner-person")).toBeVisible();
-  await page.getByTestId("people-search").fill("zzzz");
-  await expect(page.getByTestId("partner-person")).toHaveCount(0);
+  await page.route(
+    "**/api/rpc/projectPartnerships/{assignPartnerCoordinator,removePartnerCoordinator}",
+    (route) => {
+      const request = route.request();
+      const { userId, partnershipId } = request.postDataJSON().json;
+      expect(partnershipId).toBe("assigned-partnership");
+      const add = request.url().endsWith("/assignPartnerCoordinator");
+      writes.push(`${add ? "assign" : "revoke"}:${userId}`);
+      if (add) assigned.add(userId);
+      else assigned.delete(userId);
+      return route.fulfill({
+        json: { json: add ? { assigned: true } : { removed: true } },
+      });
+    },
+  );
+  await page.goto("/app/projects/partner-project?panel=people");
   await page.getByTestId("manage-tab").click();
-  await expect(page.getByTestId("manage-invitations")).toBeVisible();
-  await expect(page.getByTestId("add-registered")).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByTestId("partner-person")).toBeVisible();
-  expect(pageErrors).toEqual([]);
+  const manage = page.getByTestId("manage-organizers");
+  await manage.click();
+  const rows = page.getByTestId("assigned-organizer");
+  const candidates = page.getByTestId("organizer-candidate");
+  async function expectCount(count: number) {
+    await expect(rows).toHaveCount(count);
+    await expect(manage.locator("[data-count]")).toHaveAttribute(
+      "data-count",
+      String(count),
+    );
+    await expect(page.getByTestId("organizer-summary")).toHaveAttribute(
+      "data-count",
+      String(count),
+    );
+    await expect(rows.getByRole("button")).toHaveCount(count);
+  }
+  await expectCount(1);
+  await expect(candidates).toHaveCount(0);
+  await page.getByTestId("add-organizer").click();
+  await expect(candidates).toHaveCount(1);
+  await expect(candidates.getByRole("button")).toHaveCount(1);
+  const search = page.getByTestId("partner-tools").getByRole("textbox");
+  await search.fill("participant@example.invalid");
+  await expect(candidates).toHaveCount(0);
+  await search.fill("coordinator@example.invalid");
+  await candidates.getByRole("button").click();
+  await expectCount(2);
+  await expect(page.getByTestId("add-organizer")).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  await page.getByTestId("add-organizer").click();
+  await expect(candidates).toHaveCount(0);
+  await rows.last().getByRole("button").click();
+  await page.getByTestId("confirm-dialog-cancel").click();
+  expect(writes).toEqual(["assign:coordinator"]);
+  await rows.last().getByRole("button").click();
+  await page.getByTestId("confirm-dialog-execute").click();
+  await expectCount(1);
+  await expect(candidates).toHaveCount(1);
+  await rows.getByRole("button").click();
+  await page.getByTestId("confirm-dialog-execute").click();
+  await expectCount(0);
+  await expect(candidates).toHaveCount(2);
+  expect(writes).toEqual([
+    "assign:coordinator",
+    "revoke:coordinator",
+    "revoke:owner",
+  ]);
 });
 
 test("register panels retarget an interrupted close and respect keyboard and reduced motion", async ({
@@ -309,12 +425,76 @@ test("register panels retarget an interrupted close and respect keyboard and red
   await expect(panel).toHaveCount(0);
 });
 
-test("project actions respect lifecycle permissions and return keyboard focus", async ({
+test("removing a Project Partnership requires a decision before updating the workspace", async ({
+  page,
+}) => {
+  const partnershipId = "confirmation-fixture";
+  let removed = false;
+  await page.route("**/api/rpc/projects/get", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.json.archived = false;
+    body.json.partnerOrganizations = removed
+      ? []
+      : [
+          {
+            id: partnershipId,
+            organizationId: "confirmation-partner",
+            organizationName: "Confirmation fixture",
+            assignedAt: "2026-03-01T00:00:00.000Z",
+            claimStatus: null,
+          },
+        ];
+    body.meta = (body.meta ?? []).filter(
+      ([, field]: [string, string]) => field !== "partnerOrganizations",
+    );
+    if (!removed)
+      body.meta.push(["date", "partnerOrganizations", 0, "assignedAt"]);
+    await route.fulfill({ json: body });
+  });
+  const writes: unknown[] = [];
+  await page.route("**/api/rpc/projectPartnerships/remove", (route) => {
+    writes.push(route.request().postDataJSON().json);
+    removed = true;
+    return route.fulfill({ json: { json: {} } });
+  });
+  await page.goto("/app/projects");
+  await page
+    .getByTestId("project-list-row")
+    .and(page.locator('[data-scope="hosted"]'))
+    .first()
+    .click();
+  await page.getByTestId("project-actions").click();
+  await page.getByTestId("project-open-management").click();
+  const trigger = page.getByTestId("remove-project-partnership");
+  const dialog = page.getByRole("dialog");
+  const cancel = dialog.getByTestId("confirm-dialog-cancel");
+  await trigger.press("Enter");
+  await expect(cancel).toBeFocused();
+  await cancel.click();
+  await expect(trigger).toBeFocused();
+  expect(writes).toEqual([]);
+
+  await trigger.click();
+  await dialog.getByTestId("confirm-dialog-execute").click();
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toHaveCount(0);
+  await expect(page.getByTestId("spa-notification")).toHaveAttribute(
+    "data-type",
+    "success",
+  );
+  expect(writes).toEqual([{ id: partnershipId }]);
+});
+
+test("project lifecycle confirms before writing and keeps a failed reopen reason for retry", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1500, height: 940 });
   let status: "ready" | "archived" = "ready";
   const writes: string[] = [];
+  const reopenReasons: string[] = [];
+  const dialog = page.getByRole("dialog");
+  const archiveDialogStates: boolean[] = [];
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
     release = resolve;
@@ -331,9 +511,18 @@ test("project actions respect lifecycle permissions and return keyboard focus", 
     await route.fulfill({ json: body });
   });
   await page.route("**/api/rpc/projects/{archive,reopen}", async (route) => {
-    await gate;
     const method = route.request().url().split("/").at(-1)!;
     writes.push(method);
+    if (method === "archive") {
+      archiveDialogStates.push(await dialog.isVisible());
+      await gate;
+    }
+    if (method === "reopen") {
+      reopenReasons.push(route.request().postDataJSON().json.reason);
+      if (reopenReasons.length === 1) {
+        return route.fulfill({ status: 500, json: {} });
+      }
+    }
     status = method === "archive" ? "archived" : "ready";
     return route.fulfill({ json: { json: {} } });
   });
@@ -345,14 +534,15 @@ test("project actions respect lifecycle permissions and return keyboard focus", 
     .click();
   const trigger = page.getByTestId("project-actions");
   const lifecycle = page.getByTestId("project-lifecycle");
-  const confirm = page.getByTestId("project-confirm");
-  const dialog = page.getByRole("dialog");
+  const confirm = dialog.getByTestId("confirm-dialog-execute");
+  const cancel = dialog.getByTestId("confirm-dialog-cancel");
   await expect(page.getByTestId("agreement-version")).toBeVisible();
   await trigger.press("Enter");
   await page.keyboard.press("End");
   await expect(lifecycle).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(dialog).toBeVisible();
+  await expect(cancel).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
   expect(writes).toEqual([]);
@@ -361,10 +551,14 @@ test("project actions respect lifecycle permissions and return keyboard focus", 
   const notification = page.getByTestId("spa-notification");
   await confirm.click();
   try {
-    await expect(confirm).toHaveAttribute("aria-busy", "true");
+    await expect.poll(() => archiveDialogStates).toEqual([false]);
+    await expect(dialog).toBeHidden();
     await expect(notification).toHaveAttribute("data-type", "loading");
-    await expect(dialog.getByRole("status")).toHaveCount(0);
     await expect(notification).toBeInViewport();
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await expect(lifecycle).toBeDisabled();
+    await page.keyboard.press("Escape");
   } finally {
     release();
   }
@@ -378,14 +572,43 @@ test("project actions respect lifecycle permissions and return keyboard focus", 
   ).toHaveAttribute("data-status", "archived");
   await trigger.click();
   await lifecycle.click();
+  const reason = dialog.getByRole("textbox");
   await expect(confirm).toBeDisabled();
-  await dialog.getByRole("textbox").fill("   ");
+  await reason.fill("   ");
   await expect(confirm).toBeDisabled();
-  await dialog.getByRole("textbox").fill("Administration");
+  await reason.fill(" \u2028 ");
+  await expect(confirm).toBeDisabled();
+  await reason.fill("Cancelled reason");
   await expect(confirm).toBeEnabled();
-  await page.keyboard.press("Escape");
+  await cancel.click();
   await expect(trigger).toBeFocused();
   expect(writes).toEqual(["archive"]);
+
+  await trigger.click();
+  await lifecycle.click();
+  await expect(reason).toHaveValue("");
+  const submittedReason = "Administration\u2028updated";
+  await reason.fill(`  ${submittedReason}  `);
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect(dialog).toBeHidden();
+  await expect(notification).toHaveAttribute("data-type", "error");
+  await expect(
+    page.getByTestId("project-detail").getByTestId("project-status"),
+  ).toHaveAttribute("data-status", "archived");
+  await notification.getByRole("button").click();
+  await trigger.click();
+  await expect(lifecycle).toBeEnabled();
+  await lifecycle.click();
+  await expect(reason).toHaveValue(`  ${submittedReason}  `);
+  await confirm.click();
+  await expect(dialog).toBeHidden();
+  await expect(notification).toHaveAttribute("data-type", "success");
+  await expect(
+    page.getByTestId("project-detail").getByTestId("project-status"),
+  ).toHaveAttribute("data-status", "ready");
+  expect(writes).toEqual(["archive", "reopen", "reopen"]);
+  expect(reopenReasons).toEqual([submittedReason, submittedReason]);
   await page
     .getByTestId("project-detail")
     .locator("a[href$='/app/projects']")

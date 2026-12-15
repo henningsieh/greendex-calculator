@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getProjectAvailableScopesQueryOptions } from "@/features/projects/list-query-options";
 import { resolveDestinationAvailability } from "@/features/shell/access";
+import { createSituationErrors } from "@/lib/orpc/errors";
 import { createQueryClient } from "@/lib/tanstack-react-query/client";
 
 const mocks = vi.hoisted(() => ({
@@ -13,6 +14,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("server-only", () => ({}));
+vi.mock(import("@greendex/i18n/server"), async (original) => ({
+  ...(await original()),
+  getLocale: async () => "de",
+}));
 vi.mock("@/lib/session", () => ({ getSession: mocks.getSession }));
 vi.mock("@/features/organizations/access", () => ({
   canViewPartnerNetwork: mocks.canViewPartnerNetwork,
@@ -70,6 +75,17 @@ describe("shell destination availability", () => {
       ).toEqual(scopes);
     },
   );
+
+  it("redirects an expired session instead of treating it as a failed destination lookup", async () => {
+    mocks.claimQueuePageAccess.mockResolvedValue({ allowed: false });
+    mocks.scopes.mockRejectedValue(createSituationErrors().unauthenticated());
+    await expect(
+      resolveDestinationAvailability(createQueryClient()),
+    ).rejects.toMatchObject({
+      digest: expect.stringContaining(";/de/login;"),
+    });
+    expect(console.error).not.toHaveBeenCalled();
+  });
 
   it("fails closed without caching a failed scopes lookup", async () => {
     mocks.scopes.mockRejectedValue(new Error("Scopes unavailable"));

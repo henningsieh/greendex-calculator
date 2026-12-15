@@ -1,10 +1,12 @@
 import type { DashboardData } from "@/features/dashboard/types";
 import { orpc } from "@/lib/orpc/orpc";
+import { rethrowRenderControlFlow } from "@/lib/orpc/render-errors";
 
 async function canReviewClaims(): Promise<boolean> {
   try {
     return (await orpc.claims.claimQueuePageAccess()).allowed;
-  } catch {
+  } catch (error) {
+    await rethrowRenderControlFlow(error);
     return false;
   }
 }
@@ -16,6 +18,17 @@ async function canReviewClaims(): Promise<boolean> {
  * loading phase.
  */
 export async function readDashboard(): Promise<DashboardData> {
+  const { requireSession } = await import("@/lib/session");
+  await requireSession();
+  try {
+    return await loadDashboard();
+  } catch (error) {
+    await rethrowRenderControlFlow(error);
+    throw error;
+  }
+}
+
+async function loadDashboard(): Promise<DashboardData> {
   const [hosted, partner, canReview] = await Promise.all([
     orpc.projects.listHosted({ pageSize: 25 }),
     orpc.projects.listPartner({ pageSize: 25 }),

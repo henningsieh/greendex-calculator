@@ -188,6 +188,12 @@ One radius base (10px, `--radius: 0.625rem`) scales the whole system: 6 / 8 / 10
 
 ## Components
 
+### SPA interaction rules (`/app`)
+
+- Use a **pointer** for links to another page. Navigation controls, including Account settings in the menu, never underline their labels. Only links inside prose use `link-prose` and an underline.
+- Use the **default cursor** for commands, menus, editor and panel triggers, filters, tabs, choices, switches and confirmations. Keep hover feedback, selected states and visible keyboard focus. Preserve the text cursor for editing and the resize cursor for splitters.
+- `src/ui-sdk/shell.css` owns this behavior for the SPA, including menus and dialogs. Use semantic links and SDK controls instead of setting pointers or underlines in individual components. Run `pnpm run check:spa-shell` to check the import graph for overrides.
+
 ### Buttons
 
 - **Character:** decisive stamps in the incumbent code, migrating toward a soft guiding voice: sentence case for new controls, uppercase micro-labels where they already exist.

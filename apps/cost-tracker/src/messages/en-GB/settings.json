@@ -1,5 +1,22 @@
 {
   "settings": {
+    "spa": {
+      "profile": "Profile",
+      "thisBrowser": "This browser",
+      "editName": "Edit name",
+      "discard": {
+        "title": "Discard your changes?",
+        "description": "Your unsaved name will be lost.",
+        "confirm": "Discard changes",
+        "keepEditing": "Keep editing"
+      },
+      "name": {
+        "cancel": "Cancel",
+        "tooShort": "Enter at least 2 characters.",
+        "tooLong": "Enter no more than 80 characters.",
+        "failed": "Your name could not be saved. Try again."
+      }
+    },
     "page": {
       "eyebrow": "Settings",
       "title": "Account settings",

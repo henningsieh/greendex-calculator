@@ -56,6 +56,9 @@
       }
     },
     "groupOrganizer": {
+      "add": "Add Group Organizer",
+      "empty": "No Group Organizers assigned yet.",
+      "noneAvailable": "No other eligible members are available in this Organization.",
       "loadingUsers": "Loading Registered Users…",
       "unavailable": "Group Organizer management unavailable",
       "retryUsers": "Retry",
