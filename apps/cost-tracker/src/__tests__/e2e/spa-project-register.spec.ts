@@ -619,7 +619,7 @@ test("project lifecycle confirms before writing and keeps a failed reopen reason
 test("panel selection follows the workspace while People links are one-off intent", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/app/projects");
   const card = page
     .getByTestId("projects-index")
@@ -630,20 +630,18 @@ test("panel selection follows the workspace while People links are one-off inten
   expect(shortcutHref).toBeTruthy();
   const projectHref = shortcutHref!.split("?")[0];
 
+  const projectPanel = page
+    .getByTestId("project-panel")
+    .filter({ visible: true });
+  const manageTab = projectPanel.getByTestId("manage-tab");
   await page.goto(projectHref);
   const open = page.getByTestId("shell-panel-open");
   if (await open.isVisible()) await open.click();
-  await page.getByTestId("manage-tab").click();
-  await expect(page.getByTestId("manage-tab")).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
+  await manageTab.click();
+  await expect(manageTab).toHaveAttribute("aria-selected", "true");
   expect(new URL(page.url()).searchParams.has("panel")).toBe(false);
   await page.reload();
-  await expect(page.getByTestId("manage-tab")).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
+  await expect(manageTab).toHaveAttribute("aria-selected", "true");
 
   await page.goto("/app/settings");
   await expect(page.getByTestId("project-panel")).toHaveCount(0);
@@ -655,28 +653,25 @@ test("panel selection follows the workspace while People links are one-off inten
   await page.goto("/app");
   await expect(page.getByTestId("project-panel")).toHaveCount(0);
   await page.goto(projectHref);
-  await expect(page.getByTestId("manage-tab")).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
+  await expect(manageTab).toHaveAttribute("aria-selected", "true");
 
   await page.goto("/app/projects");
   await expect(page.getByTestId("project-panel")).toHaveCount(0);
   const cards = page.getByTestId("projects-index").locator("li[data-project-id]");
-  expect(await cards.count()).toBeGreaterThan(1);
-  const secondId = await cards.nth(1).getAttribute("data-project-id");
-  await cards.nth(1).locator("h3 a").click();
-  await expect(page.locator("[data-project-panel]")).toHaveAttribute(
+  const secondCard = cards.nth(1);
+  const secondProject = secondCard.locator("h3 a");
+  await expect(secondProject).toBeVisible();
+  const secondId = await secondCard.getAttribute("data-project-id");
+  await secondProject.click();
+  await expect(page.locator("[data-project-panel]:visible")).toHaveAttribute(
     "data-project-id",
     secondId!,
   );
-  await expect(page.getByTestId("manage-tab")).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
+  await expect(manageTab).toHaveAttribute("aria-selected", "true");
   await page.goBack();
   await cards.first().locator('a[href$="?panel=people"]').click();
-  await expect(page.getByTestId("people-tab")).toHaveAttribute(
+  await expect(page).toHaveURL(new URL(shortcutHref!, page.url()).href);
+  await expect(projectPanel.getByTestId("people-tab")).toHaveAttribute(
     "aria-selected",
     "true",
   );
@@ -687,8 +682,6 @@ test("panel selection follows the workspace while People links are one-off inten
     .first()
     .locator("h3 a")
     .click();
-  await expect(page.getByTestId("manage-tab")).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
+  await expect(page).toHaveURL(new URL(projectHref, page.url()).href);
+  await expect(manageTab).toHaveAttribute("aria-selected", "true");
 });
