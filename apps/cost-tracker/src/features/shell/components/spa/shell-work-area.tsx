@@ -4,24 +4,31 @@ import { useTranslations } from "@greendex/i18n/client";
 import { useSelectedLayoutSegment } from "next/navigation";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 
-import { PanelOpenTrigger } from "@/features/shell/components/panel-controls";
+import {
+  PanelControls,
+  PanelOpenTrigger,
+} from "@/features/shell/components/panel-controls";
 import { SidePanel } from "@/features/shell/components/side-panel";
 import { readBrowserPreference } from "@/lib/ui-preferences/browser";
-import { shellPanelPreference } from "@/lib/ui-preferences/definitions";
+import {
+  shellPanelPreference,
+  type ShellPanelState,
+  type WorkspaceDestination,
+} from "@/lib/ui-preferences/definitions";
 
 export function ShellWorkArea({
   children,
   context,
   panel,
   workspaceTitle,
-  workspaceControls,
+  panelStates,
   availability,
 }: {
   children: ReactNode;
   context: ReactNode;
   panel: ReactNode;
   workspaceTitle: string;
-  workspaceControls: ReactNode;
+  panelStates: Record<WorkspaceDestination, ShellPanelState>;
   availability: { projects: boolean; claims: boolean; partners: boolean };
 }) {
   const destination = useSelectedLayoutSegment();
@@ -35,9 +42,10 @@ export function ShellWorkArea({
       : null;
   const hasWorkspacePanel = workspace !== null && availability[workspace];
   const areaRef = useRef<HTMLDivElement>(null);
+  const initial = panelStates[workspace ?? "projects"];
 
   useLayoutEffect(() => {
-    const root = areaRef.current?.closest<HTMLElement>("[data-shell]");
+    const root = areaRef.current;
     if (!root) return;
     root.dataset.workspaceDestination = workspace ?? "";
     if (!workspace) return;
@@ -57,7 +65,15 @@ export function ShellWorkArea({
   }, [workspace, t]);
 
   return (
-    <div ref={areaRef} className="relative flex min-w-0 flex-1">
+    <div
+      ref={areaRef}
+      data-shell="region"
+      data-workspace-destination={workspace ?? undefined}
+      data-panel={initial.open ? "open" : "closed"}
+      data-panel-expanded={initial.expanded ? "true" : "false"}
+      style={{ "--panel-width": `${initial.width}px` } as React.CSSProperties}
+      className="relative flex min-w-0 flex-1"
+    >
       {workspace && !hasWorkspacePanel ? null : context}
       <main
         data-shell-region="work"
@@ -72,7 +88,7 @@ export function ShellWorkArea({
           hideTitle={workspace !== "projects"}
           scope="workspace"
           title={workspaceTitle}
-          controls={workspaceControls}
+          controls={<PanelControls key={workspace} state={initial} />}
         >
           {panel}
         </SidePanel>

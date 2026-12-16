@@ -950,3 +950,123 @@ test("workspace placeholder panes restore independently", async ({ page }) => {
     page.locator('[data-shell-region="context"]:visible').getByRole("heading"),
   ).toBeVisible();
 });
+
+test("workspace panel preferences render on direct loads without JavaScript", async ({
+  browser,
+  page,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    storageState: await page.context().storageState(),
+    javaScriptEnabled: false,
+    viewport: { width: 1600, height: 900 },
+  });
+  try {
+    await context.addCookies([
+      { name: "shell_panel", value: "1:680:1:1", url: baseURL! },
+      { name: "shell_panel_claims", value: "0:420:0:1", url: baseURL! },
+      { name: "shell_panel_partners", value: "1:500:0:1", url: baseURL! },
+    ]);
+    const direct = await context.newPage();
+    for (const [destination, open, expanded, width] of [
+      ["projects", "open", "true", "680px"],
+      ["claims", "closed", "false", "420px"],
+      ["partners", "open", "false", "500px"],
+    ]) {
+      await direct.goto(`/en-GB/app/${destination}`);
+      const root = direct.locator('[data-shell="region"]');
+      await expect(root).toHaveAttribute("data-panel", open);
+      await expect(root).toHaveAttribute("data-panel-expanded", expanded);
+      await expect(root).toHaveCSS("--panel-width", width);
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+test("workspace panel geometry uses its cookie before hydration", async ({
+  browser,
+  page,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    storageState: await page.context().storageState(),
+    viewport: { width: 1600, height: 900 },
+  });
+  try {
+    await context.addCookies([
+      { name: "shell_panel", value: "1:680:1:1", url: baseURL! },
+      { name: "shell_panel_claims", value: "0:420:0:1", url: baseURL! },
+      { name: "shell_panel_partners", value: "1:500:0:1", url: baseURL! },
+    ]);
+    await context.route("**/_next/static/**/*.js*", (route) => route.abort());
+    const direct = await context.newPage();
+    await direct.goto("/en-GB/app/claims");
+    await expect(direct.locator('[data-shell-region="work"]')).toBeVisible();
+    await expect(direct.locator('[data-shell-region="panel"]')).toBeHidden();
+    await direct.goto("/en-GB/app/partners");
+    const panel = direct.locator('[data-shell-region="panel"]');
+    await expect(panel).toBeVisible();
+    await expect.poll(async () => (await panel.boundingBox())!.width).toBe(500);
+    await expect(direct.locator('[data-shell-region="work"]')).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
+test("a resize gesture cannot change a successor workspace", async ({
+  page,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.context().addCookies([
+    { name: "shell_panel", value: "1:460:0:1", url: baseURL! },
+    { name: "shell_panel_claims", value: "1:520:0:1", url: baseURL! },
+  ]);
+  await page.goto("/en-GB/app/projects");
+  const panel = page.locator('[data-shell-region="panel"]');
+  const edge = panel.getByRole("separator");
+  await expect(edge).toBeVisible();
+  const box = (await edge.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 30, box.y + box.height / 2);
+  await expect(edge).toHaveAttribute("aria-valuenow", "490");
+  await page
+    .getByTestId("destination-claims")
+    .evaluate((link: HTMLElement) => link.click());
+  await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();
+  const width = (await panel.boundingBox())!.width;
+  await page.mouse.move(box.x - 90, box.y + box.height / 2);
+  await page.mouse.up();
+  await expect.poll(async () => (await panel.boundingBox())!.width).toBe(width);
+  expect(
+    (await page.context().cookies()).find(
+      (cookie) => cookie.name === "shell_panel_claims",
+    )?.value,
+  ).toBe("1:520:0:1");
+  await page.reload();
+  await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();
+  await expect.poll(async () => (await panel.boundingBox())!.width).toBe(width);
+  const successorEdge = panel.getByRole("separator");
+  const successorBox = (await successorEdge.boundingBox())!;
+  const x = successorBox.x + successorBox.width / 2;
+  const y = successorBox.y + successorBox.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 20, y);
+  await page.mouse.up();
+  await expect
+    .poll(
+      async () =>
+        (await page.context().cookies()).find(
+          (cookie) => cookie.name === "shell_panel_claims",
+        )?.value,
+    )
+    .toBe("1%3A540%3A0%3A1");
+  await page.reload();
+  await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();
+  await expect
+    .poll(async () => (await panel.boundingBox())!.width)
+    .toBe(width + 20);
+});

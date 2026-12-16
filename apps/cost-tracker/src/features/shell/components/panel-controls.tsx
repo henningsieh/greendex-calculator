@@ -113,7 +113,13 @@ export function PanelControls({
   closeDisabled?: boolean;
 }) {
   const t = useTranslations("shell");
-  const dragStart = useRef<{ x: number; width: number } | null>(null);
+  const dragStart = useRef<{
+    x: number;
+    width: number;
+    pointerId: number;
+    root: HTMLElement;
+    destination: string | undefined;
+  } | null>(null);
 
   function syncExpand(control: HTMLElement, expanded: boolean) {
     control.setAttribute("aria-expanded", String(expanded));
@@ -154,22 +160,42 @@ export function PanelControls({
 
   function handleResizeStart(event: PointerEvent<HTMLSpanElement>) {
     const root = shellRoot(event.currentTarget);
-    if (!root) return;
-    dragStart.current = { x: event.clientX, width: readState(root).width };
+    if (!root || dragStart.current) return;
+    dragStart.current = {
+      x: event.clientX,
+      width: readState(root).width,
+      pointerId: event.pointerId,
+      root,
+      destination: root.dataset.workspaceDestination,
+    };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
   function handleResizeMove(event: PointerEvent<HTMLSpanElement>) {
     const root = shellRoot(event.currentTarget);
     const start = dragStart.current;
-    if (!root || !start) return;
+    if (
+      !root ||
+      !start ||
+      start.pointerId !== event.pointerId ||
+      start.root !== root ||
+      start.destination !== root.dataset.workspaceDestination
+    )
+      return;
     setWidth(root, event.currentTarget, start.width - (event.clientX - start.x));
   }
 
   function handleResizeEnd(event: PointerEvent<HTMLSpanElement>) {
     const root = shellRoot(event.currentTarget);
+    const start = dragStart.current;
+    if (!start || start.pointerId !== event.pointerId) return;
     dragStart.current = null;
-    if (root) persistWorkspaceState(root, readState(root));
+    if (
+      root &&
+      start.root === root &&
+      start.destination === root.dataset.workspaceDestination
+    )
+      persistWorkspaceState(root, readState(root));
   }
 
   return (

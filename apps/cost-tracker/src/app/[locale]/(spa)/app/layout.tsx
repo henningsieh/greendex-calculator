@@ -5,7 +5,6 @@ import { resolveDestinationAvailability } from "@/features/shell/access";
 import { ConfirmationProvider } from "@/features/shell/components/confirmation-provider";
 import { DestinationColumn } from "@/features/shell/components/destination-column";
 import { SpaNotifications } from "@/features/shell/components/notifications";
-import { PanelControls } from "@/features/shell/components/panel-controls";
 import { ShellSkeleton } from "@/features/shell/components/shell-skeleton";
 import { AccountIdentityProvider } from "@/features/shell/components/spa/account-identity";
 import { SpaLanguagePreferenceProvider } from "@/features/shell/components/spa/language-preference";
@@ -65,22 +64,16 @@ async function ShellBoundary({
   const { user } = await requireSession();
   const queryClient = getQueryClient();
   const t = await getTranslations("shell");
-  const [availability, panelState] = await Promise.all([
+  const [availability, projects, claims, partners] = await Promise.all([
     resolveDestinationAvailability(queryClient),
-    readShellPanelPreference(),
+    readShellPanelPreference("projects"),
+    readShellPanelPreference("claims"),
+    readShellPanelPreference("partners"),
   ]);
 
   return (
     <AccountIdentityProvider user={{ name: user.name, email: user.email }}>
-      <div
-        data-shell="region"
-        data-panel={panelState.open ? "open" : "closed"}
-        data-panel-expanded={panelState.expanded ? "true" : "false"}
-        style={
-          { "--panel-width": `${panelState.width}px` } as React.CSSProperties
-        }
-        className="flex h-svh w-full overflow-hidden bg-background text-foreground"
-      >
+      <div className="flex h-svh w-full overflow-hidden bg-background text-foreground">
         <DestinationColumn entries={resolveDestinations(availability)} />
 
         <HydrateClient client={queryClient}>
@@ -89,7 +82,7 @@ async function ShellBoundary({
             context={context}
             panel={panel}
             workspaceTitle={t("panel.title")}
-            workspaceControls={<PanelControls state={panelState} />}
+            panelStates={{ projects, claims, partners }}
           >
             {children}
           </ShellWorkArea>
