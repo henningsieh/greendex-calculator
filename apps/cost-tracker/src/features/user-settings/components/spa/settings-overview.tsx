@@ -125,6 +125,7 @@ export function SettingsOverview() {
     return () => {
       origin.current = null;
       focusEditor.current = false;
+      area?.removeAttribute("data-panel-motion");
       area?.removeAttribute("data-panel-expanded");
       area?.style.removeProperty("--panel-width");
       changeDraft(null);
@@ -167,6 +168,7 @@ export function SettingsOverview() {
 
   function close() {
     changeDraft(null);
+    scope.current?.setAttribute("data-panel-motion", "");
     scope.current?.removeAttribute("data-panel-expanded");
     setPanelOpen(false);
   }
@@ -177,6 +179,7 @@ export function SettingsOverview() {
   }
 
   function openPanel(next: Editor, trigger: HTMLElement) {
+    scope.current?.setAttribute("data-panel-motion", "");
     origin.current = trigger;
     focusEditor.current = true;
     selectEditor(next);
@@ -207,7 +210,7 @@ export function SettingsOverview() {
       ref={scope}
       data-shell="settings"
       data-panel={panelOpen ? "open" : "closed"}
-      className="relative flex h-full min-w-0"
+      className="relative flex h-full min-w-0 overflow-clip"
     >
       <PanelOpenTrigger
         labelKey="panel.settingsOpen"
@@ -275,75 +278,73 @@ export function SettingsOverview() {
         </div>
       </div>
 
-      {panelOpen && (
-        <SidePanel
-          scope="settings"
-          label={t("page.title")}
-          ref={panel}
-          controls={
-            <PanelControls
-              labels={panelLabels}
-              closeDisabled={draft.pending}
-              onClose={() => {
-                void Promise.resolve(canLeave(returnToName)).then((allowed) => {
-                  if (allowed) close();
-                });
-              }}
-            />
-          }
-        >
-          <UnderlineTabs
-            className="mx-auto max-w-3xl"
-            value={editor}
-            onValueChange={(value, details) => {
-              const next = editors.find((item) => item === value);
-              if (!next || next === editor) return;
-              const allowed = canLeave(returnToName);
-              if (allowed === true) {
-                selectEditor(next);
-              } else {
-                details.cancel();
-                if (allowed) {
-                  void allowed.then((discard) => {
-                    if (!discard) return;
-                    selectEditor(next);
-                    tabs.current[next]?.focus({ preventScroll: true });
-                  });
-                }
-              }
+      <SidePanel
+        scope="settings"
+        label={t("page.title")}
+        ref={panel}
+        controls={
+          <PanelControls
+            labels={panelLabels}
+            closeDisabled={draft.pending}
+            onClose={() => {
+              void Promise.resolve(canLeave(returnToName)).then((allowed) => {
+                if (allowed) close();
+              });
             }}
+          />
+        }
+      >
+        <UnderlineTabs
+          className="mx-auto max-w-3xl"
+          value={editor}
+          onValueChange={(value, details) => {
+            const next = editors.find((item) => item === value);
+            if (!next || next === editor) return;
+            const allowed = canLeave(returnToName);
+            if (allowed === true) {
+              selectEditor(next);
+            } else {
+              details.cancel();
+              if (allowed) {
+                void allowed.then((discard) => {
+                  if (!discard) return;
+                  selectEditor(next);
+                  tabs.current[next]?.focus({ preventScroll: true });
+                });
+              }
+            }
+          }}
+        >
+          <UnderlineTabsList
+            aria-label={t("tabs.sections")}
+            className="mb-4 overflow-x-auto"
           >
-            <UnderlineTabsList
-              aria-label={t("tabs.sections")}
-              className="mb-4 overflow-x-auto"
-            >
-              {editors.map((item) => (
-                <UnderlineTabsTab
-                  key={item}
-                  value={item}
-                  data-testid={`spa-settings-tab-${item}`}
-                  className="min-h-10 shrink-0 px-2! text-xs! whitespace-nowrap"
-                  disabled={draft.pending && item !== editor}
-                  ref={(tab) => {
-                    tabs.current[item] = tab;
-                  }}
-                >
-                  {titles[item]}
-                </UnderlineTabsTab>
-              ))}
-            </UnderlineTabsList>
-            <UnderlineTabsPanel value="name">
-              <NameEditor draft={draft} cancel={close} inputRef={nameInput} />
-            </UnderlineTabsPanel>
-            <UnderlineTabsPanel value="appearance">
-              <AppearanceEditor />
-            </UnderlineTabsPanel>
-            <UnderlineTabsPanel value="language">
-              <LanguageEditor />
-            </UnderlineTabsPanel>
-          </UnderlineTabs>
-        </SidePanel>
-      )}
+            {editors.map((item) => (
+              <UnderlineTabsTab
+                key={item}
+                value={item}
+                data-testid={`spa-settings-tab-${item}`}
+                className="min-h-10 shrink-0 px-2! text-xs! whitespace-nowrap"
+                disabled={draft.pending && item !== editor}
+                ref={(tab) => {
+                  tabs.current[item] = tab;
+                }}
+              >
+                {titles[item]}
+              </UnderlineTabsTab>
+            ))}
+          </UnderlineTabsList>
+          <UnderlineTabsPanel value="name">
+            <NameEditor draft={draft} cancel={close} inputRef={nameInput} />
+          </UnderlineTabsPanel>
+          <UnderlineTabsPanel value="appearance">
+            <AppearanceEditor />
+          </UnderlineTabsPanel>
+          <UnderlineTabsPanel value="language">
+            <LanguageEditor />
+          </UnderlineTabsPanel>
+        </UnderlineTabs>
+      </SidePanel>
     </div>
   );
 }

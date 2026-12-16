@@ -25,9 +25,12 @@ it("server-renders saved expanded panel metadata and width for Project controls"
   const html = renderToStaticMarkup(
     <ShellWorkArea
       workspaceTitle="fixture:workspace"
-      workspaceControls={<span data-testid="generic-controls" />}
       availability={{ projects: true, claims: false, partners: false }}
-      panelState={{ open: true, width: 620, expanded: true }}
+      panelStates={{
+        projects: { open: true, width: 620, expanded: true },
+        claims: { open: false, width: 420, expanded: false },
+        partners: { open: false, width: 420, expanded: false },
+      }}
       context={<span />}
       panel={<span />}
     >

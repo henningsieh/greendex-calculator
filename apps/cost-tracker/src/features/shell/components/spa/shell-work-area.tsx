@@ -13,6 +13,7 @@ import { SidePanel } from "@/features/shell/components/side-panel";
 import { readBrowserPreference } from "@/lib/ui-preferences/browser";
 import {
   shellPanelPreference,
+  type WorkspaceDestination,
   type ShellPanelState,
 } from "@/lib/ui-preferences/definitions";
 
@@ -28,17 +29,15 @@ export function ShellWorkArea({
   context,
   panel,
   workspaceTitle,
-  workspaceControls,
+  panelStates,
   availability,
-  panelState,
 }: {
   children: ReactNode;
   context: ReactNode;
   panel: ReactNode;
   workspaceTitle: string;
-  workspaceControls: ReactNode;
+  panelStates: Record<WorkspaceDestination, ShellPanelState>;
   availability: { projects: boolean; claims: boolean; partners: boolean };
-  panelState: ShellPanelState;
 }) {
   const destination = useSelectedLayoutSegment();
   const t = useTranslations("shell");
@@ -60,22 +59,25 @@ export function ShellWorkArea({
         ? t("nav.partnerOrganizations")
         : workspaceTitle;
   const openerLabel = t(isProject ? "panel.projectOpen" : "panel.open");
+  const initial = panelStates[workspace ?? "projects"];
   const controls = isProject ? (
-    <PanelControls state={panelState} labels={projectLabels} />
+    <PanelControls state={initial} labels={projectLabels} />
   ) : (
-    workspaceControls
+    <PanelControls state={initial} />
   );
 
   useLayoutEffect(() => {
-    const root = areaRef.current?.closest<HTMLElement>("[data-shell]");
+    const root = areaRef.current;
     if (!root) return;
-    root.dataset.workspaceDestination = workspace ?? "";
+    delete root.dataset.panelMotion;
     if (!workspace) return;
     const state = readBrowserPreference(shellPanelPreference(workspace));
     root.dataset.panel = state.open ? "open" : "closed";
     root.dataset.panelExpanded = state.expanded ? "true" : "false";
     root.style.setProperty("--panel-width", `${state.width}px`);
-    const expand = root.querySelector<HTMLElement>("[data-panel-expand]");
+    // Next can retain an inactive Settings editor inside the work region.
+    const controls = root.querySelector(":scope > [data-shell-panel]");
+    const expand = controls?.querySelector<HTMLElement>("[data-panel-expand]");
     expand?.setAttribute("aria-expanded", String(state.expanded));
     expand?.setAttribute(
       "aria-label",
@@ -89,13 +91,23 @@ export function ShellWorkArea({
             : "panel.expand",
       ),
     );
-    root
-      .querySelector<HTMLElement>("[data-panel-edge]")
+    controls
+      ?.querySelector<HTMLElement>("[data-panel-edge]")
       ?.setAttribute("aria-valuenow", String(state.width));
   }, [workspace, t]);
 
   return (
-    <div ref={areaRef} className="relative flex min-w-0 flex-1">
+    <div
+      ref={areaRef}
+      data-shell="workspace"
+      data-workspace-destination={workspace ?? undefined}
+      data-panel={hasWorkspacePanel && initial.open ? "open" : "closed"}
+      data-panel-expanded={
+        hasWorkspacePanel && initial.expanded ? "true" : "false"
+      }
+      style={{ "--panel-width": `${initial.width}px` } as React.CSSProperties}
+      className="relative flex min-w-0 flex-1 overflow-clip"
+    >
       {workspace && !hasWorkspacePanel ? null : context}
       <main
         data-shell-region="work"
