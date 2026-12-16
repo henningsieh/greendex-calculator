@@ -1,4 +1,37 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+async function sampleDisclosureMotion(
+  trigger: Locator,
+  direction: "open" | "close",
+) {
+  const samples = await trigger.evaluate(async (button) => {
+    const section = button.closest("section")!;
+    const heights: number[] = [];
+    const rotations: string[] = [];
+    (button as HTMLButtonElement).click();
+    const start = performance.now();
+    await new Promise<void>((resolve) => {
+      const sample = () => {
+        heights.push(section.getBoundingClientRect().height);
+        rotations.push(getComputedStyle(button.querySelector("svg")!).transform);
+        if (performance.now() - start < 300) requestAnimationFrame(sample);
+        else resolve();
+      };
+      requestAnimationFrame(sample);
+    });
+    return { heights, rotations };
+  });
+  const first = samples.heights[0]!;
+  const last = samples.heights.at(-1)!;
+  expect(
+    samples.heights.some((height) =>
+      direction === "open"
+        ? height > first && height < last
+        : height < first && height > last,
+    ),
+  ).toBe(true);
+  expect(new Set(samples.rotations).size).toBeGreaterThan(1);
+}
 
 test("the register and shortcuts have independent controls while the list loads", async ({
   page,
@@ -137,6 +170,141 @@ test("the register and shortcuts have independent controls while the list loads"
   await expect(page.getByTestId("people-search")).toBeVisible();
 });
 
+test("hosted groups under four open without entrance motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.route("**/api/rpc/participations/listHostedReport", (route) =>
+    route.fulfill({
+      json: {
+        json: {
+          organizations: ["one", "two"].map((id) => ({
+            id,
+            name: id,
+            country: "FR",
+            participants: [
+              {
+                id,
+                displayName: id,
+                email: null,
+                country: "FR",
+                agreement: "pending",
+              },
+            ],
+          })),
+        },
+      },
+    }),
+  );
+  await page.goto("/app/projects");
+  const hosted = page
+    .getByTestId("project-list-row")
+    .and(page.locator('[data-scope="hosted"]'))
+    .first();
+  const href = await hosted.getAttribute("href");
+  await page.goto(`${href}?panel=people`);
+  const groups = page.getByTestId("people-group");
+  await expect(groups).toHaveCount(2);
+  for (const group of await groups.all()) {
+    await expect(group).toHaveAttribute("aria-expanded", "true");
+    await expect(
+      group.locator("..").locator("..").getByTestId("host-person"),
+    ).toBeVisible();
+    expect(
+      await group.evaluate(
+        (button) =>
+          button.closest("section")!.getAnimations({ subtree: true }).length,
+      ),
+    ).toBe(0);
+  }
+});
+
+test("hosted groups retain independent search defaults and disclosure motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.route("**/api/rpc/participations/listHostedReport", (route) =>
+    route.fulfill({
+      json: {
+        json: {
+          organizations: ["one", "two", "three", "four"].map((id) => ({
+            id,
+            name: id,
+            country: "FR",
+            participants: [
+              {
+                id,
+                displayName: id,
+                email: null,
+                country: "FR",
+                agreement: "pending",
+              },
+            ],
+          })),
+        },
+      },
+    }),
+  );
+  await page.goto("/app/projects");
+  const hosted = page
+    .getByTestId("project-list-row")
+    .and(page.locator('[data-scope="hosted"]'))
+    .first();
+  const href = await hosted.getAttribute("href");
+  await page.goto(`${href}?panel=people`);
+  const groups = page.getByTestId("people-group");
+  await expect(groups).toHaveCount(4);
+  await expect(groups.first()).toHaveAttribute("aria-expanded", "false");
+  await sampleDisclosureMotion(groups.first(), "open");
+  await groups.nth(1).press("Space");
+  await expect(groups.first()).toHaveAttribute("aria-expanded", "true");
+  await expect(groups.nth(1)).toHaveAttribute("aria-expanded", "true");
+  await groups.first().evaluate(async (button) => {
+    (button as HTMLButtonElement).click();
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    (button as HTMLButtonElement).click();
+  });
+  await expect(groups.first()).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    groups.first().locator("..").locator("..").locator("[inert]"),
+  ).toHaveCount(0);
+  await groups.first().evaluate(async (button) => {
+    await Promise.all(
+      button
+        .closest("section")!
+        .getAnimations({ subtree: true })
+        .map((animation) => animation.finished.catch(() => {})),
+    );
+  });
+  await sampleDisclosureMotion(groups.first(), "close");
+  await expect(groups.first()).toHaveAttribute("aria-expanded", "false");
+  await expect(groups.nth(1)).toHaveAttribute("aria-expanded", "true");
+  await page.getByTestId("people-search").fill("one");
+  await expect(groups).toHaveCount(1);
+  await expect(groups.first()).toHaveAttribute("aria-expanded", "true");
+  expect(
+    await groups
+      .first()
+      .evaluate(
+        (button) =>
+          button.closest("section")!.getAnimations({ subtree: true }).length,
+      ),
+  ).toBe(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await groups.first().press("Enter");
+  await expect(groups.first()).toHaveAttribute("aria-expanded", "false");
+  await groups.first().press("Enter");
+  await expect(groups.first()).toHaveAttribute("aria-expanded", "true");
+  expect(
+    await groups
+      .first()
+      .evaluate(
+        (button) =>
+          button.closest("section")!.getAnimations({ subtree: true }).length,
+      ),
+  ).toBe(0);
+});
+
 test("partner shortcuts share the list and participation links stay in the SPA", async ({
   page,
 }) => {
@@ -218,11 +386,59 @@ test("partner shortcuts share the list and participation links stay in the SPA",
   await expect(
     page.getByTestId("project-detail").getByTestId("project-status"),
   ).toHaveAttribute("data-status", "ready");
-  await expect(page.getByTestId("partner-person")).toBeVisible();
+  const person = page.getByTestId("partner-person");
+  await expect(person).toBeVisible();
+  await expect(person).toHaveAttribute("aria-expanded", "false");
+  await sampleDisclosureMotion(person, "open");
+  await expect(person).toHaveAttribute("aria-expanded", "true");
+  await sampleDisclosureMotion(person, "close");
+  await expect(person).toHaveAttribute("aria-expanded", "false");
+  const reversal = await person.evaluate(async (button) => {
+    const section = button.closest("section")!;
+    (button as HTMLButtonElement).click();
+    const observed = await new Promise<boolean>((resolve) => {
+      const start = performance.now();
+      const sample = () => {
+        const running = section
+          .getAnimations({ subtree: true })
+          .some(
+            (animation) =>
+              animation.playState === "running" &&
+              Number(animation.currentTime) > 0,
+          );
+        if (running) resolve(true);
+        else if (performance.now() - start > 1000) resolve(false);
+        else requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
+    (button as HTMLButtonElement).click();
+    return observed;
+  });
+  expect(reversal).toBe(true);
+  await expect(person).toHaveAttribute("aria-expanded", "false");
+  await expect(
+    person.locator("..").locator("..").locator("[data-slot=collapsible-panel]"),
+  ).toHaveCount(0);
+  await person.press("Enter");
+  await expect(person).toHaveAttribute("aria-expanded", "true");
   await page.getByTestId("people-search").fill("zzzz");
   await expect(page.getByTestId("partner-person")).toHaveCount(0);
   await page.getByTestId("manage-tab").click();
-  await expect(page.getByTestId("manage-invitations")).toBeVisible();
+  const invitations = page.getByTestId("manage-invitations");
+  await expect(invitations).toBeVisible();
+  await expect(invitations).toHaveAttribute("aria-expanded", "false");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await invitations.press("Enter");
+  await expect(invitations).toHaveAttribute("aria-expanded", "true");
+  expect(
+    await invitations
+      .locator("..")
+      .locator("..")
+      .evaluate((section) => section.getAnimations({ subtree: true }).length),
+  ).toBe(0);
+  await invitations.press("Space");
+  await expect(invitations).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByTestId("add-registered")).toHaveCount(0);
   await expect(page.getByTestId("manage-organizers")).toHaveCount(0);
   await page.reload();
@@ -343,6 +559,13 @@ test("Group Organizers separate assignments from eligible members and refresh bo
   }
   await expectCount(1);
   await expect(candidates).toHaveCount(0);
+  await page.getByTestId("add-organizer").focus();
+  await manage.click();
+  await expect(manage).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByTestId("add-organizer")).not.toBeFocused();
+  await manage.click();
+  await expect(manage).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByTestId("add-organizer")).toBeVisible();
   await page.getByTestId("add-organizer").click();
   await expect(candidates).toHaveCount(1);
   await expect(candidates.getByRole("button")).toHaveCount(1);
@@ -684,4 +907,210 @@ test("panel selection follows the workspace while People links are one-off inten
     .click();
   await expect(page).toHaveURL(new URL(projectHref, page.url()).href);
   await expect(manageTab).toHaveAttribute("aria-selected", "true");
+});
+
+const partnerRoster = {
+  organizationNames: { partner: "Partner" },
+  participations: [
+    { id: "person", displayName: "Example", email: null, country: "FR" },
+  ],
+  invitations: [],
+  registrationLinks: [],
+  organizerCount: null,
+  organizers: null,
+  projectArchived: false,
+};
+
+async function panelGeometry(page: Page) {
+  return Promise.all([
+    page.getByTestId("shell-panel-close").boundingBox(),
+    page.getByTestId("shell-panel-expand").boundingBox(),
+    page
+      .getByTestId("project-panel-skeleton")
+      .or(page.getByTestId("project-panel").getByRole("tablist"))
+      .boundingBox(),
+  ]);
+}
+
+for (const relationship of ["hosted", "partner"] as const) {
+  test(`Project panel loading: ${relationship} tabs stay usable before the roster arrives`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const project = Promise.withResolvers<void>();
+    const roster = Promise.withResolvers<void>();
+    const hosted = relationship === "hosted";
+    if (!hosted) {
+      await mockPartnerProject(page);
+      await page.route("**/api/rpc/duplicateReviews/list", (route) =>
+        route.fulfill({ json: { json: [] } }),
+      );
+    }
+    await page.route("**/api/rpc/projects/get", async (route) => {
+      await project.promise;
+      if (!hosted) return route.fallback();
+      const body = await (await route.fetch()).json();
+      body.json.archived = true;
+      body.json.status = "archived";
+      await route.fulfill({ json: body });
+    });
+    await page.route(
+      `**/api/rpc/participations/${hosted ? "listHostedReport" : "listPartnership"}`,
+      async (route) => {
+        await roster.promise;
+        if (hosted) return route.continue();
+        await route.fulfill({ json: { json: partnerRoster } });
+      },
+    );
+    try {
+      let href = "/app/projects/partner-project";
+      if (hosted) {
+        await page.goto("/app/projects");
+        href = (await page
+          .getByTestId("project-list-row")
+          .and(page.locator('[data-scope="hosted"]'))
+          .first()
+          .getAttribute("href"))!;
+      }
+      await page.goto(`${href}?panel=people`);
+      const panel = page.getByTestId("project-panel");
+      await expect(page.getByTestId("project-panel-skeleton")).toBeVisible();
+      await expect(panel).toHaveCount(0);
+      await expect(
+        page.getByTestId(/^(hosted|partner)-(people|management)-skeleton$/),
+      ).toHaveCount(0);
+      const initial = await panelGeometry(page);
+      project.resolve();
+      const people = panel.getByTestId("people-tab");
+      const manage = panel.getByTestId("manage-tab");
+      await expect(people).toHaveAttribute("aria-selected", "true");
+      expect(await panelGeometry(page)).toEqual(initial);
+      await expect(people.locator("[data-count]")).toHaveCount(1);
+      await expect(manage.locator("[data-count]")).toHaveCount(hosted ? 1 : 0);
+      const loading = panel
+        .getByRole("tabpanel")
+        .getByTestId(`${relationship}-people-skeleton`);
+      await expect(loading).toBeVisible();
+      const tabPositions = () =>
+        panel
+          .getByRole("tab")
+          .evaluateAll((tabs) =>
+            tabs.map((tab) => tab.getBoundingClientRect().toJSON()),
+          );
+      const positions = await tabPositions();
+      await manage.click();
+      await expect(manage).toHaveAttribute("aria-selected", "true");
+      await expect(loading).toBeHidden();
+      if (hosted) {
+        await expect(panel.getByTestId("project-archive-notice")).toBeVisible();
+        await expect(panel.getByTestId("setup-links")).toBeVisible();
+        await expect(panel.getByTestId("assign-partner")).toHaveCount(0);
+      } else {
+        await expect(
+          panel.getByTestId("partner-management-skeleton"),
+        ).toBeVisible();
+      }
+      await people.click();
+      await expect(loading).toBeVisible();
+      roster.resolve();
+      await expect(panel.getByTestId("people-search")).toBeVisible();
+      expect(await panelGeometry(page)).toEqual(initial);
+      expect(await tabPositions()).toEqual(positions);
+    } finally {
+      project.resolve();
+      roster.resolve();
+    }
+  });
+}
+
+test("Project panel loading: local retry and failed refresh retain same-record work", async ({
+  page,
+}) => {
+  await mockPartnerProject(page);
+  await page.route("**/api/rpc/duplicateReviews/list", (route) =>
+    route.fulfill({ json: { json: [] } }),
+  );
+  let fail = true;
+  const roster = "**/api/rpc/participations/listPartnership";
+  await page.route(roster, (route) =>
+    !fail
+      ? route.fulfill({ json: { json: partnerRoster } })
+      : route.fulfill({ status: 503 }),
+  );
+  await page.goto("/app/projects/partner-project?panel=people");
+  const panel = page.getByTestId("project-panel");
+  const retry = panel
+    .getByRole("tabpanel")
+    .getByRole("alert")
+    .getByRole("button");
+  await expect(retry).toBeVisible();
+  await panel.getByTestId("manage-tab").click();
+  await expect(panel.getByTestId("manage-tab")).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(retry).toBeVisible();
+  fail = false;
+  await retry.click();
+  await expect(panel.getByTestId("manage-invitations")).toBeVisible();
+  await panel.getByTestId("people-tab").click();
+  const person = panel.getByTestId("partner-person");
+  await person.click();
+  fail = true;
+  await page.clock.setFixedTime(new Date(Date.now() + 60_000));
+  await page.route("**/api/rpc/projects/get", (route) =>
+    route.fulfill({ status: 503 }),
+  );
+  const failed = [roster, "**/api/rpc/projects/get"].map((url) =>
+    page.waitForResponse(url),
+  );
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange", { bubbles: true })),
+  );
+  for (const response of await Promise.all(failed))
+    expect(response.status()).toBe(503);
+  await expect(panel.getByRole("alert")).toHaveCount(2);
+  await expect(person).toHaveAttribute("aria-expanded", "true");
+  await expect(panel.getByTestId("people-tab")).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+});
+
+test("Project panel loading: a late Partner roster cannot replace a Hosted selection", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockPartnerProject(page);
+  const roster = Promise.withResolvers<void>();
+  const url = "**/api/rpc/participations/listPartnership";
+  await page.route(url, async (route) => {
+    await roster.promise;
+    await route.fulfill({ json: { json: partnerRoster } });
+  });
+  try {
+    const pending = page.waitForRequest(url);
+    await page.goto("/app/projects/partner-project?panel=people");
+    const request = await pending;
+    await page.unroute("**/api/rpc/projects/get");
+    const row = page
+      .getByTestId("project-list-row")
+      .and(page.locator('[data-scope="hosted"]'))
+      .first();
+    const id = (await row.getAttribute("href"))!.split("/").at(-1)!;
+    await row.click();
+    const panel = page.locator("[data-project-panel]:visible");
+    await expect(panel).toHaveAttribute("data-project-id", id);
+    await expect(panel.getByTestId("people-search")).toBeVisible();
+    roster.resolve();
+    // Switching records can cancel the old query before its response arrives.
+    await (await request.response())?.finished();
+    await expect(panel).toHaveAttribute("data-project-id", id);
+    await expect(panel.getByTestId("partner-person")).toHaveCount(0);
+    await expect(
+      panel.getByTestId("manage-tab").locator("[data-count]"),
+    ).toHaveCount(1);
+  } finally {
+    roster.resolve();
+  }
 });

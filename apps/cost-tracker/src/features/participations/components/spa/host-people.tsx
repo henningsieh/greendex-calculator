@@ -13,7 +13,7 @@ export function HostPeople({ project }: { project: Hosted }) {
   const t = useTranslations("participations");
   const [search, setSearch] = useState("");
   const report = useReport(project.id);
-  if (report.isError) return <LoadError query={report} />;
+  if (report.isLoadingError) return <LoadError query={report} />;
   if (!report.data) return <HostPeopleSkeleton />;
   const groups = report.data.organizations
     .map((group) => ({
@@ -79,6 +79,7 @@ export function HostPeople({ project }: { project: Hosted }) {
           </Disclosure>
         ))}
       </div>
+      {report.isRefetchError && <LoadError query={report} />}
     </>
   );
 }

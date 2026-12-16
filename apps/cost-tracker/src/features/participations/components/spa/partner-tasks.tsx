@@ -188,7 +188,7 @@ export function Reviews({ partnershipId, editable }: Scope) {
       title={t("page.reviewTasks")}
       meta={query.data && <Count value={query.data.length} />}
     >
-      {query.isError ? (
+      {query.isLoadingError ? (
         <LoadError query={query} />
       ) : !query.data ? (
         <PartnerTasksSkeleton />
@@ -203,6 +203,7 @@ export function Reviews({ partnershipId, editable }: Scope) {
           ))}
         </>
       )}
+      {query.isRefetchError && <LoadError query={query} />}
     </Disclosure>
   );
 }

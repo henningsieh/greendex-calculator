@@ -122,7 +122,7 @@ function Assign({ project }: { project: Hosted }) {
           setPage(0);
         }}
       />
-      {options.isError ? (
+      {options.isLoadingError ? (
         <LoadError query={options} />
       ) : !available ? (
         <ProjectPartnersSkeleton />
@@ -180,6 +180,7 @@ function Assign({ project }: { project: Hosted }) {
           ))}
         </>
       )}
+      {options.isRefetchError && <LoadError query={options} />}
     </>
   );
 }
@@ -241,7 +242,7 @@ function Setup({ project }: { project: Hosted }) {
           )}
         </>
       )}
-      {links.isError ? (
+      {links.isLoadingError ? (
         <LoadError query={links} />
       ) : !scoped ? (
         <ProjectPartnersSkeleton />
@@ -283,6 +284,7 @@ function Setup({ project }: { project: Hosted }) {
           );
         })
       )}
+      {links.isRefetchError && <LoadError query={links} />}
     </>
   );
 }

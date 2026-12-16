@@ -1,13 +1,20 @@
 "use client";
 import { useTranslations } from "@greendex/i18n/client";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@ui-sdk/react/collapsible";
 import { Input } from "@ui-sdk/react/input";
 import { ChevronDownIcon, CopyIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 
 import { useConfirmation } from "@/features/shell/components/confirmation-provider";
 import { useNotifications } from "@/features/shell/components/notifications";
 import { useApiErrorText } from "@/lib/orpc/use-api-error-text";
 import { ListButton, ListSearch } from "@/ui-sdk/list-controls";
+
+import styles from "./panel-controls.module.css";
 
 export const primary = "bg-primary text-primary-foreground hover:bg-primary/90";
 export const field =
@@ -43,23 +50,27 @@ export function Disclosure({
   initial?: boolean;
   testId?: string;
 }) {
-  const [open, setOpen] = useState(initial);
   return (
-    <section className="min-w-0 border-b border-border last:border-b-0">
+    <Collapsible
+      defaultOpen={initial}
+      render={<section />}
+      className="min-w-0 border-b border-border last:border-b-0"
+    >
       <h4>
-        <ListButton
+        <CollapsibleTrigger
+          render={<ListButton />}
           data-testid={testId}
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
           className="w-full justify-start rounded-none px-0 py-3 text-start text-sm font-semibold aria-expanded:border-transparent aria-expanded:bg-transparent aria-expanded:text-foreground"
         >
-          <ChevronDownIcon aria-hidden className={open ? "" : "-rotate-90"} />
+          <ChevronDownIcon aria-hidden className={styles.chevron} />
           <span className="min-w-0 flex-1 wrap-anywhere">{title}</span>
           {meta}
-        </ListButton>
+        </CollapsibleTrigger>
       </h4>
-      {open && <div className="space-y-3 pb-4">{children}</div>}
-    </section>
+      <CollapsiblePanel className={styles.panel}>
+        <div className="space-y-3 pb-4">{children}</div>
+      </CollapsiblePanel>
+    </Collapsible>
   );
 }
 
