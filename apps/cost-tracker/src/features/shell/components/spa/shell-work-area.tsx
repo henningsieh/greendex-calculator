@@ -1,10 +1,10 @@
 "use client";
 
+import { useSelectedLayoutSegment } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { PanelOpenTrigger } from "@/features/shell/components/panel-controls";
 import { SidePanel } from "@/features/shell/components/side-panel";
-import { usePathname } from "@/lib/i18n/routing";
 
 export function ShellWorkArea({
   children,
@@ -19,22 +19,22 @@ export function ShellWorkArea({
   workspaceTitle: string;
   workspaceControls: ReactNode;
 }) {
-  const settings = usePathname() === "/app/settings";
+  const destination = useSelectedLayoutSegment();
+  const settings = destination === "settings";
+  const hasWorkspacePanel = destination === "projects";
 
   return (
     <div className="relative flex min-w-0 flex-1">
       {context}
       <main
         data-shell-region="work"
-        data-work={settings ? undefined : "region"}
+        data-work={hasWorkspacePanel ? "region" : undefined}
         className={`relative min-w-0 flex-1 ${settings ? "overflow-hidden" : "overflow-y-auto"}`}
       >
         {children}
-        {!settings && <PanelOpenTrigger />}
+        {hasWorkspacePanel && <PanelOpenTrigger />}
       </main>
-      {settings ? (
-        panel
-      ) : (
+      {hasWorkspacePanel && (
         <SidePanel
           scope="workspace"
           title={workspaceTitle}

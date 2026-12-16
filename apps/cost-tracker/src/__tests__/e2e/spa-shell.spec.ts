@@ -506,19 +506,103 @@ test("the panel empties when no project is selected", async ({ page }) => {
   await expect(page.getByTestId("project-panel-empty")).toBeVisible();
 });
 
-test("Dashboard restores the empty panel after leaving Settings by rail", async ({
-  page,
-}) => {
-  await page.goto("/app/settings");
-  await page.getByTestId("spa-settings-edit-name").click();
-  await expect(page.getByTestId("spa-settings-name-input")).toBeFocused();
-  await page.getByTestId("destination-dashboard").click();
-  await expect(page.getByTestId("spa-dashboard")).toBeVisible();
-  await page.getByTestId("shell-panel-open").click();
-  const panel = page.getByRole("complementary");
-  await expect(panel.getByTestId("workspace-panel-empty")).toBeVisible();
-  await expect(panel.getByRole("textbox")).toHaveCount(0);
-});
+const nonProjectDestinations = [
+  { id: "dashboard", path: "/en-GB/app", noOptionalPanes: true },
+  { id: "organization", path: "/en-GB/app/organization", noOptionalPanes: true },
+  { id: "claims", path: "/en-GB/app/claims", noOptionalPanes: false },
+  { id: "partners", path: "/en-GB/app/partners", noOptionalPanes: false },
+  { id: "settings", path: "/en-GB/app/settings", noOptionalPanes: false },
+] as const;
+
+for (const { id, path, noOptionalPanes } of nonProjectDestinations) {
+  test(`${id} owns its panes on direct entry, soft navigation, history and reload`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    const rail = page.locator('[data-shell-region="destinations"]');
+    // Next.js keeps visited route content hidden for history navigation.
+    const context = page
+      .locator('[data-shell-region="context"]')
+      .filter({ visible: true });
+    const work = page.locator('[data-shell-region="work"]');
+    const panel = page.locator('[data-shell-region="panel"]');
+    const projectPanel = page
+      .getByTestId("project-panel")
+      .filter({ visible: true });
+    const open = page.getByTestId("shell-panel-open");
+    const expand = page.getByTestId("shell-panel-expand");
+    const destination = page.getByTestId(`destination-${id}`);
+    const settings = page.getByTestId("spa-account-settings");
+
+    async function expectDestinationPanes() {
+      await expect(page).toHaveURL(new RegExp(`${path}$`));
+      if (id === "settings") {
+        await expect(page.getByTestId("spa-settings-edit-name")).toBeVisible();
+        await expect(context).toHaveCount(0);
+      } else {
+        await expect(destination).toHaveAttribute("aria-current", "page");
+      }
+      await expect(context.getByTestId("project-list-row")).toHaveCount(0);
+      await expect(projectPanel).toHaveCount(0);
+      await expect(work).toBeVisible();
+      await expect(panel.filter({ visible: true })).toHaveCount(0);
+
+      if (noOptionalPanes) {
+        await expect(context).toHaveCount(0);
+        await expect(panel).toHaveCount(0);
+        await expect(open).toHaveCount(0);
+        await expect(
+          page.getByRole("separator", { includeHidden: true }),
+        ).toHaveCount(0);
+        await expect
+          .poll(async () => {
+            const bounds = await work.boundingBox();
+            const sidebar = await rail.boundingBox();
+            return (
+              !!bounds &&
+              !!sidebar &&
+              bounds.x === sidebar.x + sidebar.width &&
+              bounds.x + bounds.width === page.viewportSize()?.width
+            );
+          })
+          .toBe(true);
+      }
+    }
+
+    await page.goto(path);
+    await expectDestinationPanes();
+
+    await page.getByTestId("destination-projects").click();
+    await context.getByTestId("project-list-row").first().click();
+    await expect(context).toBeVisible();
+    await open.click();
+    await expect(projectPanel).toBeVisible();
+    await expand.click();
+    await expect(expand).toHaveAttribute("aria-expanded", "true");
+    await expect(work).toBeHidden();
+    const projectUrl = page.url();
+
+    if (id === "settings") {
+      await page.getByTestId("spa-account-trigger").click();
+      await settings.click();
+    } else {
+      await destination.click();
+    }
+    await expectDestinationPanes();
+
+    await page.goBack();
+    await expect(page).toHaveURL(projectUrl);
+    await expect(context).toBeVisible();
+    await expect(projectPanel).toBeVisible();
+    await expect(expand).toHaveAttribute("aria-expanded", "true");
+    await expect(work).toBeHidden();
+
+    await page.goForward();
+    await expectDestinationPanes();
+    await page.reload();
+    await expectDestinationPanes();
+  });
+}
 
 test("Settings starts with an overview and leaves the Project panel preferences intact", async ({
   page,

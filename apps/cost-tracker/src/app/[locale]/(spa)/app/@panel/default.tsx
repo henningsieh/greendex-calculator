@@ -1,1 +1,3 @@
-export { EmptyWorkspacePanel as default } from "@/features/shell/components/spa/empty-workspace-panel";
+export default function EmptyPanel() {
+  return null;
+}
