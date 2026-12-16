@@ -281,7 +281,12 @@
       "projectExpand": "Espandi progetto",
       "projectRestore": "Riduci progetto",
       "resize": "Maniglia per ridimensionare il pannello laterale",
-      "projectResize": "Ridimensiona progetto"
+      "projectResize": "Ridimensiona progetto",
+      "settingsOpen": "Apri le impostazioni dell’account",
+      "settingsClose": "Chiudi le impostazioni dell’account",
+      "settingsExpand": "Espandi le impostazioni dell’account",
+      "settingsRestore": "Ripristina le dimensioni delle impostazioni dell’account",
+      "settingsResize": "Ridimensiona le impostazioni dell’account"
     },
     "pending": "Questa area arriva nel prossimo passaggio."
   }

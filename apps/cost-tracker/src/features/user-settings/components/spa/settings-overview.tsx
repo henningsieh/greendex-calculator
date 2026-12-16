@@ -9,7 +9,11 @@ import {
   useConfirmation,
   type ConfirmationOptions,
 } from "@/features/shell/components/confirmation-provider";
-import { PanelControls } from "@/features/shell/components/panel-controls";
+import {
+  PanelControls,
+  PanelOpenTrigger,
+  type PanelLabelKeys,
+} from "@/features/shell/components/panel-controls";
 import { SidePanel } from "@/features/shell/components/side-panel";
 import { useAccountIdentity } from "@/features/shell/components/spa/account-identity";
 import {
@@ -27,8 +31,22 @@ import {
 } from "@/features/user-settings/components/spa/name-editor";
 import { THEMES } from "@/lib/themes";
 import { useThemePreference } from "@/lib/use-theme-preference";
+import {
+  UnderlineTabs,
+  UnderlineTabsList,
+  UnderlineTabsPanel,
+  UnderlineTabsTab,
+} from "@/ui-sdk/underline-tabs";
 
-type Editor = "name" | "appearance" | "language";
+const editors = ["name", "appearance", "language"] as const;
+type Editor = (typeof editors)[number];
+
+const panelLabels: PanelLabelKeys = {
+  close: "panel.settingsClose",
+  expand: "panel.settingsExpand",
+  resize: "panel.settingsResize",
+  restore: "panel.settingsRestore",
+};
 
 function SettingsRow({
   editor,
@@ -91,37 +109,44 @@ export function SettingsOverview() {
   const draft = useNameDraft();
   const editorDisabled = theme === null || draft.pending;
   const { change: changeDraft } = draft;
-  const [editor, setEditor] = useState<Editor | null>(null);
+  const [editor, setEditor] = useState<Editor>("name");
+  const [panelOpen, setPanelOpen] = useState(false);
   const scope = useRef<HTMLDivElement>(null);
   const origin = useRef<HTMLElement | null>(null);
+  const focusEditor = useRef(false);
   const panel = useRef<HTMLElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
+  const tabs = useRef<Partial<Record<Editor, HTMLButtonElement | null>>>({});
+  const returnToName = () => nameInput.current;
 
-  // Next can keep the route mounted in an Activity. Editors are per visit.
+  // Activity can preserve the route DOM, but Settings state belongs to a visit.
   useLayoutEffect(() => {
     const area = scope.current;
     return () => {
       origin.current = null;
+      focusEditor.current = false;
       area?.removeAttribute("data-panel-expanded");
       area?.style.removeProperty("--panel-width");
       changeDraft(null);
-      setEditor(null);
+      setPanelOpen(false);
+      setEditor("name");
     };
   }, [changeDraft]);
 
   useLayoutEffect(() => {
-    if (editor) {
+    if (!panelOpen) {
+      origin.current?.focus({ preventScroll: true });
+      origin.current = null;
+    } else if (focusEditor.current) {
+      focusEditor.current = false;
       (editor === "name" ? nameInput.current : panel.current)?.focus({
         preventScroll: true,
       });
-    } else {
-      origin.current?.focus({ preventScroll: true });
-      origin.current = null;
     }
-  }, [editor]);
+  }, [editor, panelOpen]);
 
   function canLeave(returnFocus: ConfirmationOptions["returnFocus"]) {
-    if (editor !== "name") return true;
+    if (!panelOpen || editor !== "name") return true;
     if (draft.pending) return false;
     if (!draft.dirty) return true;
     return confirm({
@@ -143,19 +168,32 @@ export function SettingsOverview() {
   function close() {
     changeDraft(null);
     scope.current?.removeAttribute("data-panel-expanded");
-    setEditor(null);
+    setPanelOpen(false);
   }
 
-  async function open(next: Editor, trigger: HTMLElement) {
-    if (next === editor) return;
-    if (!(await canLeave(trigger))) return;
+  function selectEditor(next: Editor) {
     changeDraft(null);
-    origin.current = trigger;
     setEditor(next);
   }
 
+  function openPanel(next: Editor, trigger: HTMLElement) {
+    origin.current = trigger;
+    focusEditor.current = true;
+    selectEditor(next);
+    setPanelOpen(true);
+  }
+
+  async function openFromOverview(next: Editor, trigger: HTMLElement) {
+    if (!panelOpen) {
+      openPanel(next, trigger);
+    } else if (next !== editor && (await canLeave(returnToName))) {
+      focusEditor.current = true;
+      selectEditor(next);
+    }
+  }
+
   const titles = {
-    name: t("spa.editName"),
+    name: t("name.label"),
     appearance: t("tabs.appearance"),
     language: languageLabel,
   };
@@ -168,15 +206,20 @@ export function SettingsOverview() {
     <div
       ref={scope}
       data-shell="settings"
-      data-panel={editor ? "open" : "closed"}
-      className="flex h-full min-w-0"
+      data-panel={panelOpen ? "open" : "closed"}
+      className="relative flex h-full min-w-0"
     >
+      <PanelOpenTrigger
+        labelKey="panel.settingsOpen"
+        disabled={theme === null}
+        onOpen={(trigger) => openPanel(editor, trigger)}
+      />
       <div
         data-settings-overview=""
         className="@container min-w-0 flex-1 overflow-y-auto"
       >
         <div className="mx-auto grid max-w-3xl gap-6 p-4 @sm:p-6">
-          <header>
+          <header className="pe-8">
             <h1 className="text-xl font-semibold">{t("page.title")}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {t("page.description")}
@@ -187,12 +230,12 @@ export function SettingsOverview() {
             <dl className="overflow-hidden rounded-xl border border-border bg-card">
               <SettingsRow
                 editor="name"
-                label={t("name.label")}
+                label={titles.name}
                 value={name}
-                action={titles.name}
-                active={editor === "name"}
+                action={t("spa.editName")}
+                active={panelOpen && editor === "name"}
                 disabled={editorDisabled}
-                open={(next, trigger) => void open(next, trigger)}
+                open={(next, trigger) => void openFromOverview(next, trigger)}
               />
               <div className="p-3">
                 <dt className="text-sm font-medium">{t("name.emailLabel")}</dt>
@@ -213,9 +256,9 @@ export function SettingsOverview() {
                 label={titles.appearance}
                 value={themeName}
                 action={titles.appearance}
-                active={editor === "appearance"}
+                active={panelOpen && editor === "appearance"}
                 disabled={editorDisabled}
-                open={(next, trigger) => void open(next, trigger)}
+                open={(next, trigger) => void openFromOverview(next, trigger)}
               />
               <SettingsRow
                 editor="language"
@@ -223,36 +266,82 @@ export function SettingsOverview() {
                 value={currentLanguage?.nativeName ?? ""}
                 valueLanguage={currentLanguage?.code}
                 action={titles.language}
-                active={editor === "language"}
+                active={panelOpen && editor === "language"}
                 disabled={editorDisabled}
-                open={(next, trigger) => void open(next, trigger)}
+                open={(next, trigger) => void openFromOverview(next, trigger)}
               />
             </dl>
           </section>
         </div>
       </div>
 
-      {editor && (
+      {panelOpen && (
         <SidePanel
           scope="settings"
-          label={titles[editor]}
+          label={t("page.title")}
           ref={panel}
           controls={
             <PanelControls
+              labels={panelLabels}
               closeDisabled={draft.pending}
-              onClose={(trigger) => {
-                void Promise.resolve(canLeave(trigger)).then((allowed) => {
+              onClose={() => {
+                void Promise.resolve(canLeave(returnToName)).then((allowed) => {
                   if (allowed) close();
                 });
               }}
             />
           }
         >
-          {editor === "name" && (
-            <NameEditor draft={draft} cancel={close} inputRef={nameInput} />
-          )}
-          {editor === "appearance" && <AppearanceEditor />}
-          {editor === "language" && <LanguageEditor />}
+          <UnderlineTabs
+            className="mx-auto max-w-3xl"
+            value={editor}
+            onValueChange={(value, details) => {
+              const next = editors.find((item) => item === value);
+              if (!next || next === editor) return;
+              const allowed = canLeave(returnToName);
+              if (allowed === true) {
+                selectEditor(next);
+              } else {
+                details.cancel();
+                if (allowed) {
+                  void allowed.then((discard) => {
+                    if (!discard) return;
+                    selectEditor(next);
+                    tabs.current[next]?.focus({ preventScroll: true });
+                  });
+                }
+              }
+            }}
+          >
+            <UnderlineTabsList
+              aria-label={t("tabs.sections")}
+              className="mb-4 overflow-x-auto"
+            >
+              {editors.map((item) => (
+                <UnderlineTabsTab
+                  key={item}
+                  value={item}
+                  data-testid={`spa-settings-tab-${item}`}
+                  className="min-h-10 shrink-0 px-2! text-xs! whitespace-nowrap"
+                  disabled={draft.pending && item !== editor}
+                  ref={(tab) => {
+                    tabs.current[item] = tab;
+                  }}
+                >
+                  {titles[item]}
+                </UnderlineTabsTab>
+              ))}
+            </UnderlineTabsList>
+            <UnderlineTabsPanel value="name">
+              <NameEditor draft={draft} cancel={close} inputRef={nameInput} />
+            </UnderlineTabsPanel>
+            <UnderlineTabsPanel value="appearance">
+              <AppearanceEditor />
+            </UnderlineTabsPanel>
+            <UnderlineTabsPanel value="language">
+              <LanguageEditor />
+            </UnderlineTabsPanel>
+          </UnderlineTabs>
         </SidePanel>
       )}
     </div>

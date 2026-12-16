@@ -46,8 +46,13 @@
   display: none;
 }
 
-[data-shell="region"][data-panel="closed"] [data-panel-trigger] {
+[data-shell="region"][data-panel="closed"] [data-panel-trigger],
+[data-shell="settings"][data-panel="closed"] > [data-panel-trigger] {
   display: flex;
+}
+
+[data-shell="settings"][data-panel="open"] > [data-panel-trigger] {
+  display: none;
 }
 
 [data-shell="region"][data-panel="closed"] [data-shell-panel="workspace"] {

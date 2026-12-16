@@ -281,7 +281,12 @@
       "projectExpand": "Project vergroten",
       "projectRestore": "Project verkleinen",
       "resize": "Grips om zijpaneel te vergroten",
-      "projectResize": "Projectgrootte aanpassen"
+      "projectResize": "Projectgrootte aanpassen",
+      "settingsOpen": "Accountinstellingen openen",
+      "settingsClose": "Accountinstellingen sluiten",
+      "settingsExpand": "Accountinstellingen vergroten",
+      "settingsRestore": "Accountinstellingen herstellen",
+      "settingsResize": "Grootte van de accountinstellingen aanpassen"
     },
     "pending": "Dit onderdeel volgt in de volgende stap."
   }
