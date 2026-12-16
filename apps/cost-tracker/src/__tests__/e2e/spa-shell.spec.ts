@@ -769,6 +769,42 @@ test("Settings opener remembers its tab only for the current visit", async ({
   await expect(name).toHaveAttribute("aria-selected", "true");
 });
 
+test("a pending language change prevents starting a name draft", async ({
+  page,
+}) => {
+  await page.goto("/en-GB/app/settings");
+  await page.getByTestId("spa-settings-edit-language").click();
+  const french = page.getByTestId("spa-settings-language-fr");
+  const nameTab = page.getByTestId("spa-settings-tab-name");
+  const editName = page.getByTestId("spa-settings-edit-name");
+  const routeRequested = Promise.withResolvers<void>();
+  const releaseRoute = Promise.withResolvers<void>();
+  await page.route(
+    (url) => url.pathname === "/fr/app/settings",
+    async (route) => {
+      routeRequested.resolve();
+      await releaseRoute.promise;
+      await route.continue();
+    },
+  );
+
+  try {
+    await french.click();
+    await routeRequested.promise;
+    await expect(french).toBeDisabled();
+    await expect(nameTab).toBeDisabled();
+    await expect(editName).toBeDisabled();
+  } finally {
+    releaseRoute.resolve();
+  }
+
+  await expect(page).toHaveURL(/\/fr\/app\/settings$/);
+  await expect(
+    page.getByTestId("spa-settings-saved-language").filter({ visible: true }),
+  ).toHaveAttribute("lang", "fr");
+  await expect(editName.filter({ visible: true })).toBeEnabled();
+});
+
 test("Settings starts with an overview and leaves the Project panel preferences intact", async ({
   page,
 }) => {

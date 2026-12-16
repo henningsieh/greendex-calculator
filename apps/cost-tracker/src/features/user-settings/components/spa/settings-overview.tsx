@@ -104,7 +104,8 @@ export function SettingsOverview() {
   const { label: languageLabel } = useLanguagePreferenceLabels();
   const { name, email } = useAccountIdentity();
   const { theme } = useThemePreference();
-  const { currentLanguage } = useSpaLanguagePreference();
+  const { currentLanguage, isPending: languagePending } =
+    useSpaLanguagePreference();
   const confirm = useConfirmation();
   const draft = useNameDraft();
   const editorDisabled = theme === null || draft.pending;
@@ -211,7 +212,7 @@ export function SettingsOverview() {
     >
       <PanelOpenTrigger
         labelKey="panel.settingsOpen"
-        disabled={theme === null}
+        disabled={theme === null || (languagePending && editor === "name")}
         onOpen={(trigger) => openPanel(editor, trigger)}
       />
       <div
@@ -234,7 +235,7 @@ export function SettingsOverview() {
                 value={name}
                 action={t("spa.editName")}
                 active={panelOpen && editor === "name"}
-                disabled={editorDisabled}
+                disabled={editorDisabled || languagePending}
                 open={(next, trigger) => void openFromOverview(next, trigger)}
               />
               <div className="p-3">
@@ -323,7 +324,10 @@ export function SettingsOverview() {
                   value={item}
                   data-testid={`spa-settings-tab-${item}`}
                   className="min-h-10 shrink-0 px-2! text-xs! whitespace-nowrap"
-                  disabled={draft.pending && item !== editor}
+                  disabled={
+                    item !== editor &&
+                    (draft.pending || (languagePending && item === "name"))
+                  }
                   ref={(tab) => {
                     tabs.current[item] = tab;
                   }}
@@ -333,7 +337,12 @@ export function SettingsOverview() {
               ))}
             </UnderlineTabsList>
             <UnderlineTabsPanel value="name">
-              <NameEditor draft={draft} cancel={close} inputRef={nameInput} />
+              <NameEditor
+                draft={draft}
+                cancel={close}
+                inputRef={nameInput}
+                readOnly={languagePending}
+              />
             </UnderlineTabsPanel>
             <UnderlineTabsPanel value="appearance">
               <AppearanceEditor />
