@@ -640,8 +640,22 @@ test("panel selection follows the workspace while People links are one-off inten
   await manageTab.click();
   await expect(manageTab).toHaveAttribute("aria-selected", "true");
   expect(new URL(page.url()).searchParams.has("panel")).toBe(false);
+  await page.addInitScript(() => {
+    document.addEventListener("transitionrun", (event) => {
+      if (
+        event.target instanceof HTMLElement &&
+        event.target.matches('[data-shell-region="panel"]')
+      ) {
+        event.target.dataset.restoredWithMotion = "true";
+      }
+    });
+  });
   await page.reload();
   await expect(manageTab).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("complementary")).not.toHaveAttribute(
+    "data-restored-with-motion",
+    "true",
+  );
 
   await page.goto("/app/settings");
   await expect(page.getByTestId("project-panel")).toHaveCount(0);

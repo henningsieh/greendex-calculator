@@ -40,89 +40,92 @@
   text-underline-offset: 3px;
 }
 
-/* Workspace state is restored from its cookie. Settings uses the same controls
- * in a separate scope, inheriting the workspace width until resized locally. */
+/* Each panel and its work surface are siblings. Scope targets to direct
+ * children so a restored workspace never drives the nested Settings editor. */
 [data-panel-trigger] {
   display: none;
 }
 
-[data-shell="region"][data-panel="closed"] [data-panel-trigger],
+[data-panel="closed"] > [data-work] > [data-panel-trigger],
 [data-shell="settings"][data-panel="closed"] > [data-panel-trigger] {
   display: flex;
 }
 
-[data-shell="settings"][data-panel="open"] > [data-panel-trigger] {
-  display: none;
-}
-
-[data-shell="region"][data-panel="closed"] [data-shell-panel="workspace"] {
-  display: none;
-}
-
 [data-shell-panel] {
-  width: min(var(--panel-width, 420px), clamp(20rem, 40%, 45rem));
+  flex-basis: min(var(--panel-width, 420px), clamp(20rem, 40%, 45rem));
+  box-shadow: inset 1px 0 var(--border);
 }
 
-[data-shell="region"][data-panel-expanded="true"]
-  [data-shell-panel="workspace"]
-  [data-panel-edge],
-[data-shell="settings"][data-panel-expanded="true"] [data-panel-edge] {
-  display: none;
+[data-panel="closed"] > [data-shell-panel],
+[data-panel-expanded="true"] > :is([data-work], [data-settings-overview]) {
+  --panel-hide-delay: 200ms;
+  visibility: hidden;
+  interactivity: inert;
 }
 
-[data-shell="region"][data-panel-expanded="true"] [data-work] {
-  display: none;
+[data-panel="closed"] > [data-shell-panel] {
+  flex-basis: 0%;
 }
 
-[data-shell="region"][data-panel-expanded="true"] [data-shell-panel="workspace"] {
-  width: calc(100% - 18rem);
+[data-panel-expanded="true"] > [data-shell-panel] {
+  flex-basis: 100%;
 }
 
-/* The context column is gone below `xl`, so an expanded panel owns the row. */
-@media (max-width: 79.99rem) {
-  [data-shell="region"][data-panel-expanded="true"]
-    [data-shell-panel="workspace"] {
-    width: 100%;
+@media (min-width: 80rem) {
+  [data-panel-expanded="true"] > [data-shell-panel="workspace"] {
+    flex-basis: calc(100% - 18rem);
   }
 }
 
-[data-shell="settings"][data-panel-expanded="true"] [data-settings-overview] {
+[data-panel-expanded="true"]
+  > [data-shell-panel]
+  :is([data-panel-edge], [data-panel-icon="expand"]) {
   display: none;
 }
 
-[data-shell="settings"][data-panel-expanded="true"]
-  [data-shell-panel="settings"] {
-  width: 100%;
-}
-
-[data-shell="region"][data-panel-expanded="true"]
-  [data-shell-panel="workspace"]
-  [data-panel-icon="expand"],
-[data-shell="settings"][data-panel-expanded="true"] [data-panel-icon="expand"] {
-  display: none;
-}
-
-[data-shell="region"][data-panel-expanded="true"]
-  [data-shell-panel="workspace"]
-  [data-panel-icon="restore"],
-[data-shell="settings"][data-panel-expanded="true"] [data-panel-icon="restore"] {
+[data-panel-expanded="true"] > [data-shell-panel] [data-panel-icon="restore"] {
   display: block;
 }
 
-/* On mobile, both editor and roster take the work area. */
+/* Only user toggles opt in. The browser retargets a running transition from
+ * its current position; resizing and cookie restoration apply immediately. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Reveal synchronously for focus; only hiding waits for the slide. */
+  [data-panel-motion] > [data-shell-panel] {
+    transition:
+      flex-basis 200ms var(--ease-out),
+      visibility 0s var(--panel-hide-delay, 0s);
+  }
+
+  [data-panel-motion] > :is([data-work], [data-settings-overview]) {
+    transition: visibility 0s var(--panel-hide-delay, 0s);
+  }
+}
+
 @media (max-width: 47.99rem) {
-  [data-shell="region"][data-panel="open"]:has([data-shell-panel="workspace"])
-    [data-work],
-  [data-shell-panel="workspace"] [data-panel-edge],
-  [data-shell-panel="workspace"] [data-panel-expand],
-  [data-shell="settings"][data-panel="open"] [data-settings-overview],
-  [data-shell-panel="settings"] [data-panel-edge],
-  [data-shell-panel="settings"] [data-panel-expand] {
+  [data-shell-panel] :is([data-panel-edge], [data-panel-expand]) {
     display: none;
   }
 
-  [data-shell-panel="workspace"],
-  [data-shell-panel="settings"] {
-    width: 100%;
+  [data-shell-panel] {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+  }
+
+  [data-panel="closed"] > [data-shell-panel] {
+    transform: translateX(100%);
+  }
+
+  [data-panel="open"] > :is([data-work], [data-settings-overview]) {
+    --panel-hide-delay: 200ms;
+    visibility: hidden;
+    interactivity: inert;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-panel-motion] > [data-shell-panel] {
+      transition-property: transform, visibility;
+    }
   }
 }

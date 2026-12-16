@@ -638,7 +638,9 @@ for (const { id, path, noOptionalPanes } of nonProjectDestinations) {
       .getByTestId("project-panel")
       .filter({ visible: true });
     const open = page.getByTestId("shell-panel-open");
-    const expand = page.getByTestId("shell-panel-expand");
+    const expand = page
+      .getByTestId("shell-panel-expand")
+      .filter({ visible: true });
     const destination = page.getByTestId(`destination-${id}`);
     const settings = page.getByTestId("spa-account-settings");
 
@@ -776,9 +778,9 @@ test("Settings starts with an overview and leaves the Project panel preferences 
   await page.goto("/en-GB/app/projects");
   await page.getByTestId("project-list-row").first().click();
   const open = page.getByTestId("shell-panel-open");
-  const expand = page.getByTestId("shell-panel-expand");
-  const close = page.getByTestId("shell-panel-close");
   const panel = page.getByRole("complementary");
+  const expand = panel.getByTestId("shell-panel-expand");
+  const close = panel.getByTestId("shell-panel-close");
   if (await open.isVisible()) await open.click();
   await expect(page.getByTestId("project-panel")).toBeVisible();
   const projectUrl = page.url();
@@ -1090,7 +1092,7 @@ test("workspace placeholder panes restore independently", async ({ page }) => {
   await expect(page.getByTestId("shell-panel-open")).toBeVisible();
   await page.getByTestId("shell-panel-open").click();
   await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();
-  await expect(panel.locator("header h2")).toHaveCSS("position", "absolute");
+  await expect(panel.locator("header").getByRole("heading")).toHaveCount(0);
   await edge.press("ArrowLeft");
   await edge.press("ArrowLeft");
   const claimWidth = (await panel.boundingBox())!.width;
@@ -1129,4 +1131,146 @@ test("workspace placeholder panes restore independently", async ({ page }) => {
   await expect(
     page.locator('[data-shell-region="context"]:visible').getByRole("heading"),
   ).toBeVisible();
+});
+
+// Seek the actual transition instead of racing a 200 ms window on a busy runner.
+async function panelFrame(trigger: Locator) {
+  return trigger.evaluate(async (button) => {
+    const region = (name: string) =>
+      document.querySelector<HTMLElement>(`[data-shell-region="${name}"]`)!;
+    const panel = region("panel");
+    const started = new Promise<void>((resolve) => {
+      function onTransition(event: TransitionEvent) {
+        if (event.target !== panel) return;
+        panel.removeEventListener("transitionrun", onTransition);
+        resolve();
+      }
+      panel.addEventListener("transitionrun", onTransition);
+    });
+    (button as HTMLElement).click();
+    await started;
+    const animations = panel.getAnimations();
+    for (const animation of animations) {
+      animation.pause();
+      const endTime = animation.effect?.getComputedTiming().endTime;
+      if (typeof endTime !== "number") {
+        throw new Error("Expected a time-based panel transition");
+      }
+      animation.currentTime = endTime / 3;
+    }
+    const { left, right, width } = panel.getBoundingClientRect();
+    return {
+      left,
+      right,
+      width,
+      workRight: region("work").getBoundingClientRect().right,
+      contextRight: region("context")?.getBoundingClientRect().right,
+      railRight: region("destinations").getBoundingClientRect().right,
+    };
+  });
+}
+
+for (const destination of ["projects", "claims", "partners", "settings"]) {
+  test(`${destination} panel moves within the remaining work area and reverses`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.goto(`/en-GB/app/${destination}`);
+    const panel = page.locator('[data-shell-region="panel"]');
+    const open = page.getByTestId("shell-panel-open");
+    const expand = page.getByTestId("shell-panel-expand");
+    const close = page.getByTestId("shell-panel-close");
+    const edge = panel.getByRole("separator");
+    const settings = destination === "settings";
+    const work = settings
+      ? page.locator("[data-settings-overview]")
+      : page.getByRole("main");
+    await expect(open).toBeEnabled();
+    const start = (await work.boundingBox())!.x;
+    const finish = () =>
+      panel.evaluate((node) =>
+        node.getAnimations().forEach((animation) => animation.finish()),
+      );
+    async function intermediate(trigger: Locator, min: number, max: number) {
+      const frame = await panelFrame(trigger);
+      expect(frame.width).toBeGreaterThan(min);
+      expect(frame.width).toBeLessThan(max);
+      expect(frame.right).toBe(1600);
+      expect(frame.railRight).toBe(64);
+      expect(frame.contextRight ?? frame.railRight).toBe(start);
+      if (!settings) expect(frame.workRight).toBe(frame.left);
+    }
+    await open.click({ trial: true });
+    expect(
+      await panel.evaluate((node) => node.getBoundingClientRect().right),
+    ).toBe(1600);
+    await intermediate(open, 0, 420);
+    if (!settings) await expect(panel).toBeFocused();
+    await finish();
+    await expect(panel).toHaveCSS("width", "420px");
+    await edge.press("ArrowLeft");
+    await expect(edge).toBeFocused();
+    const grip = (await edge.boundingBox())!;
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + grip.width / 2 - 30, grip.y + 20);
+    expect((await panel.boundingBox())!.width).toBe(470);
+    await page.mouse.up();
+    await intermediate(expand, 470, 1600 - start);
+    await finish();
+    await expect(work).toBeHidden();
+    expect((await panel.boundingBox())!.x).toBe(start);
+    await intermediate(expand, 470, 1600 - start);
+    await finish();
+    await expect(panel).toHaveCSS("width", "470px");
+    await intermediate(close, 0, 470);
+    await expect(open).toBeFocused();
+    await close.evaluate((button) => (button as HTMLElement).focus());
+    await expect(open).toBeFocused();
+    await open.press("Enter");
+    await expect(panel).toHaveCSS("width", "470px");
+    await page.setViewportSize({ width: 390, height: 800 });
+    await expect(panel).toBeInViewport({ ratio: 1 });
+    await expect(panel).toHaveCSS("width", "326px");
+    await expect(expand).toBeHidden();
+    await expect(edge).toBeHidden();
+    const phone = await panelFrame(close);
+    expect(phone.width).toBeCloseTo(326);
+    expect(phone.left).toBeGreaterThan(64);
+    expect(phone.left).toBeLessThan(390);
+    await finish();
+    await expect(open).toBeFocused();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open.press("Enter");
+    await expect(panel).toBeVisible();
+    expect(await panel.evaluate((node) => node.getAnimations().length)).toBe(0);
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await expect(panel).toHaveCSS("width", "470px");
+    await expand.press("Enter");
+    expect((await panel.boundingBox())!.x).toBe(start);
+    await close.press("Enter");
+    await expect(open).toBeFocused();
+    await expect(panel).toBeHidden();
+  });
+}
+
+test("placeholder panels use their own width and visibility before hydration", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto("/en-GB/app/projects");
+  await page.getByTestId("shell-panel-open").click();
+  await page.getByTestId("shell-panel-expand").click();
+  await page.getByTestId("destination-claims").click();
+  await page.getByTestId("shell-panel-open").click();
+  await page.getByRole("separator").press("ArrowLeft");
+  // Leave the streamed HTML and its reveal scripts intact, but hold React back.
+  await page.route("**/_next/static/**/*.js*", (route) => route.abort());
+  await page.reload();
+  const panel = page.locator('[data-shell-region="panel"]');
+  await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();
+  expect((await panel.boundingBox())!.width).toBe(440);
+  await page.goto("/en-GB/app/partners");
+  await expect(page.getByTestId("shell-panel-open")).toBeVisible();
+  await expect(panel).toBeHidden();
 });

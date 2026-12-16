@@ -63,6 +63,7 @@ function persistWorkspaceState(root: HTMLElement, state: ShellPanelState) {
 }
 
 function applyState(root: HTMLElement, state: ShellPanelState) {
+  root.dataset.panelMotion = "";
   root.dataset.panel = state.open ? "open" : "closed";
   root.dataset.panelExpanded = state.expanded ? "true" : "false";
   persistWorkspaceState(root, state);
@@ -77,7 +78,7 @@ export function openWorkPanel(element: Element) {
   if (!root) return;
   applyState(root, { ...readState(root), open: true });
   root
-    .querySelector<HTMLElement>("[data-shell-panel]")
+    .querySelector<HTMLElement>(":scope > [data-shell-panel]")
     ?.focus({ preventScroll: true });
 }
 
@@ -158,17 +159,22 @@ export function PanelControls({
     const root = shellRoot(control);
     if (!root) return;
     applyState(root, { ...readState(root), open: false, expanded: false });
+    const expand = root.querySelector<HTMLElement>(
+      ":scope > [data-shell-panel] [data-panel-expand]",
+    );
+    if (expand) syncExpand(expand, false);
     const url = new URL(window.location.href);
     if (url.searchParams.get("panel") === "people") {
       url.searchParams.delete("panel");
       window.history.replaceState(null, "", url);
     }
     root
-      .querySelector<HTMLElement>("[data-panel-trigger]")
+      .querySelector<HTMLElement>(":scope > [data-work] > [data-panel-trigger]")
       ?.focus({ preventScroll: true });
   }
 
   function setWidth(root: HTMLElement, control: HTMLElement, width: number) {
+    delete root.dataset.panelMotion;
     const next = clampWidth(width);
     root.style.setProperty("--panel-width", `${next}px`);
     control.setAttribute("aria-valuenow", String(next));
@@ -227,7 +233,7 @@ export function PanelControls({
           );
           persistWorkspaceState(root, readState(root));
         }}
-        className="absolute inset-y-0 -left-1 z-10 w-2 cursor-col-resize rounded-full transition-colors hover:bg-primary/40 focus-visible:bg-primary/40 focus-visible:outline-none"
+        className="absolute inset-y-0 -left-1 z-10 w-2 cursor-col-resize touch-none rounded-full transition-colors hover:bg-primary/40 focus-visible:bg-primary/40 focus-visible:outline-none"
       />
 
       <Button
