@@ -2,7 +2,7 @@
 
 import { useTranslations } from "@greendex/i18n/client";
 import { useSelectedLayoutSegment } from "next/navigation";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 import {
   PanelControls,
@@ -10,6 +10,8 @@ import {
   type PanelLabelKeys,
 } from "@/features/shell/components/panel-controls";
 import { SidePanel } from "@/features/shell/components/side-panel";
+import { readBrowserPreference } from "@/lib/ui-preferences/browser";
+import { shellPanelPreference } from "@/lib/ui-preferences/definitions";
 
 const projectLabels: PanelLabelKeys = {
   close: "panel.projectClose",
@@ -24,30 +26,72 @@ export function ShellWorkArea({
   panel,
   workspaceTitle,
   workspaceControls,
+  availability,
 }: {
   children: ReactNode;
   context: ReactNode;
   panel: ReactNode;
   workspaceTitle: string;
   workspaceControls: ReactNode;
+  availability: { projects: boolean; claims: boolean; partners: boolean };
 }) {
   const destination = useSelectedLayoutSegment();
-  const settings = destination === "settings";
-  const hasWorkspacePanel = destination === "projects";
   const t = useTranslations("shell");
-  const label = hasWorkspacePanel ? t("panel.project") : workspaceTitle;
-  const openerLabel = hasWorkspacePanel
-    ? t("panel.projectOpen")
-    : t("panel.open");
-  const controls = hasWorkspacePanel ? (
+  const settings = destination === "settings";
+  const workspace =
+    destination === "projects" ||
+    destination === "claims" ||
+    destination === "partners"
+      ? destination
+      : null;
+  const hasWorkspacePanel = workspace !== null && availability[workspace];
+  const areaRef = useRef<HTMLDivElement>(null);
+  const isProject = workspace === "projects";
+  const label = isProject
+    ? t("panel.project")
+    : workspace === "claims"
+      ? t("nav.claimReviews")
+      : workspace === "partners"
+        ? t("nav.partnerOrganizations")
+        : workspaceTitle;
+  const openerLabel = t(isProject ? "panel.projectOpen" : "panel.open");
+  const controls = isProject ? (
     <PanelControls labels={projectLabels} />
   ) : (
     workspaceControls
   );
 
+  useLayoutEffect(() => {
+    const root = areaRef.current?.closest<HTMLElement>("[data-shell]");
+    if (!root) return;
+    root.dataset.workspaceDestination = workspace ?? "";
+    if (!workspace) return;
+    const state = readBrowserPreference(shellPanelPreference(workspace));
+    root.dataset.panel = state.open ? "open" : "closed";
+    root.dataset.panelExpanded = state.expanded ? "true" : "false";
+    root.style.setProperty("--panel-width", `${state.width}px`);
+    const expand = root.querySelector<HTMLElement>("[data-panel-expand]");
+    expand?.setAttribute("aria-expanded", String(state.expanded));
+    expand?.setAttribute(
+      "aria-label",
+      t(
+        workspace === "projects"
+          ? state.expanded
+            ? projectLabels.restore
+            : projectLabels.expand
+          : state.expanded
+            ? "panel.restore"
+            : "panel.expand",
+      ),
+    );
+    root
+      .querySelector<HTMLElement>("[data-panel-edge]")
+      ?.setAttribute("aria-valuenow", String(state.width));
+  }, [workspace, t]);
+
   return (
-    <div className="relative flex min-w-0 flex-1">
-      {context}
+    <div ref={areaRef} className="relative flex min-w-0 flex-1">
+      {workspace && !hasWorkspacePanel ? null : context}
       <main
         data-shell-region="work"
         data-work={hasWorkspacePanel ? "region" : undefined}

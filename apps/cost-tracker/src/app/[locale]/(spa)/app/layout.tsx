@@ -85,6 +85,7 @@ async function ShellBoundary({
 
         <HydrateClient client={queryClient}>
           <ShellWorkArea
+            availability={availability}
             context={context}
             panel={panel}
             workspaceTitle={t("panel.title")}

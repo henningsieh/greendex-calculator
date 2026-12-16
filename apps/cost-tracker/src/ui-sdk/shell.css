@@ -106,14 +106,17 @@
 
 /* On mobile, both editor and roster take the work area. */
 @media (max-width: 47.99rem) {
-  [data-shell][data-panel="open"]:has([data-project-panel]) [data-work],
+  [data-shell="region"][data-panel="open"]:has([data-shell-panel="workspace"])
+    [data-work],
+  [data-shell-panel="workspace"] [data-panel-edge],
+  [data-shell-panel="workspace"] [data-panel-expand],
   [data-shell="settings"][data-panel="open"] [data-settings-overview],
   [data-shell-panel="settings"] [data-panel-edge],
   [data-shell-panel="settings"] [data-panel-expand] {
     display: none;
   }
 
-  [data-shell-panel]:has([data-project-panel]),
+  [data-shell-panel="workspace"],
   [data-shell-panel="settings"] {
     width: 100%;
   }

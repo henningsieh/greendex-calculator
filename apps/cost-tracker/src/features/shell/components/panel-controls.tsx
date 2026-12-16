@@ -17,6 +17,7 @@ import {
   SHELL_PANEL_MIN_WIDTH,
   shellPanelPreference,
   type ShellPanelState,
+  type WorkspaceDestination,
 } from "@/lib/ui-preferences/definitions";
 import { cn } from "@/lib/utils";
 
@@ -48,8 +49,17 @@ function readState(root: HTMLElement): ShellPanelState {
 }
 
 function persistWorkspaceState(root: HTMLElement, state: ShellPanelState) {
-  if (root.dataset.shell !== "settings")
-    writePreference(shellPanelPreference, state);
+  const destination = root.dataset.workspaceDestination;
+  if (
+    root.dataset.shell !== "settings" &&
+    (destination === "projects" ||
+      destination === "claims" ||
+      destination === "partners")
+  )
+    writePreference(
+      shellPanelPreference(destination as WorkspaceDestination),
+      state,
+    );
 }
 
 function applyState(root: HTMLElement, state: ShellPanelState) {
