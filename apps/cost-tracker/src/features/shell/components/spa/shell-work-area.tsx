@@ -61,9 +61,9 @@ export function ShellWorkArea({
   const openerLabel = t(isProject ? "panel.projectOpen" : "panel.open");
   const initial = panelStates[workspace ?? "projects"];
   const controls = isProject ? (
-    <PanelControls state={initial} labels={projectLabels} />
+    <PanelControls key={workspace} state={initial} labels={projectLabels} />
   ) : (
-    <PanelControls state={initial} />
+    <PanelControls key={workspace} state={initial} />
   );
 
   useLayoutEffect(() => {

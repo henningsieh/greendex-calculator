@@ -771,6 +771,42 @@ test("Settings opener remembers its tab only for the current visit", async ({
   await expect(name).toHaveAttribute("aria-selected", "true");
 });
 
+test("a pending language change prevents starting a name draft", async ({
+  page,
+}) => {
+  await page.goto("/en-GB/app/settings");
+  await page.getByTestId("spa-settings-edit-language").click();
+  const french = page.getByTestId("spa-settings-language-fr");
+  const nameTab = page.getByTestId("spa-settings-tab-name");
+  const editName = page.getByTestId("spa-settings-edit-name");
+  const routeRequested = Promise.withResolvers<void>();
+  const releaseRoute = Promise.withResolvers<void>();
+  await page.route(
+    (url) => url.pathname === "/fr/app/settings",
+    async (route) => {
+      routeRequested.resolve();
+      await releaseRoute.promise;
+      await route.continue();
+    },
+  );
+
+  try {
+    await french.click();
+    await routeRequested.promise;
+    await expect(french).toBeDisabled();
+    await expect(nameTab).toBeDisabled();
+    await expect(editName).toBeDisabled();
+  } finally {
+    releaseRoute.resolve();
+  }
+
+  await expect(page).toHaveURL(/\/fr\/app\/settings$/);
+  await expect(
+    page.getByTestId("spa-settings-saved-language").filter({ visible: true }),
+  ).toHaveAttribute("lang", "fr");
+  await expect(editName.filter({ visible: true })).toBeEnabled();
+});
+
 test("Settings starts with an overview and leaves the Project panel preferences intact", async ({
   page,
 }) => {
@@ -1273,4 +1309,92 @@ test("placeholder panels use their own width and visibility before hydration", a
   await page.goto("/en-GB/app/partners");
   await expect(page.getByTestId("shell-panel-open")).toBeVisible();
   await expect(panel).toBeHidden();
+});
+
+test("workspace panel preferences render on direct loads without JavaScript", async ({
+  browser,
+  page,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    storageState: await page.context().storageState(),
+    javaScriptEnabled: false,
+    viewport: { width: 1600, height: 900 },
+  });
+  try {
+    await context.addCookies([
+      { name: "shell_panel", value: "1:680:1:1", url: baseURL! },
+      { name: "shell_panel_claims", value: "0:420:0:1", url: baseURL! },
+      { name: "shell_panel_partners", value: "1:500:0:1", url: baseURL! },
+    ]);
+    const direct = await context.newPage();
+    for (const [destination, open, expanded, width] of [
+      ["projects", "open", "true", "680px"],
+      ["claims", "closed", "false", "420px"],
+      ["partners", "open", "false", "500px"],
+    ]) {
+      await direct.goto(`/en-GB/app/${destination}`);
+      const root = direct.locator('[data-shell="workspace"]');
+      await expect(root).toHaveAttribute("data-panel", open);
+      await expect(root).toHaveAttribute("data-panel-expanded", expanded);
+      await expect(root).toHaveCSS("--panel-width", width);
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+test("a resize gesture cannot change a successor workspace", async ({
+  page,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.context().addCookies([
+    { name: "shell_panel", value: "1:460:0:1", url: baseURL! },
+    { name: "shell_panel_claims", value: "1:520:0:1", url: baseURL! },
+  ]);
+  await page.goto("/en-GB/app/projects");
+  const panel = page.locator('[data-shell-region="panel"]');
+  const edge = panel.getByRole("separator");
+  await expect(edge).toBeVisible();
+  const box = (await edge.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 30, box.y + box.height / 2);
+  await expect(edge).toHaveAttribute("aria-valuenow", "490");
+  await page
+    .getByTestId("destination-claims")
+    .evaluate((link: HTMLElement) => link.click());
+  await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();
+  await expect(panel).toHaveCSS("width", "520px");
+  await page.mouse.move(box.x - 90, box.y + box.height / 2);
+  await page.mouse.up();
+  await expect(panel).toHaveCSS("width", "520px");
+  expect(
+    (await page.context().cookies()).find(
+      (cookie) => cookie.name === "shell_panel_claims",
+    )?.value,
+  ).toBe("1:520:0:1");
+  await page.reload();
+  await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();
+  await expect(panel).toHaveCSS("width", "520px");
+  const successorEdge = panel.getByRole("separator");
+  const successorBox = (await successorEdge.boundingBox())!;
+  const x = successorBox.x + successorBox.width / 2;
+  const y = successorBox.y + successorBox.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 20, y);
+  await page.mouse.up();
+  await expect
+    .poll(
+      async () =>
+        (await page.context().cookies()).find(
+          (cookie) => cookie.name === "shell_panel_claims",
+        )?.value,
+    )
+    .toBe("1%3A540%3A0%3A1");
+  await page.reload();
+  await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();
+  await expect(panel).toHaveCSS("width", "540px");
 });
