@@ -1,0 +1,44 @@
+// @vitest-environment node
+
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({
+  useSelectedLayoutSegment: () => "projects",
+}));
+vi.mock("@greendex/i18n/client", () => ({
+  useTranslations: () => (key: keyof typeof messages) => messages[key],
+}));
+
+import { ShellWorkArea } from "@/features/shell/components/spa/shell-work-area";
+
+const messages = {
+  "panel.project": "fixture:project",
+  "panel.projectClose": "fixture:project-close",
+  "panel.projectExpand": "fixture:project-expand",
+  "panel.projectOpen": "fixture:project-open",
+  "panel.projectResize": "fixture:project-resize",
+  "panel.projectRestore": "fixture:project-restore",
+};
+
+it("server-renders saved expanded panel metadata and width for Project controls", () => {
+  const html = renderToStaticMarkup(
+    <ShellWorkArea
+      workspaceTitle="fixture:workspace"
+      workspaceControls={<span data-testid="generic-controls" />}
+      panelState={{ open: true, width: 620, expanded: true }}
+      context={<span />}
+      panel={<span />}
+    >
+      <span />
+    </ShellWorkArea>,
+  );
+
+  expect(html).toContain('aria-label="fixture:project"');
+  expect(html).toContain('aria-label="fixture:project-resize"');
+  expect(html).toContain('aria-label="fixture:project-restore"');
+  expect(html).toContain('aria-expanded="true"');
+  expect(html).toContain('aria-valuenow="620"');
+  expect(html).not.toContain('aria-label="fixture:project-expand"');
+  expect(html).not.toContain('aria-valuenow="420"');
+});

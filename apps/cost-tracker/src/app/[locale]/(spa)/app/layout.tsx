@@ -69,6 +69,11 @@ async function ShellBoundary({
     resolveDestinationAvailability(queryClient),
     readShellPanelPreference(),
   ]);
+  const workspacePanelState = {
+    open: panelState.open,
+    width: panelState.width,
+    expanded: panelState.expanded,
+  };
 
   return (
     <AccountIdentityProvider user={{ name: user.name, email: user.email }}>
@@ -88,7 +93,8 @@ async function ShellBoundary({
             context={context}
             panel={panel}
             workspaceTitle={t("panel.title")}
-            workspaceControls={<PanelControls state={panelState} />}
+            workspaceControls={<PanelControls state={workspacePanelState} />}
+            panelState={workspacePanelState}
           >
             {children}
           </ShellWorkArea>

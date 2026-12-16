@@ -33,9 +33,24 @@ it("renders a controls-only SidePanel header", () => {
 
 it("uses contextual panel and control labels without changing the generic default", async () => {
   const user = userEvent.setup();
+  const fixture = {
+    shell: {
+      panel: {
+        projectClose: "fixture:project-close",
+        projectExpand: "fixture:project-expand",
+        projectResize: "fixture:project-resize",
+        projectRestore: "fixture:project-restore",
+        close: "fixture:close",
+        expand: "fixture:expand",
+        resize: "fixture:resize",
+        restore: "fixture:restore",
+      },
+    },
+  };
+
   renderWithMessages(
     <div data-shell="region" data-panel="open" data-panel-expanded="false">
-      <PanelOpenTrigger label="Open current project" />
+      <PanelOpenTrigger label="fixture:open" />
       <PanelControls
         labels={{
           close: "panel.projectClose",
@@ -45,25 +60,28 @@ it("uses contextual panel and control labels without changing the generic defaul
         }}
       />
     </div>,
-    { locale: "de" },
+    { messages: fixture },
   );
 
-  expect(screen.getByTestId("shell-panel-open")).toHaveAccessibleName(
-    "Open current project",
-  );
+  expect(screen.getByTestId("shell-panel-open")).toHaveAccessibleName(/\S/);
   expect(screen.getByTestId("shell-panel-close")).toHaveAccessibleName(
-    "Projekt schließen",
+    "fixture:project-close",
   );
   const separator = screen.getByRole("separator");
   const expand = screen.getByTestId("shell-panel-expand");
   expect(separator).toHaveAccessibleName(/\S/);
   expect(expand).toHaveAccessibleName(/\S/);
+  expect(separator).toHaveAccessibleName("fixture:project-resize");
   expect(separator).not.toHaveAccessibleName(
     expand.getAttribute("aria-label") ?? "",
   );
-  expect(separator).toHaveAccessibleName("Projektgröße ändern");
+  expect(expand).toHaveAccessibleName("fixture:project-expand");
   await user.click(screen.getByTestId("shell-panel-expand"));
   expect(screen.getByTestId("shell-panel-expand")).toHaveAccessibleName(
-    "Projekt verkleinern",
+    "fixture:project-restore",
+  );
+  expect(screen.getByTestId("shell-panel-open")).toHaveAttribute(
+    "aria-label",
+    "fixture:open",
   );
 });

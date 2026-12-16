@@ -10,6 +10,7 @@ import {
   type PanelLabelKeys,
 } from "@/features/shell/components/panel-controls";
 import { SidePanel } from "@/features/shell/components/side-panel";
+import type { ShellPanelState } from "@/lib/ui-preferences/definitions";
 
 const projectLabels: PanelLabelKeys = {
   close: "panel.projectClose",
@@ -24,12 +25,14 @@ export function ShellWorkArea({
   panel,
   workspaceTitle,
   workspaceControls,
+  panelState,
 }: {
   children: ReactNode;
   context: ReactNode;
   panel: ReactNode;
   workspaceTitle: string;
   workspaceControls: ReactNode;
+  panelState: ShellPanelState;
 }) {
   const destination = useSelectedLayoutSegment();
   const settings = destination === "settings";
@@ -40,7 +43,7 @@ export function ShellWorkArea({
     ? t("panel.projectOpen")
     : t("panel.open");
   const controls = hasWorkspacePanel ? (
-    <PanelControls labels={projectLabels} />
+    <PanelControls state={panelState} labels={projectLabels} />
   ) : (
     workspaceControls
   );
