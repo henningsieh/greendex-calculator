@@ -160,18 +160,22 @@ function Candidates({
       ...workspacePolicy,
     }),
   );
-  if (query.isError) return <LoadError query={query} />;
+  if (query.isLoadingError) return <LoadError query={query} />;
   if (!query.data) return <OrganizerCandidatesSkeleton />;
   const assignedIds = new Set(assigned.map(({ userId }) => userId));
   const available = query.data.members.filter(
     ({ role, userId }) =>
       isStaffOrganizationRole(role) && !assignedIds.has(userId),
   );
+  const refreshError = query.isRefetchError && <LoadError query={query} />;
   if (!available.length)
     return (
-      <p className="text-sm text-muted-foreground">
-        {t("groupOrganizer.noneAvailable")}
-      </p>
+      <>
+        <p className="text-sm text-muted-foreground">
+          {t("groupOrganizer.noneAvailable")}
+        </p>
+        {refreshError}
+      </>
     );
   const results = available.filter(({ name, email, userId }) =>
     matches(search, name, email, userId),
@@ -197,6 +201,7 @@ function Candidates({
           </PersonRow>
         ))}
       </ul>
+      {refreshError}
     </div>
   );
 }

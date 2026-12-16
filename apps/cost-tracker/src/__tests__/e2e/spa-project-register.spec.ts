@@ -685,3 +685,209 @@ test("panel selection follows the workspace while People links are one-off inten
   await expect(page).toHaveURL(new URL(projectHref, page.url()).href);
   await expect(manageTab).toHaveAttribute("aria-selected", "true");
 });
+
+const partnerRoster = {
+  organizationNames: { partner: "Partner" },
+  participations: [
+    { id: "person", displayName: "Example", email: null, country: "FR" },
+  ],
+  invitations: [],
+  registrationLinks: [],
+  organizerCount: null,
+  organizers: null,
+  projectArchived: false,
+};
+
+async function panelGeometry(page: Page) {
+  return Promise.all([
+    page.getByTestId("shell-panel-close").boundingBox(),
+    page.getByTestId("shell-panel-expand").boundingBox(),
+    page
+      .getByTestId("project-panel-skeleton")
+      .or(page.getByTestId("project-panel").getByRole("tablist"))
+      .boundingBox(),
+  ]);
+}
+
+for (const relationship of ["hosted", "partner"] as const) {
+  test(`Project panel loading: ${relationship} tabs stay usable before the roster arrives`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const project = Promise.withResolvers<void>();
+    const roster = Promise.withResolvers<void>();
+    const hosted = relationship === "hosted";
+    if (!hosted) {
+      await mockPartnerProject(page);
+      await page.route("**/api/rpc/duplicateReviews/list", (route) =>
+        route.fulfill({ json: { json: [] } }),
+      );
+    }
+    await page.route("**/api/rpc/projects/get", async (route) => {
+      await project.promise;
+      if (!hosted) return route.fallback();
+      const body = await (await route.fetch()).json();
+      body.json.archived = true;
+      body.json.status = "archived";
+      await route.fulfill({ json: body });
+    });
+    await page.route(
+      `**/api/rpc/participations/${hosted ? "listHostedReport" : "listPartnership"}`,
+      async (route) => {
+        await roster.promise;
+        if (hosted) return route.continue();
+        await route.fulfill({ json: { json: partnerRoster } });
+      },
+    );
+    try {
+      let href = "/app/projects/partner-project";
+      if (hosted) {
+        await page.goto("/app/projects");
+        href = (await page
+          .getByTestId("project-list-row")
+          .and(page.locator('[data-scope="hosted"]'))
+          .first()
+          .getAttribute("href"))!;
+      }
+      await page.goto(`${href}?panel=people`);
+      const panel = page.getByTestId("project-panel");
+      await expect(page.getByTestId("project-panel-skeleton")).toBeVisible();
+      await expect(panel).toHaveCount(0);
+      await expect(
+        page.getByTestId(/^(hosted|partner)-(people|management)-skeleton$/),
+      ).toHaveCount(0);
+      const initial = await panelGeometry(page);
+      project.resolve();
+      const people = panel.getByTestId("people-tab");
+      const manage = panel.getByTestId("manage-tab");
+      await expect(people).toHaveAttribute("aria-selected", "true");
+      expect(await panelGeometry(page)).toEqual(initial);
+      await expect(people.locator("[data-count]")).toHaveCount(1);
+      await expect(manage.locator("[data-count]")).toHaveCount(hosted ? 1 : 0);
+      const loading = panel
+        .getByRole("tabpanel")
+        .getByTestId(`${relationship}-people-skeleton`);
+      await expect(loading).toBeVisible();
+      const tabPositions = () =>
+        panel
+          .getByRole("tab")
+          .evaluateAll((tabs) =>
+            tabs.map((tab) => tab.getBoundingClientRect().toJSON()),
+          );
+      const positions = await tabPositions();
+      await manage.click();
+      await expect(manage).toHaveAttribute("aria-selected", "true");
+      await expect(loading).toBeHidden();
+      if (hosted) {
+        await expect(panel.getByTestId("project-archive-notice")).toBeVisible();
+        await expect(panel.getByTestId("setup-links")).toBeVisible();
+        await expect(panel.getByTestId("assign-partner")).toHaveCount(0);
+      } else {
+        await expect(
+          panel.getByTestId("partner-management-skeleton"),
+        ).toBeVisible();
+      }
+      await people.click();
+      await expect(loading).toBeVisible();
+      roster.resolve();
+      await expect(panel.getByTestId("people-search")).toBeVisible();
+      expect(await panelGeometry(page)).toEqual(initial);
+      expect(await tabPositions()).toEqual(positions);
+    } finally {
+      project.resolve();
+      roster.resolve();
+    }
+  });
+}
+
+test("Project panel loading: local retry and failed refresh retain same-record work", async ({
+  page,
+}) => {
+  await mockPartnerProject(page);
+  await page.route("**/api/rpc/duplicateReviews/list", (route) =>
+    route.fulfill({ json: { json: [] } }),
+  );
+  let fail = true;
+  const roster = "**/api/rpc/participations/listPartnership";
+  await page.route(roster, (route) =>
+    !fail
+      ? route.fulfill({ json: { json: partnerRoster } })
+      : route.fulfill({ status: 503 }),
+  );
+  await page.goto("/app/projects/partner-project?panel=people");
+  const panel = page.getByTestId("project-panel");
+  const retry = panel
+    .getByRole("tabpanel")
+    .getByRole("alert")
+    .getByRole("button");
+  await expect(retry).toBeVisible();
+  await panel.getByTestId("manage-tab").click();
+  await expect(panel.getByTestId("manage-tab")).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(retry).toBeVisible();
+  fail = false;
+  await retry.click();
+  await expect(panel.getByTestId("manage-invitations")).toBeVisible();
+  await panel.getByTestId("people-tab").click();
+  const person = panel.getByTestId("partner-person");
+  await person.click();
+  fail = true;
+  await page.clock.setFixedTime(new Date(Date.now() + 60_000));
+  await page.route("**/api/rpc/projects/get", (route) =>
+    route.fulfill({ status: 503 }),
+  );
+  const failed = [roster, "**/api/rpc/projects/get"].map((url) =>
+    page.waitForResponse(url),
+  );
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange", { bubbles: true })),
+  );
+  for (const response of await Promise.all(failed))
+    expect(response.status()).toBe(503);
+  await expect(panel.getByRole("alert")).toHaveCount(2);
+  await expect(person).toHaveAttribute("aria-expanded", "true");
+  await expect(panel.getByTestId("people-tab")).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+});
+
+test("Project panel loading: a late Partner roster cannot replace a Hosted selection", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockPartnerProject(page);
+  const roster = Promise.withResolvers<void>();
+  const url = "**/api/rpc/participations/listPartnership";
+  await page.route(url, async (route) => {
+    await roster.promise;
+    await route.fulfill({ json: { json: partnerRoster } });
+  });
+  try {
+    const pending = page.waitForRequest(url);
+    await page.goto("/app/projects/partner-project?panel=people");
+    const request = await pending;
+    await page.unroute("**/api/rpc/projects/get");
+    const row = page
+      .getByTestId("project-list-row")
+      .and(page.locator('[data-scope="hosted"]'))
+      .first();
+    const id = (await row.getAttribute("href"))!.split("/").at(-1)!;
+    await row.click();
+    const panel = page.locator("[data-project-panel]:visible");
+    await expect(panel).toHaveAttribute("data-project-id", id);
+    await expect(panel.getByTestId("people-search")).toBeVisible();
+    roster.resolve();
+    // Switching records can cancel the old query before its response arrives.
+    await (await request.response())?.finished();
+    await expect(panel).toHaveAttribute("data-project-id", id);
+    await expect(panel.getByTestId("partner-person")).toHaveCount(0);
+    await expect(
+      panel.getByTestId("manage-tab").locator("[data-count]"),
+    ).toHaveCount(1);
+  } finally {
+    roster.resolve();
+  }
+});

@@ -19,7 +19,10 @@ import {
   matches,
   Search,
 } from "./panel-controls";
-import { PartnerPeopleSkeleton } from "./partner-people-skeleton";
+import {
+  PartnerPeopleSkeleton,
+  PartnerManagementSkeleton,
+} from "./partner-people-skeleton";
 import { Invitations, Reviews } from "./partner-tasks";
 import {
   type Partner,
@@ -40,11 +43,12 @@ export function PartnerPeople({
   const partnershipId = project.partnership.id;
   const query = useRoster(partnershipId);
   const access = useParticipantEntryAccess(query.data?.entryContext);
-  if (query.isError) return <LoadError query={query} />;
-  if (!query.data) return <PartnerPeopleSkeleton />;
+  if (query.isLoadingError) return <LoadError query={query} />;
+  if (!query.data)
+    return manage ? <PartnerManagementSkeleton /> : <PartnerPeopleSkeleton />;
   const data = query.data;
   const editable = access.permitted && !project.archived && !data.projectArchived;
-  return manage ? (
+  const section = manage ? (
     <div data-testid="partner-tools">
       {!access.permitted && <p>{t("feedback.accessDenied")}</p>}
       {editable && (
@@ -94,6 +98,12 @@ export function PartnerPeople({
       partnershipId={partnershipId}
     />
   );
+  return (
+    <>
+      {section}
+      {query.isRefetchError && <LoadError query={query} />}
+    </>
+  );
 }
 
 function Registered({ partnershipId }: { partnershipId: string }) {
@@ -114,7 +124,7 @@ function Registered({ partnershipId }: { partnershipId: string }) {
       </p>
       <Search label={t("page.searchBy")} value={search} onChange={setSearch} />
       {search.trim() &&
-        (results.isError ? (
+        (results.isLoadingError ? (
           <LoadError query={results} />
         ) : !results.data ? (
           <PartnerPeopleSkeleton />
@@ -146,6 +156,7 @@ function Registered({ partnershipId }: { partnershipId: string }) {
             </div>
           ))
         ))}
+      {results.isRefetchError && <LoadError query={results} />}
     </>
   );
 }
@@ -181,7 +192,7 @@ function Joined({
     }),
   );
   const agreements = new Map(
-    permitted && progress.isSuccess
+    permitted && progress.data
       ? progress.data.map((row) => [row.participationId, row.agreement])
       : [],
   );
