@@ -1,4 +1,37 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+async function sampleDisclosureMotion(
+  trigger: Locator,
+  direction: "open" | "close",
+) {
+  const samples = await trigger.evaluate(async (button) => {
+    const section = button.closest("section")!;
+    const heights: number[] = [];
+    const rotations: string[] = [];
+    (button as HTMLButtonElement).click();
+    const start = performance.now();
+    await new Promise<void>((resolve) => {
+      const sample = () => {
+        heights.push(section.getBoundingClientRect().height);
+        rotations.push(getComputedStyle(button.querySelector("svg")!).transform);
+        if (performance.now() - start < 300) requestAnimationFrame(sample);
+        else resolve();
+      };
+      requestAnimationFrame(sample);
+    });
+    return { heights, rotations };
+  });
+  const first = samples.heights[0]!;
+  const last = samples.heights.at(-1)!;
+  expect(
+    samples.heights.some((height) =>
+      direction === "open"
+        ? height > first && height < last
+        : height < first && height > last,
+    ),
+  ).toBe(true);
+  expect(new Set(samples.rotations).size).toBeGreaterThan(1);
+}
 
 test("the register and shortcuts have independent controls while the list loads", async ({
   page,
@@ -137,6 +170,92 @@ test("the register and shortcuts have independent controls while the list loads"
   await expect(page.getByTestId("people-search")).toBeVisible();
 });
 
+test("hosted groups retain independent search defaults and disclosure motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.route("**/api/rpc/participations/listHostedReport", (route) =>
+    route.fulfill({
+      json: {
+        json: {
+          organizations: ["one", "two", "three", "four"].map((id) => ({
+            id,
+            name: id,
+            country: "FR",
+            participants: [
+              {
+                id,
+                displayName: id,
+                email: null,
+                country: "FR",
+                agreement: "pending",
+              },
+            ],
+          })),
+        },
+      },
+    }),
+  );
+  await page.goto("/app/projects");
+  const hosted = page
+    .getByTestId("project-list-row")
+    .and(page.locator('[data-scope="hosted"]'))
+    .first();
+  const href = await hosted.getAttribute("href");
+  await page.goto(`${href}?panel=people`);
+  const groups = page.getByTestId("people-group");
+  await expect(groups).toHaveCount(4);
+  await expect(groups.first()).toHaveAttribute("aria-expanded", "false");
+  await sampleDisclosureMotion(groups.first(), "open");
+  await groups.nth(1).press("Space");
+  await expect(groups.first()).toHaveAttribute("aria-expanded", "true");
+  await expect(groups.nth(1)).toHaveAttribute("aria-expanded", "true");
+  await groups.first().evaluate(async (button) => {
+    (button as HTMLButtonElement).click();
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    (button as HTMLButtonElement).click();
+  });
+  await expect(groups.first()).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    groups.first().locator("..").locator("..").locator("[inert]"),
+  ).toHaveCount(0);
+  await groups.first().evaluate(async (button) => {
+    await Promise.all(
+      button
+        .closest("section")!
+        .getAnimations({ subtree: true })
+        .map((animation) => animation.finished.catch(() => {})),
+    );
+  });
+  await sampleDisclosureMotion(groups.first(), "close");
+  await expect(groups.first()).toHaveAttribute("aria-expanded", "false");
+  await expect(groups.nth(1)).toHaveAttribute("aria-expanded", "true");
+  await page.getByTestId("people-search").fill("one");
+  await expect(groups).toHaveCount(1);
+  await expect(groups.first()).toHaveAttribute("aria-expanded", "true");
+  expect(
+    await groups
+      .first()
+      .evaluate(
+        (button) =>
+          button.closest("section")!.getAnimations({ subtree: true }).length,
+      ),
+  ).toBe(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await groups.first().press("Enter");
+  await expect(groups.first()).toHaveAttribute("aria-expanded", "false");
+  await groups.first().press("Enter");
+  await expect(groups.first()).toHaveAttribute("aria-expanded", "true");
+  expect(
+    await groups
+      .first()
+      .evaluate(
+        (button) =>
+          button.closest("section")!.getAnimations({ subtree: true }).length,
+      ),
+  ).toBe(0);
+});
+
 test("partner shortcuts share the list and participation links stay in the SPA", async ({
   page,
 }) => {
@@ -218,11 +337,32 @@ test("partner shortcuts share the list and participation links stay in the SPA",
   await expect(
     page.getByTestId("project-detail").getByTestId("project-status"),
   ).toHaveAttribute("data-status", "ready");
-  await expect(page.getByTestId("partner-person")).toBeVisible();
+  const person = page.getByTestId("partner-person");
+  await expect(person).toBeVisible();
+  await expect(person).toHaveAttribute("aria-expanded", "false");
+  await sampleDisclosureMotion(person, "open");
+  await expect(person).toHaveAttribute("aria-expanded", "true");
+  await sampleDisclosureMotion(person, "close");
+  await expect(person).toHaveAttribute("aria-expanded", "false");
+  await person.press("Enter");
+  await expect(person).toHaveAttribute("aria-expanded", "true");
   await page.getByTestId("people-search").fill("zzzz");
   await expect(page.getByTestId("partner-person")).toHaveCount(0);
   await page.getByTestId("manage-tab").click();
-  await expect(page.getByTestId("manage-invitations")).toBeVisible();
+  const invitations = page.getByTestId("manage-invitations");
+  await expect(invitations).toBeVisible();
+  await expect(invitations).toHaveAttribute("aria-expanded", "false");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await invitations.press("Enter");
+  await expect(invitations).toHaveAttribute("aria-expanded", "true");
+  expect(
+    await invitations
+      .locator("..")
+      .locator("..")
+      .evaluate((section) => section.getAnimations({ subtree: true }).length),
+  ).toBe(0);
+  await invitations.press("Space");
+  await expect(invitations).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByTestId("add-registered")).toHaveCount(0);
   await expect(page.getByTestId("manage-organizers")).toHaveCount(0);
   await page.reload();
@@ -343,6 +483,13 @@ test("Group Organizers separate assignments from eligible members and refresh bo
   }
   await expectCount(1);
   await expect(candidates).toHaveCount(0);
+  await page.getByTestId("add-organizer").focus();
+  await manage.click();
+  await expect(manage).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByTestId("add-organizer")).not.toBeFocused();
+  await manage.click();
+  await expect(manage).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByTestId("add-organizer")).toBeVisible();
   await page.getByTestId("add-organizer").click();
   await expect(candidates).toHaveCount(1);
   await expect(candidates.getByRole("button")).toHaveCount(1);
