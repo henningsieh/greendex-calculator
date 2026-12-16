@@ -11,7 +11,10 @@ import {
 } from "@/features/shell/components/panel-controls";
 import { SidePanel } from "@/features/shell/components/side-panel";
 import { readBrowserPreference } from "@/lib/ui-preferences/browser";
-import { shellPanelPreference } from "@/lib/ui-preferences/definitions";
+import {
+  shellPanelPreference,
+  type ShellPanelState,
+} from "@/lib/ui-preferences/definitions";
 
 const projectLabels: PanelLabelKeys = {
   close: "panel.projectClose",
@@ -27,6 +30,7 @@ export function ShellWorkArea({
   workspaceTitle,
   workspaceControls,
   availability,
+  panelState,
 }: {
   children: ReactNode;
   context: ReactNode;
@@ -34,6 +38,7 @@ export function ShellWorkArea({
   workspaceTitle: string;
   workspaceControls: ReactNode;
   availability: { projects: boolean; claims: boolean; partners: boolean };
+  panelState: ShellPanelState;
 }) {
   const destination = useSelectedLayoutSegment();
   const t = useTranslations("shell");
@@ -56,7 +61,7 @@ export function ShellWorkArea({
         : workspaceTitle;
   const openerLabel = t(isProject ? "panel.projectOpen" : "panel.open");
   const controls = isProject ? (
-    <PanelControls labels={projectLabels} />
+    <PanelControls state={panelState} labels={projectLabels} />
   ) : (
     workspaceControls
   );
