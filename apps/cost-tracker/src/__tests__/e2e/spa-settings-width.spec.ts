@@ -4,21 +4,21 @@ import { expect, test } from "./fixtures/artifact-privacy";
 
 test("Settings width is visit-local and does not inherit or change Project width", async ({
   page,
+  baseURL,
 }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
+  if (!baseURL) throw new Error("Missing browser base URL");
+  await page
+    .context()
+    .addCookies([{ name: "shell_panel", value: "1:520:0:1", url: baseURL }]);
   await page.goto("/en-GB/app/projects");
-  const panel = page.getByRole("complementary");
-  const opener = page.getByTestId("shell-panel-open");
-  if (await opener.isVisible()) await opener.click();
-  const expand = panel.getByTestId("shell-panel-expand");
-  if ((await expand.getAttribute("aria-expanded")) === "true")
-    await expand.click();
+  const projectEdge = page
+    .locator('[data-shell-panel="workspace"]')
+    .getByRole("separator");
+  await expect(projectEdge).toHaveAttribute("aria-valuenow", "520");
+  const settings = page.locator('[data-shell="settings"]:visible');
+  const panel = settings.getByRole("complementary");
   const edge = panel.getByRole("separator");
-  await edge.focus();
-  for (let i = 0; i < 30; i++) await edge.press("ArrowRight");
-  await edge.press("ArrowLeft");
-  const projectWidth = await edge.getAttribute("aria-valuenow");
-  expect(Number(projectWidth)).not.toBe(SHELL_PANEL_DEFAULT_WIDTH);
   await page.getByTestId("spa-account-trigger").click();
   await page.getByTestId("spa-account-settings").click();
   await page.getByTestId("spa-settings-edit-appearance").click();
@@ -35,13 +35,13 @@ test("Settings width is visit-local and does not inherit or change Project width
     String(SHELL_PANEL_DEFAULT_WIDTH),
   );
   await panel.getByTestId("shell-panel-close").click();
-  await opener.filter({ visible: true }).click();
+  await settings.getByTestId("shell-panel-open").click();
   await expect(edge).not.toHaveAttribute(
     "aria-valuenow",
     String(SHELL_PANEL_DEFAULT_WIDTH),
   );
   await page.getByTestId("destination-projects").click();
-  await expect(edge).toHaveAttribute("aria-valuenow", projectWidth!);
+  await expect(projectEdge).toHaveAttribute("aria-valuenow", "520");
   await page.getByTestId("spa-account-trigger").click();
   await page.getByTestId("spa-account-settings").click();
   await page.getByTestId("spa-settings-edit-appearance").click();

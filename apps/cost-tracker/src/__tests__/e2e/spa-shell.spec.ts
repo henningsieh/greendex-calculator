@@ -644,6 +644,7 @@ test("German and English Project panel controls stay localized and clear with no
 for (const locale of ["en-GB", "de"]) {
   test(`${locale} Partner Project panel names follow the selected record in expanded mode`, async ({
     page,
+    baseURL,
   }) => {
     const date = "2026-03-01T00:00:00.000Z";
     await page.route("**/api/rpc/projects/get", (route) =>
@@ -680,9 +681,13 @@ for (const locale of ["en-GB", "de"]) {
     );
     await page.goto(`/${locale}/app/projects`);
     const open = page.getByTestId("shell-panel-open");
+    await expect(open).toBeVisible();
     const neutral = await open.getAttribute("aria-label");
+    if (!baseURL) throw new Error("Missing browser base URL");
+    await page
+      .context()
+      .addCookies([{ name: "shell_panel", value: "1:420:0:1", url: baseURL }]);
     await page.goto(`/${locale}/app/projects/partner-project`);
-    if (await open.isVisible()) await open.click();
     const panel = page.locator('[data-shell-panel="workspace"]');
     const tabs = panel.getByRole("tablist");
     await expect(tabs).toBeVisible();
