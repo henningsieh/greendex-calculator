@@ -886,5 +886,67 @@ test.describe("an Organization that hosts nothing", () => {
       page.locator('[data-shell-region="destinations"]'),
     ).toBeVisible();
     await expect(page.getByTestId("destination-claims")).toHaveCount(0);
+    await page.goto("/en-GB/app/claims");
+    await expect(
+      page.locator('[data-shell-region="context"]:visible'),
+    ).toHaveCount(0);
+    await expect(page.getByTestId("shell-panel-open")).toHaveCount(0);
   });
+});
+
+test("workspace placeholder panes restore independently", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto("/en-GB/app/projects");
+  await page.getByTestId("shell-panel-open").click();
+  const panel = page.locator('[data-shell-region="panel"]');
+  const edge = panel.getByRole("separator");
+  await edge.press("ArrowLeft");
+  const projectWidth = (await panel.boundingBox())!.width;
+  await page.getByTestId("shell-panel-expand").click();
+  await page.getByTestId("destination-claims").click();
+  const context = page.locator('[data-shell-region="context"]:visible');
+  await expect(context).toBeVisible();
+  await expect(context.getByRole("heading")).toBeVisible();
+  await expect(page.getByTestId("shell-panel-open")).toBeVisible();
+  await page.getByTestId("shell-panel-open").click();
+  await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();
+  await expect(panel.locator("header h2")).toHaveCSS("position", "absolute");
+  await edge.press("ArrowLeft");
+  await edge.press("ArrowLeft");
+  const claimWidth = (await panel.boundingBox())!.width;
+  expect(claimWidth).toBeGreaterThan(projectWidth);
+  await page.getByTestId("destination-partners").click();
+  await expect(page.getByTestId("shell-panel-open")).toBeVisible();
+  await expect(context.getByRole("heading")).toBeVisible();
+  await page.getByTestId("shell-panel-open").click();
+  await expect(page.getByTestId("workspace-placeholder-partners")).toBeVisible();
+  await page.getByTestId("shell-panel-close").click();
+  await page.getByTestId("destination-claims").click();
+  await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();
+  await expect
+    .poll(async () => (await panel.boundingBox())!.width)
+    .toBe(claimWidth);
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.reload();
+  await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await expect
+    .poll(async () => (await panel.boundingBox())!.width)
+    .toBe(claimWidth);
+  await page.getByTestId("destination-partners").click();
+  await expect(page.getByTestId("shell-panel-open")).toBeVisible();
+  await page.getByTestId("destination-projects").click();
+  await expect(page.getByTestId("shell-panel-expand")).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await page.getByTestId("shell-panel-expand").click();
+  await expect
+    .poll(async () => (await panel.boundingBox())!.width)
+    .toBe(projectWidth);
+  await page.goto("/de/app/claims");
+  await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();
+  await expect(
+    page.locator('[data-shell-region="context"]:visible').getByRole("heading"),
+  ).toBeVisible();
 });

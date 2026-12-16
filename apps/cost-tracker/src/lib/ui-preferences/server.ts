@@ -23,7 +23,7 @@ export function readSidebarPreference() {
 }
 
 export function readShellPanelPreference() {
-  return readPreference(shellPanelPreference);
+  return readPreference(shellPanelPreference("projects"));
 }
 
 export async function readProjectVisibility(userId: string) {

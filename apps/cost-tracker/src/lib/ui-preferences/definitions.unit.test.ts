@@ -4,6 +4,7 @@ import {
   projectVisibilityPreference,
   panelSelectionPreference,
   sidebarPreference,
+  shellPanelPreference,
 } from "@/lib/ui-preferences/definitions";
 
 describe("UI preference cookie definitions", () => {
@@ -21,6 +22,21 @@ describe("UI preference cookie definitions", () => {
     expect(project.parse(project.serialize("manage"))).toBe("manage");
     expect(project.parse(undefined)).toBeUndefined();
     expect(project.parse("invalid id")).toBeUndefined();
+  });
+
+  it("keeps workspace panel preferences distinct and preserves the Project cookie", () => {
+    const projects = shellPanelPreference("projects");
+    const claims = shellPanelPreference("claims");
+    const partners = shellPanelPreference("partners");
+    expect(projects.name).toBe("shell_panel");
+    expect(new Set([projects.name, claims.name, partners.name]).size).toBe(3);
+    const state = { open: true, width: 580, expanded: true };
+    expect(claims.parse(claims.serialize(state))).toEqual(state);
+    expect(partners.parse(undefined)).toEqual({
+      open: false,
+      width: 420,
+      expanded: false,
+    });
   });
 
   it("round trips only supported hidden columns", () => {
