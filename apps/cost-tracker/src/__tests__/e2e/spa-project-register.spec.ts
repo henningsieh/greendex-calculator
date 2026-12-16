@@ -607,6 +607,13 @@ test("register panels retarget an interrupted close and respect keyboard and red
   const sort = page.getByTestId("register-sort");
   const fields = page.getByTestId("register-fields");
   const panel = page.getByTestId("register-panel");
+  // The sort button is server-rendered; results arrive after register hydration.
+  await expect(
+    page
+      .getByTestId("projects-index")
+      .locator("[data-project-id]:visible")
+      .first(),
+  ).toBeVisible();
   await sort.press("Enter");
   await expect(panel).toBeVisible();
   expect(await panel.evaluate((node) => node.getAnimations().length)).toBe(0);
@@ -858,8 +865,8 @@ test("panel selection follows the workspace while People links are one-off inten
     .filter({ visible: true });
   const manageTab = projectPanel.getByTestId("manage-tab");
   await page.goto(projectHref);
-  const open = page.getByTestId("shell-panel-open");
-  if (await open.isVisible()) await open.click();
+  await expect(page.getByTestId("project-panel")).toBeAttached();
+  await page.getByTestId("shell-panel-open").click();
   await manageTab.click();
   await expect(manageTab).toHaveAttribute("aria-selected", "true");
   expect(new URL(page.url()).searchParams.has("panel")).toBe(false);
@@ -993,6 +1000,14 @@ for (const relationship of ["hosted", "partner"] as const) {
       await expect(
         page.getByTestId(/^(hosted|partner)-(people|management)-skeleton$/),
       ).toHaveCount(0);
+      // Let the People shortcut finish opening while Project data is still held.
+      await page
+        .locator('[data-shell-panel="workspace"]')
+        .evaluate(async (node) => {
+          await Promise.all(
+            node.getAnimations().map((animation) => animation.finished),
+          );
+        });
       const initial = await panelGeometry(page);
       project.resolve();
       const people = panel.getByTestId("people-tab");
