@@ -170,6 +170,55 @@ test("the register and shortcuts have independent controls while the list loads"
   await expect(page.getByTestId("people-search")).toBeVisible();
 });
 
+test("hosted groups under four open without entrance motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.route("**/api/rpc/participations/listHostedReport", (route) =>
+    route.fulfill({
+      json: {
+        json: {
+          organizations: ["one", "two"].map((id) => ({
+            id,
+            name: id,
+            country: "FR",
+            participants: [
+              {
+                id,
+                displayName: id,
+                email: null,
+                country: "FR",
+                agreement: "pending",
+              },
+            ],
+          })),
+        },
+      },
+    }),
+  );
+  await page.goto("/app/projects");
+  const hosted = page
+    .getByTestId("project-list-row")
+    .and(page.locator('[data-scope="hosted"]'))
+    .first();
+  const href = await hosted.getAttribute("href");
+  await page.goto(`${href}?panel=people`);
+  const groups = page.getByTestId("people-group");
+  await expect(groups).toHaveCount(2);
+  for (const group of await groups.all()) {
+    await expect(group).toHaveAttribute("aria-expanded", "true");
+    await expect(
+      group.locator("..").locator("..").getByTestId("host-person"),
+    ).toBeVisible();
+    expect(
+      await group.evaluate(
+        (button) =>
+          button.closest("section")!.getAnimations({ subtree: true }).length,
+      ),
+    ).toBe(0);
+  }
+});
+
 test("hosted groups retain independent search defaults and disclosure motion", async ({
   page,
 }) => {
@@ -344,6 +393,33 @@ test("partner shortcuts share the list and participation links stay in the SPA",
   await expect(person).toHaveAttribute("aria-expanded", "true");
   await sampleDisclosureMotion(person, "close");
   await expect(person).toHaveAttribute("aria-expanded", "false");
+  const reversal = await person.evaluate(async (button) => {
+    const section = button.closest("section")!;
+    (button as HTMLButtonElement).click();
+    const observed = await new Promise<boolean>((resolve) => {
+      const start = performance.now();
+      const sample = () => {
+        const running = section
+          .getAnimations({ subtree: true })
+          .some(
+            (animation) =>
+              animation.playState === "running" &&
+              Number(animation.currentTime) > 0,
+          );
+        if (running) resolve(true);
+        else if (performance.now() - start > 1000) resolve(false);
+        else requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
+    (button as HTMLButtonElement).click();
+    return observed;
+  });
+  expect(reversal).toBe(true);
+  await expect(person).toHaveAttribute("aria-expanded", "false");
+  await expect(
+    person.locator("..").locator("..").locator("[data-slot=collapsible-panel]"),
+  ).toHaveCount(0);
   await person.press("Enter");
   await expect(person).toHaveAttribute("aria-expanded", "true");
   await page.getByTestId("people-search").fill("zzzz");
