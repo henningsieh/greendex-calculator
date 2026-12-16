@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Button } from "@ui-sdk/react/button";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { renderWithMessages } from "@/__tests__/render-with-messages";
 import {
@@ -66,4 +66,22 @@ it("uses contextual panel and control labels without changing the generic defaul
   expect(screen.getByTestId("shell-panel-expand")).toHaveAccessibleName(
     "Projekt verkleinern",
   );
+});
+
+it("uses the localized opener label and delegates to the owning panel", async () => {
+  const user = userEvent.setup();
+  const open = vi.fn();
+  const labelKey = "panel.settingsOpen";
+  const { container } = renderWithMessages(
+    <div data-shell="settings" data-panel="closed">
+      <PanelOpenTrigger labelKey={labelKey} onOpen={open} />
+    </div>,
+    { locale: "de" },
+  );
+  const trigger = screen.getByRole("button");
+  expect(trigger).toHaveAccessibleName(/\S/);
+  expect(trigger).not.toHaveAccessibleName(labelKey);
+  await user.keyboard("{Tab}{Enter}");
+  expect(open).toHaveBeenCalledExactlyOnceWith(trigger);
+  expect(container.firstElementChild).toHaveAttribute("data-panel", "closed");
 });

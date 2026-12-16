@@ -327,9 +327,21 @@ test.describe("narrow touch screen", () => {
     const root = page.locator("html");
     await appearance.tap();
     await expect(appearance).toBeHidden();
-    await expect(panel).toBeInViewport();
+    await expect(panel).toBeInViewport({ ratio: 1 });
+    const work = page.getByRole("main");
+    await expect
+      .poll(async () => (await panel.boundingBox())?.width)
+      .toBe((await work.boundingBox())?.width);
     await expectReadableOptions(panel, THEMES.length + 1);
     await expect(page.getByTestId("shell-panel-expand")).toBeHidden();
+    await expect(panel.getByRole("separator")).toHaveCount(0);
+    const tabs = panel.getByRole("tablist");
+    await expect(tabs.getByRole("tab")).toHaveCount(3);
+    await tabs.getByTestId("spa-settings-tab-language").tap();
+    await expect(page.getByTestId("spa-settings-language-de")).toBeChecked();
+    await tabs.getByTestId("spa-settings-tab-name").tap();
+    await expect(page.getByTestId("spa-settings-name-input")).toBeVisible();
+    await tabs.getByTestId("spa-settings-tab-appearance").tap();
     const system = page.getByTestId("spa-settings-theme-system");
     await expect(system).toBeChecked();
     for (const { value } of THEMES) {
@@ -344,7 +356,7 @@ test.describe("narrow touch screen", () => {
     await expect(shortcut).not.toBeChecked();
     await close.tap();
     await expect(appearance).toBeFocused();
-    await avatar.tap();
+    await avatar.press("Enter");
     const themeMenu = page.getByTestId("spa-account-theme");
     await expect(themeMenu).toBeInViewport({ ratio: 1 });
     await themeMenu.tap();
@@ -409,7 +421,7 @@ test("guards a modified name before closing, switching editors or changing langu
   await close.click();
   await expect(keep).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(close).toBeFocused();
+  await expect(input).toBeFocused();
   await expect(input).toHaveValue(draft);
   await close.click();
   await discard.click();
@@ -420,7 +432,7 @@ test("guards a modified name before closing, switching editors or changing langu
   await input.fill(draft);
   await appearance.click();
   await keep.click();
-  await expect(appearance).toBeFocused();
+  await expect(input).toBeFocused();
   await expect(input).toHaveValue(draft);
   await appearance.click();
   await discard.click();
@@ -431,7 +443,7 @@ test("guards a modified name before closing, switching editors or changing langu
 
   await input.fill(draft);
   async function chooseRailLanguage(code: string) {
-    await avatar.click();
+    await avatar.press("Enter");
     await page.getByTestId("spa-account-language").hover();
     await page.getByTestId(`spa-account-language-${code}`).click();
   }
@@ -634,6 +646,7 @@ for (const { id, path, noOptionalPanes } of nonProjectDestinations) {
       await expect(page).toHaveURL(new RegExp(`${path}$`));
       if (id === "settings") {
         await expect(page.getByTestId("spa-settings-edit-name")).toBeVisible();
+        await expect(open.filter({ visible: true })).toBeVisible();
         await expect(context).toHaveCount(0);
       } else {
         await expect(destination).toHaveAttribute("aria-current", "page");
@@ -671,7 +684,7 @@ for (const { id, path, noOptionalPanes } of nonProjectDestinations) {
     await page.getByTestId("destination-projects").click();
     await context.getByTestId("project-list-row").first().click();
     await expect(context).toBeVisible();
-    await open.click();
+    await open.filter({ visible: true }).click();
     await expect(projectPanel).toBeVisible();
     await expand.click();
     await expect(expand).toHaveAttribute("aria-expanded", "true");
@@ -700,6 +713,62 @@ for (const { id, path, noOptionalPanes } of nonProjectDestinations) {
   });
 }
 
+test("Settings opener remembers its tab only for the current visit", async ({
+  page,
+}) => {
+  await page.goto("/en-GB/app/settings");
+  const open = page.getByTestId("shell-panel-open").filter({ visible: true });
+  const panel = page.getByRole("complementary");
+  const tabs = panel.getByRole("tablist");
+  const name = tabs.getByTestId("spa-settings-tab-name");
+  const appearance = tabs.getByTestId("spa-settings-tab-appearance");
+  const language = tabs.getByTestId("spa-settings-tab-language");
+  const input = page.getByTestId("spa-settings-name-input");
+  const dialog = page.getByRole("dialog");
+  const close = panel.getByTestId("shell-panel-close");
+
+  await expect(open).toBeVisible();
+  await expect(open).toBeEnabled();
+  await expect(open).toHaveAccessibleName(/\S/);
+  await expect(panel).toBeHidden();
+  await open.press("Enter");
+  await expect(panel).toHaveAccessibleName(/\S/);
+  await expect(tabs).toHaveCount(1);
+  await expect(tabs).toHaveAccessibleName(/\S/);
+  await expect(tabs.getByRole("tab")).toHaveCount(3);
+  await expect(name).toHaveAttribute("aria-selected", "true");
+  await expect(input).toBeFocused();
+  await input.fill("Unsaved name");
+  await input.press("Shift+Tab");
+  await expect(name).toBeFocused();
+  await name.press("ArrowRight");
+  await expect(dialog.getByTestId("confirm-dialog-cancel")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue("Unsaved name");
+  await expect(name).toHaveAttribute("aria-selected", "true");
+  await appearance.click();
+  await dialog.getByTestId("confirm-dialog-execute").click();
+  await expect(appearance).toHaveAttribute("aria-selected", "true");
+  await expect(appearance).toBeFocused();
+  await appearance.press("ArrowRight");
+  await expect(language).toBeFocused();
+  await expect(language).toHaveAttribute("aria-selected", "true");
+  await close.press("Enter");
+  await expect(panel).toBeHidden();
+  await expect(open).toBeFocused();
+  await open.press("Enter");
+  await expect(language).toHaveAttribute("aria-selected", "true");
+
+  await page.getByTestId("destination-dashboard").click();
+  await expect(page).toHaveURL(/\/en-GB\/app$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/en-GB\/app\/settings$/);
+  await expect(panel).toBeHidden();
+  await open.press("Enter");
+  await expect(name).toHaveAttribute("aria-selected", "true");
+});
+
 test("Settings starts with an overview and leaves the Project panel preferences intact", async ({
   page,
 }) => {
@@ -725,7 +794,7 @@ test("Settings starts with an overview and leaves the Project panel preferences 
   await expect(name).toBeVisible();
   await expect(panel).toBeHidden();
   await expect(page.getByTestId("project-panel")).toHaveCount(0);
-  await expect(open).toBeHidden();
+  await expect(open.filter({ visible: true })).toBeVisible();
 
   await appearance.press("Enter");
   await expect(appearance).toHaveAttribute("aria-expanded", "true");
@@ -745,11 +814,14 @@ test("Settings starts with an overview and leaves the Project panel preferences 
   await expand.click();
   await expect(appearance).toBeHidden();
   await expect.poll(async () => (await panel.boundingBox())!.width).toBe(1536);
+  const languageTab = panel.getByTestId("spa-settings-tab-language");
+  await languageTab.click();
+  await expect(languageTab).toHaveAttribute("aria-selected", "true");
   await expand.click();
   await expect(appearance).toBeVisible();
   await close.click();
   await expect(panel).toBeHidden();
-  await expect(name).toBeFocused();
+  await expect(appearance).toBeFocused();
   await expect(page.getByRole("dialog")).toBeHidden();
 
   await page.goBack();
@@ -875,12 +947,24 @@ test.describe("an Organization that hosts nothing", () => {
     try {
       await expect(save).toBeDisabled();
       await expect(input).toHaveAttribute("readonly", "");
+      await expect(page.getByTestId("shell-panel-close")).toBeDisabled();
+      const appearanceTab = page.getByTestId("spa-settings-tab-appearance");
+      await expect(appearanceTab).toBeDisabled();
+      await appearanceTab.press("Enter");
+      await expect(page.getByTestId("spa-settings-tab-name")).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
       await input.press("Enter");
       await expect.poll(() => requests).toBe(1);
       await expectUserData(saved, originalName);
       await avatar.click();
       await expectUserData(page.getByTestId("spa-account-name"), originalName);
-      await page.keyboard.press("Escape");
+      await page.getByTestId("spa-account-language").hover();
+      await page.getByTestId("spa-account-language-de").click();
+      await expect(page).toHaveURL(/\/fr\/app\/settings$/);
+      await expect(page.getByRole("dialog")).toBeHidden();
+      await expect(input).toHaveValue("  Draft Display  ");
     } finally {
       rejectFirst();
     }

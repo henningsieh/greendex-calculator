@@ -281,7 +281,12 @@
       "projectExpand": "Expand project",
       "projectRestore": "Restore project",
       "resize": "Side panel resize handle",
-      "projectResize": "Project resize handle"
+      "projectResize": "Project resize handle",
+      "settingsOpen": "Open account settings",
+      "settingsClose": "Close account settings",
+      "settingsExpand": "Expand account settings",
+      "settingsRestore": "Restore account settings",
+      "settingsResize": "Account settings resize handle"
     },
     "pending": "This area follows in the next step."
   }

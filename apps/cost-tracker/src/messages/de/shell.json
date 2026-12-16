@@ -281,7 +281,12 @@
       "projectExpand": "Projekt vergrößern",
       "projectRestore": "Projekt verkleinern",
       "resize": "Griff zum Größenändern des Seitenbereichs",
-      "projectResize": "Projektgröße ändern"
+      "projectResize": "Projektgröße ändern",
+      "settingsOpen": "Kontoeinstellungen öffnen",
+      "settingsClose": "Kontoeinstellungen schließen",
+      "settingsExpand": "Kontoeinstellungen vergrößern",
+      "settingsRestore": "Kontoeinstellungen wiederherstellen",
+      "settingsResize": "Größe der Kontoeinstellungen ändern"
     },
     "pending": "Dieser Bereich folgt im nächsten Schritt."
   }

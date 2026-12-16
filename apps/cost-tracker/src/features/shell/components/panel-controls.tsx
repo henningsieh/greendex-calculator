@@ -86,15 +86,23 @@ const workspaceLabels: PanelLabelKeys = {
 };
 
 /** The affordance that opens a closed panel. Lives beside the panel, not in it. */
-export function PanelOpenTrigger({ label }: { label: string }) {
+export function PanelOpenTrigger({
+  label,
+  labelKey,
+  onOpen = openWorkPanel,
+  disabled,
+}: ({ label: string; labelKey?: never } | { label?: never; labelKey: string }) & {
+  onOpen?: (trigger: HTMLElement) => void;
+  disabled?: boolean;
+}) {
+  const t = useTranslations("shell");
   return (
     <Button
-      aria-label={label}
+      aria-label={labelKey === undefined ? label : t(labelKey)}
       data-testid="shell-panel-open"
       data-panel-trigger="closed"
-      onClick={function (event) {
-        openWorkPanel(event.currentTarget);
-      }}
+      disabled={disabled}
+      onClick={(event) => onOpen(event.currentTarget)}
       className={cn(
         motion.iconControl,
         "absolute top-4 right-0 z-10 items-center rounded-l-lg border border-r-0 border-border bg-muted px-1.5 py-2.5 text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
