@@ -235,7 +235,7 @@ export function SettingsOverview() {
       {editor && (
         <SidePanel
           scope="settings"
-          title={titles[editor]}
+          label={titles[editor]}
           ref={panel}
           controls={
             <PanelControls

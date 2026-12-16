@@ -274,7 +274,12 @@
       "close": "Fermer le panneau latéral",
       "expand": "Agrandir le panneau latéral",
       "restore": "Réduire le panneau latéral",
-      "empty": "Rien à afficher pour cette sélection."
+      "empty": "Rien à afficher pour cette sélection.",
+      "project": "Projet",
+      "projectOpen": "Ouvrir le projet",
+      "projectClose": "Fermer le projet",
+      "projectExpand": "Agrandir le projet",
+      "projectRestore": "Réduire le projet"
     },
     "pending": "Cette zone arrive à l'étape suivante."
   }

@@ -274,7 +274,12 @@
       "close": "Seitenbereich schließen",
       "expand": "Seitenbereich vergrößern",
       "restore": "Seitenbereich verkleinern",
-      "empty": "Für diese Auswahl gibt es noch keine Angaben."
+      "empty": "Für diese Auswahl gibt es noch keine Angaben.",
+      "project": "Projekt",
+      "projectOpen": "Projekt öffnen",
+      "projectClose": "Projekt schließen",
+      "projectExpand": "Projekt vergrößern",
+      "projectRestore": "Projekt verkleinern"
     },
     "pending": "Dieser Bereich folgt im nächsten Schritt."
   }

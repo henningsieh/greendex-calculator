@@ -274,7 +274,12 @@
       "close": "Cerrar panel lateral",
       "expand": "Ampliar panel lateral",
       "restore": "Restaurar panel lateral",
-      "empty": "Aún no hay nada que mostrar para esta selección."
+      "empty": "Aún no hay nada que mostrar para esta selección.",
+      "project": "Proyecto",
+      "projectOpen": "Abrir proyecto",
+      "projectClose": "Cerrar proyecto",
+      "projectExpand": "Ampliar proyecto",
+      "projectRestore": "Restaurar proyecto"
     },
     "pending": "Esta área llegará en el próximo paso."
   }

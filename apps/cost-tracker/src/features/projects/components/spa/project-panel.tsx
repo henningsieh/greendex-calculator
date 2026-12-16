@@ -77,9 +77,6 @@ function ProjectPanelForRecord({ id }: { id: string }) {
           }}
           data-testid="project-panel"
         >
-          <h3 className="pb-2 text-base font-semibold tracking-tight">
-            {project.name}
-          </h3>
           {project.archived && (
             <p className="pb-2 text-xs text-muted-foreground">
               {t("workspace.archiveReadOnly")}

@@ -274,7 +274,12 @@
       "close": "Close side panel",
       "expand": "Expand side panel",
       "restore": "Restore side panel",
-      "empty": "Nothing to show for this selection yet."
+      "empty": "Nothing to show for this selection yet.",
+      "project": "Project",
+      "projectOpen": "Open project",
+      "projectClose": "Close project",
+      "projectExpand": "Expand project",
+      "projectRestore": "Restore project"
     },
     "pending": "This area follows in the next step."
   }

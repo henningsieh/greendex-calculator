@@ -506,6 +506,97 @@ test("the panel empties when no project is selected", async ({ page }) => {
   await expect(page.getByTestId("project-panel-empty")).toBeVisible();
 });
 
+test("the Project panel header exposes current contextual names without visible headings", async ({
+  page,
+}) => {
+  await page.goto("/en-GB/app/projects");
+  const first = page
+    .locator('[data-testid="project-list-row"][data-scope="hosted"]')
+    .first();
+  const second = page
+    .locator('[data-testid="project-list-row"][data-scope="hosted"]')
+    .nth(1);
+  await expect(first).toBeVisible();
+  await expect(second).toBeVisible();
+  const projectIdFromHref = async (row: Locator) =>
+    new URL((await row.getAttribute("href")) ?? "", page.url()).pathname
+      .split("/")
+      .at(-1);
+  const firstId = await projectIdFromHref(first);
+  const secondId = await projectIdFromHref(second);
+  expect(firstId).toBeTruthy();
+  expect(secondId).toBeTruthy();
+  await first.click();
+  if (await page.getByTestId("shell-panel-open").isVisible()) {
+    await page.getByTestId("shell-panel-open").click();
+  }
+  await expect(page.locator("[data-project-panel]:visible")).toHaveAttribute(
+    "data-project-id",
+    firstId!,
+  );
+  const panel = page.locator('[data-testid="project-panel"]:visible');
+  await expect(panel).toBeVisible();
+  const controls = page.locator('[data-shell-panel="workspace"]');
+  await expect(controls).toHaveAccessibleName(/\S/);
+  await expect(page.getByTestId("shell-panel-close")).toHaveAccessibleName(/\S/);
+  await expect(page.getByRole("separator")).toHaveAccessibleName(/\S/);
+  await expect(page.getByTestId("shell-panel-expand")).toHaveAccessibleName(/\S/);
+  await expect(page.locator("[data-project-panel]:visible")).toHaveAttribute(
+    "data-project-id",
+    firstId!,
+  );
+  await expect(panel.getByRole("tablist")).toHaveAccessibleName(/\S/);
+  const firstName = await panel.getByRole("tablist").getAttribute("aria-label");
+  await expect(panel.locator("h3")).toHaveCount(0);
+  await expect(page.getByTestId("project-panel-skeleton")).toHaveCount(0);
+
+  await second.click();
+  await expect(panel).toBeVisible();
+  await expect(page.locator("[data-project-panel]:visible")).toHaveAttribute(
+    "data-project-id",
+    secondId!,
+  );
+  const tabName = await panel.getByRole("tablist").getAttribute("aria-label");
+  expect(tabName).toBeTruthy();
+  await expect(page.getByTestId("shell-panel-close")).toHaveAccessibleName(/\S/);
+  expect(tabName).not.toBe(firstName);
+
+  await page.getByTestId("shell-panel-expand").click();
+  await expect(page.getByTestId("shell-panel-expand")).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(panel.locator("h3")).toHaveCount(0);
+  await expect(page.locator("[data-testid='project-panel']:visible")).toHaveCount(
+    1,
+  );
+});
+
+test("German and English Project panel controls stay localized and clear with no selection", async ({
+  page,
+}) => {
+  await page.goto("/de/app/projects");
+  const panel = page.locator('[data-shell-panel="workspace"]');
+  await expect(page.getByTestId("shell-panel-open")).toHaveAccessibleName(/\S/);
+  await page.getByTestId("shell-panel-open").click();
+  await expect(panel).toBeVisible();
+  const germanName = await page
+    .getByTestId("shell-panel-close")
+    .getAttribute("aria-label");
+  expect(germanName).toBeTruthy();
+  await page.getByTestId("shell-panel-close").click();
+
+  await page.goto("/en-GB/app/projects");
+  await expect(page.getByTestId("shell-panel-open")).toHaveAccessibleName(/\S/);
+  await page.getByTestId("shell-panel-open").click();
+  const englishName = await page
+    .getByTestId("shell-panel-close")
+    .getAttribute("aria-label");
+  expect(englishName).toBeTruthy();
+  expect(englishName).not.toBe(germanName);
+  await expect(page.getByTestId("project-panel-empty")).toBeVisible();
+});
+
 test("Dashboard restores the empty panel after leaving Settings by rail", async ({
   page,
 }) => {

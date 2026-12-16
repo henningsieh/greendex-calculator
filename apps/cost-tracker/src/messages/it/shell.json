@@ -274,7 +274,12 @@
       "close": "Chiudi pannello laterale",
       "expand": "Espandi pannello laterale",
       "restore": "Riduci pannello laterale",
-      "empty": "Nulla da mostrare per questa selezione."
+      "empty": "Nulla da mostrare per questa selezione.",
+      "project": "Progetto",
+      "projectOpen": "Apri progetto",
+      "projectClose": "Chiudi progetto",
+      "projectExpand": "Espandi progetto",
+      "projectRestore": "Riduci progetto"
     },
     "pending": "Questa area arriva nel prossimo passaggio."
   }

@@ -72,12 +72,22 @@ export function openWorkPanel(element: Element) {
 }
 
 /** The affordance that opens a closed panel. Lives beside the panel, not in it. */
-export function PanelOpenTrigger() {
-  const t = useTranslations("shell");
+export type PanelLabelKeys = {
+  close: string;
+  expand: string;
+  restore: string;
+};
 
+const workspaceLabels: PanelLabelKeys = {
+  close: "panel.close",
+  expand: "panel.expand",
+  restore: "panel.restore",
+};
+
+export function PanelOpenTrigger({ label }: { label: string }) {
   return (
     <Button
-      aria-label={t("panel.open")}
+      aria-label={label}
       data-testid="shell-panel-open"
       data-panel-trigger="closed"
       onClick={function (event) {
@@ -95,10 +105,12 @@ export function PanelOpenTrigger() {
 
 export function PanelControls({
   state,
+  labels = workspaceLabels,
   onClose,
   closeDisabled,
 }: {
   state?: ShellPanelState;
+  labels?: PanelLabelKeys;
   onClose?: (trigger: HTMLElement) => void;
   closeDisabled?: boolean;
 }) {
@@ -109,7 +121,7 @@ export function PanelControls({
     control.setAttribute("aria-expanded", String(expanded));
     control.setAttribute(
       "aria-label",
-      expanded ? t("panel.restore") : t("panel.expand"),
+      expanded ? t(labels.restore) : t(labels.expand),
     );
   }
 
@@ -168,7 +180,7 @@ export function PanelControls({
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- focusable window splitter
         role="separator"
         aria-orientation="vertical"
-        aria-label={t("panel.title")}
+        aria-label={t(labels.expand)}
         aria-valuemin={SHELL_PANEL_MIN_WIDTH}
         aria-valuemax={SHELL_PANEL_MAX_WIDTH}
         aria-valuenow={state?.width ?? SHELL_PANEL_DEFAULT_WIDTH}
@@ -199,7 +211,7 @@ export function PanelControls({
       />
 
       <Button
-        aria-label={state?.expanded ? t("panel.restore") : t("panel.expand")}
+        aria-label={state?.expanded ? t(labels.restore) : t(labels.expand)}
         aria-expanded={state?.expanded ?? false}
         ref={(control) => {
           const root = shellRoot(control);
@@ -226,7 +238,7 @@ export function PanelControls({
       </Button>
 
       <Button
-        aria-label={t("panel.close")}
+        aria-label={t(labels.close)}
         data-testid="shell-panel-close"
         data-panel-close="open"
         disabled={closeDisabled}
