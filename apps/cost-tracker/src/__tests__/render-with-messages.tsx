@@ -21,7 +21,7 @@ export function renderWithMessages(
       <NextIntlClientProvider
         locale={locale}
         messages={
-          (fixture as typeof messages | undefined) ??
+          fixture ??
           (locale === "de" ? german : locale === "sl" ? slovenian : messages)
         }
       >

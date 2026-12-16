@@ -1,9 +1,16 @@
 "use client";
 
 import { useTranslations } from "@greendex/i18n/client";
-import { useSelectedLayoutSegment } from "next/navigation";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useParams, useSelectedLayoutSegment } from "next/navigation";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
+import { useProject } from "@/features/participations/components/spa/workspace-data";
 import {
   PanelControls,
   PanelOpenTrigger,
@@ -13,6 +20,7 @@ import { SidePanel } from "@/features/shell/components/side-panel";
 import { readBrowserPreference } from "@/lib/ui-preferences/browser";
 import {
   shellPanelPreference,
+  isWorkspaceDestination,
   type WorkspaceDestination,
   type ShellPanelState,
 } from "@/lib/ui-preferences/definitions";
@@ -24,46 +32,91 @@ const projectLabels: PanelLabelKeys = {
   restore: "panel.projectRestore",
 };
 
-export function ShellWorkArea({
-  children,
-  context,
-  panel,
-  workspaceTitle,
-  panelStates,
-  availability,
-}: {
+type WorkAreaProps = {
   children: ReactNode;
   context: ReactNode;
   panel: ReactNode;
   workspaceTitle: string;
   panelStates: Record<WorkspaceDestination, ShellPanelState>;
   availability: { projects: boolean; claims: boolean; partners: boolean };
+};
+
+export function ShellWorkArea(props: WorkAreaProps) {
+  const destination = useSelectedLayoutSegment();
+  const params = useParams();
+  const id =
+    destination === "projects" &&
+    props.availability.projects &&
+    typeof params.id === "string"
+      ? params.id
+      : null;
+  const [selection, setSelection] = useState<{ id: string; name: string } | null>(
+    null,
+  );
+  return (
+    <>
+      {id && <ProjectName id={id} onName={setSelection} />}
+      <WorkArea
+        {...props}
+        projectName={selection?.id === id ? selection.name : undefined}
+      />
+    </>
+  );
+}
+
+function ProjectName({
+  id,
+  onName,
+}: {
+  id: string;
+  onName: (project: { id: string; name: string } | null) => void;
 }) {
+  const project = useProject(id)?.data;
+  useEffect(() => {
+    onName(project?.id === id ? { id, name: project.name } : null);
+  }, [id, project, onName]);
+  return null;
+}
+
+function WorkArea({
+  children,
+  context,
+  panel,
+  workspaceTitle,
+  panelStates,
+  availability,
+  projectName,
+}: WorkAreaProps & { projectName?: string }) {
   const destination = useSelectedLayoutSegment();
   const t = useTranslations("shell");
   const settings = destination === "settings";
-  const workspace =
-    destination === "projects" ||
-    destination === "claims" ||
-    destination === "partners"
-      ? destination
-      : null;
+  const workspace = isWorkspaceDestination(destination) ? destination : null;
   const hasWorkspacePanel = workspace !== null && availability[workspace];
   const areaRef = useRef<HTMLDivElement>(null);
   const isProject = workspace === "projects";
   const label = isProject
-    ? t("panel.project")
+    ? projectName
+      ? t("panel.projectNamed", { name: projectName })
+      : t("panel.project")
     : workspace === "claims"
       ? t("nav.claimReviews")
       : workspace === "partners"
         ? t("nav.partnerOrganizations")
         : workspaceTitle;
-  const openerLabel = t(isProject ? "panel.projectOpen" : "panel.open");
+  const openerLabel = t("panel.contextualAction", {
+    action: t(isProject ? "panel.projectOpen" : "panel.open"),
+    context: label,
+  });
   const initial = panelStates[workspace ?? "projects"];
   const controls = isProject ? (
-    <PanelControls key={workspace} state={initial} labels={projectLabels} />
+    <PanelControls
+      key={workspace}
+      state={initial}
+      labels={projectLabels}
+      context={label}
+    />
   ) : (
-    <PanelControls key={workspace} state={initial} />
+    <PanelControls key={workspace} state={initial} context={label} />
   );
 
   useLayoutEffect(() => {
@@ -79,18 +132,10 @@ export function ShellWorkArea({
     const controls = root.querySelector(":scope > [data-shell-panel]");
     const expand = controls?.querySelector<HTMLElement>("[data-panel-expand]");
     expand?.setAttribute("aria-expanded", String(state.expanded));
-    expand?.setAttribute(
-      "aria-label",
-      t(
-        workspace === "projects"
-          ? state.expanded
-            ? projectLabels.restore
-            : projectLabels.expand
-          : state.expanded
-            ? "panel.restore"
-            : "panel.expand",
-      ),
-    );
+    const expandLabel = state.expanded
+      ? expand?.dataset.restoreLabel
+      : expand?.dataset.expandLabel;
+    if (expandLabel) expand?.setAttribute("aria-label", expandLabel);
     controls
       ?.querySelector<HTMLElement>("[data-panel-edge]")
       ?.setAttribute("aria-valuenow", String(state.width));

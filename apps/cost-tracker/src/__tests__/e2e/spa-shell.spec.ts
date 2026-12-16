@@ -518,76 +518,103 @@ test("the panel empties when no project is selected", async ({ page }) => {
   await expect(page.getByTestId("project-panel-empty")).toBeVisible();
 });
 
-test("the Project panel header exposes current contextual names without visible headings", async ({
-  page,
-}) => {
-  const first = page
-    .locator('[data-testid="project-list-row"][data-scope="hosted"]')
-    .first();
-  const second = page
-    .locator('[data-testid="project-list-row"][data-scope="hosted"]')
-    .nth(1);
-  await page.goto("/en-GB/app/projects");
-  await expect(first).toBeVisible();
-  await expect(second).toBeVisible();
-  const projectIdFromHref = async (row: Locator) =>
-    new URL((await row.getAttribute("href")) ?? "", page.url()).pathname
-      .split("/")
-      .at(-1);
-  const firstId = await projectIdFromHref(first);
-  const secondId = await projectIdFromHref(second);
-  expect(firstId).toBeTruthy();
-  expect(secondId).toBeTruthy();
-  await first.click();
-  await expect(page.locator("[data-project-panel]")).toHaveCount(1);
-  if (await page.getByTestId("shell-panel-open").isVisible()) {
-    await page.getByTestId("shell-panel-open").click();
-  }
-  const panel = page
-    .locator(`[data-project-panel][data-project-id="${firstId}"]`)
-    .filter({ visible: true });
-  await expect(panel).toHaveCount(1);
-  await expect(panel).toBeVisible();
-  const tabs = panel.getByRole("tablist");
-  await expect(tabs).toBeVisible();
-  const firstName = await tabs.getAttribute("aria-label");
-  expect(firstName).toBeTruthy();
-  const controls = page.locator('[data-shell-panel="workspace"]');
-  await expect(controls).toHaveAccessibleName(/\S/);
-  await expect(page.getByTestId("shell-panel-close")).toHaveAccessibleName(/\S/);
-  const separator = page.getByRole("separator");
-  const expand = page.getByTestId("shell-panel-expand");
-  await expect(separator).toHaveAccessibleName(/\S/);
-  await expect(expand).toHaveAccessibleName(/\S/);
-  expect(await separator.getAttribute("aria-label")).not.toBe(
-    await expand.getAttribute("aria-label"),
-  );
-  await expect(tabs).toHaveAccessibleName(firstName ?? "");
-  await expect(panel.locator("h3")).toHaveCount(0);
-  await expect(page.getByTestId("project-panel-skeleton")).toHaveCount(0);
+for (const locale of ["en-GB", "de"]) {
+  test(`${locale} Project panel header exposes current contextual names without visible headings`, async ({
+    page,
+  }) => {
+    const first = page
+      .locator('[data-testid="project-list-row"][data-scope="hosted"]')
+      .first();
+    const second = page
+      .locator('[data-testid="project-list-row"][data-scope="hosted"]')
+      .nth(1);
+    await page.goto(`/${locale}/app/projects`);
+    await expect(first).toBeVisible();
+    await expect(second).toBeVisible();
+    const projectIdFromHref = async (row: Locator) =>
+      new URL((await row.getAttribute("href")) ?? "", page.url()).pathname
+        .split("/")
+        .at(-1);
+    const firstId = await projectIdFromHref(first);
+    const secondId = await projectIdFromHref(second);
+    expect(firstId).toBeTruthy();
+    expect(secondId).toBeTruthy();
+    await first.click();
+    await expect(page.locator("[data-project-panel]")).toHaveCount(1);
+    if (await page.getByTestId("shell-panel-open").isVisible()) {
+      await page.getByTestId("shell-panel-open").click();
+    }
+    const panel = page
+      .locator(`[data-project-panel][data-project-id="${firstId}"]`)
+      .filter({ visible: true });
+    await expect(panel).toHaveCount(1);
+    await expect(panel).toBeVisible();
+    const tabs = panel.getByRole("tablist");
+    await expect(tabs).toBeVisible();
+    const firstName = await tabs.getAttribute("aria-label");
+    expect(firstName).toBeTruthy();
+    const controls = page.locator('[data-shell-panel="workspace"]');
+    await expect(controls).toHaveAccessibleName(/\S/);
+    await expect(page.getByTestId("shell-panel-close")).toHaveAccessibleName(
+      /\S/,
+    );
+    await expect
+      .poll(async () =>
+        (await controls.getAttribute("aria-label"))?.includes(firstName ?? ""),
+      )
+      .toBe(true);
+    expect(
+      (
+        await page.getByTestId("shell-panel-close").getAttribute("aria-label")
+      )?.includes(firstName ?? ""),
+    ).toBe(true);
+    const firstCloseName = await page
+      .getByTestId("shell-panel-close")
+      .getAttribute("aria-label");
+    const separator = page.getByRole("separator");
+    const expand = page.getByTestId("shell-panel-expand");
+    await expect(separator).toHaveAccessibleName(/\S/);
+    await expect(expand).toHaveAccessibleName(/\S/);
+    expect(await separator.getAttribute("aria-label")).not.toBe(
+      await expand.getAttribute("aria-label"),
+    );
+    await expect(tabs).toHaveAccessibleName(firstName ?? "");
+    await expect(panel.locator("h3")).toHaveCount(0);
+    await expect(page.getByTestId("project-panel-skeleton")).toHaveCount(0);
 
-  await second.click();
-  const secondPanel = page
-    .locator(`[data-project-panel][data-project-id="${secondId}"]`)
-    .filter({ visible: true });
-  await expect(secondPanel).toBeVisible();
-  const tabName = await secondPanel
-    .getByRole("tablist")
-    .getAttribute("aria-label");
-  expect(tabName).toBeTruthy();
-  await expect(page.getByTestId("shell-panel-close")).toHaveAccessibleName(/\S/);
-  expect(tabName).not.toBe(firstName);
+    await second.click();
+    const secondPanel = page
+      .locator(`[data-project-panel][data-project-id="${secondId}"]`)
+      .filter({ visible: true });
+    await expect(secondPanel).toBeVisible();
+    const tabName = await secondPanel
+      .getByRole("tablist")
+      .getAttribute("aria-label");
+    expect(tabName).toBeTruthy();
+    await expect(page.getByTestId("shell-panel-close")).toHaveAccessibleName(
+      /\S/,
+    );
+    expect(tabName).not.toBe(firstName);
+    await expect
+      .poll(async () =>
+        (await controls.getAttribute("aria-label"))?.includes(tabName ?? ""),
+      )
+      .toBe(true);
+    expect(
+      await page.getByTestId("shell-panel-close").getAttribute("aria-label"),
+    ).not.toBe(firstCloseName);
 
-  await page.getByTestId("shell-panel-expand").click();
-  await expect(page.getByTestId("shell-panel-expand")).toHaveAttribute(
-    "aria-expanded",
-    "true",
-  );
-  await expect(secondPanel.locator("h3")).toHaveCount(0);
-  await expect(page.locator("[data-testid='project-panel']:visible")).toHaveCount(
-    1,
-  );
-});
+    await page.getByTestId("shell-panel-expand").click();
+    await expect(page.getByTestId("shell-panel-expand")).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    await expect(secondPanel.locator("h3")).toHaveCount(0);
+    await expect(
+      page.locator("[data-testid='project-panel']:visible"),
+    ).toHaveCount(1);
+  });
+}
 
 test("German and English Project panel controls stay localized and clear with no selection", async ({
   page,
@@ -613,6 +640,75 @@ test("German and English Project panel controls stay localized and clear with no
   expect(englishName).not.toBe(germanName);
   await expect(page.getByTestId("project-panel-empty")).toBeVisible();
 });
+
+for (const locale of ["en-GB", "de"]) {
+  test(`${locale} Partner Project panel names follow the selected record in expanded mode`, async ({
+    page,
+  }) => {
+    const date = "2026-03-01T00:00:00.000Z";
+    await page.route("**/api/rpc/projects/get", (route) =>
+      route.fulfill({
+        json: {
+          json: {
+            id: "partner-project",
+            relationship: "partner",
+            name: "Partner fixture",
+            status: "ready",
+            location: "Paris",
+            country: "FR",
+            startDate: date,
+            endDate: date,
+            daysLeft: -1,
+            archived: false,
+            participantCount: 1,
+            hostingOrganization: { name: "Host" },
+            partnership: {
+              id: "assigned-partnership",
+              assignedAt: date,
+              updatedAt: date,
+              claimStatus: null,
+            },
+          },
+          meta: [
+            ["date", "startDate"],
+            ["date", "endDate"],
+            ["date", "partnership", "assignedAt"],
+            ["date", "partnership", "updatedAt"],
+          ],
+        },
+      }),
+    );
+    await page.goto(`/${locale}/app/projects`);
+    const open = page.getByTestId("shell-panel-open");
+    const neutral = await open.getAttribute("aria-label");
+    await page.goto(`/${locale}/app/projects/partner-project`);
+    if (await open.isVisible()) await open.click();
+    const panel = page.locator('[data-shell-panel="workspace"]');
+    const tabs = panel.getByRole("tablist");
+    await expect(tabs).toBeVisible();
+    const name = await tabs.getAttribute("aria-label");
+    expect(name).toBeTruthy();
+    await expect
+      .poll(async () =>
+        (await panel.getAttribute("aria-label"))?.includes(name ?? ""),
+      )
+      .toBe(true);
+    const close = page.getByTestId("shell-panel-close");
+    expect((await close.getAttribute("aria-label"))?.includes(name ?? "")).toBe(
+      true,
+    );
+    expect(await open.getAttribute("aria-label")).not.toBe(neutral);
+    await page.getByTestId("shell-panel-expand").click();
+    await expect(page.getByTestId("shell-panel-expand")).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    await expect(panel.locator("header").getByRole("heading")).toHaveCount(0);
+    expect((await close.getAttribute("aria-label"))?.includes(name ?? "")).toBe(
+      true,
+    );
+  });
+}
 
 const nonProjectDestinations = [
   { id: "dashboard", path: "/en-GB/app", noOptionalPanes: true },
@@ -1128,6 +1224,10 @@ test("workspace placeholder panes restore independently", async ({ page }) => {
   await expect(page.getByTestId("shell-panel-open")).toBeVisible();
   await page.getByTestId("shell-panel-open").click();
   await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();
+  const claimLabel = await panel.getAttribute("aria-label");
+  const claimClose = await page
+    .getByTestId("shell-panel-close")
+    .getAttribute("aria-label");
   await expect(panel.locator("header").getByRole("heading")).toHaveCount(0);
   await edge.press("ArrowLeft");
   await edge.press("ArrowLeft");
@@ -1138,6 +1238,10 @@ test("workspace placeholder panes restore independently", async ({ page }) => {
   await expect(context.getByRole("heading")).toBeVisible();
   await page.getByTestId("shell-panel-open").click();
   await expect(page.getByTestId("workspace-placeholder-partners")).toBeVisible();
+  expect(await panel.getAttribute("aria-label")).not.toBe(claimLabel);
+  expect(
+    await page.getByTestId("shell-panel-close").getAttribute("aria-label"),
+  ).not.toBe(claimClose);
   await page.getByTestId("shell-panel-close").click();
   await page.getByTestId("destination-claims").click();
   await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();

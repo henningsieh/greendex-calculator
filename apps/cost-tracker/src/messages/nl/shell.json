@@ -276,6 +276,8 @@
       "restore": "Zijpaneel verkleinen",
       "empty": "Nog niets te tonen voor deze selectie.",
       "project": "Project",
+      "projectNamed": "Project: {name}",
+      "contextualAction": "{action} — {context}",
       "projectOpen": "Project openen",
       "projectClose": "Project sluiten",
       "projectExpand": "Project vergroten",

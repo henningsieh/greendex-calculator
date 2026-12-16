@@ -95,6 +95,12 @@ function clampPanelWidth(value: number): number {
 
 export type WorkspaceDestination = "projects" | "claims" | "partners";
 
+export function isWorkspaceDestination(
+  value: unknown,
+): value is WorkspaceDestination {
+  return value === "projects" || value === "claims" || value === "partners";
+}
+
 export function shellPanelPreference(
   destination: WorkspaceDestination,
 ): Preference<ShellPanelState> {

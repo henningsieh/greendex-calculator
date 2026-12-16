@@ -276,6 +276,8 @@
       "restore": "Riduci pannello laterale",
       "empty": "Nulla da mostrare per questa selezione.",
       "project": "Progetto",
+      "projectNamed": "Progetto: {name}",
+      "contextualAction": "{action} — {context}",
       "projectOpen": "Apri progetto",
       "projectClose": "Chiudi progetto",
       "projectExpand": "Espandi progetto",

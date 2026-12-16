@@ -29,7 +29,18 @@ import {
   NameEditor,
   useNameDraft,
 } from "@/features/user-settings/components/spa/name-editor";
+import {
+  evaluateSettingsInteraction,
+  initialSettingsInteraction,
+  settingsActionAvailable,
+  settingsEditors,
+} from "@/features/user-settings/settings-interaction";
+import type {
+  SettingsEditor as Editor,
+  SettingsEvent,
+} from "@/features/user-settings/types";
 import { THEMES } from "@/lib/themes";
+import { SHELL_PANEL_DEFAULT_WIDTH } from "@/lib/ui-preferences/definitions";
 import { useThemePreference } from "@/lib/use-theme-preference";
 import {
   UnderlineTabs,
@@ -38,8 +49,7 @@ import {
   UnderlineTabsTab,
 } from "@/ui-sdk/underline-tabs";
 
-const editors = ["name", "appearance", "language"] as const;
-type Editor = (typeof editors)[number];
+const editors = settingsEditors;
 
 const panelLabels: PanelLabelKeys = {
   close: "panel.settingsClose",
@@ -110,8 +120,15 @@ export function SettingsOverview() {
   const draft = useNameDraft();
   const editorDisabled = theme === null || draft.pending;
   const { change: changeDraft } = draft;
-  const [editor, setEditor] = useState<Editor>("name");
-  const [panelOpen, setPanelOpen] = useState(false);
+  const [interaction, setInteraction] = useState(initialSettingsInteraction);
+  const { editor } = interaction;
+  const panelOpen = interaction.phase === "open";
+  const facts = {
+    dirty: draft.dirty,
+    pending: draft.pending,
+    languagePending,
+    discardConfirmed: false,
+  };
   const scope = useRef<HTMLDivElement>(null);
   const origin = useRef<HTMLElement | null>(null);
   const focusEditor = useRef(false);
@@ -128,10 +145,24 @@ export function SettingsOverview() {
       focusEditor.current = false;
       area?.removeAttribute("data-panel-motion");
       area?.removeAttribute("data-panel-expanded");
-      area?.style.removeProperty("--panel-width");
+      area?.style.setProperty("--panel-width", `${SHELL_PANEL_DEFAULT_WIDTH}px`);
+      area
+        ?.querySelector("[data-panel-edge]")
+        ?.setAttribute("aria-valuenow", String(SHELL_PANEL_DEFAULT_WIDTH));
       changeDraft(null);
-      setPanelOpen(false);
-      setEditor("name");
+      setInteraction((current) => {
+        const result = evaluateSettingsInteraction(
+          current,
+          { type: "reset" },
+          {
+            dirty: false,
+            pending: false,
+            languagePending: false,
+            discardConfirmed: false,
+          },
+        );
+        return result.kind === "transition" ? result.state : current;
+      });
     };
   }, [changeDraft]);
 
@@ -147,10 +178,13 @@ export function SettingsOverview() {
     }
   }, [editor, panelOpen]);
 
-  function canLeave(returnFocus: ConfirmationOptions["returnFocus"]) {
-    if (!panelOpen || editor !== "name") return true;
-    if (draft.pending) return false;
-    if (!draft.dirty) return true;
+  function canLeave(
+    event: SettingsEvent,
+    returnFocus: ConfirmationOptions["returnFocus"],
+  ) {
+    const result = evaluateSettingsInteraction(interaction, event, facts);
+    if (result.kind === "transition") return true;
+    if (result.reason !== "dirty") return false;
     return confirm({
       title: t("spa.discard.title"),
       description: t("spa.discard.description"),
@@ -161,8 +195,16 @@ export function SettingsOverview() {
     });
   }
 
+  function transition(event: SettingsEvent) {
+    const result = evaluateSettingsInteraction(interaction, event, {
+      ...facts,
+      discardConfirmed: true,
+    });
+    if (result.kind === "transition") setInteraction(result.state);
+  }
+
   useLanguageChangeGuard(async (returnFocus) => {
-    if (!(await canLeave(returnFocus))) return false;
+    if (!(await canLeave({ type: "languageChange" }, returnFocus))) return false;
     if (editor === "name") changeDraft(null);
     return true;
   });
@@ -171,26 +213,29 @@ export function SettingsOverview() {
     changeDraft(null);
     scope.current?.setAttribute("data-panel-motion", "");
     scope.current?.removeAttribute("data-panel-expanded");
-    setPanelOpen(false);
+    transition({ type: "close" });
   }
 
   function selectEditor(next: Editor) {
     changeDraft(null);
-    setEditor(next);
+    transition({ type: "select", editor: next });
   }
 
   function openPanel(next: Editor, trigger: HTMLElement) {
     scope.current?.setAttribute("data-panel-motion", "");
     origin.current = trigger;
     focusEditor.current = true;
-    selectEditor(next);
-    setPanelOpen(true);
+    changeDraft(null);
+    transition({ type: "open", editor: next });
   }
 
   async function openFromOverview(next: Editor, trigger: HTMLElement) {
     if (!panelOpen) {
       openPanel(next, trigger);
-    } else if (next !== editor && (await canLeave(returnToName))) {
+    } else if (
+      next !== editor &&
+      (await canLeave({ type: "select", editor: next }, returnToName))
+    ) {
       focusEditor.current = true;
       selectEditor(next);
     }
@@ -211,11 +256,19 @@ export function SettingsOverview() {
       ref={scope}
       data-shell="settings"
       data-panel={panelOpen ? "open" : "closed"}
+      style={
+        {
+          "--panel-width": `${SHELL_PANEL_DEFAULT_WIDTH}px`,
+        } as React.CSSProperties
+      }
       className="relative flex h-full min-w-0 overflow-clip"
     >
       <PanelOpenTrigger
         labelKey="panel.settingsOpen"
-        disabled={theme === null || (languagePending && editor === "name")}
+        disabled={
+          theme === null ||
+          !settingsActionAvailable(interaction, { type: "open", editor }, facts)
+        }
         onOpen={(trigger) => openPanel(editor, trigger)}
       />
       <div
@@ -286,9 +339,13 @@ export function SettingsOverview() {
         controls={
           <PanelControls
             labels={panelLabels}
-            closeDisabled={draft.pending}
+            closeDisabled={
+              !settingsActionAvailable(interaction, { type: "close" }, facts)
+            }
             onClose={() => {
-              void Promise.resolve(canLeave(returnToName)).then((allowed) => {
+              void Promise.resolve(
+                canLeave({ type: "close" }, returnToName),
+              ).then((allowed) => {
                 if (allowed) close();
               });
             }}
@@ -301,7 +358,10 @@ export function SettingsOverview() {
           onValueChange={(value, details) => {
             const next = editors.find((item) => item === value);
             if (!next || next === editor) return;
-            const allowed = canLeave(returnToName);
+            const allowed = canLeave(
+              { type: "select", editor: next },
+              returnToName,
+            );
             if (allowed === true) {
               selectEditor(next);
             } else {
@@ -328,7 +388,11 @@ export function SettingsOverview() {
                 className="min-h-10 shrink-0 px-2! text-xs! whitespace-nowrap"
                 disabled={
                   item !== editor &&
-                  (draft.pending || (languagePending && item === "name"))
+                  !settingsActionAvailable(
+                    interaction,
+                    { type: "select", editor: item },
+                    facts,
+                  )
                 }
                 ref={(tab) => {
                   tabs.current[item] = tab;

@@ -276,6 +276,8 @@
       "restore": "Restaurar panel lateral",
       "empty": "Aún no hay nada que mostrar para esta selección.",
       "project": "Proyecto",
+      "projectNamed": "Proyecto: {name}",
+      "contextualAction": "{action} — {context}",
       "projectOpen": "Abrir proyecto",
       "projectClose": "Cerrar proyecto",
       "projectExpand": "Ampliar proyecto",

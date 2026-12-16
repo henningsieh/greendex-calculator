@@ -5,32 +5,93 @@ async function sampleDisclosureMotion(
   direction: "open" | "close",
 ) {
   const samples = await trigger.evaluate(async (button) => {
-    const section = button.closest("section")!;
-    const heights: number[] = [];
-    const rotations: string[] = [];
-    (button as HTMLButtonElement).click();
-    const start = performance.now();
-    await new Promise<void>((resolve) => {
-      const sample = () => {
-        heights.push(section.getBoundingClientRect().height);
-        rotations.push(getComputedStyle(button.querySelector("svg")!).transform);
-        if (performance.now() - start < 300) requestAnimationFrame(sample);
-        else resolve();
+    if (!(button instanceof HTMLButtonElement))
+      throw new Error("Missing disclosure button");
+    const section = button.closest("section");
+    const chevron = button.querySelector("svg");
+    if (!section || !chevron) throw new Error("Missing disclosure elements");
+    const started = new Promise<void>((resolve) => {
+      const properties = new Set<string>();
+      const onTransition = (event: TransitionEvent) => {
+        properties.add(event.propertyName);
+        if (properties.has("height") && properties.has("transform")) {
+          section.removeEventListener("transitionrun", onTransition);
+          resolve();
+        }
       };
-      requestAnimationFrame(sample);
+      section.addEventListener("transitionrun", onTransition);
     });
-    return { heights, rotations };
+    button.click();
+    await started;
+    const animations = section.getAnimations({ subtree: true });
+    let frames;
+    try {
+      for (const animation of animations) animation.pause();
+      frames = [0, 0.5, 0.99].map((fraction) => {
+        for (const animation of animations) {
+          const endTime = animation.effect?.getComputedTiming().endTime;
+          if (typeof endTime !== "number" || endTime <= 0)
+            throw new Error("Expected a time-based disclosure transition");
+          animation.currentTime = endTime * fraction;
+        }
+        return {
+          height: section.getBoundingClientRect().height,
+          rotation: getComputedStyle(chevron).transform,
+        };
+      });
+    } finally {
+      for (const animation of animations) animation.play();
+    }
+    await Promise.all(animations.map((animation) => animation.finished));
+    return frames;
   });
-  const first = samples.heights[0]!;
-  const last = samples.heights.at(-1)!;
-  expect(
-    samples.heights.some((height) =>
-      direction === "open"
-        ? height > first && height < last
-        : height < first && height > last,
-    ),
-  ).toBe(true);
-  expect(new Set(samples.rotations).size).toBeGreaterThan(1);
+  const [first, middle, last] = samples;
+  expect(first).toBeDefined();
+  expect(middle).toBeDefined();
+  expect(last).toBeDefined();
+  if (!first || !middle || !last) throw new Error("Missing motion samples");
+  if (direction === "open") {
+    expect(middle.height).toBeGreaterThan(first.height);
+    expect(middle.height).toBeLessThan(last.height);
+  } else {
+    expect(middle.height).toBeLessThan(first.height);
+    expect(middle.height).toBeGreaterThan(last.height);
+  }
+  expect(middle.rotation).not.toBe(first.rotation);
+  expect(middle.rotation).not.toBe(last.rotation);
+}
+
+async function reverseDisclosureMotion(trigger: Locator) {
+  await trigger.evaluate(async (button) => {
+    if (!(button instanceof HTMLButtonElement))
+      throw new Error("Missing disclosure button");
+    const section = button.closest("section");
+    if (!section) throw new Error("Missing disclosure section");
+    const started = new Promise<void>((resolve) => {
+      const properties = new Set<string>();
+      const onTransition = (event: TransitionEvent) => {
+        properties.add(event.propertyName);
+        if (properties.has("height") && properties.has("transform")) {
+          section.removeEventListener("transitionrun", onTransition);
+          resolve();
+        }
+      };
+      section.addEventListener("transitionrun", onTransition);
+    });
+    button.click();
+    await started;
+    const animations = section.getAnimations({ subtree: true });
+    if (!animations.length) throw new Error("Missing disclosure transition");
+    for (const animation of animations) {
+      animation.pause();
+      const endTime = animation.effect?.getComputedTiming().endTime;
+      if (typeof endTime !== "number")
+        throw new Error("Expected timed transition");
+      animation.currentTime = endTime / 2;
+      animation.play();
+    }
+    button.click();
+  });
 }
 
 test("the register and shortcuts have independent controls while the list loads", async ({
@@ -75,6 +136,7 @@ test("the register and shortcuts have independent controls while the list loads"
       ).toBeVisible();
     }
     await expect(headers.last().getByRole("button")).toHaveCount(0);
+    await expect(headers.nth(5)).toHaveCount(1);
     await expect(headers.nth(5)).toHaveAttribute("aria-sort", "ascending");
     const location = register.getByTestId("register-sort-location");
     await location.click();
@@ -170,6 +232,17 @@ test("the register and shortcuts have independent controls while the list loads"
   await expect(page.getByTestId("people-search")).toBeVisible();
 });
 
+function hostedOrganizations(ids: string[]) {
+  return ids.map((id) => ({
+    id,
+    name: id,
+    country: "FR",
+    participants: [
+      { id, displayName: id, email: null, country: "FR", agreement: "pending" },
+    ],
+  }));
+}
+
 test("hosted groups under four open without entrance motion", async ({
   page,
 }) => {
@@ -178,20 +251,7 @@ test("hosted groups under four open without entrance motion", async ({
     route.fulfill({
       json: {
         json: {
-          organizations: ["one", "two"].map((id) => ({
-            id,
-            name: id,
-            country: "FR",
-            participants: [
-              {
-                id,
-                displayName: id,
-                email: null,
-                country: "FR",
-                agreement: "pending",
-              },
-            ],
-          })),
+          organizations: hostedOrganizations(["one", "two"]),
         },
       },
     }),
@@ -227,20 +287,7 @@ test("hosted groups retain independent search defaults and disclosure motion", a
     route.fulfill({
       json: {
         json: {
-          organizations: ["one", "two", "three", "four"].map((id) => ({
-            id,
-            name: id,
-            country: "FR",
-            participants: [
-              {
-                id,
-                displayName: id,
-                email: null,
-                country: "FR",
-                agreement: "pending",
-              },
-            ],
-          })),
+          organizations: hostedOrganizations(["one", "two", "three", "four"]),
         },
       },
     }),
@@ -259,11 +306,7 @@ test("hosted groups retain independent search defaults and disclosure motion", a
   await groups.nth(1).press("Space");
   await expect(groups.first()).toHaveAttribute("aria-expanded", "true");
   await expect(groups.nth(1)).toHaveAttribute("aria-expanded", "true");
-  await groups.first().evaluate(async (button) => {
-    (button as HTMLButtonElement).click();
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-    (button as HTMLButtonElement).click();
-  });
+  await reverseDisclosureMotion(groups.first());
   await expect(groups.first()).toHaveAttribute("aria-expanded", "true");
   await expect(
     groups.first().locator("..").locator("..").locator("[inert]"),
@@ -393,29 +436,7 @@ test("partner shortcuts share the list and participation links stay in the SPA",
   await expect(person).toHaveAttribute("aria-expanded", "true");
   await sampleDisclosureMotion(person, "close");
   await expect(person).toHaveAttribute("aria-expanded", "false");
-  const reversal = await person.evaluate(async (button) => {
-    const section = button.closest("section")!;
-    (button as HTMLButtonElement).click();
-    const observed = await new Promise<boolean>((resolve) => {
-      const start = performance.now();
-      const sample = () => {
-        const running = section
-          .getAnimations({ subtree: true })
-          .some(
-            (animation) =>
-              animation.playState === "running" &&
-              Number(animation.currentTime) > 0,
-          );
-        if (running) resolve(true);
-        else if (performance.now() - start > 1000) resolve(false);
-        else requestAnimationFrame(sample);
-      };
-      requestAnimationFrame(sample);
-    });
-    (button as HTMLButtonElement).click();
-    return observed;
-  });
-  expect(reversal).toBe(true);
+  await reverseDisclosureMotion(person);
   await expect(person).toHaveAttribute("aria-expanded", "false");
   await expect(
     person.locator("..").locator("..").locator("[data-slot=collapsible-panel]"),
@@ -559,10 +580,51 @@ test("Group Organizers separate assignments from eligible members and refresh bo
   }
   await expectCount(1);
   await expect(candidates).toHaveCount(0);
-  await page.getByTestId("add-organizer").focus();
-  await manage.click();
-  await expect(manage).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByTestId("add-organizer")).not.toBeFocused();
+  const addOrganizer = page.getByTestId("add-organizer");
+  await manage.evaluate(async (button) => {
+    await Promise.all(
+      button
+        .closest("section")!
+        .getAnimations({ subtree: true })
+        .map((animation) => animation.finished),
+    );
+  });
+  await addOrganizer.focus();
+  await expect(addOrganizer).toBeFocused();
+  await manage.evaluate(async (button) => {
+    if (!(button instanceof HTMLButtonElement))
+      throw new Error("Missing management disclosure button");
+    const section = button.closest("section");
+    if (!section) throw new Error("Missing disclosure section");
+    const started = new Promise<void>((resolve) => {
+      section.addEventListener("transitionrun", () => resolve(), { once: true });
+    });
+    button.click();
+    await started;
+    for (const animation of section.getAnimations({ subtree: true }))
+      animation.pause();
+  });
+  try {
+    await expect(manage).toHaveAttribute("aria-expanded", "false");
+    await expect(addOrganizer).toBeAttached();
+    await expect(addOrganizer).not.toBeFocused();
+    await addOrganizer.evaluate((button) => {
+      if (!(button instanceof HTMLElement))
+        throw new Error("Missing organizer action element");
+      button.focus();
+    });
+    await expect(addOrganizer).not.toBeFocused();
+    await manage.focus();
+    await page.keyboard.press("Tab");
+    await expect(addOrganizer).not.toBeFocused();
+  } finally {
+    await manage.evaluate((button) => {
+      button
+        .closest("section")
+        ?.getAnimations({ subtree: true })
+        .forEach((animation) => animation.play());
+    });
+  }
   await manage.click();
   await expect(manage).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByTestId("add-organizer")).toBeVisible();
@@ -882,6 +944,7 @@ test("panel selection follows the workspace while People links are one-off inten
   });
   await page.reload();
   await expect(manageTab).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("complementary")).toHaveCount(1);
   await expect(page.getByRole("complementary")).not.toHaveAttribute(
     "data-restored-with-motion",
     "true",

@@ -276,6 +276,8 @@
       "restore": "Pomanjšaj stranski panel",
       "empty": "Za to izbiro še ni podatkov.",
       "project": "Projekt",
+      "projectNamed": "Projekt: {name}",
+      "contextualAction": "{action} — {context}",
       "projectOpen": "Odpri projekt",
       "projectClose": "Zapri projekt",
       "projectExpand": "Razširi projekt",

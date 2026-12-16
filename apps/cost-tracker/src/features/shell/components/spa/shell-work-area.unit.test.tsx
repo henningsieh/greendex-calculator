@@ -5,9 +5,18 @@ import { expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   useSelectedLayoutSegment: () => "projects",
+  useParams: () => ({}),
 }));
 vi.mock("@greendex/i18n/client", () => ({
-  useTranslations: () => (key: keyof typeof messages) => messages[key],
+  useTranslations:
+    () =>
+    (
+      key: keyof typeof messages | "panel.contextualAction",
+      values?: { action: string; context: string },
+    ) =>
+      key === "panel.contextualAction"
+        ? `${values?.action} — ${values?.context}`
+        : messages[key],
 }));
 
 import { ShellWorkArea } from "@/features/shell/components/spa/shell-work-area";
@@ -39,8 +48,10 @@ it("server-renders saved expanded panel metadata and width for Project controls"
   );
 
   expect(html).toContain('aria-label="fixture:project"');
-  expect(html).toContain('aria-label="fixture:project-resize"');
-  expect(html).toContain('aria-label="fixture:project-restore"');
+  expect(html).toContain('aria-label="fixture:project-resize — fixture:project"');
+  expect(html).toContain(
+    'aria-label="fixture:project-restore — fixture:project"',
+  );
   expect(html).toContain('aria-expanded="true"');
   expect(html).toContain('aria-valuenow="620"');
   expect(html).not.toContain('aria-label="fixture:project-expand"');

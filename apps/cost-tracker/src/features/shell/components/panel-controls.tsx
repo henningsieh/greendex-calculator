@@ -16,8 +16,8 @@ import {
   SHELL_PANEL_MAX_WIDTH,
   SHELL_PANEL_MIN_WIDTH,
   shellPanelPreference,
+  isWorkspaceDestination,
   type ShellPanelState,
-  type WorkspaceDestination,
 } from "@/lib/ui-preferences/definitions";
 import { cn } from "@/lib/utils";
 
@@ -50,16 +50,8 @@ function readState(root: HTMLElement): ShellPanelState {
 
 function persistWorkspaceState(root: HTMLElement, state: ShellPanelState) {
   const destination = root.dataset.workspaceDestination;
-  if (
-    root.dataset.shell !== "settings" &&
-    (destination === "projects" ||
-      destination === "claims" ||
-      destination === "partners")
-  )
-    writePreference(
-      shellPanelPreference(destination as WorkspaceDestination),
-      state,
-    );
+  if (root.dataset.shell !== "settings" && isWorkspaceDestination(destination))
+    writePreference(shellPanelPreference(destination), state);
 }
 
 function applyState(root: HTMLElement, state: ShellPanelState) {
@@ -127,15 +119,19 @@ export function PanelOpenTrigger({
 export function PanelControls({
   state,
   labels = workspaceLabels,
+  context,
   onClose,
   closeDisabled,
 }: {
   state?: ShellPanelState;
   labels?: PanelLabelKeys;
+  context?: string;
   onClose?: (trigger: HTMLElement) => void;
   closeDisabled?: boolean;
 }) {
   const t = useTranslations("shell");
+  const label = (key: string) =>
+    context ? t("panel.contextualAction", { action: t(key), context }) : t(key);
   const dragStart = useRef<{
     x: number;
     width: number;
@@ -148,7 +144,7 @@ export function PanelControls({
     control.setAttribute("aria-expanded", String(expanded));
     control.setAttribute(
       "aria-label",
-      expanded ? t(labels.restore) : t(labels.expand),
+      expanded ? label(labels.restore) : label(labels.expand),
     );
   }
 
@@ -232,7 +228,7 @@ export function PanelControls({
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- focusable window splitter
         role="separator"
         aria-orientation="vertical"
-        aria-label={t(labels.resize)}
+        aria-label={label(labels.resize)}
         aria-valuemin={SHELL_PANEL_MIN_WIDTH}
         aria-valuemax={SHELL_PANEL_MAX_WIDTH}
         aria-valuenow={state?.width ?? SHELL_PANEL_DEFAULT_WIDTH}
@@ -263,8 +259,12 @@ export function PanelControls({
       />
 
       <Button
-        aria-label={state?.expanded ? t(labels.restore) : t(labels.expand)}
+        aria-label={
+          state?.expanded ? label(labels.restore) : label(labels.expand)
+        }
         aria-expanded={state?.expanded ?? false}
+        data-expand-label={label(labels.expand)}
+        data-restore-label={label(labels.restore)}
         ref={(control) => {
           const root = shellRoot(control);
           if (root && control) syncExpand(control, readState(root).expanded);
@@ -290,7 +290,7 @@ export function PanelControls({
       </Button>
 
       <Button
-        aria-label={t(labels.close)}
+        aria-label={label(labels.close)}
         data-testid="shell-panel-close"
         data-panel-close="open"
         disabled={closeDisabled}

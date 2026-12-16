@@ -276,6 +276,8 @@
       "restore": "Restore side panel",
       "empty": "Nothing to show for this selection yet.",
       "project": "Project",
+      "projectNamed": "Project: {name}",
+      "contextualAction": "{action} — {context}",
       "projectOpen": "Open project",
       "projectClose": "Close project",
       "projectExpand": "Expand project",

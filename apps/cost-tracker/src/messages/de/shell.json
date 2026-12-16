@@ -276,6 +276,8 @@
       "restore": "Seitenbereich verkleinern",
       "empty": "Für diese Auswahl gibt es noch keine Angaben.",
       "project": "Projekt",
+      "projectNamed": "Projekt: {name}",
+      "contextualAction": "{action} — {context}",
       "projectOpen": "Projekt öffnen",
       "projectClose": "Projekt schließen",
       "projectExpand": "Projekt vergrößern",
