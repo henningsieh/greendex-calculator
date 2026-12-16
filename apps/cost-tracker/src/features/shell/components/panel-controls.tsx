@@ -71,19 +71,21 @@ export function openWorkPanel(element: Element) {
     ?.focus({ preventScroll: true });
 }
 
-/** The affordance that opens a closed panel. Lives beside the panel, not in it. */
 export type PanelLabelKeys = {
   close: string;
   expand: string;
+  resize: string;
   restore: string;
 };
 
 const workspaceLabels: PanelLabelKeys = {
   close: "panel.close",
   expand: "panel.expand",
+  resize: "panel.resize",
   restore: "panel.restore",
 };
 
+/** The affordance that opens a closed panel. Lives beside the panel, not in it. */
 export function PanelOpenTrigger({ label }: { label: string }) {
   return (
     <Button
@@ -180,7 +182,7 @@ export function PanelControls({
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- focusable window splitter
         role="separator"
         aria-orientation="vertical"
-        aria-label={t(labels.expand)}
+        aria-label={t(labels.resize)}
         aria-valuemin={SHELL_PANEL_MIN_WIDTH}
         aria-valuemax={SHELL_PANEL_MAX_WIDTH}
         aria-valuenow={state?.width ?? SHELL_PANEL_DEFAULT_WIDTH}

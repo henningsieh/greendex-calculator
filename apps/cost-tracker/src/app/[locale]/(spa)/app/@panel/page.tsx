@@ -1,2 +1,4 @@
-// Soft navigation retains unmatched slots; Dashboard must explicitly clear the panel.
-export { EmptyWorkspacePanel as default } from "@/features/shell/components/spa/empty-workspace-panel";
+// An unmatched slot keeps its previous content on soft navigation.
+export default function EmptyPanel() {
+  return null;
+}

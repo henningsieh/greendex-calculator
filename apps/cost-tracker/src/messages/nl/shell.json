@@ -279,7 +279,9 @@
       "projectOpen": "Project openen",
       "projectClose": "Project sluiten",
       "projectExpand": "Project vergroten",
-      "projectRestore": "Project verkleinen"
+      "projectRestore": "Project verkleinen",
+      "resize": "Grips om zijpaneel te vergroten",
+      "projectResize": "Projectgrootte aanpassen"
     },
     "pending": "Dit onderdeel volgt in de volgende stap."
   }

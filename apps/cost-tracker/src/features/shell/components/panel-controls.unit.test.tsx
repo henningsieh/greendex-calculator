@@ -40,6 +40,7 @@ it("uses contextual panel and control labels without changing the generic defaul
         labels={{
           close: "panel.projectClose",
           expand: "panel.projectExpand",
+          resize: "panel.projectResize",
           restore: "panel.projectRestore",
         }}
       />
@@ -53,9 +54,14 @@ it("uses contextual panel and control labels without changing the generic defaul
   expect(screen.getByTestId("shell-panel-close")).toHaveAccessibleName(
     "Projekt schließen",
   );
-  expect(screen.getByRole("separator")).toHaveAccessibleName(
-    "Projekt vergrößern",
+  const separator = screen.getByRole("separator");
+  const expand = screen.getByTestId("shell-panel-expand");
+  expect(separator).toHaveAccessibleName(/\S/);
+  expect(expand).toHaveAccessibleName(/\S/);
+  expect(separator).not.toHaveAccessibleName(
+    expand.getAttribute("aria-label") ?? "",
   );
+  expect(separator).toHaveAccessibleName("Projektgröße ändern");
   await user.click(screen.getByTestId("shell-panel-expand"));
   expect(screen.getByTestId("shell-panel-expand")).toHaveAccessibleName(
     "Projekt verkleinern",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "@greendex/i18n/client";
+import { useSelectedLayoutSegment } from "next/navigation";
 import type { ReactNode } from "react";
 
 import {
@@ -9,11 +10,11 @@ import {
   type PanelLabelKeys,
 } from "@/features/shell/components/panel-controls";
 import { SidePanel } from "@/features/shell/components/side-panel";
-import { usePathname } from "@/lib/i18n/routing";
 
 const projectLabels: PanelLabelKeys = {
   close: "panel.projectClose",
   expand: "panel.projectExpand",
+  resize: "panel.projectResize",
   restore: "panel.projectRestore",
 };
 
@@ -30,32 +31,32 @@ export function ShellWorkArea({
   workspaceTitle: string;
   workspaceControls: ReactNode;
 }) {
-  const pathname = usePathname();
-  const settings = pathname === "/app/settings";
+  const destination = useSelectedLayoutSegment();
+  const settings = destination === "settings";
+  const hasWorkspacePanel = destination === "projects";
   const t = useTranslations("shell");
-  const isProject = pathname.startsWith("/app/projects");
-  const controls = isProject ? (
+  const label = hasWorkspacePanel ? t("panel.project") : workspaceTitle;
+  const openerLabel = hasWorkspacePanel
+    ? t("panel.projectOpen")
+    : t("panel.open");
+  const controls = hasWorkspacePanel ? (
     <PanelControls labels={projectLabels} />
   ) : (
     workspaceControls
   );
-  const label = isProject ? t("panel.project") : workspaceTitle;
-  const openerLabel = isProject ? t("panel.projectOpen") : t("panel.open");
 
   return (
     <div className="relative flex min-w-0 flex-1">
       {context}
       <main
         data-shell-region="work"
-        data-work={settings ? undefined : "region"}
+        data-work={hasWorkspacePanel ? "region" : undefined}
         className={`relative min-w-0 flex-1 ${settings ? "overflow-hidden" : "overflow-y-auto"}`}
       >
         {children}
-        {!settings && <PanelOpenTrigger label={openerLabel} />}
+        {hasWorkspacePanel && <PanelOpenTrigger label={openerLabel} />}
       </main>
-      {settings ? (
-        panel
-      ) : (
+      {hasWorkspacePanel && (
         <SidePanel scope="workspace" label={label} controls={controls}>
           {panel}
         </SidePanel>

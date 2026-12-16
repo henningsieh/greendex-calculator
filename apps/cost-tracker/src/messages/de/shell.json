@@ -279,7 +279,9 @@
       "projectOpen": "Projekt öffnen",
       "projectClose": "Projekt schließen",
       "projectExpand": "Projekt vergrößern",
-      "projectRestore": "Projekt verkleinern"
+      "projectRestore": "Projekt verkleinern",
+      "resize": "Griff zum Größenändern des Seitenbereichs",
+      "projectResize": "Projektgröße ändern"
     },
     "pending": "Dieser Bereich folgt im nächsten Schritt."
   }

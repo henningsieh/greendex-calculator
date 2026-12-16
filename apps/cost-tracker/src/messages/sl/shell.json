@@ -279,7 +279,9 @@
       "projectOpen": "Odpri projekt",
       "projectClose": "Zapri projekt",
       "projectExpand": "Razširi projekt",
-      "projectRestore": "Pomanjšaj projekt"
+      "projectRestore": "Pomanjšaj projekt",
+      "resize": "Ročaj za spreminjanje velikosti stranskega panela",
+      "projectResize": "Spremeni velikost projekta"
     },
     "pending": "To območje sledi v naslednjem koraku."
   }

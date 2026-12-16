@@ -279,7 +279,9 @@
       "projectOpen": "Apri progetto",
       "projectClose": "Chiudi progetto",
       "projectExpand": "Espandi progetto",
-      "projectRestore": "Riduci progetto"
+      "projectRestore": "Riduci progetto",
+      "resize": "Maniglia per ridimensionare il pannello laterale",
+      "projectResize": "Ridimensiona progetto"
     },
     "pending": "Questa area arriva nel prossimo passaggio."
   }

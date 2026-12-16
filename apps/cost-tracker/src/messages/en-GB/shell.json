@@ -279,7 +279,9 @@
       "projectOpen": "Open project",
       "projectClose": "Close project",
       "projectExpand": "Expand project",
-      "projectRestore": "Restore project"
+      "projectRestore": "Restore project",
+      "resize": "Side panel resize handle",
+      "projectResize": "Project resize handle"
     },
     "pending": "This area follows in the next step."
   }
