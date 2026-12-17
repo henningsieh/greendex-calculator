@@ -164,7 +164,7 @@
       "statPartners": "Partners",
       "daysLeft": "{count, plural, one {# day left} other {# days left}}",
       "ended": "Ended",
-      "claimsInReview": "Claims in review",
+      "claimsInReview": "Claim Reviews",
       "schedule": "Schedule",
       "location": "Location",
       "statPartnersDetail": "assigned organizations",
