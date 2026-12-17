@@ -108,7 +108,9 @@ beforeAll(() => {
   };
 });
 
-function renderTeam(membershipRole = ORGANIZATION_ROLES.OrganizationOwner) {
+function renderTeam(
+  membershipRole: string = ORGANIZATION_ROLES.OrganizationOwner,
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
