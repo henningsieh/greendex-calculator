@@ -32,6 +32,7 @@ import { useRouter } from "@/lib/i18n/routing";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import type { Outputs } from "@/lib/orpc/router";
 import { useApiErrorText } from "@/lib/orpc/use-api-error-text";
+import { CountryFlag } from "@/ui-sdk/country-flag";
 import { getEUCountryOptions } from "@/ui-sdk/eu-country-names";
 
 import motion from "@/ui-sdk/motion.module.css";
@@ -66,6 +67,8 @@ function SettingsForm({
   const countryOptions = getEUCountryOptions(locale).flatMap(({ code, label }) =>
     code ? [{ value: code, label }] : [],
   );
+  const selectedCountry = (code: EUCountryCode | "") =>
+    countryOptions.find((option) => option.value === code);
   const form = useForm<OrganizationSettingsValues>({
     resolver: zodResolver(OrganizationSettingsInputSchema),
     defaultValues: { name: organization.name, country: organization.country },
@@ -139,58 +142,82 @@ function SettingsForm({
       <Controller
         control={form.control}
         name="country"
-        render={({ field }) => (
-          <Field
-            name={field.name}
-            invalid={!!countryError}
-            className="grid max-w-xs gap-1.5"
-          >
-            <FieldLabel className="text-sm font-medium">
-              {t("settings.country")}
-            </FieldLabel>
-            <Select<EUCountryCode>
-              items={countryOptions}
-              value={field.value}
-              disabled={pending}
-              onValueChange={(value) => {
-                if (value) field.onChange(value);
-              }}
+        render={({ field }) => {
+          const selected = selectedCountry(field.value);
+          return (
+            <Field
+              name={field.name}
+              invalid={!!countryError}
+              className="grid max-w-xs gap-1.5"
             >
-              <SelectTrigger
-                ref={field.ref}
-                aria-required="true"
-                data-testid="spa-organization-country"
-                className={`${inputClass} flex items-center justify-between gap-2 text-start`}
-                onBlur={field.onBlur}
+              <FieldLabel className="text-sm font-medium">
+                {t("settings.country")}
+              </FieldLabel>
+              <Select<EUCountryCode>
+                items={countryOptions}
+                value={field.value}
+                disabled={pending}
+                onValueChange={(value) => {
+                  if (value) field.onChange(value);
+                }}
               >
-                <SelectValue />
-                <ChevronDownIcon
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-muted-foreground"
-                />
-              </SelectTrigger>
-              <SelectContent
-                className={`${motion.popup} z-50 max-h-(--available-height) min-w-(--anchor-width) overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg`}
-              >
-                {countryOptions.map((option) => (
-                  <SelectItem
-                    key={option.value}
-                    value={option.value}
-                    data-testid={`spa-country-option-${option.value}`}
-                    className={selectItemClass}
-                  >
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {countryError && (
-              <FieldError match role="alert" className="text-sm text-destructive">
-                {t("settings.countryInvalid")}
-              </FieldError>
-            )}
-          </Field>
-        )}
+                <SelectTrigger
+                  ref={field.ref}
+                  aria-required="true"
+                  data-testid="spa-organization-country"
+                  className={`${inputClass} flex items-center justify-between gap-2 text-start`}
+                  onBlur={field.onBlur}
+                >
+                  <SelectValue className="inline-flex min-w-0 items-center gap-2">
+                    {selected ? (
+                      <span
+                        data-country={selected.value}
+                        className="inline-flex min-w-0 items-center gap-2"
+                      >
+                        <CountryFlag code={selected.value} />
+                        <span className="truncate">{selected.label}</span>
+                      </span>
+                    ) : null}
+                  </SelectValue>
+                  <ChevronDownIcon
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-muted-foreground"
+                  />
+                </SelectTrigger>
+                <SelectContent
+                  className={`${motion.popup} z-50 max-h-(--available-height) min-w-(--anchor-width) overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg`}
+                >
+                  {countryOptions.map((option) => (
+                    <SelectItem
+                      key={option.value}
+                      value={option.value}
+                      label={option.label}
+                      data-testid={`spa-country-option-${option.value}`}
+                      className={selectItemClass}
+                    >
+                      <span
+                        data-country={option.value}
+                        className="inline-flex min-w-0 items-center gap-2"
+                      >
+                        <CountryFlag code={option.value} />
+                        <span className="truncate">{option.label}</span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {countryError && (
+                <FieldError
+                  match
+                  role="alert"
+                  className="text-sm text-destructive"
+                >
+                  {t("settings.countryInvalid")}
+                </FieldError>
+              )}
+            </Field>
+          );
+        }}
       />
 
       <Button

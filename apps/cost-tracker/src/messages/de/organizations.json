@@ -22,7 +22,9 @@
       "teamTitle": "Team",
       "sections": "Organisationsbereiche",
       "settingsDescription": "Passe die Einstellungen der aktiven Organisation an.",
-      "teamDescription": "Verwalte Teammitglieder und ausstehende Einladungen für die aktive Organisation."
+      "teamDescription": "Verwalte Teammitglieder und ausstehende Einladungen für die aktive Organisation.",
+      "restrictedTitle": "Auf Verantwortliche und Verwaltende beschränkt",
+      "restrictedDescription": "Nur Verantwortliche und Verwaltende können die Einstellungen und das Team der aktiven Organisation verwalten. Wende dich an eine verantwortliche oder verwaltende Person, wenn du Zugriff benötigst."
     },
     "loading": {
       "label": "Organisation wird geladen",

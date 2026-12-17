@@ -160,6 +160,23 @@ it("keeps edits after a failed save and allows retry", async () => {
   });
 });
 
+it("shows the country flag on the selected value and every option", async () => {
+  const user = userEvent.setup();
+  renderSettings();
+  const trigger = await screen.findByTestId("spa-organization-country");
+
+  expect(trigger.querySelector('[data-country="DE"] svg')).not.toBeNull();
+
+  await user.click(trigger);
+  const france = await screen.findByTestId("spa-country-option-FR");
+  expect(france.querySelector('[data-country="FR"] svg')).not.toBeNull();
+  expect(
+    screen
+      .getByTestId("spa-country-option-DE")
+      .querySelector('[data-country="DE"] svg'),
+  ).not.toBeNull();
+});
+
 it.each([
   "",
   "a".repeat(ORGANIZATION_NAME_MIN_LENGTH - 1),

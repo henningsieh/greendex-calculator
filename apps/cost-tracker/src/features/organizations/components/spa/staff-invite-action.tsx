@@ -22,8 +22,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/react/select";
-import { ChevronDownIcon, LoaderCircleIcon, PlusIcon } from "lucide-react";
-import { useState, type SyntheticEvent } from "react";
+import { ChevronDownIcon, LoaderCircleIcon, PlusIcon, XIcon } from "lucide-react";
+import { useRef, useState, type SyntheticEvent } from "react";
 
 import { ROLE_MESSAGE_KEYS } from "@/features/organizations/components/organization-role-labels";
 import { staffInvitationGrantRoles } from "@/features/organizations/staff-invitation-policy";
@@ -51,6 +51,7 @@ export function StaffInviteAction({
   const t = useTranslations("organizations");
   const notifications = useNotifications();
   const errorText = useApiErrorText();
+  const emailInput = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<StaffRole>(
@@ -96,7 +97,9 @@ export function StaffInviteAction({
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (!invite.isPending) setOpen(next);
+        if (invite.isPending) return;
+        if (!next) setFormError("");
+        setOpen(next);
       }}
     >
       <DialogTrigger
@@ -106,13 +109,22 @@ export function StaffInviteAction({
         <PlusIcon aria-hidden className="size-4" />
         {t("team.inviteTitle")}
       </DialogTrigger>
-      <DialogBackdrop className="fixed inset-0 bg-background/80" />
+      <DialogBackdrop className="fixed inset-0 bg-black/45" />
       <DialogContent
+        initialFocus={() => emailInput.current}
         data-testid="spa-staff-invite"
         className="fixed inset-x-0 top-0 bottom-(--keyboard-inset,0px) m-auto grid h-fit max-h-[calc(100dvh-var(--keyboard-inset,0px)-2rem)] w-[calc(100%-2rem)] max-w-md gap-4 overflow-y-auto rounded-2xl border border-border bg-popover p-4 text-popover-foreground shadow-xl sm:p-6"
       >
+        <DialogClose
+          aria-label={t("confirmations.close")}
+          data-testid="spa-staff-invite-close"
+          disabled={invite.isPending}
+          className="absolute inset-e-3 top-3 inline-grid size-9 place-items-center rounded-lg border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+        >
+          <XIcon aria-hidden className="size-4" />
+        </DialogClose>
         <div className="grid gap-1.5">
-          <DialogTitle className="text-lg font-semibold">
+          <DialogTitle className="pe-10 text-lg font-semibold">
             {t("team.inviteTitle")}
           </DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground">
@@ -125,6 +137,7 @@ export function StaffInviteAction({
               {t("team.columns.email")}
             </FieldLabel>
             <Input
+              ref={emailInput}
               type="email"
               name="email"
               required
@@ -150,6 +163,7 @@ export function StaffInviteAction({
               disabled={invite.isPending}
               onValueChange={(value) => {
                 if (value) setRole(value);
+                setFormError("");
               }}
             >
               <SelectTrigger

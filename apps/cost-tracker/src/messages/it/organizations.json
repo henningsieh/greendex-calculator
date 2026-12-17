@@ -22,7 +22,9 @@
       "teamTitle": "Team",
       "sections": "Sezioni dell’organizzazione",
       "settingsDescription": "Gestisci le impostazioni dell’organizzazione attiva.",
-      "teamDescription": "Gestisci il personale e gli inviti in sospeso per l’organizzazione attiva."
+      "teamDescription": "Gestisci il personale e gli inviti in sospeso per l’organizzazione attiva.",
+      "restrictedTitle": "Riservato a Responsabili e Amministratori",
+      "restrictedDescription": "Solo i Responsabili e gli Amministratori possono gestire le impostazioni e il team dell’organizzazione attiva. Chiedi l’accesso a un Responsabile o Amministratore se ti serve."
     },
     "loading": {
       "label": "Caricamento dell’organizzazione",

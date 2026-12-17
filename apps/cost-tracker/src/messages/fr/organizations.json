@@ -22,7 +22,9 @@
       "teamTitle": "Équipe",
       "sections": "Sections de l’organisation",
       "settingsDescription": "Gérez les paramètres de l’organisation active.",
-      "teamDescription": "Gérez les membres du personnel et les invitations en attente de l’organisation active."
+      "teamDescription": "Gérez les membres du personnel et les invitations en attente de l’organisation active.",
+      "restrictedTitle": "Réservé aux Propriétaires et Gestionnaires",
+      "restrictedDescription": "Seuls les Propriétaires et Gestionnaires peuvent gérer les paramètres et l’équipe de l’organisation active. Demandez l’accès à un Propriétaire ou Gestionnaire si nécessaire."
     },
     "loading": {
       "label": "Chargement de l’organisation",

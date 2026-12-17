@@ -28,7 +28,13 @@ const withoutMembership = {
   email: `spa-organization-empty-${suffix}@example.invalid`,
   password: randomUUID(),
 };
+const coordinator = {
+  id: randomUUID(),
+  email: `spa-organization-coordinator-${suffix}@example.invalid`,
+  password: randomUUID(),
+};
 registerPrivateValues(owner.password, withoutMembership.password);
+registerPrivateValues(coordinator.password);
 
 async function signIn(page: Page, email: string, password: string) {
   await page.goto("/login", { waitUntil: "domcontentloaded" });
@@ -63,6 +69,12 @@ test.describe.serial("SPA Organization destination", () => {
         email: withoutMembership.email,
         emailVerified: true,
       },
+      {
+        id: coordinator.id,
+        name: "SPA Organization Coordinator",
+        email: coordinator.email,
+        emailVerified: true,
+      },
     ]);
     await db.insert(account).values([
       {
@@ -79,6 +91,13 @@ test.describe.serial("SPA Organization destination", () => {
         providerId: "credential",
         password: await hashPassword(withoutMembership.password),
       },
+      {
+        id: randomUUID(),
+        accountId: coordinator.id,
+        userId: coordinator.id,
+        providerId: "credential",
+        password: await hashPassword(coordinator.password),
+      },
     ]);
     await db.insert(organization).values({
       country: "DE",
@@ -94,6 +113,13 @@ test.describe.serial("SPA Organization destination", () => {
       role: ORGANIZATION_ROLES.OrganizationOwner,
       createdAt: now,
     });
+    await db.insert(member).values({
+      id: randomUUID(),
+      userId: coordinator.id,
+      organizationId: owner.organizationId,
+      role: ORGANIZATION_ROLES.ProjectCoordinator,
+      createdAt: now,
+    });
   });
 
   test.afterAll(async () => {
@@ -102,7 +128,7 @@ test.describe.serial("SPA Organization destination", () => {
       .where(eq(organization.id, owner.organizationId));
     await db
       .delete(user)
-      .where(inArray(user.id, [owner.id, withoutMembership.id]));
+      .where(inArray(user.id, [owner.id, withoutMembership.id, coordinator.id]));
   });
 
   test("edits settings and opens the Team tab", async ({ page }) => {
@@ -135,7 +161,7 @@ test.describe.serial("SPA Organization destination", () => {
       "true",
     );
     await expect(page.locator('[data-testid^="spa-staff-member-"]')).toHaveCount(
-      1,
+      2,
     );
     await expect(page.getByTestId("spa-open-staff-invitation")).toBeVisible();
   });
@@ -197,5 +223,22 @@ test.describe.serial("SPA Organization destination", () => {
     await expect(page.getByTestId("spa-organization-settings")).toHaveCount(0);
     await expect(page.getByTestId("spa-open-staff-invitation")).toHaveCount(0);
     await expect(page.getByTestId("destination-organization")).toHaveCount(0);
+  });
+
+  test("explains the restricted Organization view to non-managers", async ({
+    page,
+  }) => {
+    await signIn(page, coordinator.email, coordinator.password);
+    await page.goto("/en-GB/app/organization");
+
+    await expect(page.getByTestId("spa-organization-restricted")).toBeVisible();
+    await expect(
+      page
+        .getByTestId("spa-organization-restricted")
+        .getByRole("heading", { level: 2 }),
+    ).toBeVisible();
+    await expect(page.getByTestId("spa-organization")).toHaveCount(0);
+    await expect(page.getByTestId("spa-organization-settings")).toHaveCount(0);
+    await expect(page.getByTestId("spa-open-staff-invitation")).toHaveCount(0);
   });
 });

@@ -22,7 +22,9 @@
       "teamTitle": "Equipo",
       "sections": "Secciones de la organización",
       "settingsDescription": "Gestiona los ajustes de la organización activa.",
-      "teamDescription": "Gestiona el personal y las invitaciones pendientes de la organización activa."
+      "teamDescription": "Gestiona el personal y las invitaciones pendientes de la organización activa.",
+      "restrictedTitle": "Solo para Responsables y Administradores",
+      "restrictedDescription": "Solo las personas con rol Responsable o Administrador/a pueden gestionar los ajustes y el equipo de la organización activa. Pide acceso a una persona responsable o administradora si lo necesitas."
     },
     "loading": {
       "label": "Cargando organización",

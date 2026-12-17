@@ -11,7 +11,7 @@ import {
   useSuspenseQueries,
 } from "@tanstack/react-query";
 import { Button } from "@ui-sdk/react/button";
-import { MailQuestionIcon, UsersRoundIcon } from "lucide-react";
+import { LoaderCircleIcon, MailQuestionIcon, UsersRoundIcon } from "lucide-react";
 import { useState } from "react";
 
 import { ROLE_MESSAGE_KEYS } from "@/features/organizations/components/organization-role-labels";
@@ -34,7 +34,7 @@ import {
 } from "@/ui-sdk/underline-tabs";
 
 const actionClass =
-  "inline-flex min-h-9 items-center justify-center rounded-lg border border-border px-3 py-1.5 text-sm font-medium wrap-anywhere whitespace-normal enabled:hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm font-medium wrap-anywhere whitespace-normal enabled:hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50";
 
 function RolePills({
   role,
@@ -101,91 +101,90 @@ export function OrganizationTeam({
   });
 
   return (
-    <div className="grid gap-5" data-testid="spa-organization-team">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold">
-            {t(tab === "members" ? "team.membersTitle" : "team.pendingTitle")}
-          </h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            {t(
-              tab === "members"
-                ? "team.membersDescription"
-                : "team.pendingDescription",
-            )}
-          </p>
-        </div>
-        <StaffInviteAction membershipRole={membershipRole} />
-      </div>
-
+    <div className="min-w-0" data-testid="spa-organization-team">
       <UnderlineTabs
+        className="min-w-0"
         value={tab}
         onValueChange={(value) => {
           if (value === "members" || value === "invitations") setTab(value);
         }}
       >
-        <UnderlineTabsList
-          aria-label={t("page.teamTitle")}
-          className="mb-4 overflow-x-auto"
-        >
-          <UnderlineTabsTab
-            value="members"
-            data-testid="spa-staff-tab-members"
-            className="min-h-10 shrink-0 px-3 whitespace-nowrap"
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <UnderlineTabsList
+            aria-label={t("page.teamTitle")}
+            className="min-w-0 grow overflow-x-auto"
           >
-            {t("team.membersTitle")}
-          </UnderlineTabsTab>
-          <UnderlineTabsTab
-            value="invitations"
-            data-testid="spa-staff-tab-invitations"
-            className="min-h-10 shrink-0 gap-2 px-3 whitespace-nowrap"
-          >
-            {t("team.pendingTitle")}
-            <StatusPill
-              tone="muted"
-              compact
-              data-testid="spa-staff-invitation-count"
-              data-count={invitationRows.length}
+            <UnderlineTabsTab
+              value="members"
+              data-testid="spa-staff-tab-members"
+              className="min-h-10 shrink-0 px-3 whitespace-nowrap"
             >
-              {invitationRows.length}
-            </StatusPill>
-          </UnderlineTabsTab>
-        </UnderlineTabsList>
+              {t("team.membersTitle")}
+            </UnderlineTabsTab>
+            <UnderlineTabsTab
+              value="invitations"
+              data-testid="spa-staff-tab-invitations"
+              className="min-h-10 shrink-0 gap-2 px-3 whitespace-nowrap"
+            >
+              {t("team.pendingTitle")}
+              <StatusPill
+                tone="muted"
+                compact
+                data-testid="spa-staff-invitation-count"
+                data-count={invitationRows.length}
+              >
+                {invitationRows.length}
+              </StatusPill>
+            </UnderlineTabsTab>
+          </UnderlineTabsList>
+          <StaffInviteAction membershipRole={membershipRole} />
+        </div>
 
         <UnderlineTabsPanel value="members">
-          {tab === "members" &&
-            (memberRows.length === 0 ? (
-              <EmptyState
-                icon={<UsersRoundIcon aria-hidden />}
-                title={t("team.noMembers")}
-              />
-            ) : (
-              <ul className="divide-y divide-border rounded-xl border border-border bg-card px-4">
-                {memberRows.map((entry) => (
-                  <li
-                    key={entry.id}
-                    data-testid={`spa-staff-member-${entry.id}`}
-                    className="grid gap-3 py-4 @lg/work:grid-cols-[minmax(0,1fr)_auto] @lg/work:items-center"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-medium wrap-anywhere">{entry.name}</p>
-                      <p className="text-sm wrap-anywhere text-muted-foreground">
-                        {entry.email}
-                      </p>
-                    </div>
-                    <RolePills
-                      role={entry.role}
-                      label={(role) => t(ROLE_MESSAGE_KEYS[role])}
-                    />
-                  </li>
-                ))}
-              </ul>
-            ))}
+          {tab === "members" && (
+            <div className="mt-4 grid gap-3">
+              <h2 className="sr-only">{t("team.membersTitle")}</h2>
+              <p className="max-w-2xl text-sm text-muted-foreground">
+                {t("team.membersDescription")}
+              </p>
+              {memberRows.length === 0 ? (
+                <EmptyState
+                  icon={<UsersRoundIcon aria-hidden />}
+                  title={t("team.noMembers")}
+                />
+              ) : (
+                <ul className="divide-y divide-border rounded-xl border border-border bg-card px-4">
+                  {memberRows.map((entry) => (
+                    <li
+                      key={entry.id}
+                      data-testid={`spa-staff-member-${entry.id}`}
+                      className="grid gap-3 py-4 @lg/work:grid-cols-[minmax(0,1fr)_auto] @lg/work:items-center"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-medium wrap-anywhere">{entry.name}</p>
+                        <p className="text-sm wrap-anywhere text-muted-foreground">
+                          {entry.email}
+                        </p>
+                      </div>
+                      <RolePills
+                        role={entry.role}
+                        label={(role) => t(ROLE_MESSAGE_KEYS[role])}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </UnderlineTabsPanel>
 
         <UnderlineTabsPanel value="invitations">
           {tab === "invitations" && (
-            <>
+            <div className="mt-4 grid gap-3">
+              <h2 className="sr-only">{t("team.pendingTitle")}</h2>
+              <p className="max-w-2xl text-sm text-muted-foreground">
+                {t("team.pendingDescription")}
+              </p>
               {invitationRows.length === 0 ? (
                 <EmptyState
                   icon={<MailQuestionIcon aria-hidden />}
@@ -218,6 +217,7 @@ export function OrganizationTeam({
                           type="button"
                           data-testid={`spa-cancel-staff-invitation-${entry.id}`}
                           disabled={cancelling}
+                          aria-busy={cancelling || undefined}
                           className={actionClass}
                           onClick={async (event) => {
                             const trigger = event.currentTarget;
@@ -242,6 +242,12 @@ export function OrganizationTeam({
                             }
                           }}
                         >
+                          {cancelling && (
+                            <LoaderCircleIcon
+                              aria-hidden
+                              className="size-4 shrink-0 motion-safe:animate-spin"
+                            />
+                          )}
                           {cancelling
                             ? t("confirmations.pending")
                             : t("team.cancel")}
@@ -251,7 +257,7 @@ export function OrganizationTeam({
                   })}
                 </ul>
               )}
-            </>
+            </div>
           )}
         </UnderlineTabsPanel>
       </UnderlineTabs>

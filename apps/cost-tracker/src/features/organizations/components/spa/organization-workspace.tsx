@@ -36,9 +36,9 @@ export function OrganizationWorkspace({
       data-testid="spa-organization"
       className="@container/work h-full overflow-y-auto"
     >
-      <div className="mx-auto grid w-full max-w-5xl gap-6 p-4 @sm/work:p-6 @3xl/work:px-12">
+      <div className="mx-auto grid w-full max-w-3xl gap-6 p-4 @sm/work:p-6 @3xl/work:px-12">
         <header className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1 basis-56">
             <h1 className="text-xl font-semibold">{t("page.title")}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {t(
@@ -55,6 +55,7 @@ export function OrganizationWorkspace({
         </header>
 
         <UnderlineTabs
+          className="min-w-0"
           value={section}
           onValueChange={(value) => {
             if (value === "settings" || value === "team") setSection(value);

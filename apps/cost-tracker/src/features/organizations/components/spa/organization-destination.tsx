@@ -1,4 +1,5 @@
 import "server-only";
+import { OrganizationRestricted } from "@/features/organizations/components/spa/organization-restricted";
 import { OrganizationWorkspace } from "@/features/organizations/components/spa/organization-workspace";
 import { resolveStaffOrganizationContext } from "@/features/organizations/staff-eligibility";
 import { canManageStaffInvitations } from "@/features/organizations/staff-invitation-policy";
@@ -32,8 +33,17 @@ export async function OrganizationDestination() {
   const active = memberships.find(
     ({ id }) => id === context.activeOrganizationId,
   );
+  if (!active) return null;
   // Match the legacy Organization pages, which only serve Owners and Admins.
-  if (!active || !canManageStaffInvitations(active.role)) return null;
+  if (!canManageStaffInvitations(active.role)) {
+    return (
+      <OrganizationRestricted
+        activeOrganizationId={context.activeOrganizationId}
+        organizations={memberships}
+        showSwitcher={context.showSwitcher}
+      />
+    );
+  }
 
   const queryClient = getQueryClient();
   await Promise.all([

@@ -22,7 +22,9 @@
       "teamTitle": "Team",
       "sections": "Organisatiesecties",
       "settingsDescription": "Beheer de instellingen van de actieve organisatie.",
-      "teamDescription": "Beheer teamleden en openstaande uitnodigingen voor de actieve organisatie."
+      "teamDescription": "Beheer teamleden en openstaande uitnodigingen voor de actieve organisatie.",
+      "restrictedTitle": "Alleen voor Eigenaren en Beheerders",
+      "restrictedDescription": "Alleen Eigenaren en Beheerders kunnen de instellingen en het team van de actieve organisatie beheren. Vraag een Eigenaar of Beheerder om toegang als je die nodig hebt."
     },
     "loading": {
       "label": "Organisatie laden",

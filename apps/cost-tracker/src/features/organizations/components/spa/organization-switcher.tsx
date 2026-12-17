@@ -74,7 +74,7 @@ export function OrganizationSwitcher({
           })}
           data-testid="spa-organization-switcher"
           disabled={pendingId !== null}
-          className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 data-open:bg-accent"
         >
           <EntityIcon entity="organization" className="size-4 shrink-0" />
           <span className="max-w-48 truncate">{active?.name ?? t("select")}</span>

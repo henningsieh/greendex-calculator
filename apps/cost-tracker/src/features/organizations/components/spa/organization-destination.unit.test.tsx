@@ -14,6 +14,12 @@ vi.mock("@/lib/session", () => ({
   hasOrganizationMembership: mocks.hasOrganizationMembership,
   getSession: mocks.getSession,
 }));
+vi.mock(
+  "@/features/organizations/components/spa/organization-restricted",
+  () => ({
+    OrganizationRestricted: () => null,
+  }),
+);
 vi.mock("@/lib/orpc/orpc", () => ({
   orpc: {
     organizations: { listMemberships: mocks.listMemberships },
@@ -30,6 +36,7 @@ vi.mock("@/lib/orpc/orpc", () => ({
 }));
 
 import { OrganizationDestination } from "@/features/organizations/components/spa/organization-destination";
+import { OrganizationRestricted } from "@/features/organizations/components/spa/organization-restricted";
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -44,7 +51,7 @@ it("leaves Organization recovery in place without an active Membership", async (
 });
 
 it.each([ORGANIZATION_ROLES.ProjectCoordinator, ORGANIZATION_ROLES.Participant])(
-  "renders no Organization staff management for %s",
+  "shows the restricted Organization notice for %s",
   async (role) => {
     mocks.hasOrganizationMembership.mockResolvedValue(true);
     mocks.getSession.mockResolvedValue({
@@ -54,6 +61,14 @@ it.each([ORGANIZATION_ROLES.ProjectCoordinator, ORGANIZATION_ROLES.Participant])
       { id: "org-a", name: "Alpha", role },
     ]);
 
-    await expect(OrganizationDestination()).resolves.toBeNull();
+    const result = await OrganizationDestination();
+
+    expect(result).not.toBeNull();
+    expect(result?.type).toBe(OrganizationRestricted);
+    expect(result?.props).toMatchObject({
+      activeOrganizationId: "org-a",
+      organizations: [{ id: "org-a", name: "Alpha", role }],
+      showSwitcher: role === ORGANIZATION_ROLES.ProjectCoordinator,
+    });
   },
 );

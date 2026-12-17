@@ -22,7 +22,9 @@
       "teamTitle": "Ekipa",
       "sections": "Razdelki organizacije",
       "settingsDescription": "Upravljajte nastavitve aktivne organizacije.",
-      "teamDescription": "Upravljajte zaposlene in čakajoča povabila za aktivno organizacijo."
+      "teamDescription": "Upravljajte zaposlene in čakajoča povabila za aktivno organizacijo.",
+      "restrictedTitle": "Samo za lastnike in skrbnike",
+      "restrictedDescription": "Samo lastniki in skrbniki lahko upravljajo nastavitve in ekipo aktivne organizacije. Za dostop prosite lastnika ali skrbnika."
     },
     "loading": {
       "label": "Nalaganje organizacije",
