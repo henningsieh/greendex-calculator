@@ -59,7 +59,7 @@
       "donutSummary": "{open} open, {ready} ready, {archived} archived.",
       "partnerProjects": "Partner projects",
       "partnerOpen": "Open partner settlements",
-      "claimsToReview": "Claims awaiting review"
+      "claimsToReview": "Claim Reviews"
     },
     "list": {
       "label": "Project list",
@@ -198,7 +198,7 @@
       "statPartners": "Partners",
       "daysLeft": "{count, plural, one {# day left} other {# days left}}",
       "ended": "Ended",
-      "claimsInReview": "Claims in review",
+      "claimsInReview": "Claim Reviews",
       "schedule": "Schedule",
       "location": "Location",
       "statPartnersDetail": "assigned organizations",

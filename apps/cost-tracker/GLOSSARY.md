@@ -70,7 +70,7 @@ _Avoid_: Anträge (short form — never use), Claim Review (the Host-view review
 
 **Claim Review**:
 The Hosting Organization's review of one submitted Claim within one Project Partnership, covering correction requests, approval or rejection, and payment recording. Claim Review is the Host-view term for working with a Partner's Claim; the request itself remains a Claim.
-_UI labels_: Claim Review (plural: Claim Reviews); German: Antragsprüfung (plural: Antragsprüfungen). The plural labels the Hosting Organization's navigation destination and review overview.
+_UI labels_: Claim Review (plural: Claim Reviews); German: Antragsprüfung (plural: Antragsprüfungen). Use these labels for the Hosting Organization’s review workspace, links and actions. Use the plural for the menu, breadcrumb, overview and table. Descriptions can name the submitted Claims being reviewed. The Partner workspace uses Claim or Erstattungsantrag.
 _Avoid_: Anträge (short form — never use), Claim (the Partner-view request under review, not the review itself), Review Task (a duplicate-identity work item, not a Claim decision), Claim history / Antragsverlauf (the event log of a Claim Review, not the review), Prüfung (unqualified, collides with generic checks)
 
 **Claim in preparation**:

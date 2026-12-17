@@ -198,7 +198,7 @@
       "statPartners": "Partner",
       "daysLeft": "{count, plural, one {# Tag übrig} other {# Tage übrig}}",
       "ended": "Beendet",
-      "claimsInReview": "Erstattungsanträge in Prüfung",
+      "claimsInReview": "Antragsprüfungen",
       "schedule": "Zeitraum",
       "location": "Ort",
       "statPartnersDetail": "zugeordnete Organisationen",
