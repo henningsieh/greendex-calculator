@@ -18,13 +18,14 @@ concept is introduced.
 
 ## Decisions
 
-- The icon column holds destinations only: Dashboard, Projekte, Erstattungsanträge, Partner,
+- The icon column holds destinations only: Dashboard, Projekte, Antragsprüfungen, Partner,
   Organisation, and separately Konto and Suche. `/app` opens the Dashboard. A destination appears
   only when its existing gate allows it (`hasCostTrackerPermissions`, `canViewPartnerNetwork`,
   `assignedPartnershipIds`). Hidden means absent, not present-but-explained.
-- Erstattungsanträge is a destination for the Hosting side only: its middle shows the submitted
-  Claims, the right panel shows the Claim Review of the selected Claim. A Partner has no such
-  destination, because its own Claim is a relation of its Project.
+- Claim Reviews (German: Antragsprüfungen) is a destination for the Hosting Organization only.
+  The menu, breadcrumb, overview and table use that name. The middle lists submitted Claims, and the
+  right panel shows the Claim Review of the selected Claim. A Partner has no such destination,
+  because its own Claim is a relation of its Project.
 - The right panel is the User's surface. The User decides whether it is open, how wide it is, and
   which of the current scope's panels it shows; the scope offers its panels under the rule that a
   panel is a detail or relation of the middle's selection. For a Project those panels are its

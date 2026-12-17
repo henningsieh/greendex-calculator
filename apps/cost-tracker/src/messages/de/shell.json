@@ -32,7 +32,7 @@
       "settings": "Einstellungen",
       "team": "Team",
       "dashboard": "Dashboard",
-      "claimReviews": "Erstattungsanträge zur Prüfung"
+      "claimReviews": "Antragsprüfungen"
     },
     "account": {
       "openMenu": "Kontomenü für {name} öffnen",
@@ -274,7 +274,21 @@
       "close": "Seitenbereich schließen",
       "expand": "Seitenbereich vergrößern",
       "restore": "Seitenbereich verkleinern",
-      "empty": "Für diese Auswahl gibt es noch keine Angaben."
+      "empty": "Für diese Auswahl gibt es noch keine Angaben.",
+      "project": "Projekt",
+      "projectNamed": "Projekt: {name}",
+      "contextualAction": "{action} — {context}",
+      "projectOpen": "Projekt öffnen",
+      "projectClose": "Projekt schließen",
+      "projectExpand": "Projekt vergrößern",
+      "projectRestore": "Projekt verkleinern",
+      "resize": "Griff zum Größenändern des Seitenbereichs",
+      "projectResize": "Projektgröße ändern",
+      "settingsOpen": "Kontoeinstellungen öffnen",
+      "settingsClose": "Kontoeinstellungen schließen",
+      "settingsExpand": "Kontoeinstellungen vergrößern",
+      "settingsRestore": "Kontoeinstellungen wiederherstellen",
+      "settingsResize": "Größe der Kontoeinstellungen ändern"
     },
     "pending": "Dieser Bereich folgt im nächsten Schritt."
   }

@@ -274,7 +274,21 @@
       "close": "Fermer le panneau latéral",
       "expand": "Agrandir le panneau latéral",
       "restore": "Réduire le panneau latéral",
-      "empty": "Rien à afficher pour cette sélection."
+      "empty": "Rien à afficher pour cette sélection.",
+      "project": "Projet",
+      "projectNamed": "Projet : {name}",
+      "contextualAction": "{action} — {context}",
+      "projectOpen": "Ouvrir le projet",
+      "projectClose": "Fermer le projet",
+      "projectExpand": "Agrandir le projet",
+      "projectRestore": "Réduire le projet",
+      "resize": "Poignée de redimensionnement du panneau latéral",
+      "projectResize": "Redimensionner le projet",
+      "settingsOpen": "Ouvrir les paramètres du compte",
+      "settingsClose": "Fermer les paramètres du compte",
+      "settingsExpand": "Agrandir les paramètres du compte",
+      "settingsRestore": "Rétablir la taille des paramètres du compte",
+      "settingsResize": "Redimensionner les paramètres du compte"
     },
     "pending": "Cette zone arrive à l'étape suivante."
   }

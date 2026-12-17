@@ -16,6 +16,7 @@ import {
   SHELL_PANEL_MAX_WIDTH,
   SHELL_PANEL_MIN_WIDTH,
   shellPanelPreference,
+  isWorkspaceDestination,
   type ShellPanelState,
 } from "@/lib/ui-preferences/definitions";
 import { cn } from "@/lib/utils";
@@ -48,11 +49,13 @@ function readState(root: HTMLElement): ShellPanelState {
 }
 
 function persistWorkspaceState(root: HTMLElement, state: ShellPanelState) {
-  if (root.dataset.shell !== "settings")
-    writePreference(shellPanelPreference, state);
+  const destination = root.dataset.workspaceDestination;
+  if (root.dataset.shell !== "settings" && isWorkspaceDestination(destination))
+    writePreference(shellPanelPreference(destination), state);
 }
 
 function applyState(root: HTMLElement, state: ShellPanelState) {
+  root.dataset.panelMotion = "";
   root.dataset.panel = state.open ? "open" : "closed";
   root.dataset.panelExpanded = state.expanded ? "true" : "false";
   persistWorkspaceState(root, state);
@@ -67,22 +70,42 @@ export function openWorkPanel(element: Element) {
   if (!root) return;
   applyState(root, { ...readState(root), open: true });
   root
-    .querySelector<HTMLElement>("[data-shell-panel]")
+    .querySelector<HTMLElement>(":scope > [data-shell-panel]")
     ?.focus({ preventScroll: true });
 }
 
-/** The affordance that opens a closed panel. Lives beside the panel, not in it. */
-export function PanelOpenTrigger() {
-  const t = useTranslations("shell");
+export type PanelLabelKeys = {
+  close: string;
+  expand: string;
+  resize: string;
+  restore: string;
+};
 
+const workspaceLabels: PanelLabelKeys = {
+  close: "panel.close",
+  expand: "panel.expand",
+  resize: "panel.resize",
+  restore: "panel.restore",
+};
+
+/** The affordance that opens a closed panel. Lives beside the panel, not in it. */
+export function PanelOpenTrigger({
+  label,
+  labelKey,
+  onOpen = openWorkPanel,
+  disabled,
+}: ({ label: string; labelKey?: never } | { label?: never; labelKey: string }) & {
+  onOpen?: (trigger: HTMLElement) => void;
+  disabled?: boolean;
+}) {
+  const t = useTranslations("shell");
   return (
     <Button
-      aria-label={t("panel.open")}
+      aria-label={labelKey === undefined ? label : t(labelKey)}
       data-testid="shell-panel-open"
       data-panel-trigger="closed"
-      onClick={function (event) {
-        openWorkPanel(event.currentTarget);
-      }}
+      disabled={disabled}
+      onClick={(event) => onOpen(event.currentTarget)}
       className={cn(
         motion.iconControl,
         "absolute top-4 right-0 z-10 items-center rounded-l-lg border border-r-0 border-border bg-muted px-1.5 py-2.5 text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
@@ -95,21 +118,33 @@ export function PanelOpenTrigger() {
 
 export function PanelControls({
   state,
+  labels = workspaceLabels,
+  context,
   onClose,
   closeDisabled,
 }: {
   state?: ShellPanelState;
+  labels?: PanelLabelKeys;
+  context?: string;
   onClose?: (trigger: HTMLElement) => void;
   closeDisabled?: boolean;
 }) {
   const t = useTranslations("shell");
-  const dragStart = useRef<{ x: number; width: number } | null>(null);
+  const label = (key: string) =>
+    context ? t("panel.contextualAction", { action: t(key), context }) : t(key);
+  const dragStart = useRef<{
+    x: number;
+    width: number;
+    pointerId: number;
+    root: HTMLElement;
+    destination: string | undefined;
+  } | null>(null);
 
   function syncExpand(control: HTMLElement, expanded: boolean) {
     control.setAttribute("aria-expanded", String(expanded));
     control.setAttribute(
       "aria-label",
-      expanded ? t("panel.restore") : t("panel.expand"),
+      expanded ? label(labels.restore) : label(labels.expand),
     );
   }
 
@@ -126,17 +161,22 @@ export function PanelControls({
     const root = shellRoot(control);
     if (!root) return;
     applyState(root, { ...readState(root), open: false, expanded: false });
+    const expand = root.querySelector<HTMLElement>(
+      ":scope > [data-shell-panel] [data-panel-expand]",
+    );
+    if (expand) syncExpand(expand, false);
     const url = new URL(window.location.href);
     if (url.searchParams.get("panel") === "people") {
       url.searchParams.delete("panel");
       window.history.replaceState(null, "", url);
     }
     root
-      .querySelector<HTMLElement>("[data-panel-trigger]")
+      .querySelector<HTMLElement>(":scope > [data-work] > [data-panel-trigger]")
       ?.focus({ preventScroll: true });
   }
 
   function setWidth(root: HTMLElement, control: HTMLElement, width: number) {
+    delete root.dataset.panelMotion;
     const next = clampWidth(width);
     root.style.setProperty("--panel-width", `${next}px`);
     control.setAttribute("aria-valuenow", String(next));
@@ -144,22 +184,42 @@ export function PanelControls({
 
   function handleResizeStart(event: PointerEvent<HTMLSpanElement>) {
     const root = shellRoot(event.currentTarget);
-    if (!root) return;
-    dragStart.current = { x: event.clientX, width: readState(root).width };
+    if (!root || dragStart.current) return;
+    dragStart.current = {
+      x: event.clientX,
+      width: readState(root).width,
+      pointerId: event.pointerId,
+      root,
+      destination: root.dataset.workspaceDestination,
+    };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
   function handleResizeMove(event: PointerEvent<HTMLSpanElement>) {
     const root = shellRoot(event.currentTarget);
     const start = dragStart.current;
-    if (!root || !start) return;
+    if (
+      !root ||
+      !start ||
+      start.pointerId !== event.pointerId ||
+      start.root !== root ||
+      start.destination !== root.dataset.workspaceDestination
+    )
+      return;
     setWidth(root, event.currentTarget, start.width - (event.clientX - start.x));
   }
 
   function handleResizeEnd(event: PointerEvent<HTMLSpanElement>) {
     const root = shellRoot(event.currentTarget);
+    const start = dragStart.current;
+    if (!start || start.pointerId !== event.pointerId) return;
     dragStart.current = null;
-    if (root) persistWorkspaceState(root, readState(root));
+    if (
+      root &&
+      start.root === root &&
+      start.destination === root.dataset.workspaceDestination
+    )
+      persistWorkspaceState(root, readState(root));
   }
 
   return (
@@ -168,7 +228,7 @@ export function PanelControls({
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- focusable window splitter
         role="separator"
         aria-orientation="vertical"
-        aria-label={t("panel.title")}
+        aria-label={label(labels.resize)}
         aria-valuemin={SHELL_PANEL_MIN_WIDTH}
         aria-valuemax={SHELL_PANEL_MAX_WIDTH}
         aria-valuenow={state?.width ?? SHELL_PANEL_DEFAULT_WIDTH}
@@ -195,12 +255,16 @@ export function PanelControls({
           );
           persistWorkspaceState(root, readState(root));
         }}
-        className="absolute inset-y-0 -left-1 z-10 w-2 cursor-col-resize rounded-full transition-colors hover:bg-primary/40 focus-visible:bg-primary/40 focus-visible:outline-none"
+        className="absolute inset-y-0 -left-1 z-10 w-2 cursor-col-resize touch-none rounded-full transition-colors hover:bg-primary/40 focus-visible:bg-primary/40 focus-visible:outline-none"
       />
 
       <Button
-        aria-label={state?.expanded ? t("panel.restore") : t("panel.expand")}
+        aria-label={
+          state?.expanded ? label(labels.restore) : label(labels.expand)
+        }
         aria-expanded={state?.expanded ?? false}
+        data-expand-label={label(labels.expand)}
+        data-restore-label={label(labels.restore)}
         ref={(control) => {
           const root = shellRoot(control);
           if (root && control) syncExpand(control, readState(root).expanded);
@@ -226,7 +290,7 @@ export function PanelControls({
       </Button>
 
       <Button
-        aria-label={t("panel.close")}
+        aria-label={label(labels.close)}
         data-testid="shell-panel-close"
         data-panel-close="open"
         disabled={closeDisabled}

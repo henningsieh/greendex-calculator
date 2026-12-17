@@ -34,8 +34,8 @@
       "eyebrow": "Workspace",
       "title": "Claim Reviews",
       "description": "Review travel reimbursement claims from project partners.",
-      "sectionTitle": "Submitted Claims",
-      "label": "Claims awaiting review",
+      "sectionTitle": "Awaiting review",
+      "label": "Claim Reviews",
       "searchLabel": "Project or Partner",
       "searchPlaceholder": "Search by Project or Partner…",
       "partnerFilter": "Partner",
@@ -55,10 +55,10 @@
       },
       "sortHeaderActive": "Sort {field}, {direction}",
       "sortHeaderInactive": "Sort {field}",
-      "pageSize": "Claims per page",
+      "pageSize": "Claim Reviews per page",
       "filters": "Filters",
       "refresh": "Refresh",
-      "refreshing": "Refreshing Claims…",
+      "refreshing": "Refreshing Claim Reviews…",
       "updatedAt": "Updated {time} UTC",
       "metrics": {
         "claims": "Awaiting review",
@@ -72,15 +72,15 @@
         "status": "Status",
         "submitted": "Submitted",
         "estimatedReimbursement": "Estimated reimbursement",
-        "claimReview": "Claim review"
+        "claimReview": "Claim Review"
       },
       "status": {
         "submitted": "Awaiting review"
       },
-      "showingCount": "Showing {shown} of {total, plural, one {# Claim} other {# Claims}}",
-      "emptyTitle": "No submitted Claims awaiting review",
+      "showingCount": "Showing {shown} of {total, plural, one {# Claim Review} other {# Claim Reviews}}",
+      "emptyTitle": "No Claim Reviews",
       "emptyDescription": "When a Partner submits a Claim, it appears here for Hosting review.",
-      "noMatchesTitle": "No claims match your filters",
+      "noMatchesTitle": "No Claim Reviews match your filters",
       "noMatchesDescription": "Clear the filters to see all claims awaiting review.",
       "clearFilters": "Clear filters",
       "previousPage": "Previous page",
@@ -93,8 +93,8 @@
     },
     "review": {
       "eyebrow": "Partnership",
-      "sectionLabel": "Claim review",
-      "bandTitle": "Claim review",
+      "sectionLabel": "Claim Review",
+      "bandTitle": "Claim Review",
       "historyLabel": "Claim history",
       "historyTitle": "Claim history",
       "historyEmpty": "No review events yet.",
@@ -130,7 +130,7 @@
       "noJourneys": "No journeys recorded.",
       "km": "km",
       "noClaim": "No Claim has been created for this Partnership.",
-      "hostingTitle": "Claim review",
+      "hostingTitle": "Claim Review",
       "status": {
         "approved": "Approved · unpaid",
         "paid": "Paid",
@@ -144,7 +144,7 @@
       "confirmApproval": "Approve the claim for {amount}. This doesn’t send money or record a payment.",
       "confirmPaymentCorrection": "This makes the claim approved but unpaid again. It doesn’t reverse the bank transfer.",
       "equalShare": "Equal share (computed on submission)",
-      "title": "Claim review",
+      "title": "Claim Review",
       "contextLoading": "Loading context",
       "contextUnavailable": "Claim context unavailable",
       "queueEyebrow": "Workspace",
@@ -341,7 +341,7 @@
       }
     },
     "link": {
-      "claimReview": "Claim review"
+      "claimReview": "Claim Review"
     },
     "transport": {
       "boat": "Boat",

@@ -274,7 +274,21 @@
       "close": "Cerrar panel lateral",
       "expand": "Ampliar panel lateral",
       "restore": "Restaurar panel lateral",
-      "empty": "Aún no hay nada que mostrar para esta selección."
+      "empty": "Aún no hay nada que mostrar para esta selección.",
+      "project": "Proyecto",
+      "projectNamed": "Proyecto: {name}",
+      "contextualAction": "{action} — {context}",
+      "projectOpen": "Abrir proyecto",
+      "projectClose": "Cerrar proyecto",
+      "projectExpand": "Ampliar proyecto",
+      "projectRestore": "Restaurar proyecto",
+      "resize": "Control para cambiar el tamaño del panel lateral",
+      "projectResize": "Cambiar el tamaño del proyecto",
+      "settingsOpen": "Abrir ajustes de la cuenta",
+      "settingsClose": "Cerrar ajustes de la cuenta",
+      "settingsExpand": "Ampliar ajustes de la cuenta",
+      "settingsRestore": "Restaurar ajustes de la cuenta",
+      "settingsResize": "Cambiar el tamaño de los ajustes de la cuenta"
     },
     "pending": "Esta área llegará en el próximo paso."
   }

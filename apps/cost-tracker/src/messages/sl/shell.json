@@ -274,7 +274,21 @@
       "close": "Zapri stranski panel",
       "expand": "Razširi stranski panel",
       "restore": "Pomanjšaj stranski panel",
-      "empty": "Za to izbiro še ni podatkov."
+      "empty": "Za to izbiro še ni podatkov.",
+      "project": "Projekt",
+      "projectNamed": "Projekt: {name}",
+      "contextualAction": "{action} — {context}",
+      "projectOpen": "Odpri projekt",
+      "projectClose": "Zapri projekt",
+      "projectExpand": "Razširi projekt",
+      "projectRestore": "Pomanjšaj projekt",
+      "resize": "Ročaj za spreminjanje velikosti stranskega panela",
+      "projectResize": "Spremeni velikost projekta",
+      "settingsOpen": "Odpri nastavitve računa",
+      "settingsClose": "Zapri nastavitve računa",
+      "settingsExpand": "Razširi nastavitve računa",
+      "settingsRestore": "Obnovi velikost nastavitev računa",
+      "settingsResize": "Spremeni velikost nastavitev računa"
     },
     "pending": "To območje sledi v naslednjem koraku."
   }

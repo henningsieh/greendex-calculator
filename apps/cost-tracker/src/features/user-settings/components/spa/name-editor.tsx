@@ -84,20 +84,24 @@ export function NameEditor({
   draft,
   cancel,
   inputRef,
+  readOnly,
 }: {
   draft: ReturnType<typeof useNameDraft>;
   cancel: () => void;
   inputRef: RefObject<HTMLInputElement | null>;
+  readOnly: boolean;
 }) {
   const t = useTranslations("settings");
   const { value, email, dirty, pending, feedback, change, save } = draft;
   const invalid = feedback === "tooShort" || feedback === "tooLong";
+  const editingDisabled = pending || readOnly;
 
   return (
     <form
       className="grid max-w-lg gap-5"
       onSubmit={(event) => {
         event.preventDefault();
+        if (editingDisabled) return;
         inputRef.current?.focus({ preventScroll: true });
         void save();
       }}
@@ -109,7 +113,7 @@ export function NameEditor({
           autoComplete="name"
           className={inputClass}
           data-testid="spa-settings-name-input"
-          readOnly={pending}
+          readOnly={editingDisabled}
           value={value}
           onValueChange={change}
         />
@@ -157,7 +161,7 @@ export function NameEditor({
         <Button
           type="submit"
           data-testid="spa-settings-save"
-          disabled={!dirty || pending}
+          disabled={!dirty || editingDisabled}
           className={`${buttonClass} inline-flex items-center gap-2 bg-primary text-primary-foreground enabled:hover:bg-primary/90`}
         >
           {pending && (

@@ -93,29 +93,42 @@ function clampPanelWidth(value: number): number {
   );
 }
 
-export const shellPanelPreference: Preference<ShellPanelState> = {
-  name: "shell_panel",
-  defaultValue: {
-    open: false,
-    width: SHELL_PANEL_DEFAULT_WIDTH,
-    expanded: false,
-  },
-  parse(value) {
-    if (!value)
-      return { open: false, width: SHELL_PANEL_DEFAULT_WIDTH, expanded: false };
-    const [open, width, expanded, version] = value.split(":");
-    if (version !== "1")
-      return { open: false, width: SHELL_PANEL_DEFAULT_WIDTH, expanded: false };
-    return {
-      open: open === "1",
-      width: clampPanelWidth(Number(width)),
-      expanded: expanded === "1",
-    };
-  },
-  serialize(value) {
-    return `${value.open ? "1" : "0"}:${clampPanelWidth(value.width)}:${value.expanded ? "1" : "0"}:1`;
-  },
-};
+export type WorkspaceDestination = "projects" | "claims" | "partners";
+
+export function isWorkspaceDestination(
+  value: unknown,
+): value is WorkspaceDestination {
+  return value === "projects" || value === "claims" || value === "partners";
+}
+
+export function shellPanelPreference(
+  destination: WorkspaceDestination,
+): Preference<ShellPanelState> {
+  return {
+    name:
+      destination === "projects" ? "shell_panel" : `shell_panel_${destination}`,
+    defaultValue: {
+      open: false,
+      width: SHELL_PANEL_DEFAULT_WIDTH,
+      expanded: false,
+    },
+    parse(value) {
+      if (!value)
+        return { open: false, width: SHELL_PANEL_DEFAULT_WIDTH, expanded: false };
+      const [open, width, expanded, version] = value.split(":");
+      if (version !== "1")
+        return { open: false, width: SHELL_PANEL_DEFAULT_WIDTH, expanded: false };
+      return {
+        open: open === "1",
+        width: clampPanelWidth(Number(width)),
+        expanded: expanded === "1",
+      };
+    },
+    serialize(value) {
+      return `${value.open ? "1" : "0"}:${clampPanelWidth(value.width)}:${value.expanded ? "1" : "0"}:1`;
+    },
+  };
+}
 
 /** Selection belongs to the workspace kind, never an individual record. */
 export function panelSelectionPreference(

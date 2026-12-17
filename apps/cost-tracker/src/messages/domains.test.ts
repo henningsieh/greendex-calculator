@@ -6,7 +6,9 @@ import { fileURLToPath } from "node:url";
 import { LANGUAGE_CODES } from "@greendex/config/languages";
 import { expect, it } from "vitest";
 
+import de from "@/messages/de";
 import { getMessageDomain, messageDomains } from "@/messages/domains";
+import en from "@/messages/en-GB";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 
@@ -135,6 +137,40 @@ it("keeps every locale bundle rooted in its own domain", () => {
     }
   }
   expect(violations).toEqual([]);
+});
+
+it.each([
+  { locale: "en-GB", messages: en },
+  { locale: "de", messages: de },
+])("keeps Host and Partner labels distinct in $locale", ({ messages }) => {
+  const { claims, projects, shell } = messages;
+  const overview = shell.nav.claimReviews;
+  const review = shell.crumbs.claimReview;
+
+  expect({
+    heading: claims.queue.title,
+    table: claims.queue.label,
+    projectCount: projects.workspace.claimsInReview,
+    dashboardCount: projects.dashboard.claimsToReview,
+  }).toEqual({
+    heading: overview,
+    table: overview,
+    projectCount: overview,
+    dashboardCount: overview,
+  });
+  expect({
+    heading: claims.review.title,
+    workspace: claims.review.hostingTitle,
+    tableColumn: claims.queue.columns.claimReview,
+    link: claims.link.claimReview,
+  }).toEqual({
+    heading: review,
+    workspace: review,
+    tableColumn: review,
+    link: review,
+  });
+  expect(claims.page.title).toBe(shell.crumbs.claimWorkspace);
+  expect(claims.page.title).not.toBe(review);
 });
 
 it("reserves apiErrors translation for the shared presentation owner", () => {

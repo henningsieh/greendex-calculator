@@ -1,4 +1,98 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+async function sampleDisclosureMotion(
+  trigger: Locator,
+  direction: "open" | "close",
+) {
+  const samples = await trigger.evaluate(async (button) => {
+    if (!(button instanceof HTMLButtonElement))
+      throw new Error("Missing disclosure button");
+    const section = button.closest("section");
+    const chevron = button.querySelector("svg");
+    if (!section || !chevron) throw new Error("Missing disclosure elements");
+    const started = new Promise<void>((resolve) => {
+      const properties = new Set<string>();
+      const onTransition = (event: TransitionEvent) => {
+        properties.add(event.propertyName);
+        if (properties.has("height") && properties.has("transform")) {
+          section.removeEventListener("transitionrun", onTransition);
+          resolve();
+        }
+      };
+      section.addEventListener("transitionrun", onTransition);
+    });
+    button.click();
+    await started;
+    const animations = section.getAnimations({ subtree: true });
+    let frames;
+    try {
+      for (const animation of animations) animation.pause();
+      frames = [0, 0.5, 0.99].map((fraction) => {
+        for (const animation of animations) {
+          const endTime = animation.effect?.getComputedTiming().endTime;
+          if (typeof endTime !== "number" || endTime <= 0)
+            throw new Error("Expected a time-based disclosure transition");
+          animation.currentTime = endTime * fraction;
+        }
+        return {
+          height: section.getBoundingClientRect().height,
+          rotation: getComputedStyle(chevron).transform,
+        };
+      });
+    } finally {
+      for (const animation of animations) animation.play();
+    }
+    await Promise.all(animations.map((animation) => animation.finished));
+    return frames;
+  });
+  const [first, middle, last] = samples;
+  expect(first).toBeDefined();
+  expect(middle).toBeDefined();
+  expect(last).toBeDefined();
+  if (!first || !middle || !last) throw new Error("Missing motion samples");
+  if (direction === "open") {
+    expect(middle.height).toBeGreaterThan(first.height);
+    expect(middle.height).toBeLessThan(last.height);
+  } else {
+    expect(middle.height).toBeLessThan(first.height);
+    expect(middle.height).toBeGreaterThan(last.height);
+  }
+  expect(middle.rotation).not.toBe(first.rotation);
+  expect(middle.rotation).not.toBe(last.rotation);
+}
+
+async function reverseDisclosureMotion(trigger: Locator) {
+  await trigger.evaluate(async (button) => {
+    if (!(button instanceof HTMLButtonElement))
+      throw new Error("Missing disclosure button");
+    const section = button.closest("section");
+    if (!section) throw new Error("Missing disclosure section");
+    const started = new Promise<void>((resolve) => {
+      const properties = new Set<string>();
+      const onTransition = (event: TransitionEvent) => {
+        properties.add(event.propertyName);
+        if (properties.has("height") && properties.has("transform")) {
+          section.removeEventListener("transitionrun", onTransition);
+          resolve();
+        }
+      };
+      section.addEventListener("transitionrun", onTransition);
+    });
+    button.click();
+    await started;
+    const animations = section.getAnimations({ subtree: true });
+    if (!animations.length) throw new Error("Missing disclosure transition");
+    for (const animation of animations) {
+      animation.pause();
+      const endTime = animation.effect?.getComputedTiming().endTime;
+      if (typeof endTime !== "number")
+        throw new Error("Expected timed transition");
+      animation.currentTime = endTime / 2;
+      animation.play();
+    }
+    button.click();
+  });
+}
 
 test("the register and shortcuts have independent controls while the list loads", async ({
   page,
@@ -42,6 +136,7 @@ test("the register and shortcuts have independent controls while the list loads"
       ).toBeVisible();
     }
     await expect(headers.last().getByRole("button")).toHaveCount(0);
+    await expect(headers.nth(5)).toHaveCount(1);
     await expect(headers.nth(5)).toHaveAttribute("aria-sort", "ascending");
     const location = register.getByTestId("register-sort-location");
     await location.click();
@@ -137,6 +232,122 @@ test("the register and shortcuts have independent controls while the list loads"
   await expect(page.getByTestId("people-search")).toBeVisible();
 });
 
+function hostedOrganizations(ids: string[]) {
+  return ids.map((id) => ({
+    id,
+    name: id,
+    country: "FR",
+    participants: [
+      { id, displayName: id, email: null, country: "FR", agreement: "pending" },
+    ],
+  }));
+}
+
+test("hosted groups under four open without entrance motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.route("**/api/rpc/participations/listHostedReport", (route) =>
+    route.fulfill({
+      json: {
+        json: {
+          organizations: hostedOrganizations(["one", "two"]),
+        },
+      },
+    }),
+  );
+  await page.goto("/app/projects");
+  const hosted = page
+    .getByTestId("project-list-row")
+    .and(page.locator('[data-scope="hosted"]'))
+    .first();
+  const href = await hosted.getAttribute("href");
+  await page.goto(`${href}?panel=people`);
+  const groups = page.getByTestId("people-group");
+  await expect(groups).toHaveCount(2);
+  for (const group of await groups.all()) {
+    await expect(group).toHaveAttribute("aria-expanded", "true");
+    await expect(
+      group.locator("..").locator("..").getByTestId("host-person"),
+    ).toBeVisible();
+    expect(
+      await group.evaluate(
+        (button) =>
+          button.closest("section")!.getAnimations({ subtree: true }).length,
+      ),
+    ).toBe(0);
+  }
+});
+
+test("hosted groups retain independent search defaults and disclosure motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.route("**/api/rpc/participations/listHostedReport", (route) =>
+    route.fulfill({
+      json: {
+        json: {
+          organizations: hostedOrganizations(["one", "two", "three", "four"]),
+        },
+      },
+    }),
+  );
+  await page.goto("/app/projects");
+  const hosted = page
+    .getByTestId("project-list-row")
+    .and(page.locator('[data-scope="hosted"]'))
+    .first();
+  const href = await hosted.getAttribute("href");
+  await page.goto(`${href}?panel=people`);
+  const groups = page.getByTestId("people-group");
+  await expect(groups).toHaveCount(4);
+  await expect(groups.first()).toHaveAttribute("aria-expanded", "false");
+  await sampleDisclosureMotion(groups.first(), "open");
+  await groups.nth(1).press("Space");
+  await expect(groups.first()).toHaveAttribute("aria-expanded", "true");
+  await expect(groups.nth(1)).toHaveAttribute("aria-expanded", "true");
+  await reverseDisclosureMotion(groups.first());
+  await expect(groups.first()).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    groups.first().locator("..").locator("..").locator("[inert]"),
+  ).toHaveCount(0);
+  await groups.first().evaluate(async (button) => {
+    await Promise.all(
+      button
+        .closest("section")!
+        .getAnimations({ subtree: true })
+        .map((animation) => animation.finished.catch(() => {})),
+    );
+  });
+  await sampleDisclosureMotion(groups.first(), "close");
+  await expect(groups.first()).toHaveAttribute("aria-expanded", "false");
+  await expect(groups.nth(1)).toHaveAttribute("aria-expanded", "true");
+  await page.getByTestId("people-search").fill("one");
+  await expect(groups).toHaveCount(1);
+  await expect(groups.first()).toHaveAttribute("aria-expanded", "true");
+  expect(
+    await groups
+      .first()
+      .evaluate(
+        (button) =>
+          button.closest("section")!.getAnimations({ subtree: true }).length,
+      ),
+  ).toBe(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await groups.first().press("Enter");
+  await expect(groups.first()).toHaveAttribute("aria-expanded", "false");
+  await groups.first().press("Enter");
+  await expect(groups.first()).toHaveAttribute("aria-expanded", "true");
+  expect(
+    await groups
+      .first()
+      .evaluate(
+        (button) =>
+          button.closest("section")!.getAnimations({ subtree: true }).length,
+      ),
+  ).toBe(0);
+});
+
 test("partner shortcuts share the list and participation links stay in the SPA", async ({
   page,
 }) => {
@@ -218,11 +429,37 @@ test("partner shortcuts share the list and participation links stay in the SPA",
   await expect(
     page.getByTestId("project-detail").getByTestId("project-status"),
   ).toHaveAttribute("data-status", "ready");
-  await expect(page.getByTestId("partner-person")).toBeVisible();
+  const person = page.getByTestId("partner-person");
+  await expect(person).toBeVisible();
+  await expect(person).toHaveAttribute("aria-expanded", "false");
+  await sampleDisclosureMotion(person, "open");
+  await expect(person).toHaveAttribute("aria-expanded", "true");
+  await sampleDisclosureMotion(person, "close");
+  await expect(person).toHaveAttribute("aria-expanded", "false");
+  await reverseDisclosureMotion(person);
+  await expect(person).toHaveAttribute("aria-expanded", "false");
+  await expect(
+    person.locator("..").locator("..").locator("[data-slot=collapsible-panel]"),
+  ).toHaveCount(0);
+  await person.press("Enter");
+  await expect(person).toHaveAttribute("aria-expanded", "true");
   await page.getByTestId("people-search").fill("zzzz");
   await expect(page.getByTestId("partner-person")).toHaveCount(0);
   await page.getByTestId("manage-tab").click();
-  await expect(page.getByTestId("manage-invitations")).toBeVisible();
+  const invitations = page.getByTestId("manage-invitations");
+  await expect(invitations).toBeVisible();
+  await expect(invitations).toHaveAttribute("aria-expanded", "false");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await invitations.press("Enter");
+  await expect(invitations).toHaveAttribute("aria-expanded", "true");
+  expect(
+    await invitations
+      .locator("..")
+      .locator("..")
+      .evaluate((section) => section.getAnimations({ subtree: true }).length),
+  ).toBe(0);
+  await invitations.press("Space");
+  await expect(invitations).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByTestId("add-registered")).toHaveCount(0);
   await expect(page.getByTestId("manage-organizers")).toHaveCount(0);
   await page.reload();
@@ -343,6 +580,54 @@ test("Group Organizers separate assignments from eligible members and refresh bo
   }
   await expectCount(1);
   await expect(candidates).toHaveCount(0);
+  const addOrganizer = page.getByTestId("add-organizer");
+  await manage.evaluate(async (button) => {
+    await Promise.all(
+      button
+        .closest("section")!
+        .getAnimations({ subtree: true })
+        .map((animation) => animation.finished),
+    );
+  });
+  await addOrganizer.focus();
+  await expect(addOrganizer).toBeFocused();
+  await manage.evaluate(async (button) => {
+    if (!(button instanceof HTMLButtonElement))
+      throw new Error("Missing management disclosure button");
+    const section = button.closest("section");
+    if (!section) throw new Error("Missing disclosure section");
+    const started = new Promise<void>((resolve) => {
+      section.addEventListener("transitionrun", () => resolve(), { once: true });
+    });
+    button.click();
+    await started;
+    for (const animation of section.getAnimations({ subtree: true }))
+      animation.pause();
+  });
+  try {
+    await expect(manage).toHaveAttribute("aria-expanded", "false");
+    await expect(addOrganizer).toBeAttached();
+    await expect(addOrganizer).not.toBeFocused();
+    await addOrganizer.evaluate((button) => {
+      if (!(button instanceof HTMLElement))
+        throw new Error("Missing organizer action element");
+      button.focus();
+    });
+    await expect(addOrganizer).not.toBeFocused();
+    await manage.focus();
+    await page.keyboard.press("Tab");
+    await expect(addOrganizer).not.toBeFocused();
+  } finally {
+    await manage.evaluate((button) => {
+      button
+        .closest("section")
+        ?.getAnimations({ subtree: true })
+        .forEach((animation) => animation.play());
+    });
+  }
+  await manage.click();
+  await expect(manage).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByTestId("add-organizer")).toBeVisible();
   await page.getByTestId("add-organizer").click();
   await expect(candidates).toHaveCount(1);
   await expect(candidates.getByRole("button")).toHaveCount(1);
@@ -384,6 +669,13 @@ test("register panels retarget an interrupted close and respect keyboard and red
   const sort = page.getByTestId("register-sort");
   const fields = page.getByTestId("register-fields");
   const panel = page.getByTestId("register-panel");
+  // The sort button is server-rendered; results arrive after register hydration.
+  await expect(
+    page
+      .getByTestId("projects-index")
+      .locator("[data-project-id]:visible")
+      .first(),
+  ).toBeVisible();
   await sort.press("Enter");
   await expect(panel).toBeVisible();
   expect(await panel.evaluate((node) => node.getAnimations().length)).toBe(0);
@@ -635,13 +927,28 @@ test("panel selection follows the workspace while People links are one-off inten
     .filter({ visible: true });
   const manageTab = projectPanel.getByTestId("manage-tab");
   await page.goto(projectHref);
-  const open = page.getByTestId("shell-panel-open");
-  if (await open.isVisible()) await open.click();
+  await expect(page.getByTestId("project-panel")).toBeAttached();
+  await page.getByTestId("shell-panel-open").click();
   await manageTab.click();
   await expect(manageTab).toHaveAttribute("aria-selected", "true");
   expect(new URL(page.url()).searchParams.has("panel")).toBe(false);
+  await page.addInitScript(() => {
+    document.addEventListener("transitionrun", (event) => {
+      if (
+        event.target instanceof HTMLElement &&
+        event.target.matches('[data-shell-region="panel"]')
+      ) {
+        event.target.dataset.restoredWithMotion = "true";
+      }
+    });
+  });
   await page.reload();
   await expect(manageTab).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("complementary")).toHaveCount(1);
+  await expect(page.getByRole("complementary")).not.toHaveAttribute(
+    "data-restored-with-motion",
+    "true",
+  );
 
   await page.goto("/app/settings");
   await expect(page.getByTestId("project-panel")).toHaveCount(0);
@@ -684,4 +991,218 @@ test("panel selection follows the workspace while People links are one-off inten
     .click();
   await expect(page).toHaveURL(new URL(projectHref, page.url()).href);
   await expect(manageTab).toHaveAttribute("aria-selected", "true");
+});
+
+const partnerRoster = {
+  organizationNames: { partner: "Partner" },
+  participations: [
+    { id: "person", displayName: "Example", email: null, country: "FR" },
+  ],
+  invitations: [],
+  registrationLinks: [],
+  organizerCount: null,
+  organizers: null,
+  projectArchived: false,
+};
+
+async function panelGeometry(page: Page) {
+  return Promise.all([
+    page.getByTestId("shell-panel-close").boundingBox(),
+    page.getByTestId("shell-panel-expand").boundingBox(),
+    page
+      .getByTestId("project-panel-skeleton")
+      .or(page.getByTestId("project-panel").getByRole("tablist"))
+      .boundingBox(),
+  ]);
+}
+
+for (const relationship of ["hosted", "partner"] as const) {
+  test(`Project panel loading: ${relationship} tabs stay usable before the roster arrives`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const project = Promise.withResolvers<void>();
+    const roster = Promise.withResolvers<void>();
+    const hosted = relationship === "hosted";
+    if (!hosted) {
+      await mockPartnerProject(page);
+      await page.route("**/api/rpc/duplicateReviews/list", (route) =>
+        route.fulfill({ json: { json: [] } }),
+      );
+    }
+    await page.route("**/api/rpc/projects/get", async (route) => {
+      await project.promise;
+      if (!hosted) return route.fallback();
+      const body = await (await route.fetch()).json();
+      body.json.archived = true;
+      body.json.status = "archived";
+      await route.fulfill({ json: body });
+    });
+    await page.route(
+      `**/api/rpc/participations/${hosted ? "listHostedReport" : "listPartnership"}`,
+      async (route) => {
+        await roster.promise;
+        if (hosted) return route.continue();
+        await route.fulfill({ json: { json: partnerRoster } });
+      },
+    );
+    try {
+      let href = "/app/projects/partner-project";
+      if (hosted) {
+        await page.goto("/app/projects");
+        href = (await page
+          .getByTestId("project-list-row")
+          .and(page.locator('[data-scope="hosted"]'))
+          .first()
+          .getAttribute("href"))!;
+      }
+      await page.goto(`${href}?panel=people`);
+      const panel = page.getByTestId("project-panel");
+      await expect(page.getByTestId("project-panel-skeleton")).toBeVisible();
+      await expect(panel).toHaveCount(0);
+      await expect(
+        page.getByTestId(/^(hosted|partner)-(people|management)-skeleton$/),
+      ).toHaveCount(0);
+      // Let the People shortcut finish opening while Project data is still held.
+      await page
+        .locator('[data-shell-panel="workspace"]')
+        .evaluate(async (node) => {
+          await Promise.all(
+            node.getAnimations().map((animation) => animation.finished),
+          );
+        });
+      const initial = await panelGeometry(page);
+      project.resolve();
+      const people = panel.getByTestId("people-tab");
+      const manage = panel.getByTestId("manage-tab");
+      await expect(people).toHaveAttribute("aria-selected", "true");
+      expect(await panelGeometry(page)).toEqual(initial);
+      await expect(people.locator("[data-count]")).toHaveCount(1);
+      await expect(manage.locator("[data-count]")).toHaveCount(hosted ? 1 : 0);
+      const loading = panel
+        .getByRole("tabpanel")
+        .getByTestId(`${relationship}-people-skeleton`);
+      await expect(loading).toBeVisible();
+      const tabPositions = () =>
+        panel
+          .getByRole("tab")
+          .evaluateAll((tabs) =>
+            tabs.map((tab) => tab.getBoundingClientRect().toJSON()),
+          );
+      const positions = await tabPositions();
+      await manage.click();
+      await expect(manage).toHaveAttribute("aria-selected", "true");
+      await expect(loading).toBeHidden();
+      if (hosted) {
+        await expect(panel.getByTestId("project-archive-notice")).toBeVisible();
+        await expect(panel.getByTestId("setup-links")).toBeVisible();
+        await expect(panel.getByTestId("assign-partner")).toHaveCount(0);
+      } else {
+        await expect(
+          panel.getByTestId("partner-management-skeleton"),
+        ).toBeVisible();
+      }
+      await people.click();
+      await expect(loading).toBeVisible();
+      roster.resolve();
+      await expect(panel.getByTestId("people-search")).toBeVisible();
+      expect(await panelGeometry(page)).toEqual(initial);
+      expect(await tabPositions()).toEqual(positions);
+    } finally {
+      project.resolve();
+      roster.resolve();
+    }
+  });
+}
+
+test("Project panel loading: local retry and failed refresh retain same-record work", async ({
+  page,
+}) => {
+  await mockPartnerProject(page);
+  await page.route("**/api/rpc/duplicateReviews/list", (route) =>
+    route.fulfill({ json: { json: [] } }),
+  );
+  let fail = true;
+  const roster = "**/api/rpc/participations/listPartnership";
+  await page.route(roster, (route) =>
+    !fail
+      ? route.fulfill({ json: { json: partnerRoster } })
+      : route.fulfill({ status: 503 }),
+  );
+  await page.goto("/app/projects/partner-project?panel=people");
+  const panel = page.getByTestId("project-panel");
+  const retry = panel
+    .getByRole("tabpanel")
+    .getByRole("alert")
+    .getByRole("button");
+  await expect(retry).toBeVisible();
+  await panel.getByTestId("manage-tab").click();
+  await expect(panel.getByTestId("manage-tab")).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(retry).toBeVisible();
+  fail = false;
+  await retry.click();
+  await expect(panel.getByTestId("manage-invitations")).toBeVisible();
+  await panel.getByTestId("people-tab").click();
+  const person = panel.getByTestId("partner-person");
+  await person.click();
+  fail = true;
+  await page.clock.setFixedTime(new Date(Date.now() + 60_000));
+  await page.route("**/api/rpc/projects/get", (route) =>
+    route.fulfill({ status: 503 }),
+  );
+  const failed = [roster, "**/api/rpc/projects/get"].map((url) =>
+    page.waitForResponse(url),
+  );
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange", { bubbles: true })),
+  );
+  for (const response of await Promise.all(failed))
+    expect(response.status()).toBe(503);
+  await expect(panel.getByRole("alert")).toHaveCount(2);
+  await expect(person).toHaveAttribute("aria-expanded", "true");
+  await expect(panel.getByTestId("people-tab")).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+});
+
+test("Project panel loading: a late Partner roster cannot replace a Hosted selection", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockPartnerProject(page);
+  const roster = Promise.withResolvers<void>();
+  const url = "**/api/rpc/participations/listPartnership";
+  await page.route(url, async (route) => {
+    await roster.promise;
+    await route.fulfill({ json: { json: partnerRoster } });
+  });
+  try {
+    const pending = page.waitForRequest(url);
+    await page.goto("/app/projects/partner-project?panel=people");
+    const request = await pending;
+    await page.unroute("**/api/rpc/projects/get");
+    const row = page
+      .getByTestId("project-list-row")
+      .and(page.locator('[data-scope="hosted"]'))
+      .first();
+    const id = (await row.getAttribute("href"))!.split("/").at(-1)!;
+    await row.click();
+    const panel = page.locator("[data-project-panel]:visible");
+    await expect(panel).toHaveAttribute("data-project-id", id);
+    await expect(panel.getByTestId("people-search")).toBeVisible();
+    roster.resolve();
+    // Switching records can cancel the old query before its response arrives.
+    await (await request.response())?.finished();
+    await expect(panel).toHaveAttribute("data-project-id", id);
+    await expect(panel.getByTestId("partner-person")).toHaveCount(0);
+    await expect(
+      panel.getByTestId("manage-tab").locator("[data-count]"),
+    ).toHaveCount(1);
+  } finally {
+    roster.resolve();
+  }
 });

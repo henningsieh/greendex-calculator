@@ -11,16 +11,18 @@ export function renderWithMessages(
   ui: ReactElement,
   options?: Omit<RenderOptions, "wrapper"> & {
     locale?: LanguageCode;
+    messages?: Record<string, unknown>;
   },
 ) {
-  const { locale = "en-GB", ...renderOptions } = options ?? {};
+  const { locale = "en-GB", messages: fixture, ...renderOptions } = options ?? {};
   return render(ui, {
     ...renderOptions,
     wrapper: ({ children }) => (
       <NextIntlClientProvider
         locale={locale}
         messages={
-          locale === "de" ? german : locale === "sl" ? slovenian : messages
+          fixture ??
+          (locale === "de" ? german : locale === "sl" ? slovenian : messages)
         }
       >
         {children}

@@ -23,7 +23,10 @@ import {
   UnderlineTabsTab,
 } from "@/ui-sdk/underline-tabs";
 
-import { ProjectPanelSkeleton } from "./project-panel-skeleton";
+import {
+  ProjectPanelSkeleton,
+  projectTabListClass,
+} from "./project-panel-skeleton";
 
 const preference = panelSelectionPreference("project");
 
@@ -63,7 +66,7 @@ function ProjectPanelForRecord({ id }: { id: string }) {
       data-project-id={project?.id}
       className="mx-auto max-w-3xl text-sm wrap-anywhere"
     >
-      {query?.isError ? (
+      {query?.isLoadingError ? (
         <LoadError query={query} />
       ) : !project ? (
         <ProjectPanelSkeleton />
@@ -77,17 +80,9 @@ function ProjectPanelForRecord({ id }: { id: string }) {
           }}
           data-testid="project-panel"
         >
-          <h3 className="pb-2 text-base font-semibold tracking-tight">
-            {project.name}
-          </h3>
-          {project.archived && (
-            <p className="pb-2 text-xs text-muted-foreground">
-              {t("workspace.archiveReadOnly")}
-            </p>
-          )}
           <UnderlineTabsList
             aria-label={project.name}
-            className="mb-4 [&>button]:inline-flex [&>button]:min-w-0 [&>button]:items-center [&>button]:justify-center [&>button]:gap-1.5 [&>button]:px-2 [&>button]:text-xs [&>button]:whitespace-normal"
+            className={`${projectTabListClass} [&>button]:inline-flex [&>button]:min-w-0 [&>button]:items-center [&>button]:justify-center [&>button]:gap-1.5 [&>button]:px-2 [&>button]:text-xs [&>button]:whitespace-normal`}
           >
             {panels.map((panel) => {
               const label = panel.label(project);
@@ -112,6 +107,14 @@ function ProjectPanelForRecord({ id }: { id: string }) {
               );
             })}
           </UnderlineTabsList>
+          {project.archived && (
+            <p
+              data-testid="project-archive-notice"
+              className="pb-2 text-xs text-muted-foreground"
+            >
+              {t("workspace.archiveReadOnly")}
+            </p>
+          )}
           {panels.map((panel) => (
             <UnderlineTabsPanel
               key={panel.id}
@@ -121,6 +124,7 @@ function ProjectPanelForRecord({ id }: { id: string }) {
               {panel.render(project)}
             </UnderlineTabsPanel>
           ))}
+          {query?.isRefetchError && <LoadError query={query} />}
         </UnderlineTabs>
       )}
     </div>

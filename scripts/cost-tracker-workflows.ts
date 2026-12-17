@@ -7,6 +7,7 @@ import {
 import { paymentTransitions } from "../apps/cost-tracker/src/features/claims/payment-interaction";
 import { projectTransitions } from "../apps/cost-tracker/src/features/projects/project-lifecycle";
 import { PROJECT_STATUSES } from "../apps/cost-tracker/src/features/projects/types";
+import { settingsTransitions } from "../apps/cost-tracker/src/features/user-settings/settings-interaction";
 
 const guards = {
   payoutAccount: "Payout Account selected",
@@ -16,6 +17,8 @@ const guards = {
   paymentConfirmationReady:
     "approved amount available or correction reason supplied",
   settled: "all Project Partnerships settled",
+  settingsAvailable:
+    "save not pending, language ready, discard confirmed if dirty",
 };
 
 function diagram(
@@ -61,6 +64,10 @@ function projectStatusProjection() {
 }
 
 const documents = {
+  "settings-interaction.generated.md": diagram(
+    "Settings interaction",
+    settingsTransitions,
+  ),
   "claim-lifecycle.generated.md": diagram(
     "Claim lifecycle",
     Object.entries(claimTransitions).map(([event, { from, to, guard }]) => ({

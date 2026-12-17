@@ -1,45 +1,169 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useTranslations } from "@greendex/i18n/client";
+import { useParams, useSelectedLayoutSegment } from "next/navigation";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
-import { PanelOpenTrigger } from "@/features/shell/components/panel-controls";
+import { useProject } from "@/features/participations/components/spa/workspace-data";
+import {
+  PanelControls,
+  PanelOpenTrigger,
+  type PanelLabelKeys,
+} from "@/features/shell/components/panel-controls";
 import { SidePanel } from "@/features/shell/components/side-panel";
-import { usePathname } from "@/lib/i18n/routing";
+import { readBrowserPreference } from "@/lib/ui-preferences/browser";
+import {
+  shellPanelPreference,
+  isWorkspaceDestination,
+  type WorkspaceDestination,
+  type ShellPanelState,
+} from "@/lib/ui-preferences/definitions";
 
-export function ShellWorkArea({
-  children,
-  context,
-  panel,
-  workspaceTitle,
-  workspaceControls,
-}: {
+const projectLabels: PanelLabelKeys = {
+  close: "panel.projectClose",
+  expand: "panel.projectExpand",
+  resize: "panel.projectResize",
+  restore: "panel.projectRestore",
+};
+
+type WorkAreaProps = {
   children: ReactNode;
   context: ReactNode;
   panel: ReactNode;
   workspaceTitle: string;
-  workspaceControls: ReactNode;
+  panelStates: Record<WorkspaceDestination, ShellPanelState>;
+  availability: { projects: boolean; claims: boolean; partners: boolean };
+};
+
+export function ShellWorkArea(props: WorkAreaProps) {
+  const destination = useSelectedLayoutSegment();
+  const params = useParams();
+  const id =
+    destination === "projects" &&
+    props.availability.projects &&
+    typeof params.id === "string"
+      ? params.id
+      : null;
+  const [selection, setSelection] = useState<{ id: string; name: string } | null>(
+    null,
+  );
+  return (
+    <>
+      {id && <ProjectName id={id} onName={setSelection} />}
+      <WorkArea
+        {...props}
+        projectName={selection?.id === id ? selection.name : undefined}
+      />
+    </>
+  );
+}
+
+function ProjectName({
+  id,
+  onName,
+}: {
+  id: string;
+  onName: (project: { id: string; name: string } | null) => void;
 }) {
-  const settings = usePathname() === "/app/settings";
+  const project = useProject(id)?.data;
+  useEffect(() => {
+    onName(project?.id === id ? { id, name: project.name } : null);
+  }, [id, project, onName]);
+  return null;
+}
+
+function WorkArea({
+  children,
+  context,
+  panel,
+  workspaceTitle,
+  panelStates,
+  availability,
+  projectName,
+}: WorkAreaProps & { projectName?: string }) {
+  const destination = useSelectedLayoutSegment();
+  const t = useTranslations("shell");
+  const settings = destination === "settings";
+  const workspace = isWorkspaceDestination(destination) ? destination : null;
+  const hasWorkspacePanel = workspace !== null && availability[workspace];
+  const areaRef = useRef<HTMLDivElement>(null);
+  const isProject = workspace === "projects";
+  const label = isProject
+    ? projectName
+      ? t("panel.projectNamed", { name: projectName })
+      : t("panel.project")
+    : workspace === "claims"
+      ? t("nav.claimReviews")
+      : workspace === "partners"
+        ? t("nav.partnerOrganizations")
+        : workspaceTitle;
+  const openerLabel = t("panel.contextualAction", {
+    action: t(isProject ? "panel.projectOpen" : "panel.open"),
+    context: label,
+  });
+  const initial = panelStates[workspace ?? "projects"];
+  const controls = isProject ? (
+    <PanelControls
+      key={workspace}
+      state={initial}
+      labels={projectLabels}
+      context={label}
+    />
+  ) : (
+    <PanelControls key={workspace} state={initial} context={label} />
+  );
+
+  useLayoutEffect(() => {
+    const root = areaRef.current;
+    if (!root) return;
+    delete root.dataset.panelMotion;
+    if (!workspace) return;
+    const state = readBrowserPreference(shellPanelPreference(workspace));
+    root.dataset.panel = state.open ? "open" : "closed";
+    root.dataset.panelExpanded = state.expanded ? "true" : "false";
+    root.style.setProperty("--panel-width", `${state.width}px`);
+    // Next can retain an inactive Settings editor inside the work region.
+    const controls = root.querySelector(":scope > [data-shell-panel]");
+    const expand = controls?.querySelector<HTMLElement>("[data-panel-expand]");
+    expand?.setAttribute("aria-expanded", String(state.expanded));
+    const expandLabel = state.expanded
+      ? expand?.dataset.restoreLabel
+      : expand?.dataset.expandLabel;
+    if (expandLabel) expand?.setAttribute("aria-label", expandLabel);
+    controls
+      ?.querySelector<HTMLElement>("[data-panel-edge]")
+      ?.setAttribute("aria-valuenow", String(state.width));
+  }, [workspace, t]);
 
   return (
-    <div className="relative flex min-w-0 flex-1">
-      {context}
+    <div
+      ref={areaRef}
+      data-shell="workspace"
+      data-workspace-destination={workspace ?? undefined}
+      data-panel={hasWorkspacePanel && initial.open ? "open" : "closed"}
+      data-panel-expanded={
+        hasWorkspacePanel && initial.expanded ? "true" : "false"
+      }
+      style={{ "--panel-width": `${initial.width}px` } as React.CSSProperties}
+      className="relative flex min-w-0 flex-1 overflow-clip"
+    >
+      {workspace && !hasWorkspacePanel ? null : context}
       <main
         data-shell-region="work"
-        data-work={settings ? undefined : "region"}
+        data-work={hasWorkspacePanel ? "region" : undefined}
         className={`relative min-w-0 flex-1 ${settings ? "overflow-hidden" : "overflow-y-auto"}`}
       >
         {children}
-        {!settings && <PanelOpenTrigger />}
+        {hasWorkspacePanel && <PanelOpenTrigger label={openerLabel} />}
       </main>
-      {settings ? (
-        panel
-      ) : (
-        <SidePanel
-          scope="workspace"
-          title={workspaceTitle}
-          controls={workspaceControls}
-        >
+      {hasWorkspacePanel && (
+        <SidePanel scope="workspace" label={label} controls={controls}>
           {panel}
         </SidePanel>
       )}
