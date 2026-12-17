@@ -1,15 +1,18 @@
 // @vitest-environment node
 
+import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   hasOrganizationMembership: vi.fn(),
+  getSession: vi.fn(),
   listMemberships: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/session", () => ({
   hasOrganizationMembership: mocks.hasOrganizationMembership,
+  getSession: mocks.getSession,
 }));
 vi.mock("@/lib/orpc/orpc", () => ({
   orpc: {
@@ -39,3 +42,18 @@ it("leaves Organization recovery in place without an active Membership", async (
 
   expect(mocks.listMemberships).not.toHaveBeenCalled();
 });
+
+it.each([ORGANIZATION_ROLES.ProjectCoordinator, ORGANIZATION_ROLES.Participant])(
+  "renders no Organization staff management for %s",
+  async (role) => {
+    mocks.hasOrganizationMembership.mockResolvedValue(true);
+    mocks.getSession.mockResolvedValue({
+      session: { activeOrganizationId: "org-a" },
+    });
+    mocks.listMemberships.mockResolvedValue([
+      { id: "org-a", name: "Alpha", role },
+    ]);
+
+    await expect(OrganizationDestination()).resolves.toBeNull();
+  },
+);

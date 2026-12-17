@@ -1,6 +1,7 @@
 import "server-only";
 import { OrganizationWorkspace } from "@/features/organizations/components/spa/organization-workspace";
 import { resolveStaffOrganizationContext } from "@/features/organizations/staff-eligibility";
+import { canManageStaffInvitations } from "@/features/organizations/staff-invitation-policy";
 import {
   staffInvitationsOptions,
   staffMembersOptions,
@@ -31,7 +32,8 @@ export async function OrganizationDestination() {
   const active = memberships.find(
     ({ id }) => id === context.activeOrganizationId,
   );
-  if (!active) return null;
+  // Match the legacy Organization pages, which only serve Owners and Admins.
+  if (!active || !canManageStaffInvitations(active.role)) return null;
 
   const queryClient = getQueryClient();
   await Promise.all([
@@ -51,7 +53,7 @@ export async function OrganizationDestination() {
       <OrganizationWorkspace
         activeOrganizationId={context.activeOrganizationId}
         membershipRole={active.role}
-        organizations={context.showSwitcher ? memberships : [active]}
+        organizations={memberships}
       />
     </HydrateClient>
   );

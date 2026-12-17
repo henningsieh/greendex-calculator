@@ -17,8 +17,7 @@ import {
   UnderlineTabsTab,
 } from "@/ui-sdk/underline-tabs";
 
-const sections = ["settings", "team"] as const;
-type Section = (typeof sections)[number];
+type Section = "settings" | "team";
 
 export function OrganizationWorkspace({
   activeOrganizationId,
@@ -58,7 +57,7 @@ export function OrganizationWorkspace({
         <UnderlineTabs
           value={section}
           onValueChange={(value) => {
-            if (sections.includes(value as Section)) setSection(value as Section);
+            if (value === "settings" || value === "team") setSection(value);
           }}
         >
           <UnderlineTabsList

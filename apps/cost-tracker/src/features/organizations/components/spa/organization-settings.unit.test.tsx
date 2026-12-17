@@ -7,6 +7,10 @@ import { beforeAll, beforeEach, expect, it, vi } from "vitest";
 
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
 import type { OrganizationSettingsValues } from "@/features/organizations/types";
+import {
+  ORGANIZATION_NAME_MAX_LENGTH,
+  ORGANIZATION_NAME_MIN_LENGTH,
+} from "@/features/organizations/validation-schemas";
 
 const mocks = vi.hoisted(() => ({
   getSettings: vi.fn(),
@@ -156,18 +160,19 @@ it("keeps edits after a failed save and allows retry", async () => {
   });
 });
 
-it.each(["", "a", "a".repeat(101)])(
-  "rejects an invalid name at the field without saving (%j)",
-  async (name) => {
-    const user = userEvent.setup();
-    renderSettings();
-    const input = await screen.findByTestId("spa-organization-name");
-    await user.clear(input);
-    if (name) await user.type(input, name);
-    await user.click(screen.getByTestId("spa-save-organization-settings"));
+it.each([
+  "",
+  "a".repeat(ORGANIZATION_NAME_MIN_LENGTH - 1),
+  "a".repeat(ORGANIZATION_NAME_MAX_LENGTH + 1),
+])("rejects an invalid name at the field without saving (%j)", async (name) => {
+  const user = userEvent.setup();
+  renderSettings();
+  const input = await screen.findByTestId("spa-organization-name");
+  await user.clear(input);
+  if (name) await user.type(input, name);
+  await user.click(screen.getByTestId("spa-save-organization-settings"));
 
-    expect(input).toHaveAttribute("aria-invalid", "true");
-    expect(input).toHaveFocus();
-    expect(mocks.updateSettings).not.toHaveBeenCalled();
-  },
-);
+  expect(input).toHaveAttribute("aria-invalid", "true");
+  expect(input).toHaveFocus();
+  expect(mocks.updateSettings).not.toHaveBeenCalled();
+});

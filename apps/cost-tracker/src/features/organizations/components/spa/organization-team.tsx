@@ -104,9 +104,15 @@ export function OrganizationTeam({
     <div className="grid gap-5" data-testid="spa-organization-team">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold">{t("team.membersTitle")}</h2>
+          <h2 className="text-base font-semibold">
+            {t(tab === "members" ? "team.membersTitle" : "team.pendingTitle")}
+          </h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            {t("team.membersDescription")}
+            {t(
+              tab === "members"
+                ? "team.membersDescription"
+                : "team.pendingDescription",
+            )}
           </p>
         </div>
         <StaffInviteAction membershipRole={membershipRole} />
@@ -179,15 +185,7 @@ export function OrganizationTeam({
 
         <UnderlineTabsPanel value="invitations">
           {tab === "invitations" && (
-            <section className="grid gap-3">
-              <div>
-                <h3 className="text-base font-semibold">
-                  {t("team.pendingTitle")}
-                </h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {t("team.pendingDescription")}
-                </p>
-              </div>
+            <>
               {invitationRows.length === 0 ? (
                 <EmptyState
                   icon={<MailQuestionIcon aria-hidden />}
@@ -253,7 +251,7 @@ export function OrganizationTeam({
                   })}
                 </ul>
               )}
-            </section>
+            </>
           )}
         </UnderlineTabsPanel>
       </UnderlineTabs>
