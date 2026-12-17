@@ -753,6 +753,12 @@ for (const { id, path, noOptionalPanes } of nonProjectDestinations) {
         await expect(context).toHaveCount(0);
       } else {
         await expect(destination).toHaveAttribute("aria-current", "page");
+        if (id === "organization") {
+          await expect(page.getByTestId("spa-organization")).toBeVisible();
+          await expect(
+            page.getByTestId("spa-organization-settings"),
+          ).toBeVisible();
+        }
       }
       await expect(context.getByTestId("project-list-row")).toHaveCount(0);
       await expect(projectPanel).toHaveCount(0);

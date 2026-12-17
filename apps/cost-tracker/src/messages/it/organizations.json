@@ -17,6 +17,10 @@
       }
     },
     "page": {
+      "title": "Organizzazione",
+      "settingsTitle": "Impostazioni",
+      "teamTitle": "Team",
+      "sections": "Sezioni dell’organizzazione",
       "settingsDescription": "Gestisci le impostazioni dell’organizzazione attiva.",
       "teamDescription": "Gestisci il personale e gli inviti in sospeso per l’organizzazione attiva."
     },

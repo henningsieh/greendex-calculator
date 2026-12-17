@@ -17,6 +17,10 @@
       }
     },
     "page": {
+      "title": "Organizacija",
+      "settingsTitle": "Nastavitve",
+      "teamTitle": "Ekipa",
+      "sections": "Razdelki organizacije",
       "settingsDescription": "Upravljajte nastavitve aktivne organizacije.",
       "teamDescription": "Upravljajte zaposlene in čakajoča povabila za aktivno organizacijo."
     },

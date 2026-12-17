@@ -1,0 +1,173 @@
+import type { EUCountryCode } from "@greendex/config/eu-countries";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Suspense } from "react";
+import { beforeAll, beforeEach, expect, it, vi } from "vitest";
+
+import { renderWithMessages as render } from "@/__tests__/render-with-messages";
+import type { OrganizationSettingsValues } from "@/features/organizations/types";
+
+const mocks = vi.hoisted(() => ({
+  getSettings: vi.fn(),
+  updateSettings: vi.fn(),
+  notify: vi.fn(),
+  refresh: vi.fn(),
+}));
+
+vi.mock("@/features/shell/components/notifications", () => ({
+  useNotifications: () => ({ show: mocks.notify }),
+}));
+vi.mock("@/lib/i18n/routing", () => ({
+  useRouter: () => ({ refresh: mocks.refresh }),
+}));
+vi.mock("@/lib/orpc/orpc", () => ({
+  orpcQuery: {
+    organizations: {
+      getSettings: {
+        queryOptions: () => ({
+          queryKey: ["spa-organization-settings"],
+          queryFn: async () => mocks.getSettings(),
+          initialData: () => mocks.getSettings(),
+        }),
+      },
+      updateSettings: {
+        mutationOptions: (options: object) => ({
+          mutationKey: ["spa-update-organization-settings"],
+          mutationFn: (input: unknown) => mocks.updateSettings(input),
+          ...options,
+        }),
+      },
+    },
+  },
+}));
+
+import { OrganizationSettings } from "@/features/organizations/components/spa/organization-settings";
+
+beforeAll(() => {
+  HTMLElement.prototype.showPopover = function () {
+    this.style.display = "block";
+  };
+  HTMLElement.prototype.hidePopover = function () {
+    this.style.display = "none";
+  };
+  Element.prototype.getAnimations = () => [];
+  Element.prototype.scrollIntoView = () => {};
+  Element.prototype.getClientRects = () => {
+    const rects = [new DOMRect(0, 0, 100, 30)];
+    return Object.assign(rects, {
+      item: (index: number) => rects[index] ?? null,
+    });
+  };
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+});
+
+function renderSettings() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={client}>
+      <Suspense fallback={null}>
+        <OrganizationSettings />
+      </Suspense>
+    </QueryClientProvider>,
+  );
+}
+
+async function selectCountry(
+  user: ReturnType<typeof userEvent.setup>,
+  code: EUCountryCode,
+) {
+  await user.click(screen.getByTestId("spa-organization-country"));
+  await user.click(await screen.findByTestId(`spa-country-option-${code}`));
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.getSettings.mockReturnValue({
+    id: "org-a",
+    name: "Original organization",
+    country: "DE",
+  });
+  mocks.updateSettings.mockImplementation(
+    async (values: OrganizationSettingsValues) => {
+      mocks.getSettings.mockReturnValue({ id: "org-a", ...values });
+      return { success: true };
+    },
+  );
+});
+
+it("saves trimmed settings and refreshes the active Organization", async () => {
+  const user = userEvent.setup();
+  renderSettings();
+  const input = await screen.findByTestId("spa-organization-name");
+  const save = screen.getByTestId("spa-save-organization-settings");
+
+  expect(input).toHaveValue("Original organization");
+  expect(save).toBeDisabled();
+  await user.clear(input);
+  await user.type(input, "  Renamed organization  ");
+  await selectCountry(user, "FR");
+  await user.click(save);
+
+  await waitFor(() => {
+    expect(mocks.updateSettings).toHaveBeenCalledExactlyOnceWith({
+      name: "Renamed organization",
+      country: "FR",
+    });
+    expect(mocks.refresh).toHaveBeenCalledOnce();
+    expect(mocks.notify).toHaveBeenCalledOnce();
+    expect(input).toHaveValue("Renamed organization");
+    expect(save).toBeDisabled();
+  });
+});
+
+it("keeps edits after a failed save and allows retry", async () => {
+  mocks.updateSettings.mockRejectedValueOnce(new Error("network unavailable"));
+  const user = userEvent.setup();
+  renderSettings();
+  const input = await screen.findByTestId("spa-organization-name");
+  const save = screen.getByTestId("spa-save-organization-settings");
+
+  await user.clear(input);
+  await user.type(input, "Renamed organization");
+  await user.click(save);
+  await waitFor(() => {
+    expect(mocks.notify).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "error" }),
+    );
+    expect(save).toBeEnabled();
+  });
+  expect(input).toHaveValue("Renamed organization");
+
+  await user.click(save);
+  await waitFor(() => {
+    expect(mocks.updateSettings).toHaveBeenCalledTimes(2);
+    expect(mocks.notify).toHaveBeenCalledTimes(2);
+    expect(save).toBeDisabled();
+  });
+});
+
+it.each(["", "a", "a".repeat(101)])(
+  "rejects an invalid name at the field without saving (%j)",
+  async (name) => {
+    const user = userEvent.setup();
+    renderSettings();
+    const input = await screen.findByTestId("spa-organization-name");
+    await user.clear(input);
+    if (name) await user.type(input, name);
+    await user.click(screen.getByTestId("spa-save-organization-settings"));
+
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveFocus();
+    expect(mocks.updateSettings).not.toHaveBeenCalled();
+  },
+);

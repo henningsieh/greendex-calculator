@@ -1,0 +1,58 @@
+import "server-only";
+import { OrganizationWorkspace } from "@/features/organizations/components/spa/organization-workspace";
+import { resolveStaffOrganizationContext } from "@/features/organizations/staff-eligibility";
+import {
+  staffInvitationsOptions,
+  staffMembersOptions,
+} from "@/features/organizations/staff-query-options";
+import { orpc, orpcQuery } from "@/lib/orpc/orpc";
+import { getSession, hasOrganizationMembership } from "@/lib/session";
+import {
+  getQueryClient,
+  HydrateClient,
+  swallowPrefetchError,
+} from "@/lib/tanstack-react-query/hydration";
+
+export async function OrganizationDestination() {
+  // Keep direct entry consistent with the legacy route: Organization recovery
+  // owns the no-Membership state, so this destination renders no scoped data.
+  if (!(await hasOrganizationMembership())) return null;
+
+  const [session, memberships] = await Promise.all([
+    getSession(),
+    orpc.organizations.listMemberships(),
+  ]);
+  const context = resolveStaffOrganizationContext({
+    memberships,
+    activeOrganizationId: session?.session.activeOrganizationId ?? null,
+  });
+  if (context.status !== "ready") return null;
+
+  const active = memberships.find(
+    ({ id }) => id === context.activeOrganizationId,
+  );
+  if (!active) return null;
+
+  const queryClient = getQueryClient();
+  await Promise.all([
+    queryClient
+      .query(
+        orpcQuery.organizations.getSettings.queryOptions({
+          meta: { costTrackerORPC: true },
+        }),
+      )
+      .catch(swallowPrefetchError),
+    queryClient.query(staffMembersOptions).catch(swallowPrefetchError),
+    queryClient.query(staffInvitationsOptions).catch(swallowPrefetchError),
+  ]);
+
+  return (
+    <HydrateClient client={queryClient}>
+      <OrganizationWorkspace
+        activeOrganizationId={context.activeOrganizationId}
+        membershipRole={active.role}
+        organizations={context.showSwitcher ? memberships : [active]}
+      />
+    </HydrateClient>
+  );
+}

@@ -17,6 +17,10 @@
       }
     },
     "page": {
+      "title": "Organización",
+      "settingsTitle": "Configuración",
+      "teamTitle": "Equipo",
+      "sections": "Secciones de la organización",
       "settingsDescription": "Gestiona los ajustes de la organización activa.",
       "teamDescription": "Gestiona el personal y las invitaciones pendientes de la organización activa."
     },

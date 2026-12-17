@@ -1,0 +1,242 @@
+import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeAll, beforeEach, expect, it, vi } from "vitest";
+
+import { renderWithMessages as render } from "@/__tests__/render-with-messages";
+import { ConfirmationProvider } from "@/features/shell/components/confirmation-provider";
+
+const mocks = vi.hoisted(() => ({
+  cancelInvitation: vi.fn(),
+  inviteMember: vi.fn(),
+  notify: vi.fn(),
+  invitationSent: false,
+}));
+
+vi.mock("@/features/shell/components/notifications", () => ({
+  useNotifications: () => ({ show: mocks.notify }),
+}));
+vi.mock("@/lib/i18n/routing", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
+vi.mock("@/lib/orpc/orpc", () => ({
+  orpc: {
+    organizations: { cancelInvitation: mocks.cancelInvitation },
+  },
+  orpcQuery: {
+    organizations: {
+      listMembers: {
+        queryOptions: () => ({
+          queryKey: ["spa-organizations", "listMembers"],
+          queryFn: async () => ({
+            members: [
+              {
+                id: "member-1",
+                userId: "owner-1",
+                name: "Staff Owner",
+                email: "owner@example.org",
+                role: ORGANIZATION_ROLES.OrganizationOwner,
+                createdAt: "2026-01-01T00:00:00.000Z",
+              },
+              {
+                id: "member-2",
+                userId: "hybrid-1",
+                name: "Hybrid Admin",
+                email: "hybrid@example.org",
+                role: `${ORGANIZATION_ROLES.OrganizationAdmin},${ORGANIZATION_ROLES.Participant}`,
+                createdAt: "2026-01-02T00:00:00.000Z",
+              },
+            ],
+          }),
+        }),
+      },
+      listPendingInvitations: {
+        queryOptions: () => ({
+          queryKey: ["spa-organizations", "listPendingInvitations"],
+          queryFn: async () => ({
+            invitations: [
+              {
+                id: "invitation-1",
+                email: "pending@example.org",
+                role: ORGANIZATION_ROLES.OrganizationAdmin,
+                expiresAt: "2026-02-01T00:00:00.000Z",
+                createdAt: "2026-01-03T00:00:00.000Z",
+              },
+              ...(mocks.invitationSent
+                ? [
+                    {
+                      id: "invitation-2",
+                      email: "new@example.org",
+                      role: ORGANIZATION_ROLES.OrganizationOwner,
+                      expiresAt: "2026-02-01T00:00:00.000Z",
+                      createdAt: "2026-01-04T00:00:00.000Z",
+                    },
+                  ]
+                : []),
+            ],
+          }),
+        }),
+      },
+      inviteMember: {
+        mutationOptions: (options: object) => ({
+          mutationKey: ["spa-invite-organization-member"],
+          mutationFn: (input: unknown) => mocks.inviteMember(input),
+          ...options,
+        }),
+      },
+    },
+  },
+}));
+
+import { OrganizationTeam } from "@/features/organizations/components/spa/organization-team";
+
+beforeAll(() => {
+  HTMLElement.prototype.showPopover = function () {
+    this.style.display = "block";
+  };
+  HTMLElement.prototype.hidePopover = function () {
+    this.style.display = "none";
+  };
+  Element.prototype.getAnimations = () => [];
+  Element.prototype.scrollIntoView = () => {};
+  Element.prototype.getClientRects = () => {
+    const rects = [new DOMRect(0, 0, 100, 30)];
+    return Object.assign(rects, {
+      item: (index: number) => rects[index] ?? null,
+    });
+  };
+});
+
+function renderTeam(membershipRole = ORGANIZATION_ROLES.OrganizationOwner) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={client}>
+      <ConfirmationProvider>
+        <OrganizationTeam membershipRole={membershipRole} />
+      </ConfirmationProvider>
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.invitationSent = false;
+  mocks.cancelInvitation.mockResolvedValue({ success: true });
+  mocks.inviteMember.mockImplementation(async () => {
+    mocks.invitationSent = true;
+    return {
+      invitationId: "invitation-2",
+      email: "new@example.org",
+      role: ORGANIZATION_ROLES.OrganizationOwner,
+    };
+  });
+});
+
+it("lists combined roles and cancels an invitation only after confirmation", async () => {
+  const user = userEvent.setup();
+  renderTeam();
+
+  expect(await screen.findByTestId("spa-staff-member-member-1")).toBeVisible();
+  expect(
+    within(screen.getByTestId("spa-staff-member-member-2")).getByTestId(
+      "spa-staff-role-participant",
+    ),
+  ).toHaveAttribute("data-role", "participant");
+  expect(screen.getByTestId("spa-staff-invitation-count")).toHaveAttribute(
+    "data-count",
+    "1",
+  );
+
+  await user.click(screen.getByTestId("spa-staff-tab-invitations"));
+  const cancel = await screen.findByTestId(
+    "spa-cancel-staff-invitation-invitation-1",
+  );
+  await user.click(cancel);
+  const dialog = await screen.findByRole("dialog");
+  expect(mocks.cancelInvitation).not.toHaveBeenCalled();
+  await user.click(within(dialog).getByTestId("confirm-dialog-execute"));
+
+  await waitFor(() => {
+    expect(mocks.cancelInvitation).toHaveBeenCalledExactlyOnceWith({
+      invitationId: "invitation-1",
+    });
+    expect(mocks.notify).toHaveBeenCalledOnce();
+  });
+});
+
+it("invites an allowed role and refreshes invitations without leaving the tab", async () => {
+  const user = userEvent.setup();
+  renderTeam();
+
+  await user.click(await screen.findByTestId("spa-staff-tab-invitations"));
+  const invitationsTab = screen.getByTestId("spa-staff-tab-invitations");
+  await user.click(screen.getByTestId("spa-open-staff-invitation"));
+  await user.type(
+    screen.getByTestId("spa-staff-invite-email"),
+    "new@example.org",
+  );
+  await user.click(screen.getByTestId("spa-staff-invite-role"));
+  await user.click(await screen.findByTestId("spa-staff-invite-role-owner"));
+  await user.click(screen.getByTestId("spa-send-staff-invitation"));
+
+  await waitFor(() => {
+    expect(screen.queryByTestId("spa-staff-invite")).not.toBeInTheDocument();
+    expect(mocks.inviteMember).toHaveBeenCalledExactlyOnceWith({
+      email: "new@example.org",
+      role: ORGANIZATION_ROLES.OrganizationOwner,
+    });
+  });
+  expect(invitationsTab).toHaveAttribute("aria-selected", "true");
+  expect(
+    await screen.findByTestId("spa-staff-invitation-invitation-2"),
+  ).toBeVisible();
+  expect(mocks.notify).toHaveBeenCalledOnce();
+});
+
+it.each([ORGANIZATION_ROLES.Participant, ORGANIZATION_ROLES.ProjectCoordinator])(
+  "does not offer invitation authority to %s",
+  async (role) => {
+    renderTeam(role);
+    expect(await screen.findByTestId("spa-staff-member-member-1")).toBeVisible();
+    expect(
+      screen.queryByTestId("spa-open-staff-invitation"),
+    ).not.toBeInTheDocument();
+  },
+);
+
+it("does not let an Admin grant Owner", async () => {
+  const user = userEvent.setup();
+  renderTeam(ORGANIZATION_ROLES.OrganizationAdmin);
+  await user.click(await screen.findByTestId("spa-open-staff-invitation"));
+  await user.click(screen.getByTestId("spa-staff-invite-role"));
+
+  expect(await screen.findByTestId("spa-staff-invite-role-admin")).toBeVisible();
+  expect(
+    screen.queryByTestId("spa-staff-invite-role-owner"),
+  ).not.toBeInTheDocument();
+});
+
+it("keeps invitation failures inline without success feedback", async () => {
+  mocks.inviteMember.mockRejectedValueOnce(new Error("network unavailable"));
+  const user = userEvent.setup();
+  renderTeam();
+  await user.click(await screen.findByTestId("spa-open-staff-invitation"));
+  await user.type(
+    screen.getByTestId("spa-staff-invite-email"),
+    "new@example.org",
+  );
+  await user.click(screen.getByTestId("spa-send-staff-invitation"));
+
+  expect(await screen.findByTestId("spa-staff-invite-error")).toHaveAttribute(
+    "role",
+    "alert",
+  );
+  expect(screen.getByTestId("spa-staff-invite")).toBeVisible();
+  expect(screen.getByTestId("spa-staff-invite-email")).toHaveValue(
+    "new@example.org",
+  );
+  expect(mocks.notify).not.toHaveBeenCalled();
+});

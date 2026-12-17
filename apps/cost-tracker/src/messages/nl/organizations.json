@@ -17,6 +17,10 @@
       }
     },
     "page": {
+      "title": "Organisatie",
+      "settingsTitle": "Instellingen",
+      "teamTitle": "Team",
+      "sections": "Organisatiesecties",
       "settingsDescription": "Beheer de instellingen van de actieve organisatie.",
       "teamDescription": "Beheer teamleden en openstaande uitnodigingen voor de actieve organisatie."
     },
