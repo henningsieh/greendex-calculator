@@ -35,7 +35,7 @@
       "title": "Antragsprüfungen",
       "description": "Von Partnern eingereichte Erstattungsanträge, die auf die Prüfung durch die Gastgeberorganisation warten.",
       "sectionTitle": "Eingereichte Erstattungsanträge",
-      "label": "Erstattungsanträge zur Prüfung",
+      "label": "Antragsprüfungen",
       "searchLabel": "Projekt oder Partner",
       "searchPlaceholder": "Nach Projekt oder Partner suchen…",
       "partnerFilter": "Partner",
@@ -78,7 +78,7 @@
         "submitted": "Zur Prüfung"
       },
       "showingCount": "{shown} von {total, plural, one {# Erstattungsantrag} other {# Erstattungsanträge}} werden angezeigt",
-      "emptyTitle": "Keine eingereichten Erstattungsanträge zur Prüfung",
+      "emptyTitle": "Keine Erstattungsanträge warten auf Prüfung",
       "emptyDescription": "Wenn ein Partner einen Erstattungsantrag einreicht, erscheint er hier zur Prüfung durch die Gastgeberorganisation.",
       "noMatchesTitle": "Keine Erstattungsanträge passen zu den Filtern",
       "noMatchesDescription": "Setze die Filter zurück, um alle Erstattungsanträge zu sehen, die auf eine Prüfung warten.",
