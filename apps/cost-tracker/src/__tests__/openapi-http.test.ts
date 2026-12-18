@@ -223,11 +223,25 @@ describe("Cost Tracker OpenAPI over real HTTP", () => {
     const spec = await response.json();
     expect(typeof spec.openapi).toBe("string");
     expect(new URL(spec.servers[0].url).origin).toBe(new URL(baseURL).origin);
+    for (const procedure of [
+      "getSettings",
+      "updateSettings",
+      "listMembers",
+      "listPendingInvitations",
+      "inviteMember",
+      "cancelInvitation",
+    ]) {
+      expect(
+        spec.paths[`/organizations/${procedure}`]?.post?.requestBody?.content?.[
+          "application/json"
+        ]?.schema?.required,
+      ).toContain("organizationId");
+    }
   });
 
   it("preserves authentication and safe credential errors", async () => {
     await expectError(
-      await post("organizations/getSettings", {}),
+      await post("organizations/getSettings", { organizationId: host }),
       401,
       "UNAUTHORIZED",
       "SESSION_REQUIRED",
@@ -250,20 +264,39 @@ describe("Cost Tracker OpenAPI over real HTTP", () => {
         where: eq(organization.id, host),
       });
     const before = await storedSettings();
-    const response = await post("organizations/getSettings", {}, cookies[0]);
+    const response = await post(
+      "organizations/getSettings",
+      { organizationId: host },
+      cookies[0],
+    );
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ id: host, country: "DE" });
     await expectError(
       await post(
         "organizations/updateSettings",
-        { name: "Changed", country: "FR" },
+        { organizationId: host, name: "Changed", country: "FR" },
         cookies[1],
       ),
       403,
       "FORBIDDEN",
     );
     expect(await storedSettings()).toEqual(before);
-    const outsider = await post("organizations/getSettings", {}, cookies[2]);
+    await expectError(
+      await post(
+        "organizations/updateSettings",
+        { organizationId: other, name: "Changed", country: "FR" },
+        cookies[0],
+      ),
+      409,
+      "CONFLICT",
+      "ORGANIZATION_CHANGED",
+    );
+    expect(await storedSettings()).toEqual(before);
+    const outsider = await post(
+      "organizations/getSettings",
+      { organizationId: other },
+      cookies[2],
+    );
     expect(outsider.status).toBe(200);
     expect(await outsider.json()).toMatchObject({ id: other, country: "FR" });
     expect(before).toMatchObject({ country: "DE" });
@@ -350,21 +383,24 @@ describe("Cost Tracker OpenAPI over real HTTP", () => {
           headers: { ...(cookie ? { cookie } : {}), origin: baseURL },
         }),
       );
-    await expect(rpc().organizations.getSettings()).rejects.toMatchObject({
+    await expect(
+      rpc().organizations.getSettings({ organizationId: host }),
+    ).rejects.toMatchObject({
       code: "UNAUTHORIZED",
       data: { reason: "SESSION_REQUIRED" },
     });
     await expect(
-      rpc(cookies[0]).organizations.getSettings(),
+      rpc(cookies[0]).organizations.getSettings({ organizationId: host }),
     ).resolves.toMatchObject({ id: host });
     await expect(
       rpc(cookies[1]).organizations.updateSettings({
+        organizationId: host,
         name: "Changed",
         country: "FR",
       }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(
-      rpc(cookies[2]).organizations.getSettings(),
+      rpc(cookies[2]).organizations.getSettings({ organizationId: other }),
     ).resolves.toMatchObject({ id: other });
   });
 
@@ -377,8 +413,8 @@ describe("Cost Tracker OpenAPI over real HTTP", () => {
     const before = await storedSettings();
     expect(before).toMatchObject({ country: "DE" });
     for (const input of [
-      { name: "Changed", country: "XX" },
-      { name: "  ", country: "FR" },
+      { organizationId: host, name: "Changed", country: "XX" },
+      { organizationId: host, name: "  ", country: "FR" },
     ]) {
       await expectError(
         await post("organizations/updateSettings", input, cookies[0]),

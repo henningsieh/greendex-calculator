@@ -6,6 +6,7 @@
     "ORGANIZATION_CREATION_DENIED_BEFORE_CREATION": "No se puede crear una organización en este momento. Revisa tus invitaciones y tu pertenencia a organizaciones antes de continuar.",
     "INVALID_CREDENTIALS": "El correo electrónico o la contraseña son incorrectos.",
     "ACTIVE_ORGANIZATION_REQUIRED": "Selecciona una organización activa antes de acceder a los datos de Cost Tracker.",
+    "ORGANIZATION_CHANGED": "La organización activa ha cambiado. Vuelve a cargar la página e inténtalo de nuevo.",
     "ORGANIZATION_MEMBERSHIP_REQUIRED": "Debes pertenecer a la organización activa.",
     "PARTICIPANT_PROFILE_REQUIRED": "Completa tu perfil de participante antes de acceder a los proyectos.",
     "PARTICIPANT_AGREEMENT_REQUIRED": "Acepta el acuerdo de participación vigente antes de acceder a los proyectos.",

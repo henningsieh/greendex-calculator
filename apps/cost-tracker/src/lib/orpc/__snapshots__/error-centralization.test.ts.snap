@@ -254,6 +254,12 @@ exports[`centralized error guardrails > pins the complete situation matrix indep
     "reason": "ORGANIZATION_MEMBERSHIP_REQUIRED",
     "status": 403,
   },
+  "organizationChanged": {
+    "code": "CONFLICT",
+    "message": "The active Organization changed. Reload the page and try again.",
+    "reason": "ORGANIZATION_CHANGED",
+    "status": 409,
+  },
   "organizationCreationDeniedBeforeCreation": {
     "code": "FORBIDDEN",
     "message": "Organization creation is unavailable. Check your invitations and Organization Memberships before continuing.",

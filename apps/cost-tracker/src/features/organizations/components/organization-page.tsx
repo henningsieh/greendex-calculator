@@ -13,7 +13,7 @@ import {
 import { OrganizationPageSection } from "@/features/organizations/components/organization-page-section";
 import { StaffInviteAction } from "@/features/organizations/components/staff-invite-action";
 import type { OrganizationPageKind } from "@/features/organizations/types";
-import { hasOrganizationMembership } from "@/lib/session";
+import { getSession, hasOrganizationMembership } from "@/lib/session";
 
 export async function OrganizationTeamPage() {
   return OrganizationPageView({ page: "team" });
@@ -27,6 +27,9 @@ async function OrganizationPageView({ page }: { page: OrganizationPageKind }) {
   // The shell can show recovery while this page still runs. Do not redirect
   // away from its creation form before an active Membership exists.
   if (!(await hasOrganizationMembership())) return null;
+  const session = await getSession();
+  const activeOrganizationId = session?.session.activeOrganizationId;
+  if (!activeOrganizationId) return null;
 
   const t = await getTranslations("organizations");
   return (
@@ -51,7 +54,9 @@ async function OrganizationPageView({ page }: { page: OrganizationPageKind }) {
                 />
               }
             >
-              <StaffInviteActionSection />
+              <StaffInviteActionSection
+                activeOrganizationId={activeOrganizationId}
+              />
             </DeferredPageActions>
           ) : undefined,
       }}
@@ -63,12 +68,24 @@ async function OrganizationPageView({ page }: { page: OrganizationPageKind }) {
         )
       }
     >
-      <OrganizationPageSection page={page} />
+      <OrganizationPageSection
+        activeOrganizationId={activeOrganizationId}
+        page={page}
+      />
     </ProtectedPageLayout>
   );
 }
 
-async function StaffInviteActionSection() {
+async function StaffInviteActionSection({
+  activeOrganizationId,
+}: {
+  activeOrganizationId: string;
+}) {
   const membershipRole = await resolveActiveMembershipRole();
-  return <StaffInviteAction membershipRole={membershipRole} />;
+  return (
+    <StaffInviteAction
+      activeOrganizationId={activeOrganizationId}
+      membershipRole={membershipRole}
+    />
+  );
 }

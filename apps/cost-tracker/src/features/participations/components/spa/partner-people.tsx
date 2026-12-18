@@ -83,6 +83,7 @@ export function PartnerPeople({
         >
           <Organizers
             partnershipId={partnershipId}
+            organizationId={query.data.entryContext.partnerOrganizationId}
             editable={editable}
             assigned={data.organizers}
           />

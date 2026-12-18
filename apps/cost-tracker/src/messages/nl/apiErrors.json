@@ -6,6 +6,7 @@
     "ORGANIZATION_CREATION_DENIED_BEFORE_CREATION": "Er kan momenteel geen organisatie worden aangemaakt. Controleer je uitnodigingen en organisatielidmaatschappen voordat je doorgaat.",
     "INVALID_CREDENTIALS": "Onjuist e-mailadres of wachtwoord.",
     "ACTIVE_ORGANIZATION_REQUIRED": "Selecteer een actieve organisatie voordat je Cost Tracker-gegevens opent.",
+    "ORGANIZATION_CHANGED": "De actieve organisatie is gewijzigd. Vernieuw de pagina en probeer het opnieuw.",
     "ORGANIZATION_MEMBERSHIP_REQUIRED": "Je moet lid zijn van de actieve organisatie.",
     "PARTICIPANT_PROFILE_REQUIRED": "Vul je deelnemersprofiel aan voordat je projecten opent.",
     "PARTICIPANT_AGREEMENT_REQUIRED": "Accepteer de huidige deelnemersovereenkomst voordat je projecten opent.",

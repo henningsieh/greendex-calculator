@@ -19,6 +19,10 @@ export const OrganizationIdSchema = createSelectSchema(organization)
   .min(1)
   .max(IDENTIFIER_MAX_LENGTH);
 
+export const OrganizationScopeInputSchema = z.object({
+  organizationId: OrganizationIdSchema,
+});
+
 export const OptionalEmptyInputSchema = z.object({}).optional();
 
 export const AcceptOrganizationInvitationInputSchema = z.object({
@@ -26,6 +30,11 @@ export const AcceptOrganizationInvitationInputSchema = z.object({
     .shape.id.min(1)
     .max(IDENTIFIER_MAX_LENGTH),
 });
+
+export const CancelOrganizationInvitationInputSchema =
+  AcceptOrganizationInvitationInputSchema.extend({
+    organizationId: OrganizationIdSchema,
+  });
 
 export const OrganizationSearchInputSchema = z.object({
   search: z.string().trim().min(1).max(128),
@@ -53,6 +62,9 @@ export const OrganizationWriteFieldsSchema = createInsertSchema(organization, {
 
 export const OrganizationSettingsInputSchema = OrganizationWriteFieldsSchema;
 
+export const UpdateOrganizationSettingsInputSchema =
+  OrganizationSettingsInputSchema.extend(OrganizationScopeInputSchema.shape);
+
 export const INVALID_ROLE_MESSAGE = "Use a defined Organization role.";
 
 export const StaffRoleSchema = z
@@ -67,6 +79,7 @@ export const NormalizedEmailSchema = z
   .pipe(z.email());
 
 export const InviteStaffInputSchema = z.object({
+  organizationId: OrganizationIdSchema,
   email: NormalizedEmailSchema,
   role: StaffRoleSchema,
 });

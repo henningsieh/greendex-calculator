@@ -17,8 +17,14 @@
       }
     },
     "page": {
+      "title": "Organisation",
+      "settingsTitle": "Einstellungen",
+      "teamTitle": "Team",
+      "sections": "Organisationsbereiche",
       "settingsDescription": "Passe die Einstellungen der aktiven Organisation an.",
-      "teamDescription": "Verwalte Teammitglieder und ausstehende Einladungen für die aktive Organisation."
+      "teamDescription": "Verwalte Teammitglieder und ausstehende Einladungen für die aktive Organisation.",
+      "restrictedTitle": "Auf Verantwortliche und Verwaltende beschränkt",
+      "restrictedDescription": "Nur Verantwortliche und Verwaltende können die Einstellungen und das Team der aktiven Organisation verwalten. Wende dich an eine verantwortliche oder verwaltende Person, wenn du Zugriff benötigst."
     },
     "loading": {
       "label": "Organisation wird geladen",
@@ -39,6 +45,7 @@
       "pendingDescription": "Storniere eine Einladung, um sie vor der Annahme zu widerrufen.",
       "noPending": "Keine ausstehenden Einladungen.",
       "noRole": "Keine Rolle",
+      "unverifiedRow": "Die Angaben zu diesem Eintrag sind ausgeblendet, bis er für die angezeigte Organisation überprüft werden kann.",
       "cancel": "Stornieren",
       "columns": {
         "name": "Name",

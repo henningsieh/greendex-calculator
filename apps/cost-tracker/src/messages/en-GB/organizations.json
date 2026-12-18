@@ -17,8 +17,14 @@
       }
     },
     "page": {
+      "title": "Organization",
+      "settingsTitle": "Settings",
+      "teamTitle": "Team",
+      "sections": "Organization sections",
       "settingsDescription": "Manage settings for the active Organization.",
-      "teamDescription": "Manage staff members and pending invitations for the active Organization."
+      "teamDescription": "Manage staff members and pending invitations for the active Organization.",
+      "restrictedTitle": "Restricted to owners and admins",
+      "restrictedDescription": "Only owners and admins can manage the settings and team of the active Organization. Ask an owner or admin if you need access."
     },
     "loading": {
       "label": "Loading Organization",
@@ -39,6 +45,7 @@
       "pendingDescription": "Cancel an invitation to revoke it before it is accepted.",
       "noPending": "No pending invitations.",
       "noRole": "No role",
+      "unverifiedRow": "Details for this entry are hidden until it can be verified for the displayed Organization.",
       "cancel": "Cancel",
       "columns": {
         "name": "Name",

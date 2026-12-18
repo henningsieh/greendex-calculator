@@ -17,8 +17,14 @@
       }
     },
     "page": {
+      "title": "Organisatie",
+      "settingsTitle": "Instellingen",
+      "teamTitle": "Team",
+      "sections": "Organisatiesecties",
       "settingsDescription": "Beheer de instellingen van de actieve organisatie.",
-      "teamDescription": "Beheer teamleden en openstaande uitnodigingen voor de actieve organisatie."
+      "teamDescription": "Beheer teamleden en openstaande uitnodigingen voor de actieve organisatie.",
+      "restrictedTitle": "Alleen voor Eigenaren en Beheerders",
+      "restrictedDescription": "Alleen Eigenaren en Beheerders kunnen de instellingen en het team van de actieve organisatie beheren. Vraag een Eigenaar of Beheerder om toegang als je die nodig hebt."
     },
     "loading": {
       "label": "Organisatie laden",
@@ -39,6 +45,7 @@
       "pendingDescription": "Annuleer een uitnodiging om die in te trekken voordat ze is geaccepteerd.",
       "noPending": "Geen openstaande uitnodigingen.",
       "noRole": "Geen rol",
+      "unverifiedRow": "De details van dit item blijven verborgen totdat het kan worden geverifieerd voor de weergegeven organisatie.",
       "cancel": "Annuleren",
       "columns": {
         "name": "Naam",

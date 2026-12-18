@@ -92,16 +92,21 @@ describe("active Organization settings", () => {
   it.each(cases)(
     "persists $scenario for the active Organization only",
     async ({ name, country }) => {
-      expect(await client.getSettings()).toEqual(initial);
+      expect(await client.getSettings({ organizationId: initial.id })).toEqual(
+        initial,
+      );
       const response = await postSettings({
         name: `  ${name}  `,
         country,
-        organizationId: other.id,
+        organizationId: initial.id,
         slug: "not-an-editable-field",
       });
       expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({ success: true });
-      expect(await client.getSettings()).toEqual({
+      expect(await response.json()).toEqual({
+        success: true,
+        organizationId: initial.id,
+      });
+      expect(await client.getSettings({ organizationId: initial.id })).toEqual({
         id: initial.id,
         name,
         country,
@@ -123,10 +128,15 @@ describe("active Organization settings", () => {
   ])(
     "rejects invalid input without changing either setting: %j",
     async (input) => {
-      const response = await postSettings(input);
+      const response = await postSettings({
+        ...input,
+        organizationId: initial.id,
+      });
       expect(response.status).toBe(400);
       expect(await response.json()).toMatchObject({ code: "BAD_REQUEST" });
-      expect(await client.getSettings()).toEqual(initial);
+      expect(await client.getSettings({ organizationId: initial.id })).toEqual(
+        initial,
+      );
     },
   );
 
@@ -136,21 +146,94 @@ describe("active Organization settings", () => {
       user: { id: "owner-id" },
     });
     await expect(
-      client.updateSettings({ name: "Renamed", country: "FR" }),
+      client.updateSettings({
+        organizationId: initial.id,
+        name: "Renamed",
+        country: "FR",
+      }),
     ).rejects.toMatchObject({
       code: "BAD_REQUEST",
       data: { reason: "ACTIVE_ORGANIZATION_REQUIRED" },
     });
-    expect(await client.getSettings()).toEqual(initial);
+    expect(await client.getSettings({ organizationId: initial.id })).toEqual(
+      initial,
+    );
+  });
+
+  it("requires the displayed Organization identifier", async () => {
+    const response = await postSettings({ name: "Renamed", country: "FR" });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      code: "BAD_REQUEST",
+      data: { reason: "INVALID_INPUT" },
+    });
+    expect(mocks.updateOrganization).not.toHaveBeenCalled();
+    expect(await client.getSettings({ organizationId: initial.id })).toEqual(
+      initial,
+    );
+  });
+
+  it("requires the displayed Organization identifier on reads", async () => {
+    await expect(client.getSettings({} as never)).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      data: { reason: "INVALID_INPUT" },
+    });
+    expect(mocks.getFullOrganization).not.toHaveBeenCalled();
+  });
+
+  it("rejects reading settings for another Organization", async () => {
+    await expect(
+      client.getSettings({ organizationId: other.id }),
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: "The active Organization changed. Reload the page and try again.",
+      data: { reason: "ORGANIZATION_CHANGED" },
+    });
+    expect(mocks.getFullOrganization).not.toHaveBeenCalled();
+  });
+
+  it("rejects a settings write for another Organization before writing", async () => {
+    await expect(
+      client.updateSettings({
+        organizationId: other.id,
+        name: "Renamed",
+        country: "FR",
+      }),
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: "The active Organization changed. Reload the page and try again.",
+      data: { reason: "ORGANIZATION_CHANGED" },
+    });
+    const response = await postSettings({
+      organizationId: other.id,
+      name: "Renamed",
+      country: "FR",
+    });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({
+      code: "CONFLICT",
+      data: { reason: "ORGANIZATION_CHANGED" },
+    });
+    expect(mocks.updateOrganization).not.toHaveBeenCalled();
+    expect(await client.getSettings({ organizationId: initial.id })).toEqual(
+      initial,
+    );
+    expect(organizations.get(other.id)).toEqual(other);
   });
 
   it("preserves both settings when Better Auth refuses the update", async () => {
     mocks.updateOrganization.mockRejectedValueOnce(
       new APIError("FORBIDDEN", { message: "Not permitted" }),
     );
-    const response = await postSettings({ name: "Renamed", country: "FR" });
+    const response = await postSettings({
+      organizationId: initial.id,
+      name: "Renamed",
+      country: "FR",
+    });
     expect(response.status).toBe(403);
     expect(await response.json()).toMatchObject({ code: "FORBIDDEN" });
-    expect(await client.getSettings()).toEqual(initial);
+    expect(await client.getSettings({ organizationId: initial.id })).toEqual(
+      initial,
+    );
   });
 });

@@ -17,8 +17,14 @@
       }
     },
     "page": {
+      "title": "Organización",
+      "settingsTitle": "Configuración",
+      "teamTitle": "Equipo",
+      "sections": "Secciones de la organización",
       "settingsDescription": "Gestiona los ajustes de la organización activa.",
-      "teamDescription": "Gestiona el personal y las invitaciones pendientes de la organización activa."
+      "teamDescription": "Gestiona el personal y las invitaciones pendientes de la organización activa.",
+      "restrictedTitle": "Solo para Responsables y Administradores",
+      "restrictedDescription": "Solo las personas con rol Responsable o Administrador/a pueden gestionar los ajustes y el equipo de la organización activa. Pide acceso a una persona responsable o administradora si lo necesitas."
     },
     "loading": {
       "label": "Cargando organización",
@@ -39,6 +45,7 @@
       "pendingDescription": "Cancela una invitación para revocarla antes de que se acepte.",
       "noPending": "No hay invitaciones pendientes.",
       "noRole": "Sin rol",
+      "unverifiedRow": "Los detalles de esta entrada están ocultos hasta que pueda verificarse para la organización mostrada.",
       "cancel": "Cancelar",
       "columns": {
         "name": "Nombre",

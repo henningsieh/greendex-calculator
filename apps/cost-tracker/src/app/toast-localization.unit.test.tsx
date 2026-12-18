@@ -209,7 +209,7 @@ it("renders structured checklist details without nesting a list in a paragraph",
 it("renders a mutation failure through the actual layouts and Toaster", async () => {
   await renderLocalizedRoute(
     <Suspense fallback={null}>
-      <OrganizationSettings />
+      <OrganizationSettings activeOrganizationId="organization" />
     </Suspense>,
   );
   fireEvent.change(await screen.findByTestId("organization-name"), {
