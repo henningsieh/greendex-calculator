@@ -2,6 +2,7 @@ import { openapi } from "@orpc/openapi";
 import { z } from "zod";
 
 import {
+  OrganizationIdSchema,
   OrganizationScopeInputSchema,
   OrganizationSettingsSchema,
   UpdateOrganizationSettingsInputSchema,
@@ -39,7 +40,9 @@ export const getSettings = authorized
 
 export const updateSettings = authorized
   .input(UpdateOrganizationSettingsInputSchema)
-  .output(z.object({ success: z.literal(true) }))
+  .output(
+    z.object({ success: z.literal(true), organizationId: OrganizationIdSchema }),
+  )
   .meta(
     openapi({
       tags: ["Organizations"],
@@ -61,7 +64,7 @@ export const updateSettings = authorized
           data: { name: input.name, country: input.country },
         },
       });
-      return { success: true };
+      return { success: true, organizationId: activeOrganizationId };
     } catch (error) {
       throw normalizeBetterAuthError(error, createSituationErrors(errors));
     }

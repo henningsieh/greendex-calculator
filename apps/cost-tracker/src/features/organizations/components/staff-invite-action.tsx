@@ -5,7 +5,10 @@ import { useTranslations } from "@greendex/i18n/client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type SyntheticEvent } from "react";
 
-import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
+import {
+  ErrorPresentation,
+  ErrorReason,
+} from "@/components/error-presentation/error-presentation";
 import { PageActionBar } from "@/components/page-action-bar";
 import type { PageActionTrigger } from "@/components/page-action-bar/types";
 import { Button } from "@/components/ui/button";
@@ -53,6 +56,10 @@ export function StaffInviteAction({
   const invite = useMutation(
     orpcQuery.organizations.inviteMember.mutationOptions({
       onSuccess: async (result) => {
+        if (result.organizationId !== activeOrganizationId) {
+          setFormError(<ErrorReason reason="ORGANIZATION_CHANGED" />);
+          return;
+        }
         setInviteOpen(false);
         setEmail("");
         setRole(ORGANIZATION_ROLES.OrganizationAdmin);

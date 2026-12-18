@@ -131,6 +131,7 @@ beforeEach(() => {
       invitationId: "invitation-3",
       email: "new@example.org",
       role: ORGANIZATION_ROLES.OrganizationAdmin,
+      organizationId: "org-1",
     };
   });
   mocks.cancelInvitation.mockResolvedValue({ success: true });

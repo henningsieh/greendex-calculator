@@ -415,6 +415,7 @@ describe("organizations staff invites", () => {
       }),
     ).resolves.toMatchObject({
       invitationId,
+      organizationId: orgId,
       role: ORGANIZATION_ROLES.OrganizationAdmin,
     });
     expect(authMocks.createInvitation).toHaveBeenCalledWith(
@@ -438,7 +439,10 @@ describe("organizations staff invites", () => {
         email: "new-owner@example.org",
         role: ORGANIZATION_ROLES.OrganizationOwner,
       }),
-    ).resolves.toMatchObject({ role: ORGANIZATION_ROLES.OrganizationOwner });
+    ).resolves.toMatchObject({
+      organizationId: orgId,
+      role: ORGANIZATION_ROLES.OrganizationOwner,
+    });
   });
 
   it.each([

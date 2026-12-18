@@ -390,6 +390,7 @@ describe("organizations staff invites (Better Auth underneath)", () => {
       role: ORGANIZATION_ROLES.OrganizationAdmin,
     });
     expect(invited).toMatchObject({
+      organizationId: created.id,
       email: memberEmail,
       role: ORGANIZATION_ROLES.OrganizationAdmin,
     });

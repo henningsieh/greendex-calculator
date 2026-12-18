@@ -4,6 +4,7 @@ import type { EUCountryCode } from "@greendex/config/eu-countries";
 import { useLocale, useTranslations } from "@greendex/i18n/client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  useIsMutating,
   useMutation,
   useQueryClient,
   useSuspenseQuery,
@@ -97,7 +98,14 @@ function SettingsForm({
     resetOptions: { keepDirtyValues: true },
   });
   const mutation = orpcQuery.organizations.updateSettings.mutationOptions({
-    onSuccess: async (_result, { name, country }) => {
+    onSuccess: async (result, { name, country }) => {
+      if (result.organizationId !== activeOrganizationId) {
+        notifications.show({
+          type: "error",
+          title: reasonText("ORGANIZATION_CHANGED"),
+        });
+        return;
+      }
       form.reset({ name, country }, { keepDirtyValues: false });
       notifications.show(t("settings.saved"));
       router.refresh();
@@ -108,9 +116,12 @@ function SettingsForm({
     },
   });
   const update = useMutation(mutation);
+  const saving =
+    useIsMutating({ mutationKey: mutation.mutationKey, exact: true }) > 0;
   const { defaultValues, errors, isDirty } = form.formState;
   const { name: nameError, country: countryError } = errors;
   const pending = update.isPending;
+  const busy = pending || saving;
   const mismatched = organization.id !== activeOrganizationId;
 
   return (
@@ -258,19 +269,19 @@ function SettingsForm({
       <Button
         type="submit"
         data-testid="spa-save-organization-settings"
-        disabled={pending || !isDirty || switchBlocked || mismatched}
+        disabled={busy || !isDirty || switchBlocked || mismatched}
         className={buttonClass}
       >
-        {pending && (
+        {busy && (
           <LoaderCircleIcon
             aria-hidden
             className="size-4 shrink-0 motion-safe:animate-spin"
           />
         )}
-        {t(pending ? "settings.saving" : "settings.save")}
+        {t(busy ? "settings.saving" : "settings.save")}
       </Button>
       <span className="sr-only" aria-live="polite">
-        {pending ? t("settings.saving") : ""}
+        {busy ? t("settings.saving") : ""}
       </span>
     </form>
   );

@@ -3,6 +3,7 @@
 import { useTranslations } from "@greendex/i18n/client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  useIsMutating,
   useMutation,
   useQueryClient,
   useSuspenseQuery,
@@ -66,7 +67,15 @@ function SettingsForm({
     defaultValues: { name: organization.name, country: organization.country },
   });
   const mutation = orpcQuery.organizations.updateSettings.mutationOptions({
-    onSuccess: async (_result, { name, country }) => {
+    onSuccess: async (result, { name, country }) => {
+      if (result.organizationId !== activeOrganizationId) {
+        toast.add({
+          description: <ErrorReason reason="ORGANIZATION_CHANGED" />,
+          title: t("saveError"),
+          type: "error",
+        });
+        return;
+      }
       form.reset({ name, country });
       toast.add({ title: t("saved"), type: "success" });
       router.refresh();
@@ -80,6 +89,9 @@ function SettingsForm({
       }),
   });
   const update = useMutation(mutation);
+  const saving =
+    useIsMutating({ mutationKey: mutation.mutationKey, exact: true }) > 0;
+  const busy = update.isPending || saving;
 
   const { defaultValues, errors, isDirty } = form.formState;
   const { name: nameError, country: countryError } = errors;
@@ -169,12 +181,10 @@ function SettingsForm({
             <Button
               data-testid="save-organization-settings"
               className="w-fit"
-              disabled={
-                update.isPending || !isDirty || switchBlocked || mismatched
-              }
+              disabled={busy || !isDirty || switchBlocked || mismatched}
               type="submit"
             >
-              {update.isPending ? t("saving") : t("save")}
+              {busy ? t("saving") : t("save")}
             </Button>
           </FieldGroup>
         </form>

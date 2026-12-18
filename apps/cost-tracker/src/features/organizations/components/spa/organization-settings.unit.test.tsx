@@ -132,7 +132,7 @@ beforeEach(() => {
         name: input.name,
         country: input.country,
       });
-      return { success: true };
+      return { success: true, organizationId: input.organizationId };
     },
   );
 });
@@ -251,7 +251,10 @@ it("disables editing and saving when fetched settings belong to another Organiza
 });
 
 it("shows refreshed settings after remounting while a save is pending", async () => {
-  const save = Promise.withResolvers<{ success: true }>();
+  const save = Promise.withResolvers<{
+    success: true;
+    organizationId: string;
+  }>();
   mocks.updateSettings.mockImplementationOnce(() => save.promise);
   const user = userEvent.setup();
   const first = renderSettings();
@@ -272,15 +275,18 @@ it("shows refreshed settings after remounting while a save is pending", async ()
     name: "Saved name",
     country: "DE",
   });
-  save.resolve({ success: true });
+  save.resolve({ success: true, organizationId: "org-a" });
   await waitFor(() => {
     expect(screen.getByTestId("spa-organization-name")).toHaveValue("Saved name");
     expect(screen.getByTestId("spa-save-organization-settings")).toBeDisabled();
   });
 });
 
-it("keeps edits made after remounting when refreshed settings arrive", async () => {
-  const save = Promise.withResolvers<{ success: true }>();
+it("keeps edits and blocks saving after remounting while a save is pending", async () => {
+  const save = Promise.withResolvers<{
+    success: true;
+    organizationId: string;
+  }>();
   mocks.updateSettings.mockImplementationOnce(() => save.promise);
   const user = userEvent.setup();
   const first = renderSettings();
@@ -296,14 +302,14 @@ it("keeps edits made after remounting when refreshed settings arrive", async () 
   expect(input).toHaveValue("Original organization");
   await user.clear(input);
   await user.type(input, "Draft name");
-  expect(screen.getByTestId("spa-save-organization-settings")).toBeEnabled();
+  expect(screen.getByTestId("spa-save-organization-settings")).toBeDisabled();
 
   mocks.getSettings.mockReturnValue({
     id: "org-a",
     name: "Saved name",
     country: "FR",
   });
-  save.resolve({ success: true });
+  save.resolve({ success: true, organizationId: "org-a" });
   await waitFor(() => {
     expect(input).toHaveValue("Draft name");
     expect(
@@ -374,3 +380,29 @@ it("surfaces an Organization mismatch rejection and keeps the edits", async () =
   expect(screen.getByTestId("spa-save-organization-settings")).toBeEnabled();
   expect(mocks.refresh).not.toHaveBeenCalled();
 });
+
+it.each([undefined, "org-b"])(
+  "shows a mismatch error instead of success when the save response echoes %s",
+  async (echo) => {
+    mocks.updateSettings.mockResolvedValueOnce({
+      success: true,
+      ...(echo === undefined ? {} : { organizationId: echo }),
+    });
+    const user = userEvent.setup();
+    renderSettings();
+    const input = await screen.findByTestId("spa-organization-name");
+    await user.clear(input);
+    await user.type(input, "Renamed organization");
+    await user.click(screen.getByTestId("spa-save-organization-settings"));
+
+    await waitFor(() => {
+      expect(mocks.notify).toHaveBeenCalledExactlyOnceWith({
+        type: "error",
+        title: messages.apiErrors.ORGANIZATION_CHANGED,
+      });
+    });
+    expect(mocks.refresh).not.toHaveBeenCalled();
+    expect(input).toHaveValue("Renamed organization");
+    expect(screen.getByTestId("spa-save-organization-settings")).toBeEnabled();
+  },
+);

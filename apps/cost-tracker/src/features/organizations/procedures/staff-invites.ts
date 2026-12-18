@@ -55,6 +55,7 @@ const InviteResultSchema = z.object({
   invitationId: z.string(),
   email: z.string(),
   role: StaffRoleSchema,
+  organizationId: z.string(),
 });
 
 type ProcedureErrors = Parameters<Parameters<typeof authorized.use>[0]>[0];
@@ -252,6 +253,7 @@ export const inviteMember = authorized
       invitationId,
       email: input.email,
       role: input.role,
+      organizationId,
     };
   });
 

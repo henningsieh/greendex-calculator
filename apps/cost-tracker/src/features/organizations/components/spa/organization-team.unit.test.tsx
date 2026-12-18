@@ -152,6 +152,7 @@ beforeEach(() => {
       invitationId: "invitation-2",
       email: "new@example.org",
       role: ORGANIZATION_ROLES.OrganizationOwner,
+      organizationId: "org-a",
     };
   });
 });
@@ -312,3 +313,36 @@ it("disables canceling fetched invitations from another Organization", async () 
   expect(mocks.cancelInvitation).not.toHaveBeenCalled();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
+
+it.each([undefined, "org-b"])(
+  "does not report success when the invitation response echoes %s",
+  async (echo) => {
+    mocks.inviteMember.mockResolvedValueOnce({
+      invitationId: "invitation-2",
+      email: "new@example.org",
+      role: ORGANIZATION_ROLES.OrganizationOwner,
+      ...(echo === undefined ? {} : { organizationId: echo }),
+    });
+    const user = userEvent.setup();
+    renderTeam();
+
+    await user.click(await screen.findByTestId("spa-open-staff-invitation"));
+    await user.type(
+      screen.getByTestId("spa-staff-invite-email"),
+      "new@example.org",
+    );
+    await user.click(screen.getByTestId("spa-staff-invite-role"));
+    await user.click(await screen.findByTestId("spa-staff-invite-role-owner"));
+    await user.click(screen.getByTestId("spa-send-staff-invitation"));
+
+    expect(await screen.findByTestId("spa-staff-invite-error")).toHaveAttribute(
+      "role",
+      "alert",
+    );
+    expect(screen.getByTestId("spa-staff-invite")).toBeVisible();
+    expect(screen.getByTestId("spa-staff-invite-email")).toHaveValue(
+      "new@example.org",
+    );
+    expect(mocks.notify).not.toHaveBeenCalled();
+  },
+);

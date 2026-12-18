@@ -31,7 +31,7 @@ import { staffInvitationsOptions } from "@/features/organizations/staff-query-op
 import type { StaffRole } from "@/features/organizations/types";
 import { useNotifications } from "@/features/shell/components/notifications";
 import { orpcQuery } from "@/lib/orpc/orpc";
-import { useApiErrorText } from "@/lib/orpc/use-api-error-text";
+import { useApiErrorText, useApiReasonText } from "@/lib/orpc/use-api-error-text";
 
 import motion from "@/ui-sdk/motion.module.css";
 
@@ -53,6 +53,7 @@ export function StaffInviteAction({
   const t = useTranslations("organizations");
   const notifications = useNotifications();
   const errorText = useApiErrorText();
+  const reasonText = useApiReasonText();
   const emailInput = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
@@ -68,6 +69,10 @@ export function StaffInviteAction({
   const invite = useMutation(
     orpcQuery.organizations.inviteMember.mutationOptions({
       onSuccess: async (result) => {
+        if (result.organizationId !== activeOrganizationId) {
+          setFormError(reasonText("ORGANIZATION_CHANGED"));
+          return;
+        }
         setOpen(false);
         setEmail("");
         setRole(ORGANIZATION_ROLES.OrganizationAdmin);

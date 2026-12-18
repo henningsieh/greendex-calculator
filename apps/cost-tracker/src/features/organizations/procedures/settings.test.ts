@@ -102,7 +102,10 @@ describe("active Organization settings", () => {
         slug: "not-an-editable-field",
       });
       expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({ success: true });
+      expect(await response.json()).toEqual({
+        success: true,
+        organizationId: initial.id,
+      });
       expect(await client.getSettings({ organizationId: initial.id })).toEqual({
         id: initial.id,
         name,

@@ -100,7 +100,7 @@ beforeEach(() => {
     }: OrganizationSettingsValues & { organizationId: string }) => {
       expect(organizationId).toBe("org-id");
       stored = { name, country };
-      return { success: true };
+      return { success: true, organizationId };
     },
   );
 });
