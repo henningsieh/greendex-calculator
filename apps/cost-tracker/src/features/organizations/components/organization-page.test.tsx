@@ -11,6 +11,7 @@ import { messages } from "@/__tests__/i18n";
 
 const mocks = vi.hoisted(() => ({
   membership: vi.fn(),
+  session: vi.fn(),
   membershipRole: vi.fn(),
   members: vi.fn(),
   invitations: vi.fn(),
@@ -23,6 +24,7 @@ vi.mock("@greendex/i18n/server", async () => ({
 }));
 vi.mock("@/lib/session", () => ({
   hasOrganizationMembership: mocks.membership,
+  getSession: mocks.session,
 }));
 vi.mock("@/features/organizations/access", () => ({
   resolveActiveMembershipRole: mocks.membershipRole,
@@ -132,6 +134,9 @@ function stream(Page: typeof OrganizationPage) {
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.membership.mockResolvedValue(true);
+  mocks.session.mockResolvedValue({
+    session: { activeOrganizationId: "org-1" },
+  });
   // Use the application's serializer on both sides of HydrateClient.
   mocks.getQueryClient.mockReturnValue(createQueryClient());
 });

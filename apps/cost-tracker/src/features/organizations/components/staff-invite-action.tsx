@@ -33,8 +33,10 @@ import type { StaffRole } from "@/features/organizations/types";
 import { orpcQuery } from "@/lib/orpc/orpc";
 
 export function StaffInviteAction({
+  activeOrganizationId,
   membershipRole,
 }: {
+  activeOrganizationId: string;
   membershipRole: string | undefined;
 }) {
   const queryClient = useQueryClient();
@@ -81,7 +83,7 @@ export function StaffInviteAction({
   function sendInvite(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     if (availableRoles.includes(role) && !invite.isPending)
-      invite.mutate({ email, role });
+      invite.mutate({ organizationId: activeOrganizationId, email, role });
   }
 
   return (

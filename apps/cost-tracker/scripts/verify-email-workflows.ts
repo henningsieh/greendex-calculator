@@ -699,6 +699,7 @@ export async function verifyEmailWorkflows(
                 ).id
               : (
                   await owner.rpc().organizations.inviteMember({
+                    organizationId: seed.organizationId,
                     email: recipient,
                     role: ORGANIZATION_ROLES.OrganizationAdmin,
                   })

@@ -36,6 +36,11 @@ export const situationCatalog = {
     reason: "ACTIVE_ORGANIZATION_REQUIRED",
     message: "Select an active Organization before accessing Cost Tracker data.",
   },
+  organizationChanged: {
+    code: "CONFLICT",
+    reason: "ORGANIZATION_CHANGED",
+    message: "The active Organization changed. Reload the page and try again.",
+  },
   notMember: {
     code: "FORBIDDEN",
     reason: "ORGANIZATION_MEMBERSHIP_REQUIRED",

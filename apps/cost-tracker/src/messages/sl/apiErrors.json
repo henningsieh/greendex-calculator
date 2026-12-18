@@ -6,6 +6,7 @@
     "ORGANIZATION_CREATION_DENIED_BEFORE_CREATION": "Ustvarjanje organizacije trenutno ni na voljo. Pred nadaljevanjem preverite svoja povabila in članstva v organizacijah.",
     "INVALID_CREDENTIALS": "Napačen e-poštni naslov ali geslo.",
     "ACTIVE_ORGANIZATION_REQUIRED": "Pred dostopom do podatkov Cost Tracker izberite aktivno organizacijo.",
+    "ORGANIZATION_CHANGED": "Aktivna organizacija se je spremenila. Ponovno naložite stran in poskusite znova.",
     "ORGANIZATION_MEMBERSHIP_REQUIRED": "Biti morate član aktivne organizacije.",
     "PARTICIPANT_PROFILE_REQUIRED": "Pred dostopom do projektov dopolnite svoj profil udeleženca.",
     "PARTICIPANT_AGREEMENT_REQUIRED": "Pred dostopom do projektov sprejmite veljavni sporazum o udeležbi.",

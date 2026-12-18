@@ -219,6 +219,7 @@ describe("organizations staff invites (Better Auth underneath)", () => {
       ).rejects.toMatchObject({ statusCode: 400 });
       await expect(
         ownerClient.organizations.inviteMember({
+          organizationId: created.id,
           email: targetEmail,
           role: role as typeof ORGANIZATION_ROLES.OrganizationAdmin,
         }),
@@ -384,6 +385,7 @@ describe("organizations staff invites (Better Auth underneath)", () => {
 
     const memberEmail = SEED_ADMIN_EMAIL;
     const invited = await ownerClient.organizations.inviteMember({
+      organizationId: created.id,
       email: memberEmail,
       role: ORGANIZATION_ROLES.OrganizationAdmin,
     });
@@ -452,6 +454,7 @@ describe("organizations staff invites (Better Auth underneath)", () => {
 
     const cancelledEmail = uniqueEmail("cancelled");
     const cancelled = await ownerClient.organizations.inviteMember({
+      organizationId: created.id,
       email: cancelledEmail,
       role: ORGANIZATION_ROLES.OrganizationAdmin,
     });
@@ -482,6 +485,7 @@ describe("organizations staff invites (Better Auth underneath)", () => {
 
     const expiredEmail = uniqueEmail("expired");
     const expiredInvite = await ownerClient.organizations.inviteMember({
+      organizationId: created.id,
       email: expiredEmail,
       role: ORGANIZATION_ROLES.OrganizationAdmin,
     });
@@ -630,6 +634,7 @@ describe("organizations staff invites (Better Auth underneath)", () => {
       context: async () => ({ headers: ownerHeaders }),
     });
     const adminInvite = await ownerClient.organizations.inviteMember({
+      organizationId: created.id,
       email: adminEmail,
       role: ORGANIZATION_ROLES.OrganizationAdmin,
     });
@@ -644,6 +649,7 @@ describe("organizations staff invites (Better Auth underneath)", () => {
     });
     const targetEmail = uniqueEmail("target");
     const targetInvite = await adminClient.organizations.inviteMember({
+      organizationId: created.id,
       email: targetEmail,
       role: ORGANIZATION_ROLES.OrganizationAdmin,
     });
@@ -651,10 +657,34 @@ describe("organizations staff invites (Better Auth underneath)", () => {
 
     await expect(
       adminClient.organizations.inviteMember({
+        organizationId: created.id,
         email: uniqueEmail("escalation"),
         role: ORGANIZATION_ROLES.OrganizationOwner,
       }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    const refusedEmail = uniqueEmail("wrong-organization");
+    await expect(
+      adminClient.organizations.inviteMember({
+        organizationId: randomUUID(),
+        email: refusedEmail,
+        role: ORGANIZATION_ROLES.OrganizationAdmin,
+      }),
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      data: { reason: "ORGANIZATION_CHANGED" },
+    });
+    expect(
+      await db
+        .select({ id: invitation.id })
+        .from(invitation)
+        .where(
+          and(
+            eq(invitation.organizationId, created.id),
+            eq(invitation.email, refusedEmail),
+          ),
+        ),
+    ).toEqual([]);
 
     const [stored] = await db
       .select({ role: member.role })

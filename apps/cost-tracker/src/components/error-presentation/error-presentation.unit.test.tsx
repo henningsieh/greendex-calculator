@@ -65,6 +65,10 @@ describe("shared localized error presentation", () => {
     [errors.setupLinkUsed(), "Dieser Einrichtungslink wurde bereits verwendet."],
     [errors.setupLinkDisabled(), "Dieser Einrichtungslink ist deaktiviert."],
     [
+      errors.organizationChanged(),
+      "Die aktive Organisation hat sich geändert. Lade die Seite neu und versuche es erneut.",
+    ],
+    [
       errors.unauthenticated(),
       "Deine Sitzung fehlt oder ist abgelaufen. Melde dich an, um fortzufahren.",
     ],

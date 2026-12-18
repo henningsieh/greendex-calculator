@@ -255,6 +255,7 @@ describe("organizations staff invites", () => {
     session(memberId);
     await expect(
       client.organizations.inviteMember({
+        organizationId: orgId,
         email: "new-member@example.org",
         role: ORGANIZATION_ROLES.OrganizationAdmin,
       }),
@@ -263,11 +264,44 @@ describe("organizations staff invites", () => {
     session(adminId);
     await expect(
       client.organizations.inviteMember({
+        organizationId: orgId,
         email: "new-owner@example.org",
         role: ORGANIZATION_ROLES.OrganizationOwner,
       }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
     expect(authMocks.createInvitation).not.toHaveBeenCalled();
+  });
+
+  it("requires the displayed Organization identifier on an invitation", async () => {
+    session(ownerId);
+    const before = authMocks.createInvitation.mock.calls.length;
+    await expect(
+      client.organizations.inviteMember({
+        email: "target@example.org",
+        role: ORGANIZATION_ROLES.OrganizationAdmin,
+      } as never),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      data: { reason: "INVALID_INPUT" },
+    });
+    expect(authMocks.createInvitation).toHaveBeenCalledTimes(before);
+  });
+
+  it("rejects inviting into another Organization before calling Better Auth", async () => {
+    session(ownerId);
+    const before = authMocks.createInvitation.mock.calls.length;
+    await expect(
+      client.organizations.inviteMember({
+        organizationId: randomUUID(),
+        email: "target@example.org",
+        role: ORGANIZATION_ROLES.OrganizationAdmin,
+      }),
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: "The active Organization changed. Reload the page and try again.",
+      data: { reason: "ORGANIZATION_CHANGED" },
+    });
+    expect(authMocks.createInvitation).toHaveBeenCalledTimes(before);
   });
 
   it("rejects coordinator and participant roles even for owners", async () => {
@@ -279,6 +313,7 @@ describe("organizations staff invites", () => {
     ]) {
       await expect(
         client.organizations.inviteMember({
+          organizationId: orgId,
           email: "staff-target@example.org",
           role: role as typeof ORGANIZATION_ROLES.OrganizationAdmin,
         }),
@@ -297,7 +332,11 @@ describe("organizations staff invites", () => {
       session(ownerId);
       const before = authMocks.createInvitation.mock.calls.length;
       await expect(
-        client.organizations.inviteMember({ email: "target@example.org", role }),
+        client.organizations.inviteMember({
+          organizationId: orgId,
+          email: "target@example.org",
+          role,
+        }),
       ).rejects.toEqual(
         expect.objectContaining({
           code: "BAD_REQUEST",
@@ -318,6 +357,7 @@ describe("organizations staff invites", () => {
     session(adminId);
     await expect(
       client.organizations.inviteMember({
+        organizationId: orgId,
         email: "New-Admin@Example.org",
         role: ORGANIZATION_ROLES.OrganizationAdmin,
       }),
@@ -342,6 +382,7 @@ describe("organizations staff invites", () => {
     session(ownerId);
     await expect(
       client.organizations.inviteMember({
+        organizationId: orgId,
         email: "new-owner@example.org",
         role: ORGANIZATION_ROLES.OrganizationOwner,
       }),
@@ -386,6 +427,7 @@ describe("organizations staff invites", () => {
       );
       await expect(
         client.organizations.inviteMember({
+          organizationId: orgId,
           email: "target@example.org",
           role: ORGANIZATION_ROLES.OrganizationAdmin,
         }),
@@ -407,6 +449,7 @@ describe("organizations staff invites", () => {
     );
     await expect(
       client.organizations.inviteMember({
+        organizationId: orgId,
         email: "target@example.org",
         role: ORGANIZATION_ROLES.OrganizationAdmin,
       }),
@@ -418,6 +461,7 @@ describe("organizations staff invites", () => {
     authMocks.createInvitation.mockRejectedValueOnce(new Error("private"));
     await expect(
       client.organizations.inviteMember({
+        organizationId: orgId,
         email: "target@example.org",
         role: ORGANIZATION_ROLES.OrganizationAdmin,
       }),

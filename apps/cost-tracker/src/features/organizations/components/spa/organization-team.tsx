@@ -61,8 +61,10 @@ function RolePills({
 }
 
 export function OrganizationTeam({
+  activeOrganizationId,
   membershipRole,
 }: {
+  activeOrganizationId: string;
   membershipRole: string | undefined;
 }) {
   const queryClient = useQueryClient();
@@ -137,7 +139,10 @@ export function OrganizationTeam({
               </StatusPill>
             </UnderlineTabsTab>
           </UnderlineTabsList>
-          <StaffInviteAction membershipRole={membershipRole} />
+          <StaffInviteAction
+            activeOrganizationId={activeOrganizationId}
+            membershipRole={membershipRole}
+          />
         </div>
 
         <UnderlineTabsPanel value="members">

@@ -10,7 +10,16 @@ vi.mock("@/features/organizations/components/spa/organization-settings", () => (
   ),
 }));
 vi.mock("@/features/organizations/components/spa/organization-team", () => ({
-  OrganizationTeam: () => <div data-testid="spa-organization-team-content" />,
+  OrganizationTeam: ({
+    activeOrganizationId,
+  }: {
+    activeOrganizationId: string;
+  }) => (
+    <div
+      data-testid="spa-organization-team-content"
+      data-organization-id={activeOrganizationId}
+    />
+  ),
 }));
 vi.mock("@/features/organizations/components/spa/organization-switcher", () => ({
   OrganizationSwitcher: () => <div data-testid="spa-organization-switcher" />,
@@ -48,7 +57,10 @@ it("shows Settings first and switches to Team without changing destinations", as
   await user.click(teamTab);
 
   expect(teamTab).toHaveAttribute("aria-selected", "true");
-  expect(screen.getByTestId("spa-organization-team-content")).toBeVisible();
+  expect(screen.getByTestId("spa-organization-team-content")).toHaveAttribute(
+    "data-organization-id",
+    "org-a",
+  );
   expect(
     screen.queryByTestId("spa-organization-settings-content"),
   ).not.toBeInTheDocument();

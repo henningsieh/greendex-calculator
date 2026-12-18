@@ -46,7 +46,9 @@ export async function OrganizationDestination() {
   }
 
   const queryClient = getQueryClient();
-  await Promise.all([
+  // Pending queries dehydrate into the destination; each section suspends
+  // independently instead of delaying the workspace shell.
+  void Promise.all([
     queryClient
       .query(
         orpcQuery.organizations.getSettings.queryOptions({

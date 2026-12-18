@@ -90,7 +90,10 @@ export function OrganizationWorkspace({
           <UnderlineTabsPanel value="team">
             {section === "team" && (
               <AsyncRegion fallback={<OrganizationTeamShapeSkeleton />}>
-                <OrganizationTeam membershipRole={membershipRole} />
+                <OrganizationTeam
+                  activeOrganizationId={activeOrganizationId}
+                  membershipRole={membershipRole}
+                />
               </AsyncRegion>
             )}
           </UnderlineTabsPanel>

@@ -1,16 +1,19 @@
 import type { EUCountryCode } from "@greendex/config/eu-countries";
+import { ORPCError } from "@orpc/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Suspense } from "react";
 import { beforeAll, beforeEach, expect, it, vi } from "vitest";
 
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
+import { organizationSwitchKey } from "@/features/organizations/organization-switch";
 import type { OrganizationSettingsValues } from "@/features/organizations/types";
 import {
   ORGANIZATION_NAME_MAX_LENGTH,
   ORGANIZATION_NAME_MIN_LENGTH,
 } from "@/features/organizations/validation-schemas";
+import messages from "@/messages/en-GB";
 
 const mocks = vi.hoisted(() => ({
   getSettings: vi.fn(),
@@ -73,17 +76,31 @@ beforeAll(() => {
   );
 });
 
-function renderSettings() {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+function createSettingsClient() {
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 60_000 } },
   });
-  return render(
+}
+
+function renderSettings(client = createSettingsClient()) {
+  const view = render(
     <QueryClientProvider client={client}>
       <Suspense fallback={null}>
         <OrganizationSettings />
       </Suspense>
     </QueryClientProvider>,
   );
+  return { client, ...view };
+}
+
+function holdOrganizationSwitch(client: QueryClient) {
+  const gate = Promise.withResolvers<void>();
+  const mutation = client.getMutationCache().build(client, {
+    mutationKey: organizationSwitchKey,
+    mutationFn: () => gate.promise,
+  });
+  const done = mutation.execute(undefined);
+  return { gate, done };
 }
 
 async function selectCountry(
@@ -102,8 +119,12 @@ beforeEach(() => {
     country: "DE",
   });
   mocks.updateSettings.mockImplementation(
-    async (values: OrganizationSettingsValues) => {
-      mocks.getSettings.mockReturnValue({ id: "org-a", ...values });
+    async (input: OrganizationSettingsValues & { organizationId: string }) => {
+      mocks.getSettings.mockReturnValue({
+        id: "org-a",
+        name: input.name,
+        country: input.country,
+      });
       return { success: true };
     },
   );
@@ -124,6 +145,7 @@ it("saves trimmed settings and refreshes the active Organization", async () => {
 
   await waitFor(() => {
     expect(mocks.updateSettings).toHaveBeenCalledExactlyOnceWith({
+      organizationId: "org-a",
       name: "Renamed organization",
       country: "FR",
     });
@@ -192,4 +214,129 @@ it.each([
   expect(input).toHaveAttribute("aria-invalid", "true");
   expect(input).toHaveFocus();
   expect(mocks.updateSettings).not.toHaveBeenCalled();
+});
+
+it("shows refreshed settings after remounting while a save is pending", async () => {
+  const save = Promise.withResolvers<{ success: true }>();
+  mocks.updateSettings.mockImplementationOnce(() => save.promise);
+  const user = userEvent.setup();
+  const first = renderSettings();
+  const input = await screen.findByTestId("spa-organization-name");
+  await user.clear(input);
+  await user.type(input, "Saved name");
+  await user.click(screen.getByTestId("spa-save-organization-settings"));
+  expect(mocks.updateSettings).toHaveBeenCalledOnce();
+  first.unmount();
+
+  renderSettings(first.client);
+  expect(await screen.findByTestId("spa-organization-name")).toHaveValue(
+    "Original organization",
+  );
+
+  mocks.getSettings.mockReturnValue({
+    id: "org-a",
+    name: "Saved name",
+    country: "DE",
+  });
+  save.resolve({ success: true });
+  await waitFor(() => {
+    expect(screen.getByTestId("spa-organization-name")).toHaveValue("Saved name");
+    expect(screen.getByTestId("spa-save-organization-settings")).toBeDisabled();
+  });
+});
+
+it("keeps edits made after remounting when refreshed settings arrive", async () => {
+  const save = Promise.withResolvers<{ success: true }>();
+  mocks.updateSettings.mockImplementationOnce(() => save.promise);
+  const user = userEvent.setup();
+  const first = renderSettings();
+  let input = await screen.findByTestId("spa-organization-name");
+  await user.clear(input);
+  await user.type(input, "Saved name");
+  await selectCountry(user, "FR");
+  await user.click(screen.getByTestId("spa-save-organization-settings"));
+  first.unmount();
+
+  renderSettings(first.client);
+  input = await screen.findByTestId("spa-organization-name");
+  expect(input).toHaveValue("Original organization");
+  await user.clear(input);
+  await user.type(input, "Draft name");
+  expect(screen.getByTestId("spa-save-organization-settings")).toBeEnabled();
+
+  mocks.getSettings.mockReturnValue({
+    id: "org-a",
+    name: "Saved name",
+    country: "FR",
+  });
+  save.resolve({ success: true });
+  await waitFor(() => {
+    expect(input).toHaveValue("Draft name");
+    expect(
+      screen
+        .getByTestId("spa-organization-country")
+        .querySelector('[data-country="FR"]'),
+    ).not.toBeNull();
+    expect(screen.getByTestId("spa-save-organization-settings")).toBeEnabled();
+  });
+});
+
+it("blocks saving while the Organization switcher is switching", async () => {
+  const user = userEvent.setup();
+  const { client } = renderSettings();
+  const input = await screen.findByTestId("spa-organization-name");
+  await user.clear(input);
+  await user.type(input, "Renamed organization");
+  const save = screen.getByTestId("spa-save-organization-settings");
+  const form = screen.getByTestId("spa-organization-settings");
+  expect(save).toBeEnabled();
+
+  const { gate, done } = holdOrganizationSwitch(client);
+  const failed = expect(done).rejects.toThrow("Switch failed");
+  try {
+    await waitFor(() => expect(save).toBeDisabled());
+    await act(async () => {
+      expect(fireEvent.submit(form)).toBe(false);
+    });
+    expect(mocks.updateSettings).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => {
+      gate.reject(new Error("Switch failed"));
+      await failed;
+    });
+  }
+  await waitFor(() => expect(save).toBeEnabled());
+  await user.click(save);
+  await waitFor(() =>
+    expect(mocks.updateSettings).toHaveBeenCalledExactlyOnceWith({
+      organizationId: "org-a",
+      name: "Renamed organization",
+      country: "DE",
+    }),
+  );
+});
+
+it("surfaces an Organization mismatch rejection and keeps the edits", async () => {
+  mocks.updateSettings.mockRejectedValueOnce(
+    new ORPCError("CONFLICT", {
+      message: "The active Organization changed.",
+      data: { reason: "ORGANIZATION_CHANGED" },
+    }),
+  );
+  const user = userEvent.setup();
+  renderSettings();
+  const input = await screen.findByTestId("spa-organization-name");
+  await user.clear(input);
+  await user.type(input, "Renamed organization");
+  await user.click(screen.getByTestId("spa-save-organization-settings"));
+
+  await waitFor(() => {
+    expect(mocks.notify).toHaveBeenCalledWith({
+      type: "error",
+      title: messages.apiErrors.ORGANIZATION_CHANGED,
+    });
+  });
+  expect(input).toHaveValue("Renamed organization");
+  expect(screen.getByTestId("spa-save-organization-settings")).toBeEnabled();
+  expect(mocks.refresh).not.toHaveBeenCalled();
 });

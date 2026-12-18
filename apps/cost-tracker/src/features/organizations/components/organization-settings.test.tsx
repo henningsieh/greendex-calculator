@@ -93,8 +93,13 @@ beforeEach(() => {
   };
   mocks.getSettings.mockImplementation(() => ({ id: "org-id", ...stored }));
   mocks.updateSettings.mockImplementation(
-    async (values: OrganizationSettingsValues) => {
-      stored = values;
+    async ({
+      organizationId,
+      name,
+      country,
+    }: OrganizationSettingsValues & { organizationId: string }) => {
+      expect(organizationId).toBe("org-id");
+      stored = { name, country };
       return { success: true };
     },
   );

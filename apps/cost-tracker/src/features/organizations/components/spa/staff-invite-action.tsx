@@ -43,8 +43,10 @@ const selectItemClass =
   "rounded-md px-2.5 py-2 text-sm text-popover-foreground select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-selected:font-semibold";
 
 export function StaffInviteAction({
+  activeOrganizationId,
   membershipRole,
 }: {
+  activeOrganizationId: string;
   membershipRole: string | undefined;
 }) {
   const queryClient = useQueryClient();
@@ -89,7 +91,11 @@ export function StaffInviteAction({
     const normalizedEmail = email.trim();
     if (normalizedEmail && availableRoles.includes(role) && !invite.isPending) {
       setFormError("");
-      invite.mutate({ email: normalizedEmail, role });
+      invite.mutate({
+        organizationId: activeOrganizationId,
+        email: normalizedEmail,
+        role,
+      });
     }
   }
 

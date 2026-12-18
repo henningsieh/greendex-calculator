@@ -123,6 +123,7 @@ async function invite(existingRecipient?: Awaited<ReturnType<typeof account>>) {
   const target = await createOrganization(host);
   const recipient = existingRecipient ?? (await account());
   const result = await host.api.organizations.inviteMember({
+    organizationId: target.id,
     email: recipient.email,
     role: "admin",
   });
@@ -453,8 +454,9 @@ describe("authoritative onboarding next step", () => {
       other.api.organizations.rejectInvitation({ invitationId }),
     ).rejects.toMatchObject({ data: { reason: "STAFF_INVITATION_WRONG_EMAIL" } });
     const anotherHost = await account();
-    await createOrganization(anotherHost);
+    const anotherHosting = await createOrganization(anotherHost);
     const second = await anotherHost.api.organizations.inviteMember({
+      organizationId: anotherHosting.id,
       email: recipient.email,
       role: "owner",
     });
@@ -478,6 +480,7 @@ describe("authoritative onboarding next step", () => {
       await recipient.api.authentication.onboardingNextStep({}),
     ).toMatchObject({ nextStep: "create-organization" });
     const expiring = await host.api.organizations.inviteMember({
+      organizationId: target.id,
       email: recipient.email,
       role: "admin",
     });
@@ -566,6 +569,7 @@ describe("authoritative onboarding next step", () => {
       });
     }
     await host.api.organizations.inviteMember({
+      organizationId: target.id,
       email: recipient.email,
       role: "admin",
     });
@@ -579,12 +583,13 @@ describe("authoritative onboarding next step", () => {
   });
 
   it("retains Partner setup while an invitation is rejected and rechecks before offering creation", async () => {
-    const { host, recipient, returnTo } = await setup();
+    const { host, hosting, recipient, returnTo } = await setup();
     const initially = await recipient.api.authentication.onboardingNextStep({
       returnTo,
     });
     expect(initially).toMatchObject({ nextStep: "choose-organization" });
     const invited = await host.api.organizations.inviteMember({
+      organizationId: hosting.id,
       email: recipient.email,
       role: "admin",
     });
@@ -657,6 +662,7 @@ describe("authoritative onboarding next step", () => {
       ],
     });
     const unrelated = await host.api.organizations.inviteMember({
+      organizationId: hosting.id,
       email: recipient.email,
       role: "owner",
     });
@@ -946,6 +952,7 @@ it("returns the same named signup receipt for new and duplicate email without gr
   const target = await createOrganization(host);
   const email = `onboarding-${randomUUID()}@example.com`;
   const result = await host.api.organizations.inviteMember({
+    organizationId: target.id,
     email,
     role: "admin",
   });

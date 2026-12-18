@@ -13,7 +13,7 @@ import {
 import { OrganizationPageSection } from "@/features/organizations/components/organization-page-section";
 import { StaffInviteAction } from "@/features/organizations/components/staff-invite-action";
 import type { OrganizationPageKind } from "@/features/organizations/types";
-import { hasOrganizationMembership } from "@/lib/session";
+import { getSession, hasOrganizationMembership } from "@/lib/session";
 
 export async function OrganizationTeamPage() {
   return OrganizationPageView({ page: "team" });
@@ -69,6 +69,16 @@ async function OrganizationPageView({ page }: { page: OrganizationPageKind }) {
 }
 
 async function StaffInviteActionSection() {
-  const membershipRole = await resolveActiveMembershipRole();
-  return <StaffInviteAction membershipRole={membershipRole} />;
+  const [membershipRole, session] = await Promise.all([
+    resolveActiveMembershipRole(),
+    getSession(),
+  ]);
+  const activeOrganizationId = session?.session.activeOrganizationId;
+  if (!activeOrganizationId) return null;
+  return (
+    <StaffInviteAction
+      activeOrganizationId={activeOrganizationId}
+      membershipRole={membershipRole}
+    />
+  );
 }

@@ -256,11 +256,22 @@ describe("Cost Tracker OpenAPI over real HTTP", () => {
     await expectError(
       await post(
         "organizations/updateSettings",
-        { name: "Changed", country: "FR" },
+        { organizationId: host, name: "Changed", country: "FR" },
         cookies[1],
       ),
       403,
       "FORBIDDEN",
+    );
+    expect(await storedSettings()).toEqual(before);
+    await expectError(
+      await post(
+        "organizations/updateSettings",
+        { organizationId: other, name: "Changed", country: "FR" },
+        cookies[0],
+      ),
+      409,
+      "CONFLICT",
+      "ORGANIZATION_CHANGED",
     );
     expect(await storedSettings()).toEqual(before);
     const outsider = await post("organizations/getSettings", {}, cookies[2]);
@@ -359,6 +370,7 @@ describe("Cost Tracker OpenAPI over real HTTP", () => {
     ).resolves.toMatchObject({ id: host });
     await expect(
       rpc(cookies[1]).organizations.updateSettings({
+        organizationId: host,
         name: "Changed",
         country: "FR",
       }),
@@ -377,8 +389,8 @@ describe("Cost Tracker OpenAPI over real HTTP", () => {
     const before = await storedSettings();
     expect(before).toMatchObject({ country: "DE" });
     for (const input of [
-      { name: "Changed", country: "XX" },
-      { name: "  ", country: "FR" },
+      { organizationId: host, name: "Changed", country: "XX" },
+      { organizationId: host, name: "  ", country: "FR" },
     ]) {
       await expectError(
         await post("organizations/updateSettings", input, cookies[0]),

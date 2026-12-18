@@ -1,4 +1,5 @@
 import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
+import { ORPCError } from "@orpc/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -117,7 +118,10 @@ function renderTeam(
   return render(
     <QueryClientProvider client={client}>
       <ConfirmationProvider>
-        <OrganizationTeam membershipRole={membershipRole} />
+        <OrganizationTeam
+          activeOrganizationId="org-a"
+          membershipRole={membershipRole}
+        />
       </ConfirmationProvider>
     </QueryClientProvider>,
   );
@@ -187,6 +191,7 @@ it("invites an allowed role and refreshes invitations without leaving the tab", 
   await waitFor(() => {
     expect(screen.queryByTestId("spa-staff-invite")).not.toBeInTheDocument();
     expect(mocks.inviteMember).toHaveBeenCalledExactlyOnceWith({
+      organizationId: "org-a",
       email: "new@example.org",
       role: ORGANIZATION_ROLES.OrganizationOwner,
     });
@@ -240,5 +245,30 @@ it("keeps invitation failures inline without success feedback", async () => {
   expect(screen.getByTestId("spa-staff-invite-email")).toHaveValue(
     "new@example.org",
   );
+  expect(mocks.notify).not.toHaveBeenCalled();
+});
+
+it("surfaces an Organization mismatch rejection inline", async () => {
+  mocks.inviteMember.mockRejectedValueOnce(
+    new ORPCError("CONFLICT", {
+      message: "The active Organization changed.",
+      data: { reason: "ORGANIZATION_CHANGED" },
+    }),
+  );
+  const user = userEvent.setup();
+  renderTeam();
+
+  await user.click(await screen.findByTestId("spa-open-staff-invitation"));
+  await user.type(
+    screen.getByTestId("spa-staff-invite-email"),
+    "new@example.org",
+  );
+  await user.click(screen.getByTestId("spa-send-staff-invitation"));
+
+  expect(await screen.findByTestId("spa-staff-invite-error")).toHaveAttribute(
+    "role",
+    "alert",
+  );
+  expect(screen.getByTestId("spa-staff-invite")).toBeVisible();
   expect(mocks.notify).not.toHaveBeenCalled();
 });

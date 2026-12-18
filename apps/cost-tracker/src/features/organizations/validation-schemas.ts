@@ -53,6 +53,11 @@ export const OrganizationWriteFieldsSchema = createInsertSchema(organization, {
 
 export const OrganizationSettingsInputSchema = OrganizationWriteFieldsSchema;
 
+export const UpdateOrganizationSettingsInputSchema =
+  OrganizationSettingsInputSchema.extend({
+    organizationId: OrganizationIdSchema,
+  });
+
 export const INVALID_ROLE_MESSAGE = "Use a defined Organization role.";
 
 export const StaffRoleSchema = z
@@ -67,6 +72,7 @@ export const NormalizedEmailSchema = z
   .pipe(z.email());
 
 export const InviteStaffInputSchema = z.object({
+  organizationId: OrganizationIdSchema,
   email: NormalizedEmailSchema,
   role: StaffRoleSchema,
 });

@@ -2,8 +2,8 @@ import { openapi } from "@orpc/openapi";
 import { z } from "zod";
 
 import {
-  OrganizationSettingsInputSchema,
   OrganizationSettingsSchema,
+  UpdateOrganizationSettingsInputSchema,
 } from "@/features/organizations/validation-schemas";
 import { auth } from "@/lib/auth";
 import { normalizeBetterAuthError } from "@/lib/orpc/better-auth-errors";
@@ -33,7 +33,7 @@ export const getSettings = authorized
   });
 
 export const updateSettings = authorized
-  .input(OrganizationSettingsInputSchema)
+  .input(UpdateOrganizationSettingsInputSchema)
   .output(z.object({ success: z.literal(true) }))
   .meta(
     openapi({
@@ -42,15 +42,18 @@ export const updateSettings = authorized
     }),
   )
   .handler(async ({ context, input, errors }) => {
-    if (!context.session.activeOrganizationId)
+    const activeOrganizationId = context.session.activeOrganizationId;
+    if (!activeOrganizationId)
       throw createSituationErrors(errors).selectOrganization();
+    if (input.organizationId !== activeOrganizationId)
+      throw createSituationErrors(errors).organizationChanged();
     try {
       // Better Auth enforces organization:update against this active Membership.
       await auth.api.updateOrganization({
         headers: context.headers,
         body: {
-          organizationId: context.session.activeOrganizationId,
-          data: input,
+          organizationId: activeOrganizationId,
+          data: { name: input.name, country: input.country },
         },
       });
       return { success: true };

@@ -191,10 +191,13 @@ export const inviteMember = authorized
     }),
   )
   .handler(async ({ context, errors, input }) => {
-    const organizationId = requireActiveOrganization(
+    const activeOrganizationId = requireActiveOrganization(
       context.session.activeOrganizationId,
       errors,
     );
+    if (input.organizationId !== activeOrganizationId)
+      throw createSituationErrors(errors).organizationChanged();
+    const organizationId = activeOrganizationId;
     const actorRole = await requireOrganizationManager(
       context.user.id,
       organizationId,

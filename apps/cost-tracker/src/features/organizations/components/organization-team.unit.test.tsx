@@ -106,7 +106,10 @@ function renderTeam(
   });
   return render(
     <QueryClientProvider client={client}>
-      <StaffInviteAction membershipRole={membershipRole} />
+      <StaffInviteAction
+        activeOrganizationId="org-1"
+        membershipRole={membershipRole}
+      />
       <OrganizationTeam />
     </QueryClientProvider>,
   );
@@ -175,6 +178,7 @@ describe("Organization team", () => {
     );
     await waitFor(() =>
       expect(mocks.inviteMember).toHaveBeenCalledWith({
+        organizationId: "org-1",
         email: "new@example.org",
         role: ORGANIZATION_ROLES.OrganizationAdmin,
       }),
@@ -215,6 +219,7 @@ describe("Organization team", () => {
     await user.click(screen.getByTestId("send-staff-invitation"));
     await waitFor(() => expect(trigger).toHaveFocus());
     expect(mocks.inviteMember).toHaveBeenNthCalledWith(1, {
+      organizationId: "org-1",
       email: "new@example.org",
       role: ORGANIZATION_ROLES.OrganizationOwner,
     });
@@ -228,6 +233,7 @@ describe("Organization team", () => {
     await user.click(screen.getByTestId("send-staff-invitation"));
     await waitFor(() =>
       expect(mocks.inviteMember).toHaveBeenNthCalledWith(2, {
+        organizationId: "org-1",
         email: "another@example.org",
         role: ORGANIZATION_ROLES.OrganizationAdmin,
       }),
@@ -270,7 +276,7 @@ describe("Organization team", () => {
     });
     const view = render(
       <QueryClientProvider client={client}>
-        <StaffInviteAction membershipRole="admin" />
+        <StaffInviteAction activeOrganizationId="org-1" membershipRole="admin" />
       </QueryClientProvider>,
     );
     const trigger = screen.getByTestId("open-staff-invitation");

@@ -17,6 +17,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
+import { useOrganizationSwitchBlocked } from "@/features/organizations/organization-switch";
 import type { OrganizationSettingsValues } from "@/features/organizations/types";
 import {
   ORGANIZATION_NAME_MAX_LENGTH,
@@ -43,13 +44,14 @@ function SettingsForm({
   const queryClient = useQueryClient();
   const router = useRouter();
   const t = useTranslations("organizations.settings");
+  const switchBlocked = useOrganizationSwitchBlocked();
   const form = useForm<OrganizationSettingsValues>({
     resolver: zodResolver(OrganizationSettingsInputSchema),
     defaultValues: { name: organization.name, country: organization.country },
   });
   const mutation = orpcQuery.organizations.updateSettings.mutationOptions({
-    onSuccess: async (_result, values) => {
-      form.reset(values);
+    onSuccess: async (_result, { name, country }) => {
+      form.reset({ name, country });
       toast.add({ title: t("saved"), type: "success" });
       router.refresh();
       await queryClient.invalidateQueries();
@@ -72,11 +74,12 @@ function SettingsForm({
         <form
           onSubmit={form.handleSubmit((values) => {
             if (
+              !switchBlocked &&
               (values.name !== defaultValues?.name ||
                 values.country !== defaultValues?.country) &&
               !queryClient.isMutating({ mutationKey: mutation.mutationKey })
             )
-              update.mutate(values);
+              update.mutate({ organizationId: organization.id, ...values });
           })}
         >
           <FieldGroup className="gap-4">
@@ -139,7 +142,7 @@ function SettingsForm({
             <Button
               data-testid="save-organization-settings"
               className="w-fit"
-              disabled={update.isPending || !isDirty}
+              disabled={update.isPending || !isDirty || switchBlocked}
               type="submit"
             >
               {update.isPending ? t("saving") : t("save")}

@@ -19,8 +19,10 @@ import {
   SelectValue,
 } from "@ui-sdk/react/select";
 import { ChevronDownIcon, LoaderCircleIcon } from "lucide-react";
+import { useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 
+import { useOrganizationSwitchBlocked } from "@/features/organizations/organization-switch";
 import type { OrganizationSettingsValues } from "@/features/organizations/types";
 import {
   ORGANIZATION_NAME_MAX_LENGTH,
@@ -64,18 +66,25 @@ function SettingsForm({
   const locale = useLocale();
   const notifications = useNotifications();
   const errorText = useApiErrorText();
+  const switchBlocked = useOrganizationSwitchBlocked();
   const countryOptions = getEUCountryOptions(locale).flatMap(({ code, label }) =>
     code ? [{ value: code, label }] : [],
   );
   const selectedCountry = (code: EUCountryCode | "") =>
     countryOptions.find((option) => option.value === code);
+  const formValues = useMemo(
+    () => ({ name: organization.name, country: organization.country }),
+    [organization.name, organization.country],
+  );
   const form = useForm<OrganizationSettingsValues>({
     resolver: zodResolver(OrganizationSettingsInputSchema),
-    defaultValues: { name: organization.name, country: organization.country },
+    defaultValues: formValues,
+    values: formValues,
+    resetOptions: { keepDirtyValues: true },
   });
   const mutation = orpcQuery.organizations.updateSettings.mutationOptions({
-    onSuccess: async (_result, values) => {
-      form.reset(values);
+    onSuccess: async (_result, { name, country }) => {
+      form.reset({ name, country }, { keepDirtyValues: false });
       notifications.show(t("settings.saved"));
       router.refresh();
       await queryClient.invalidateQueries();
@@ -95,11 +104,12 @@ function SettingsForm({
       data-testid="spa-organization-settings"
       onSubmit={form.handleSubmit((values) => {
         if (
+          !switchBlocked &&
           (values.name !== defaultValues?.name ||
             values.country !== defaultValues?.country) &&
           !queryClient.isMutating({ mutationKey: mutation.mutationKey })
         ) {
-          update.mutate(values);
+          update.mutate({ organizationId: organization.id, ...values });
         }
       })}
     >
@@ -223,7 +233,7 @@ function SettingsForm({
       <Button
         type="submit"
         data-testid="spa-save-organization-settings"
-        disabled={pending || !isDirty}
+        disabled={pending || !isDirty || switchBlocked}
         className={buttonClass}
       >
         {pending && (
