@@ -84,6 +84,7 @@ import { createQueryClient } from "@/lib/tanstack-react-query/client";
 const roster = {
   members: [
     {
+      organizationId: "org-1",
       id: "staff-1",
       userId: "another-user",
       name: "Example Staff",
@@ -96,6 +97,7 @@ const roster = {
 const pending = {
   invitations: [
     {
+      organizationId: "org-1",
       id: "invite-1",
       email: "invite@example.org",
       role: "admin",

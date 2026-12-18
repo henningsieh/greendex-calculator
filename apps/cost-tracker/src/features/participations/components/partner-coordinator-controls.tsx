@@ -21,9 +21,11 @@ import { orpc, orpcQuery } from "@/lib/orpc/orpc";
 
 export function PartnerCoordinatorControls({
   partnershipId,
+  organizationId,
   archived,
 }: {
   partnershipId: string;
+  organizationId: string;
   archived: boolean;
 }) {
   const t = useTranslations("participations");
@@ -35,7 +37,7 @@ export function PartnerCoordinatorControls({
   // that the active Organization is this Project Partnership's Partner side.
   const members = useQuery(
     orpcQuery.organizations.listMembers.queryOptions({
-      input: {},
+      input: { organizationId },
       meta: { costTrackerORPC: true },
       retry: false,
     }),

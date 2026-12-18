@@ -14,8 +14,10 @@ import {
 } from "@/lib/tanstack-react-query/hydration";
 
 export async function OrganizationPageSection({
+  activeOrganizationId,
   page,
 }: {
+  activeOrganizationId: string;
   page: OrganizationPageKind;
 }) {
   const queryClient = getQueryClient();
@@ -23,14 +25,19 @@ export async function OrganizationPageSection({
     await queryClient
       .query(
         orpcQuery.organizations.getSettings.queryOptions({
+          input: { organizationId: activeOrganizationId },
           meta: { costTrackerORPC: true },
         }),
       )
       .catch(swallowPrefetchError);
   } else {
     await Promise.all([
-      queryClient.query(staffMembersOptions).catch(swallowPrefetchError),
-      queryClient.query(staffInvitationsOptions).catch(swallowPrefetchError),
+      queryClient
+        .query(staffMembersOptions(activeOrganizationId))
+        .catch(swallowPrefetchError),
+      queryClient
+        .query(staffInvitationsOptions(activeOrganizationId))
+        .catch(swallowPrefetchError),
     ]);
   }
 
@@ -41,7 +48,11 @@ export async function OrganizationPageSection({
           page === "settings" ? "Organization settings" : "Organization staff"
         }
       >
-        {page === "settings" ? <OrganizationSettings /> : <OrganizationTeam />}
+        {page === "settings" ? (
+          <OrganizationSettings activeOrganizationId={activeOrganizationId} />
+        ) : (
+          <OrganizationTeam activeOrganizationId={activeOrganizationId} />
+        )}
       </ProjectDataErrorBoundary>
     </HydrateClient>
   );

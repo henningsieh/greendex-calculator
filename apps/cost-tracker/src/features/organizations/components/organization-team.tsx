@@ -13,7 +13,10 @@ import {
 import { useState, useSyncExternalStore } from "react";
 
 import { useConfirmDialog } from "@/components/confirm-dialog";
-import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
+import {
+  ErrorPresentation,
+  ErrorReason,
+} from "@/components/error-presentation/error-presentation";
 import {
   SectionTabs,
   SectionTabsContent,
@@ -59,7 +62,11 @@ function roleBadges(role: string, label: (entry: OrganizationRole) => string) {
   ));
 }
 
-export function OrganizationTeam() {
+export function OrganizationTeam({
+  activeOrganizationId,
+}: {
+  activeOrganizationId: string;
+}) {
   const queryClient = useQueryClient();
   const t = useTranslations("organizations");
   const isHydrated = useSyncExternalStore(
@@ -69,7 +76,10 @@ export function OrganizationTeam() {
   );
   const { confirm, dialog } = useConfirmDialog();
   const [members, pending] = useSuspenseQueries({
-    queries: [staffMembersOptions, staffInvitationsOptions],
+    queries: [
+      staffMembersOptions(activeOrganizationId),
+      staffInvitationsOptions(activeOrganizationId),
+    ],
   });
   const [cancelError, setCancelError] = useState<React.ReactNode>(null);
   const [pendingInvitationIds, setPendingInvitationIds] = useState(
@@ -78,14 +88,20 @@ export function OrganizationTeam() {
 
   const memberRows = members.data.members;
   const invitationRows = pending.data.invitations;
+  const mismatched =
+    memberRows.some((entry) => entry.organizationId !== activeOrganizationId) ||
+    invitationRows.some((entry) => entry.organizationId !== activeOrganizationId);
   const cancel = useMutation({
     mutationFn: (invitationId: string) =>
-      orpc.organizations.cancelInvitation({ invitationId }),
+      orpc.organizations.cancelInvitation({
+        organizationId: activeOrganizationId,
+        invitationId,
+      }),
     onSuccess: async () => {
       setCancelError("");
       toast.add({ title: t("team.invitationCancelled"), type: "success" });
       await queryClient.invalidateQueries({
-        queryKey: staffInvitationsOptions.queryKey,
+        queryKey: staffInvitationsOptions(activeOrganizationId).queryKey,
       });
     },
     onError: (error) => {
@@ -103,6 +119,15 @@ export function OrganizationTeam() {
   return (
     <>
       {dialog}
+      {mismatched && (
+        <p
+          role="alert"
+          data-testid="organization-team-mismatch"
+          className="text-sm text-destructive"
+        >
+          <ErrorReason reason="ORGANIZATION_CHANGED" />
+        </p>
+      )}
       <SectionTabs defaultValue="members">
         <SectionTabsList inert={!isHydrated}>
           <SectionTabsTrigger value="members" data-testid="staff-tab-members">
@@ -188,59 +213,67 @@ export function OrganizationTeam() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {invitationRows.map((entry) => (
-                    <TableRow
-                      key={entry.id}
-                      data-testid={`staff-invitation-${entry.id}`}
-                    >
-                      <TableCell className="wrap-anywhere whitespace-normal">
-                        {entry.email}
-                      </TableCell>
-                      <TableCell>
-                        <span className="flex flex-wrap gap-1">
-                          {entry.role
-                            ? roleBadges(entry.role, (role) =>
-                                t(ROLE_MESSAGE_KEYS[role]),
-                              )
-                            : t("team.noRole")}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          data-testid={`cancel-staff-invitation-${entry.id}`}
-                          disabled={pendingInvitationIds.has(entry.id)}
-                          onClick={async () => {
-                            if (
-                              await confirm({
-                                title: t("confirmations.cancelInvitation.title"),
-                                description: t(
-                                  "confirmations.cancelInvitation.description",
-                                  {
-                                    email: entry.email,
-                                  },
-                                ),
-                                confirmText: t(
-                                  "confirmations.cancelInvitation.execute",
-                                ),
-                                isDestructive: true,
-                              })
-                            ) {
-                              setPendingInvitationIds((current) =>
-                                new Set(current).add(entry.id),
-                              );
-                              cancel.mutate(entry.id);
+                  {invitationRows.map((entry) => {
+                    const foreign = entry.organizationId !== activeOrganizationId;
+                    return (
+                      <TableRow
+                        key={entry.id}
+                        data-testid={`staff-invitation-${entry.id}`}
+                      >
+                        <TableCell className="wrap-anywhere whitespace-normal">
+                          {entry.email}
+                        </TableCell>
+                        <TableCell>
+                          <span className="flex flex-wrap gap-1">
+                            {entry.role
+                              ? roleBadges(entry.role, (role) =>
+                                  t(ROLE_MESSAGE_KEYS[role]),
+                                )
+                              : t("team.noRole")}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            data-testid={`cancel-staff-invitation-${entry.id}`}
+                            disabled={
+                              pendingInvitationIds.has(entry.id) || foreign
                             }
-                          }}
-                          type="button"
-                          variant="outline"
-                        >
-                          {pendingInvitationIds.has(entry.id)
-                            ? t("confirmations.pending")
-                            : t("team.cancel")}
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                            onClick={async () => {
+                              if (foreign) return;
+                              if (
+                                await confirm({
+                                  title: t(
+                                    "confirmations.cancelInvitation.title",
+                                  ),
+                                  description: t(
+                                    "confirmations.cancelInvitation.description",
+                                    {
+                                      email: entry.email,
+                                    },
+                                  ),
+                                  confirmText: t(
+                                    "confirmations.cancelInvitation.execute",
+                                  ),
+                                  isDestructive: true,
+                                })
+                              ) {
+                                setPendingInvitationIds((current) =>
+                                  new Set(current).add(entry.id),
+                                );
+                                cancel.mutate(entry.id);
+                              }
+                            }}
+                            type="button"
+                            variant="outline"
+                          >
+                            {pendingInvitationIds.has(entry.id)
+                              ? t("confirmations.pending")
+                              : t("team.cancel")}
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                   {invitationRows.length === 0 && (
                     <TableRow>
                       <TableCell colSpan={3}>{t("team.noPending")}</TableCell>

@@ -23,7 +23,7 @@ import {
 import { useConfirmation } from "@/features/shell/components/confirmation-provider";
 import { useNotifications } from "@/features/shell/components/notifications";
 import { orpc } from "@/lib/orpc/orpc";
-import { useApiErrorText } from "@/lib/orpc/use-api-error-text";
+import { useApiErrorText, useApiReasonText } from "@/lib/orpc/use-api-error-text";
 import { EmptyState } from "@/ui-sdk/empty-state";
 import { StatusPill } from "@/ui-sdk/status-pill";
 import {
@@ -72,22 +72,32 @@ export function OrganizationTeam({
   const confirm = useConfirmation();
   const notifications = useNotifications();
   const errorText = useApiErrorText();
+  const reasonText = useApiReasonText();
   const [tab, setTab] = useState<"members" | "invitations">("members");
   const [members, pending] = useSuspenseQueries({
-    queries: [staffMembersOptions, staffInvitationsOptions],
+    queries: [
+      staffMembersOptions(activeOrganizationId),
+      staffInvitationsOptions(activeOrganizationId),
+    ],
   });
   const [pendingInvitationIds, setPendingInvitationIds] = useState(
     () => new Set<string>(),
   );
   const memberRows = members.data.members;
   const invitationRows = pending.data.invitations;
+  const mismatched =
+    memberRows.some((entry) => entry.organizationId !== activeOrganizationId) ||
+    invitationRows.some((entry) => entry.organizationId !== activeOrganizationId);
   const cancel = useMutation({
     mutationFn: (invitationId: string) =>
-      orpc.organizations.cancelInvitation({ invitationId }),
+      orpc.organizations.cancelInvitation({
+        organizationId: activeOrganizationId,
+        invitationId,
+      }),
     onSuccess: async () => {
       notifications.show(t("team.invitationCancelled"));
       await queryClient.invalidateQueries({
-        queryKey: staffInvitationsOptions.queryKey,
+        queryKey: staffInvitationsOptions(activeOrganizationId).queryKey,
       });
     },
     onError: (error) => {
@@ -104,6 +114,15 @@ export function OrganizationTeam({
 
   return (
     <div className="min-w-0" data-testid="spa-organization-team">
+      {mismatched && (
+        <p
+          role="alert"
+          data-testid="spa-organization-team-mismatch"
+          className="mb-4 text-sm text-destructive"
+        >
+          {reasonText("ORGANIZATION_CHANGED")}
+        </p>
+      )}
       <UnderlineTabs
         className="min-w-0"
         value={tab}
@@ -199,6 +218,7 @@ export function OrganizationTeam({
                 <ul className="divide-y divide-border rounded-xl border border-border bg-card px-4">
                   {invitationRows.map((entry) => {
                     const cancelling = pendingInvitationIds.has(entry.id);
+                    const foreign = entry.organizationId !== activeOrganizationId;
                     return (
                       <li
                         key={entry.id}
@@ -221,10 +241,11 @@ export function OrganizationTeam({
                         <Button
                           type="button"
                           data-testid={`spa-cancel-staff-invitation-${entry.id}`}
-                          disabled={cancelling}
+                          disabled={cancelling || foreign}
                           aria-busy={cancelling || undefined}
                           className={actionClass}
                           onClick={async (event) => {
+                            if (foreign) return;
                             const trigger = event.currentTarget;
                             if (
                               await confirm({

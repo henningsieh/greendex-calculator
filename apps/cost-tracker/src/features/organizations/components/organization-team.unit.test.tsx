@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   inviteMember: vi.fn(),
   cancelInvitation: vi.fn(),
   invitationSent: false,
+  invitationOrganizationId: "org-1",
 }));
 vi.mock("@/components/ui/toast", () => ({
   toast: { add: mocks.toastAdd },
@@ -36,6 +37,7 @@ vi.mock("@/lib/orpc/orpc", () => ({
           queryFn: async () => ({
             members: [
               {
+                organizationId: "org-1",
                 id: "member-1",
                 userId: "owner-1",
                 name: "Staff Owner",
@@ -44,6 +46,7 @@ vi.mock("@/lib/orpc/orpc", () => ({
                 createdAt: new Date("2026-01-01T00:00:00.000Z").toISOString(),
               },
               {
+                organizationId: "org-1",
                 id: "member-2",
                 userId: "hybrid-1",
                 name: "Hybrid Admin",
@@ -62,6 +65,7 @@ vi.mock("@/lib/orpc/orpc", () => ({
           queryFn: async () => ({
             invitations: [
               {
+                organizationId: mocks.invitationOrganizationId,
                 id: "invitation-1",
                 email: "pending@example.org",
                 role: ORGANIZATION_ROLES.OrganizationAdmin,
@@ -69,6 +73,7 @@ vi.mock("@/lib/orpc/orpc", () => ({
                 createdAt: new Date("2026-01-03T00:00:00.000Z").toISOString(),
               },
               {
+                organizationId: mocks.invitationOrganizationId,
                 id: "invitation-2",
                 email: "second@example.org",
                 role: ORGANIZATION_ROLES.OrganizationAdmin,
@@ -78,6 +83,7 @@ vi.mock("@/lib/orpc/orpc", () => ({
               ...(mocks.invitationSent
                 ? [
                     {
+                      organizationId: mocks.invitationOrganizationId,
                       id: "invitation-3",
                       email: "new@example.org",
                       role: ORGANIZATION_ROLES.OrganizationAdmin,
@@ -110,7 +116,7 @@ function renderTeam(
         activeOrganizationId="org-1"
         membershipRole={membershipRole}
       />
-      <OrganizationTeam />
+      <OrganizationTeam activeOrganizationId="org-1" />
     </QueryClientProvider>,
   );
 }
@@ -118,6 +124,7 @@ function renderTeam(
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.invitationSent = false;
+  mocks.invitationOrganizationId = "org-1";
   mocks.inviteMember.mockImplementation(async () => {
     mocks.invitationSent = true;
     return {
@@ -311,6 +318,7 @@ describe("Organization team", () => {
 
     await waitFor(() =>
       expect(mocks.cancelInvitation).toHaveBeenCalledWith({
+        organizationId: "org-1",
         invitationId: "invitation-1",
       }),
     );
@@ -390,8 +398,26 @@ describe("Organization team", () => {
       ),
     );
     expect(mocks.cancelInvitation).toHaveBeenCalledExactlyOnceWith({
+      organizationId: "org-1",
       invitationId: "invitation-1",
     });
     expect(trigger).toBeDisabled();
+  });
+
+  it("disables canceling fetched invitations from another Organization", async () => {
+    mocks.invitationOrganizationId = "org-2";
+    const user = userEvent.setup();
+    renderTeam();
+    await user.click(await screen.findByTestId("staff-tab-invitations"));
+    const cancel = await screen.findByTestId(
+      "cancel-staff-invitation-invitation-1",
+    );
+    expect(cancel).toBeDisabled();
+    expect(
+      await screen.findByTestId("organization-team-mismatch"),
+    ).toHaveAttribute("role", "alert");
+    await user.click(cancel);
+    expect(mocks.cancelInvitation).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

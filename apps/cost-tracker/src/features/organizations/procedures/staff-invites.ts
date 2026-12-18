@@ -18,11 +18,11 @@ import {
   staffInvitationGrantRoles,
 } from "@/features/organizations/staff-invitation-policy";
 import {
-  AcceptOrganizationInvitationInputSchema as CancelInputSchema,
+  AcceptOrganizationInvitationInputSchema,
+  CancelOrganizationInvitationInputSchema,
+  OrganizationScopeInputSchema,
   StaffRoleSchema,
   InviteStaffInputSchema as InviteInputSchema,
-  AcceptOrganizationInvitationInputSchema,
-  OptionalEmptyInputSchema,
 } from "@/features/organizations/validation-schemas";
 import { auth } from "@/lib/auth";
 import {
@@ -33,6 +33,7 @@ import { createSituationErrors } from "@/lib/orpc/errors";
 import { authorized } from "@/lib/orpc/middleware";
 
 const MemberSchema = z.object({
+  organizationId: z.string(),
   id: z.string(),
   userId: z.string(),
   name: z.string(),
@@ -42,6 +43,7 @@ const MemberSchema = z.object({
 });
 
 const PendingInvitationSchema = z.object({
+  organizationId: z.string(),
   id: z.string(),
   email: z.string(),
   role: z.string().nullable(),
@@ -101,7 +103,7 @@ export const organizationPageAccess = authorized.handler(
 );
 
 export const listMembers = authorized
-  .input(OptionalEmptyInputSchema)
+  .input(OrganizationScopeInputSchema)
   .output(z.object({ members: z.array(MemberSchema) }))
   .meta(
     openapi({
@@ -109,15 +111,18 @@ export const listMembers = authorized
       summary: "List organization members",
     }),
   )
-  .handler(async ({ context, errors }) => {
+  .handler(async ({ context, errors, input }) => {
     const organizationId = requireActiveOrganization(
       context.session.activeOrganizationId,
       errors,
     );
+    if (input.organizationId !== organizationId)
+      throw createSituationErrors(errors).organizationChanged();
     await requireOrganizationManager(context.user.id, organizationId, errors);
 
     const rows = await db
       .select({
+        organizationId: member.organizationId,
         id: member.id,
         userId: member.userId,
         name: user.name,
@@ -139,7 +144,7 @@ export const listMembers = authorized
   });
 
 export const listPendingInvitations = authorized
-  .input(OptionalEmptyInputSchema)
+  .input(OrganizationScopeInputSchema)
   .output(z.object({ invitations: z.array(PendingInvitationSchema) }))
   .meta(
     openapi({
@@ -147,15 +152,18 @@ export const listPendingInvitations = authorized
       summary: "List pending staff invitations",
     }),
   )
-  .handler(async ({ context, errors }) => {
+  .handler(async ({ context, errors, input }) => {
     const organizationId = requireActiveOrganization(
       context.session.activeOrganizationId,
       errors,
     );
+    if (input.organizationId !== organizationId)
+      throw createSituationErrors(errors).organizationChanged();
     await requireOrganizationManager(context.user.id, organizationId, errors);
 
     const rows = await db
       .select({
+        organizationId: invitation.organizationId,
         id: invitation.id,
         email: invitation.email,
         role: invitation.role,
@@ -357,7 +365,7 @@ export const acceptInvitation = authorized
   });
 
 export const rejectInvitation = authorized
-  .input(CancelInputSchema)
+  .input(AcceptOrganizationInvitationInputSchema)
   .output(z.object({ success: z.literal(true) }))
   .meta(
     openapi({
@@ -388,7 +396,7 @@ export const rejectInvitation = authorized
   });
 
 export const cancelInvitation = authorized
-  .input(CancelInputSchema)
+  .input(CancelOrganizationInvitationInputSchema)
   .output(z.object({ success: z.literal(true) }))
   .meta(
     openapi({
@@ -401,6 +409,8 @@ export const cancelInvitation = authorized
       context.session.activeOrganizationId,
       errors,
     );
+    if (input.organizationId !== organizationId)
+      throw createSituationErrors(errors).organizationChanged();
     await requireOrganizationManager(context.user.id, organizationId, errors);
 
     const [pending] = await db

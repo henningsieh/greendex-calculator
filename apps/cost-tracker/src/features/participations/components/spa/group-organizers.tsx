@@ -49,10 +49,12 @@ function PersonRow({
 
 export function Organizers({
   partnershipId,
+  organizationId,
   assigned,
   editable,
 }: {
   partnershipId: string;
+  organizationId: string;
   assigned: Organizer[];
   editable: boolean;
 }) {
@@ -135,6 +137,7 @@ export function Organizers({
       {editable && adding && (
         <Candidates
           assigned={assigned}
+          organizationId={organizationId}
           pending={action.isPending}
           assign={assign}
         />
@@ -145,10 +148,12 @@ export function Organizers({
 
 function Candidates({
   assigned,
+  organizationId,
   pending,
   assign,
 }: {
   assigned: Organizer[];
+  organizationId: string;
   pending: boolean;
   assign: (userId: string) => void;
 }) {
@@ -156,7 +161,7 @@ function Candidates({
   const [search, setSearch] = useState("");
   const query = useQuery(
     orpcQuery.organizations.listMembers.queryOptions({
-      input: {},
+      input: { organizationId },
       ...workspacePolicy,
     }),
   );

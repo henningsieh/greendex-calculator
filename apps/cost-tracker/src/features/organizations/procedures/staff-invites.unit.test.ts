@@ -188,12 +188,16 @@ describe("organizations staff invites", () => {
   it("denies the member list to members, participants, and outsiders", async () => {
     for (const userId of [memberId, participantId, outsiderId]) {
       session(userId);
-      await expect(client.organizations.listMembers({})).rejects.toMatchObject({
+      await expect(
+        client.organizations.listMembers({ organizationId: orgId }),
+      ).rejects.toMatchObject({
         code: "FORBIDDEN",
       });
     }
     session(memberId, null);
-    await expect(client.organizations.listMembers({})).rejects.toMatchObject({
+    await expect(
+      client.organizations.listMembers({ organizationId: orgId }),
+    ).rejects.toMatchObject({
       code: "BAD_REQUEST",
       message:
         "Select an active Organization before accessing Cost Tracker data.",
@@ -203,7 +207,9 @@ describe("organizations staff invites", () => {
 
   it("lists members with combined roles for owners and admins", async () => {
     session(ownerId);
-    const asOwner = await client.organizations.listMembers({});
+    const asOwner = await client.organizations.listMembers({
+      organizationId: orgId,
+    });
     expect(asOwner.members.map((entry) => entry.role).sort()).toEqual(
       [
         ORGANIZATION_ROLES.OrganizationAdmin,
@@ -229,12 +235,16 @@ describe("organizations staff invites", () => {
     });
 
     session(hybridAdminId);
-    await expect(client.organizations.listMembers({})).resolves.toMatchObject({
+    await expect(
+      client.organizations.listMembers({ organizationId: orgId }),
+    ).resolves.toMatchObject({
       members: expect.any(Array),
     });
 
     session(hybridMemberId);
-    await expect(client.organizations.listMembers({})).rejects.toMatchObject({
+    await expect(
+      client.organizations.listMembers({ organizationId: orgId }),
+    ).rejects.toMatchObject({
       code: "FORBIDDEN",
     });
   });
@@ -243,12 +253,54 @@ describe("organizations staff invites", () => {
     for (const userId of [memberId, participantId, outsiderId]) {
       session(userId);
       await expect(
-        client.organizations.listPendingInvitations({}),
+        client.organizations.listPendingInvitations({ organizationId: orgId }),
       ).rejects.toMatchObject({ code: "FORBIDDEN" });
       await expect(
-        client.organizations.cancelInvitation({ invitationId: randomUUID() }),
+        client.organizations.cancelInvitation({
+          organizationId: orgId,
+          invitationId: randomUUID(),
+        }),
       ).rejects.toMatchObject({ code: "FORBIDDEN" });
     }
+  });
+
+  it("requires the displayed Organization identifier on organization reads", async () => {
+    session(ownerId);
+    await expect(
+      client.organizations.listMembers({} as never),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      data: { reason: "INVALID_INPUT" },
+    });
+    await expect(
+      client.organizations.listPendingInvitations({} as never),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      data: { reason: "INVALID_INPUT" },
+    });
+  });
+
+  it("rejects organization reads for another Organization", async () => {
+    const otherOrganizationId = randomUUID();
+    session(ownerId);
+    await expect(
+      client.organizations.listMembers({
+        organizationId: otherOrganizationId,
+      }),
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: "The active Organization changed. Reload the page and try again.",
+      data: { reason: "ORGANIZATION_CHANGED" },
+    });
+    await expect(
+      client.organizations.listPendingInvitations({
+        organizationId: otherOrganizationId,
+      }),
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: "The active Organization changed. Reload the page and try again.",
+      data: { reason: "ORGANIZATION_CHANGED" },
+    });
   });
 
   it("denies invites from non-managers and above-role grants", async () => {
@@ -489,7 +541,10 @@ describe("organizations staff invites", () => {
       });
       authMocks.cancelInvitation.mockRejectedValueOnce(new Error("private"));
       await expect(
-        client.organizations.cancelInvitation({ invitationId: id }),
+        client.organizations.cancelInvitation({
+          organizationId: orgId,
+          invitationId: id,
+        }),
       ).rejects.toMatchObject({
         code: "INTERNAL_SERVER_ERROR",
         message: "Internal server error",
@@ -572,9 +627,9 @@ describe("organizations staff invites", () => {
       throw new Error("Missing canonical invitation fixtures");
 
     async function visibleFixtureIds() {
-      const { invitations } = await client.organizations.listPendingInvitations(
-        {},
-      );
+      const { invitations } = await client.organizations.listPendingInvitations({
+        organizationId: orgId,
+      });
       return invitations
         .map(({ id }) => id)
         .filter((id) => [pendingId, foreignId, acceptedId].includes(id));
@@ -619,7 +674,9 @@ describe("organizations staff invites", () => {
     const otherInvitationId = seedInvitations.foreignId;
     {
       session(ownerId);
-      const pending = await client.organizations.listPendingInvitations({});
+      const pending = await client.organizations.listPendingInvitations({
+        organizationId: orgId,
+      });
       expect(pending.invitations.map((entry) => entry.id)).toContain(pendingId);
       expect(pending.invitations.map((entry) => entry.id)).not.toContain(
         otherInvitationId,
@@ -627,13 +684,17 @@ describe("organizations staff invites", () => {
 
       await expect(
         client.organizations.cancelInvitation({
+          organizationId: orgId,
           invitationId: otherInvitationId,
         }),
       ).rejects.toMatchObject({ code: "NOT_FOUND" });
 
       authMocks.cancelInvitation.mockResolvedValueOnce({ id: pendingId });
       await expect(
-        client.organizations.cancelInvitation({ invitationId: pendingId }),
+        client.organizations.cancelInvitation({
+          organizationId: orgId,
+          invitationId: pendingId,
+        }),
       ).resolves.toEqual({ success: true });
       expect(authMocks.cancelInvitation).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -644,6 +705,7 @@ describe("organizations staff invites", () => {
       expect(await invitationStatus(seedInvitations.acceptedId)).toBe("accepted");
       await expect(
         client.organizations.cancelInvitation({
+          organizationId: orgId,
           invitationId: seedInvitations.acceptedId,
         }),
       ).rejects.toMatchObject({
@@ -653,9 +715,36 @@ describe("organizations staff invites", () => {
 
       await expect(
         client.organizations.cancelInvitation({
+          organizationId: orgId,
           invitationId: randomUUID(),
         }),
       ).rejects.toMatchObject({ code: "NOT_FOUND" });
     }
+  });
+
+  it("rejects canceling an invitation for another Organization", async () => {
+    const pendingId = seedInvitations.pendingId;
+    session(ownerId);
+    const before = authMocks.cancelInvitation.mock.calls.length;
+    await expect(
+      client.organizations.cancelInvitation({
+        organizationId: randomUUID(),
+        invitationId: pendingId,
+      }),
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: "The active Organization changed. Reload the page and try again.",
+      data: { reason: "ORGANIZATION_CHANGED" },
+    });
+    await expect(
+      client.organizations.cancelInvitation({
+        invitationId: pendingId,
+      } as never),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      data: { reason: "INVALID_INPUT" },
+    });
+    expect(authMocks.cancelInvitation).toHaveBeenCalledTimes(before);
+    expect(await invitationStatus(pendingId)).toBe("pending");
   });
 });

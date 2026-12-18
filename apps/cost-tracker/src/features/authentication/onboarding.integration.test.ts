@@ -376,7 +376,10 @@ describe("authoritative onboarding next step", () => {
             },
           ],
         });
-        await host.api.organizations.cancelInvitation({ invitationId });
+        await host.api.organizations.cancelInvitation({
+          organizationId: target.id,
+          invitationId,
+        });
         reason = "STAFF_INVITATION_WITHDRAWN";
       }
       if (invalid === "wrong-recipient") {
@@ -474,6 +477,7 @@ describe("authoritative onboarding next step", () => {
       recipient.api.organizations.rejectInvitation({ invitationId }),
     ).rejects.toMatchObject({ data: { reason: "STAFF_INVITATION_REJECTED" } });
     await anotherHost.api.organizations.cancelInvitation({
+      organizationId: anotherHosting.id,
       invitationId: second.invitationId,
     });
     expect(
@@ -918,7 +922,10 @@ it("names only a usable staff invitation before authentication and retains both 
       { kind: "google", returnTo },
     ],
   });
-  await host.api.organizations.cancelInvitation({ invitationId });
+  await host.api.organizations.cancelInvitation({
+    organizationId: target.id,
+    invitationId,
+  });
   for (const destination of [
     returnTo,
     "/accept-invitation/missing",

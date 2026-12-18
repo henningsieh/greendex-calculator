@@ -597,6 +597,7 @@ export function ParticipantCoordination({
             <PartnerCoordinatorControls
               key={String(data.projectArchived)}
               partnershipId={partnershipId}
+              organizationId={data.entryContext.partnerOrganizationId}
               archived={data.projectArchived}
             />
           ) : (

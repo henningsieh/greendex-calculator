@@ -10,7 +10,10 @@ import {
 import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 
-import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
+import {
+  ErrorPresentation,
+  ErrorReason,
+} from "@/components/error-presentation/error-presentation";
 import { EUCountrySelector } from "@/components/eu-country-selector";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -27,18 +30,31 @@ import {
 import { orpcQuery } from "@/lib/orpc/orpc";
 import type { Outputs } from "@/lib/orpc/router";
 
-export function OrganizationSettings() {
+export function OrganizationSettings({
+  activeOrganizationId,
+}: {
+  activeOrganizationId: string;
+}) {
   const { data } = useSuspenseQuery(
     orpcQuery.organizations.getSettings.queryOptions({
+      input: { organizationId: activeOrganizationId },
       meta: { costTrackerORPC: true },
     }),
   );
-  return <SettingsForm key={data.id} organization={data} />;
+  return (
+    <SettingsForm
+      key={data.id}
+      activeOrganizationId={activeOrganizationId}
+      organization={data}
+    />
+  );
 }
 
 function SettingsForm({
+  activeOrganizationId,
   organization,
 }: {
+  activeOrganizationId: string;
   organization: Outputs["organizations"]["getSettings"];
 }) {
   const queryClient = useQueryClient();
@@ -67,6 +83,7 @@ function SettingsForm({
 
   const { defaultValues, errors, isDirty } = form.formState;
   const { name: nameError, country: countryError } = errors;
+  const mismatched = organization.id !== activeOrganizationId;
 
   return (
     <Card className="w-full max-w-2xl">
@@ -74,15 +91,25 @@ function SettingsForm({
         <form
           onSubmit={form.handleSubmit((values) => {
             if (
+              !mismatched &&
               !switchBlocked &&
               (values.name !== defaultValues?.name ||
                 values.country !== defaultValues?.country) &&
               !queryClient.isMutating({ mutationKey: mutation.mutationKey })
             )
-              update.mutate({ organizationId: organization.id, ...values });
+              update.mutate({ organizationId: activeOrganizationId, ...values });
           })}
         >
           <FieldGroup className="gap-4">
+            {mismatched && (
+              <p
+                role="alert"
+                data-testid="organization-settings-mismatch"
+                className="text-sm text-destructive"
+              >
+                <ErrorReason reason="ORGANIZATION_CHANGED" />
+              </p>
+            )}
             <Field data-invalid={!!nameError}>
               <FieldLabel htmlFor="organization-name">{t("name")}</FieldLabel>
               <Input
@@ -94,7 +121,7 @@ function SettingsForm({
                 aria-describedby={
                   nameError ? "organization-name-error" : undefined
                 }
-                disabled={update.isPending}
+                disabled={update.isPending || mismatched}
                 {...form.register("name")}
               />
               {nameError && (
@@ -123,7 +150,7 @@ function SettingsForm({
                     aria-describedby={
                       countryError ? "organization-country-error" : undefined
                     }
-                    disabled={update.isPending}
+                    disabled={update.isPending || mismatched}
                     value={field.value}
                     ref={field.ref}
                     onBlur={field.onBlur}
@@ -142,7 +169,9 @@ function SettingsForm({
             <Button
               data-testid="save-organization-settings"
               className="w-fit"
-              disabled={update.isPending || !isDirty || switchBlocked}
+              disabled={
+                update.isPending || !isDirty || switchBlocked || mismatched
+              }
               type="submit"
             >
               {update.isPending ? t("saving") : t("save")}

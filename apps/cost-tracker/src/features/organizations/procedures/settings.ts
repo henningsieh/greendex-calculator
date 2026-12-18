@@ -2,6 +2,7 @@ import { openapi } from "@orpc/openapi";
 import { z } from "zod";
 
 import {
+  OrganizationScopeInputSchema,
   OrganizationSettingsSchema,
   UpdateOrganizationSettingsInputSchema,
 } from "@/features/organizations/validation-schemas";
@@ -11,6 +12,7 @@ import { createSituationErrors } from "@/lib/orpc/errors";
 import { authorized } from "@/lib/orpc/middleware";
 
 export const getSettings = authorized
+  .input(OrganizationScopeInputSchema)
   .output(OrganizationSettingsSchema)
   .meta(
     openapi({
@@ -18,13 +20,16 @@ export const getSettings = authorized
       summary: "Get organization settings",
     }),
   )
-  .handler(async ({ context, errors }) => {
-    if (!context.session.activeOrganizationId)
+  .handler(async ({ context, errors, input }) => {
+    const activeOrganizationId = context.session.activeOrganizationId;
+    if (!activeOrganizationId)
       throw createSituationErrors(errors).selectOrganization();
+    if (input.organizationId !== activeOrganizationId)
+      throw createSituationErrors(errors).organizationChanged();
     try {
       const organization = await auth.api.getFullOrganization({
         headers: context.headers,
-        query: { organizationId: context.session.activeOrganizationId },
+        query: { organizationId: activeOrganizationId },
       });
       return OrganizationSettingsSchema.parse(organization);
     } catch (error) {

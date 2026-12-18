@@ -61,14 +61,15 @@ export function StaffInviteAction({
           title: t("team.invitationSent", { email: result.email }),
           type: "success",
         });
-        const { queryKey } = staffInvitationsOptions;
+        const invitationsOptions = staffInvitationsOptions(activeOrganizationId);
+        const { queryKey } = invitationsOptions;
         if (queryClient.getQueryState(queryKey)?.status === "success") {
           await queryClient.invalidateQueries({ queryKey, refetchType: "all" });
         } else {
           // The header can send an invite before the body hydrates its list.
           await queryClient.cancelQueries({ queryKey });
           await queryClient
-            .query({ ...staffInvitationsOptions, staleTime: 0 })
+            .query({ ...invitationsOptions, staleTime: 0 })
             .catch(() => undefined);
         }
       },

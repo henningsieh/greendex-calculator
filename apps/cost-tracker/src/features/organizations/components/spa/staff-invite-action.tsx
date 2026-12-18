@@ -74,7 +74,7 @@ export function StaffInviteAction({
         setFormError("");
         notifications.show(t("team.invitationSent", { email: result.email }));
         await queryClient.invalidateQueries({
-          queryKey: staffInvitationsOptions.queryKey,
+          queryKey: staffInvitationsOptions(activeOrganizationId).queryKey,
           refetchType: "all",
         });
       },

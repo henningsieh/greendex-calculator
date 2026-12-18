@@ -43,14 +43,14 @@ vi.mock("@/lib/orpc/orpc", () => ({
 
 import { OrganizationSettings } from "@/features/organizations/components/organization-settings";
 
-function settingsForm() {
+function settingsForm(activeOrganizationId = "org-id") {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
     <QueryClientProvider client={client}>
       <Suspense fallback={null}>
-        <OrganizationSettings />
+        <OrganizationSettings activeOrganizationId={activeOrganizationId} />
       </Suspense>
     </QueryClientProvider>,
   );
@@ -217,5 +217,21 @@ describe("Organization settings", () => {
     expect(saveButton()).toBeDisabled();
     await user.click(saveButton());
     expect(mocks.updateSettings).toHaveBeenCalledOnce();
+  });
+
+  it("disables editing and saving when fetched settings belong to another Organization", async () => {
+    mocks.getSettings.mockReturnValue({
+      id: "other-org",
+      name: "Foreign organization",
+      country: "FR",
+    });
+    settingsForm();
+
+    expect(
+      await screen.findByTestId("organization-settings-mismatch"),
+    ).toHaveAttribute("role", "alert");
+    expect(nameInput()).toBeDisabled();
+    expect(screen.getByTestId("organization-country")).toBeDisabled();
+    expect(saveButton()).toBeDisabled();
   });
 });

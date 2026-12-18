@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   updateSettings: vi.fn(),
   notify: vi.fn(),
   refresh: vi.fn(),
+  settingsInput: vi.fn(),
 }));
 
 vi.mock("@/features/shell/components/notifications", () => ({
@@ -32,11 +33,14 @@ vi.mock("@/lib/orpc/orpc", () => ({
   orpcQuery: {
     organizations: {
       getSettings: {
-        queryOptions: () => ({
-          queryKey: ["spa-organization-settings"],
-          queryFn: async () => mocks.getSettings(),
-          initialData: () => mocks.getSettings(),
-        }),
+        queryOptions: (options: { input?: unknown }) => {
+          mocks.settingsInput(options?.input);
+          return {
+            queryKey: ["spa-organization-settings"],
+            queryFn: async () => mocks.getSettings(),
+            initialData: () => mocks.getSettings(),
+          };
+        },
       },
       updateSettings: {
         mutationOptions: (options: object) => ({
@@ -82,11 +86,14 @@ function createSettingsClient() {
   });
 }
 
-function renderSettings(client = createSettingsClient()) {
+function renderSettings(
+  client = createSettingsClient(),
+  activeOrganizationId = "org-a",
+) {
   const view = render(
     <QueryClientProvider client={client}>
       <Suspense fallback={null}>
-        <OrganizationSettings />
+        <OrganizationSettings activeOrganizationId={activeOrganizationId} />
       </Suspense>
     </QueryClientProvider>,
   );
@@ -138,6 +145,9 @@ it("saves trimmed settings and refreshes the active Organization", async () => {
 
   expect(input).toHaveValue("Original organization");
   expect(save).toBeDisabled();
+  expect(mocks.settingsInput).toHaveBeenCalledWith({
+    organizationId: "org-a",
+  });
   await user.clear(input);
   await user.type(input, "  Renamed organization  ");
   await selectCountry(user, "FR");
@@ -213,6 +223,30 @@ it.each([
 
   expect(input).toHaveAttribute("aria-invalid", "true");
   expect(input).toHaveFocus();
+  expect(mocks.updateSettings).not.toHaveBeenCalled();
+});
+
+it("disables editing and saving when fetched settings belong to another Organization", async () => {
+  mocks.getSettings.mockReturnValue({
+    id: "org-b",
+    name: "Foreign organization",
+    country: "FR",
+  });
+  renderSettings();
+  const input = await screen.findByTestId("spa-organization-name");
+  const country = screen.getByTestId("spa-organization-country");
+  const save = screen.getByTestId("spa-save-organization-settings");
+
+  expect(
+    await screen.findByTestId("spa-organization-settings-mismatch"),
+  ).toHaveAttribute("role", "alert");
+  expect(input).toBeDisabled();
+  expect(country).toBeDisabled();
+  expect(save).toBeDisabled();
+  const form = screen.getByTestId("spa-organization-settings");
+  await act(async () => {
+    expect(fireEvent.submit(form)).toBe(false);
+  });
   expect(mocks.updateSettings).not.toHaveBeenCalled();
 });
 

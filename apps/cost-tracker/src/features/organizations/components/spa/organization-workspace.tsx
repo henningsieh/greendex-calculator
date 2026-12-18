@@ -83,7 +83,9 @@ export function OrganizationWorkspace({
           <UnderlineTabsPanel value="settings">
             {section === "settings" && (
               <AsyncRegion fallback={<OrganizationSettingsShapeSkeleton />}>
-                <OrganizationSettings />
+                <OrganizationSettings
+                  activeOrganizationId={activeOrganizationId}
+                />
               </AsyncRegion>
             )}
           </UnderlineTabsPanel>

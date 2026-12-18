@@ -408,14 +408,16 @@ describe("organizations staff invites (Better Auth underneath)", () => {
       status: "pending",
     });
 
-    const pending = await ownerClient.organizations.listPendingInvitations({});
+    const pending = await ownerClient.organizations.listPendingInvitations({
+      organizationId: created.id,
+    });
     expect(pending.invitations.map((entry) => entry.id)).toContain(
       invited.invitationId,
     );
 
     const memberHeaders = await seedSession(memberEmail);
     await expect(
-      ownerClient.organizations.listMembers({}),
+      ownerClient.organizations.listMembers({ organizationId: created.id }),
     ).resolves.toBeDefined();
     const wrongClient = createRouterClient(router, {
       context: async () => ({ headers: ownerHeaders }),
@@ -447,7 +449,9 @@ describe("organizations staff invites (Better Auth underneath)", () => {
       );
     expect(accepted.role).toBe(ORGANIZATION_ROLES.OrganizationAdmin);
 
-    const members = await ownerClient.organizations.listMembers({});
+    const members = await ownerClient.organizations.listMembers({
+      organizationId: created.id,
+    });
     expect(
       members.members.find((entry) => entry.email === memberEmail),
     ).toMatchObject({ role: ORGANIZATION_ROLES.OrganizationAdmin });
@@ -460,6 +464,7 @@ describe("organizations staff invites (Better Auth underneath)", () => {
     });
     await expect(
       ownerClient.organizations.cancelInvitation({
+        organizationId: created.id,
         invitationId: cancelled.invitationId,
       }),
     ).resolves.toEqual({ success: true });
@@ -506,9 +511,9 @@ describe("organizations staff invites (Better Auth underneath)", () => {
       message: "Organization Invitation has expired.",
     });
 
-    const pendingAfter = await ownerClient.organizations.listPendingInvitations(
-      {},
-    );
+    const pendingAfter = await ownerClient.organizations.listPendingInvitations({
+      organizationId: created.id,
+    });
     expect(pendingAfter.invitations.map((entry) => entry.id)).not.toContain(
       cancelled.invitationId,
     );

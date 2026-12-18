@@ -52,12 +52,17 @@ export async function OrganizationDestination() {
     queryClient
       .query(
         orpcQuery.organizations.getSettings.queryOptions({
+          input: { organizationId: context.activeOrganizationId },
           meta: { costTrackerORPC: true },
         }),
       )
       .catch(swallowPrefetchError),
-    queryClient.query(staffMembersOptions).catch(swallowPrefetchError),
-    queryClient.query(staffInvitationsOptions).catch(swallowPrefetchError),
+    queryClient
+      .query(staffMembersOptions(context.activeOrganizationId))
+      .catch(swallowPrefetchError),
+    queryClient
+      .query(staffInvitationsOptions(context.activeOrganizationId))
+      .catch(swallowPrefetchError),
   ]);
 
   return (

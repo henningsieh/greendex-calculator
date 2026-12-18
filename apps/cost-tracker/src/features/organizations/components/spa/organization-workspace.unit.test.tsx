@@ -5,8 +5,15 @@ import { beforeAll, expect, it, vi } from "vitest";
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
 
 vi.mock("@/features/organizations/components/spa/organization-settings", () => ({
-  OrganizationSettings: () => (
-    <div data-testid="spa-organization-settings-content" />
+  OrganizationSettings: ({
+    activeOrganizationId,
+  }: {
+    activeOrganizationId: string;
+  }) => (
+    <div
+      data-testid="spa-organization-settings-content"
+      data-organization-id={activeOrganizationId}
+    />
   ),
 }));
 vi.mock("@/features/organizations/components/spa/organization-team", () => ({
@@ -48,7 +55,10 @@ it("shows Settings first and switches to Team without changing destinations", as
   const settingsTab = screen.getByTestId("spa-organization-tab-settings");
   const teamTab = screen.getByTestId("spa-organization-tab-team");
   expect(settingsTab).toHaveAttribute("aria-selected", "true");
-  expect(screen.getByTestId("spa-organization-settings-content")).toBeVisible();
+  expect(screen.getByTestId("spa-organization-settings-content")).toHaveAttribute(
+    "data-organization-id",
+    "org-a",
+  );
   expect(
     screen.queryByTestId("spa-organization-team-content"),
   ).not.toBeInTheDocument();

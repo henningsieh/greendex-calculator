@@ -33,7 +33,7 @@ import { useNotifications } from "@/features/shell/components/notifications";
 import { useRouter } from "@/lib/i18n/routing";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import type { Outputs } from "@/lib/orpc/router";
-import { useApiErrorText } from "@/lib/orpc/use-api-error-text";
+import { useApiErrorText, useApiReasonText } from "@/lib/orpc/use-api-error-text";
 import { CountryFlag } from "@/ui-sdk/country-flag";
 import { getEUCountryOptions } from "@/ui-sdk/eu-country-names";
 
@@ -46,18 +46,31 @@ const buttonClass =
 const selectItemClass =
   "rounded-md px-2.5 py-2 text-sm text-popover-foreground select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-selected:font-semibold";
 
-export function OrganizationSettings() {
+export function OrganizationSettings({
+  activeOrganizationId,
+}: {
+  activeOrganizationId: string;
+}) {
   const { data } = useSuspenseQuery(
     orpcQuery.organizations.getSettings.queryOptions({
+      input: { organizationId: activeOrganizationId },
       meta: { costTrackerORPC: true },
     }),
   );
-  return <SettingsForm key={data.id} organization={data} />;
+  return (
+    <SettingsForm
+      key={data.id}
+      activeOrganizationId={activeOrganizationId}
+      organization={data}
+    />
+  );
 }
 
 function SettingsForm({
+  activeOrganizationId,
   organization,
 }: {
+  activeOrganizationId: string;
   organization: Outputs["organizations"]["getSettings"];
 }) {
   const queryClient = useQueryClient();
@@ -66,6 +79,7 @@ function SettingsForm({
   const locale = useLocale();
   const notifications = useNotifications();
   const errorText = useApiErrorText();
+  const reasonText = useApiReasonText();
   const switchBlocked = useOrganizationSwitchBlocked();
   const countryOptions = getEUCountryOptions(locale).flatMap(({ code, label }) =>
     code ? [{ value: code, label }] : [],
@@ -97,6 +111,7 @@ function SettingsForm({
   const { defaultValues, errors, isDirty } = form.formState;
   const { name: nameError, country: countryError } = errors;
   const pending = update.isPending;
+  const mismatched = organization.id !== activeOrganizationId;
 
   return (
     <form
@@ -104,15 +119,25 @@ function SettingsForm({
       data-testid="spa-organization-settings"
       onSubmit={form.handleSubmit((values) => {
         if (
+          !mismatched &&
           !switchBlocked &&
           (values.name !== defaultValues?.name ||
             values.country !== defaultValues?.country) &&
           !queryClient.isMutating({ mutationKey: mutation.mutationKey })
         ) {
-          update.mutate({ organizationId: organization.id, ...values });
+          update.mutate({ organizationId: activeOrganizationId, ...values });
         }
       })}
     >
+      {mismatched && (
+        <p
+          role="alert"
+          data-testid="spa-organization-settings-mismatch"
+          className="text-sm text-destructive"
+        >
+          {reasonText("ORGANIZATION_CHANGED")}
+        </p>
+      )}
       <Controller
         control={form.control}
         name="name"
@@ -127,7 +152,7 @@ function SettingsForm({
               className={inputClass}
               data-testid="spa-organization-name"
               aria-required="true"
-              disabled={pending}
+              disabled={pending || mismatched}
               value={field.value}
               onValueChange={field.onChange}
               onBlur={field.onBlur}
@@ -166,7 +191,7 @@ function SettingsForm({
               <Select<EUCountryCode>
                 items={countryOptions}
                 value={field.value}
-                disabled={pending}
+                disabled={pending || mismatched}
                 onValueChange={(value) => {
                   if (value) field.onChange(value);
                 }}
@@ -233,7 +258,7 @@ function SettingsForm({
       <Button
         type="submit"
         data-testid="spa-save-organization-settings"
-        disabled={pending || !isDirty || switchBlocked}
+        disabled={pending || !isDirty || switchBlocked || mismatched}
         className={buttonClass}
       >
         {pending && (

@@ -13,6 +13,9 @@ const mocks = vi.hoisted(() => ({
   inviteMember: vi.fn(),
   notify: vi.fn(),
   invitationSent: false,
+  memberOrganizationId: "org-a",
+  invitationOrganizationId: "org-a",
+  queryInputs: vi.fn(),
 }));
 
 vi.mock("@/features/shell/components/notifications", () => ({
@@ -28,56 +31,66 @@ vi.mock("@/lib/orpc/orpc", () => ({
   orpcQuery: {
     organizations: {
       listMembers: {
-        queryOptions: () => ({
-          queryKey: ["spa-organizations", "listMembers"],
-          queryFn: async () => ({
-            members: [
-              {
-                id: "member-1",
-                userId: "owner-1",
-                name: "Staff Owner",
-                email: "owner@example.org",
-                role: ORGANIZATION_ROLES.OrganizationOwner,
-                createdAt: "2026-01-01T00:00:00.000Z",
-              },
-              {
-                id: "member-2",
-                userId: "hybrid-1",
-                name: "Hybrid Admin",
-                email: "hybrid@example.org",
-                role: `${ORGANIZATION_ROLES.OrganizationAdmin},${ORGANIZATION_ROLES.Participant}`,
-                createdAt: "2026-01-02T00:00:00.000Z",
-              },
-            ],
-          }),
-        }),
+        queryOptions: (options: { input?: unknown }) => {
+          mocks.queryInputs("members", options?.input);
+          return {
+            queryKey: ["spa-organizations", "listMembers"],
+            queryFn: async () => ({
+              members: [
+                {
+                  organizationId: mocks.memberOrganizationId,
+                  id: "member-1",
+                  userId: "owner-1",
+                  name: "Staff Owner",
+                  email: "owner@example.org",
+                  role: ORGANIZATION_ROLES.OrganizationOwner,
+                  createdAt: "2026-01-01T00:00:00.000Z",
+                },
+                {
+                  organizationId: mocks.memberOrganizationId,
+                  id: "member-2",
+                  userId: "hybrid-1",
+                  name: "Hybrid Admin",
+                  email: "hybrid@example.org",
+                  role: `${ORGANIZATION_ROLES.OrganizationAdmin},${ORGANIZATION_ROLES.Participant}`,
+                  createdAt: "2026-01-02T00:00:00.000Z",
+                },
+              ],
+            }),
+          };
+        },
       },
       listPendingInvitations: {
-        queryOptions: () => ({
-          queryKey: ["spa-organizations", "listPendingInvitations"],
-          queryFn: async () => ({
-            invitations: [
-              {
-                id: "invitation-1",
-                email: "pending@example.org",
-                role: ORGANIZATION_ROLES.OrganizationAdmin,
-                expiresAt: "2026-02-01T00:00:00.000Z",
-                createdAt: "2026-01-03T00:00:00.000Z",
-              },
-              ...(mocks.invitationSent
-                ? [
-                    {
-                      id: "invitation-2",
-                      email: "new@example.org",
-                      role: ORGANIZATION_ROLES.OrganizationOwner,
-                      expiresAt: "2026-02-01T00:00:00.000Z",
-                      createdAt: "2026-01-04T00:00:00.000Z",
-                    },
-                  ]
-                : []),
-            ],
-          }),
-        }),
+        queryOptions: (options: { input?: unknown }) => {
+          mocks.queryInputs("invitations", options?.input);
+          return {
+            queryKey: ["spa-organizations", "listPendingInvitations"],
+            queryFn: async () => ({
+              invitations: [
+                {
+                  organizationId: mocks.invitationOrganizationId,
+                  id: "invitation-1",
+                  email: "pending@example.org",
+                  role: ORGANIZATION_ROLES.OrganizationAdmin,
+                  expiresAt: "2026-02-01T00:00:00.000Z",
+                  createdAt: "2026-01-03T00:00:00.000Z",
+                },
+                ...(mocks.invitationSent
+                  ? [
+                      {
+                        organizationId: mocks.invitationOrganizationId,
+                        id: "invitation-2",
+                        email: "new@example.org",
+                        role: ORGANIZATION_ROLES.OrganizationOwner,
+                        expiresAt: "2026-02-01T00:00:00.000Z",
+                        createdAt: "2026-01-04T00:00:00.000Z",
+                      },
+                    ]
+                  : []),
+              ],
+            }),
+          };
+        },
       },
       inviteMember: {
         mutationOptions: (options: object) => ({
@@ -130,6 +143,8 @@ function renderTeam(
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.invitationSent = false;
+  mocks.memberOrganizationId = "org-a";
+  mocks.invitationOrganizationId = "org-a";
   mocks.cancelInvitation.mockResolvedValue({ success: true });
   mocks.inviteMember.mockImplementation(async () => {
     mocks.invitationSent = true;
@@ -155,6 +170,12 @@ it("lists combined roles and cancels an invitation only after confirmation", asy
     "data-count",
     "1",
   );
+  expect(mocks.queryInputs).toHaveBeenCalledWith("members", {
+    organizationId: "org-a",
+  });
+  expect(mocks.queryInputs).toHaveBeenCalledWith("invitations", {
+    organizationId: "org-a",
+  });
 
   await user.click(screen.getByTestId("spa-staff-tab-invitations"));
   const cancel = await screen.findByTestId(
@@ -167,6 +188,7 @@ it("lists combined roles and cancels an invitation only after confirmation", asy
 
   await waitFor(() => {
     expect(mocks.cancelInvitation).toHaveBeenCalledExactlyOnceWith({
+      organizationId: "org-a",
       invitationId: "invitation-1",
     });
     expect(mocks.notify).toHaveBeenCalledOnce();
@@ -271,4 +293,22 @@ it("surfaces an Organization mismatch rejection inline", async () => {
   );
   expect(screen.getByTestId("spa-staff-invite")).toBeVisible();
   expect(mocks.notify).not.toHaveBeenCalled();
+});
+
+it("disables canceling fetched invitations from another Organization", async () => {
+  mocks.invitationOrganizationId = "org-b";
+  const user = userEvent.setup();
+  renderTeam();
+
+  await user.click(await screen.findByTestId("spa-staff-tab-invitations"));
+  const cancel = await screen.findByTestId(
+    "spa-cancel-staff-invitation-invitation-1",
+  );
+  expect(cancel).toBeDisabled();
+  expect(
+    await screen.findByTestId("spa-organization-team-mismatch"),
+  ).toHaveAttribute("role", "alert");
+  await user.click(cancel);
+  expect(mocks.cancelInvitation).not.toHaveBeenCalled();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });

@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   listMembers: vi.fn(),
   listPendingInvitations: vi.fn(),
   getQueryClient: vi.fn(),
+  queryInputs: vi.fn(),
 }));
 const workspace = vi.hoisted(() => ({
   OrganizationWorkspace: () => null,
@@ -38,25 +39,34 @@ vi.mock("@/lib/orpc/orpc", () => ({
   orpcQuery: {
     organizations: {
       getSettings: {
-        queryOptions: () => ({
-          queryKey: ["settings"],
-          queryFn: () => mocks.getSettings(),
-          retry: false,
-        }),
+        queryOptions: (options: { input?: unknown }) => {
+          mocks.queryInputs("settings", options?.input);
+          return {
+            queryKey: ["settings"],
+            queryFn: () => mocks.getSettings(),
+            retry: false,
+          };
+        },
       },
       listMembers: {
-        queryOptions: () => ({
-          queryKey: ["members"],
-          queryFn: () => mocks.listMembers(),
-          retry: false,
-        }),
+        queryOptions: (options: { input?: unknown }) => {
+          mocks.queryInputs("members", options?.input);
+          return {
+            queryKey: ["members"],
+            queryFn: () => mocks.listMembers(),
+            retry: false,
+          };
+        },
       },
       listPendingInvitations: {
-        queryOptions: () => ({
-          queryKey: ["invitations"],
-          queryFn: () => mocks.listPendingInvitations(),
-          retry: false,
-        }),
+        queryOptions: (options: { input?: unknown }) => {
+          mocks.queryInputs("invitations", options?.input);
+          return {
+            queryKey: ["invitations"],
+            queryFn: () => mocks.listPendingInvitations(),
+            retry: false,
+          };
+        },
       },
     },
   },
@@ -148,6 +158,15 @@ it("renders the workspace before the prefetches settle", async () => {
     expect(outcome.props.children.props).toMatchObject({
       activeOrganizationId: "org-a",
       membershipRole: ORGANIZATION_ROLES.OrganizationOwner,
+    });
+    expect(mocks.queryInputs).toHaveBeenCalledWith("settings", {
+      organizationId: "org-a",
+    });
+    expect(mocks.queryInputs).toHaveBeenCalledWith("members", {
+      organizationId: "org-a",
+    });
+    expect(mocks.queryInputs).toHaveBeenCalledWith("invitations", {
+      organizationId: "org-a",
     });
     expect(
       queryClient

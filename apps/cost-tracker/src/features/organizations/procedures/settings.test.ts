@@ -92,7 +92,9 @@ describe("active Organization settings", () => {
   it.each(cases)(
     "persists $scenario for the active Organization only",
     async ({ name, country }) => {
-      expect(await client.getSettings()).toEqual(initial);
+      expect(await client.getSettings({ organizationId: initial.id })).toEqual(
+        initial,
+      );
       const response = await postSettings({
         name: `  ${name}  `,
         country,
@@ -101,7 +103,7 @@ describe("active Organization settings", () => {
       });
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ success: true });
-      expect(await client.getSettings()).toEqual({
+      expect(await client.getSettings({ organizationId: initial.id })).toEqual({
         id: initial.id,
         name,
         country,
@@ -129,7 +131,9 @@ describe("active Organization settings", () => {
       });
       expect(response.status).toBe(400);
       expect(await response.json()).toMatchObject({ code: "BAD_REQUEST" });
-      expect(await client.getSettings()).toEqual(initial);
+      expect(await client.getSettings({ organizationId: initial.id })).toEqual(
+        initial,
+      );
     },
   );
 
@@ -148,7 +152,9 @@ describe("active Organization settings", () => {
       code: "BAD_REQUEST",
       data: { reason: "ACTIVE_ORGANIZATION_REQUIRED" },
     });
-    expect(await client.getSettings()).toEqual(initial);
+    expect(await client.getSettings({ organizationId: initial.id })).toEqual(
+      initial,
+    );
   });
 
   it("requires the displayed Organization identifier", async () => {
@@ -159,7 +165,28 @@ describe("active Organization settings", () => {
       data: { reason: "INVALID_INPUT" },
     });
     expect(mocks.updateOrganization).not.toHaveBeenCalled();
-    expect(await client.getSettings()).toEqual(initial);
+    expect(await client.getSettings({ organizationId: initial.id })).toEqual(
+      initial,
+    );
+  });
+
+  it("requires the displayed Organization identifier on reads", async () => {
+    await expect(client.getSettings({} as never)).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      data: { reason: "INVALID_INPUT" },
+    });
+    expect(mocks.getFullOrganization).not.toHaveBeenCalled();
+  });
+
+  it("rejects reading settings for another Organization", async () => {
+    await expect(
+      client.getSettings({ organizationId: other.id }),
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: "The active Organization changed. Reload the page and try again.",
+      data: { reason: "ORGANIZATION_CHANGED" },
+    });
+    expect(mocks.getFullOrganization).not.toHaveBeenCalled();
   });
 
   it("rejects a settings write for another Organization before writing", async () => {
@@ -185,7 +212,9 @@ describe("active Organization settings", () => {
       data: { reason: "ORGANIZATION_CHANGED" },
     });
     expect(mocks.updateOrganization).not.toHaveBeenCalled();
-    expect(await client.getSettings()).toEqual(initial);
+    expect(await client.getSettings({ organizationId: initial.id })).toEqual(
+      initial,
+    );
     expect(organizations.get(other.id)).toEqual(other);
   });
 
@@ -200,6 +229,8 @@ describe("active Organization settings", () => {
     });
     expect(response.status).toBe(403);
     expect(await response.json()).toMatchObject({ code: "FORBIDDEN" });
-    expect(await client.getSettings()).toEqual(initial);
+    expect(await client.getSettings({ organizationId: initial.id })).toEqual(
+      initial,
+    );
   });
 });
