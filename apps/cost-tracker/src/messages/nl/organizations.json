@@ -45,6 +45,7 @@
       "pendingDescription": "Annuleer een uitnodiging om die in te trekken voordat ze is geaccepteerd.",
       "noPending": "Geen openstaande uitnodigingen.",
       "noRole": "Geen rol",
+      "unverifiedRow": "Dit item blijft verborgen totdat het kan worden geverifieerd voor de weergegeven organisatie.",
       "cancel": "Annuleren",
       "columns": {
         "name": "Naam",

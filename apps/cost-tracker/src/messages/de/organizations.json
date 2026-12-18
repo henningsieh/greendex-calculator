@@ -45,6 +45,7 @@
       "pendingDescription": "Storniere eine Einladung, um sie vor der Annahme zu widerrufen.",
       "noPending": "Keine ausstehenden Einladungen.",
       "noRole": "Keine Rolle",
+      "unverifiedRow": "Dieser Eintrag ist ausgeblendet, bis er für die angezeigte Organisation überprüft werden kann.",
       "cancel": "Stornieren",
       "columns": {
         "name": "Name",

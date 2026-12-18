@@ -163,22 +163,44 @@ export function OrganizationTeam({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {memberRows.map((entry) => (
-                    <TableRow
-                      key={entry.id}
-                      data-testid={`staff-member-${entry.id}`}
-                    >
-                      <TableCell>{entry.name}</TableCell>
-                      <TableCell>{entry.email}</TableCell>
-                      <TableCell>
-                        <span className="flex flex-wrap gap-1">
-                          {roleBadges(entry.role, (entry) =>
-                            t(ROLE_MESSAGE_KEYS[entry]),
-                          )}
-                        </span>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                  {memberRows.map((entry) => {
+                    if (entry.organizationId !== activeOrganizationId) {
+                      return (
+                        <TableRow
+                          key={entry.id}
+                          data-testid={`staff-member-${entry.id}`}
+                        >
+                          <TableCell colSpan={3}>
+                            {t("team.unverifiedRow")}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    }
+                    return (
+                      <TableRow
+                        key={entry.id}
+                        data-testid={`staff-member-${entry.id}`}
+                      >
+                        <TableCell>
+                          <span data-testid={`member-name-${entry.id}`}>
+                            {entry.name}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <span data-testid={`member-email-${entry.id}`}>
+                            {entry.email}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <span className="flex flex-wrap gap-1">
+                            {roleBadges(entry.role, (entry) =>
+                              t(ROLE_MESSAGE_KEYS[entry]),
+                            )}
+                          </span>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                   {memberRows.length === 0 && (
                     <TableRow>
                       <TableCell colSpan={3}>{t("team.noMembers")}</TableCell>
@@ -214,14 +236,27 @@ export function OrganizationTeam({
                 </TableHeader>
                 <TableBody>
                   {invitationRows.map((entry) => {
-                    const foreign = entry.organizationId !== activeOrganizationId;
+                    if (entry.organizationId !== activeOrganizationId) {
+                      return (
+                        <TableRow
+                          key={entry.id}
+                          data-testid={`staff-invitation-${entry.id}`}
+                        >
+                          <TableCell colSpan={3}>
+                            {t("team.unverifiedRow")}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    }
                     return (
                       <TableRow
                         key={entry.id}
                         data-testid={`staff-invitation-${entry.id}`}
                       >
                         <TableCell className="wrap-anywhere whitespace-normal">
-                          {entry.email}
+                          <span data-testid={`invitation-email-${entry.id}`}>
+                            {entry.email}
+                          </span>
                         </TableCell>
                         <TableCell>
                           <span className="flex flex-wrap gap-1">
@@ -235,11 +270,8 @@ export function OrganizationTeam({
                         <TableCell className="text-right">
                           <Button
                             data-testid={`cancel-staff-invitation-${entry.id}`}
-                            disabled={
-                              pendingInvitationIds.has(entry.id) || foreign
-                            }
+                            disabled={pendingInvitationIds.has(entry.id)}
                             onClick={async () => {
-                              if (foreign) return;
                               if (
                                 await confirm({
                                   title: t(

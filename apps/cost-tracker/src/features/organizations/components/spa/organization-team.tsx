@@ -178,24 +178,47 @@ export function OrganizationTeam({
                 />
               ) : (
                 <ul className="divide-y divide-border rounded-xl border border-border bg-card px-4">
-                  {memberRows.map((entry) => (
-                    <li
-                      key={entry.id}
-                      data-testid={`spa-staff-member-${entry.id}`}
-                      className="grid gap-3 py-4 @lg/work:grid-cols-[minmax(0,1fr)_auto] @lg/work:items-center"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-medium wrap-anywhere">{entry.name}</p>
-                        <p className="text-sm wrap-anywhere text-muted-foreground">
-                          {entry.email}
-                        </p>
-                      </div>
-                      <RolePills
-                        role={entry.role}
-                        label={(role) => t(ROLE_MESSAGE_KEYS[role])}
-                      />
-                    </li>
-                  ))}
+                  {memberRows.map((entry) => {
+                    if (entry.organizationId !== activeOrganizationId) {
+                      return (
+                        <li
+                          key={entry.id}
+                          data-testid={`spa-staff-member-${entry.id}`}
+                          className="py-4"
+                        >
+                          <p className="text-sm text-muted-foreground">
+                            {t("team.unverifiedRow")}
+                          </p>
+                        </li>
+                      );
+                    }
+                    return (
+                      <li
+                        key={entry.id}
+                        data-testid={`spa-staff-member-${entry.id}`}
+                        className="grid gap-3 py-4 @lg/work:grid-cols-[minmax(0,1fr)_auto] @lg/work:items-center"
+                      >
+                        <div className="min-w-0">
+                          <p
+                            className="font-medium wrap-anywhere"
+                            data-testid={`spa-member-name-${entry.id}`}
+                          >
+                            {entry.name}
+                          </p>
+                          <p
+                            className="text-sm wrap-anywhere text-muted-foreground"
+                            data-testid={`spa-member-email-${entry.id}`}
+                          >
+                            {entry.email}
+                          </p>
+                        </div>
+                        <RolePills
+                          role={entry.role}
+                          label={(role) => t(ROLE_MESSAGE_KEYS[role])}
+                        />
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>
@@ -217,15 +240,30 @@ export function OrganizationTeam({
               ) : (
                 <ul className="divide-y divide-border rounded-xl border border-border bg-card px-4">
                   {invitationRows.map((entry) => {
+                    if (entry.organizationId !== activeOrganizationId) {
+                      return (
+                        <li
+                          key={entry.id}
+                          data-testid={`spa-staff-invitation-${entry.id}`}
+                          className="py-4"
+                        >
+                          <p className="text-sm text-muted-foreground">
+                            {t("team.unverifiedRow")}
+                          </p>
+                        </li>
+                      );
+                    }
                     const cancelling = pendingInvitationIds.has(entry.id);
-                    const foreign = entry.organizationId !== activeOrganizationId;
                     return (
                       <li
                         key={entry.id}
                         data-testid={`spa-staff-invitation-${entry.id}`}
                         className="grid gap-3 py-4 @lg/work:grid-cols-[minmax(0,1fr)_auto_auto] @lg/work:items-center"
                       >
-                        <p className="min-w-0 font-medium wrap-anywhere">
+                        <p
+                          className="min-w-0 font-medium wrap-anywhere"
+                          data-testid={`spa-invitation-email-${entry.id}`}
+                        >
                           {entry.email}
                         </p>
                         {entry.role ? (
@@ -241,11 +279,10 @@ export function OrganizationTeam({
                         <Button
                           type="button"
                           data-testid={`spa-cancel-staff-invitation-${entry.id}`}
-                          disabled={cancelling || foreign}
+                          disabled={cancelling}
                           aria-busy={cancelling || undefined}
                           className={actionClass}
                           onClick={async (event) => {
-                            if (foreign) return;
                             const trigger = event.currentTarget;
                             if (
                               await confirm({
