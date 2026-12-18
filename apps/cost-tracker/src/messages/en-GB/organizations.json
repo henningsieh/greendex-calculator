@@ -45,7 +45,7 @@
       "pendingDescription": "Cancel an invitation to revoke it before it is accepted.",
       "noPending": "No pending invitations.",
       "noRole": "No role",
-      "unverifiedRow": "This entry is hidden until it can be verified for the displayed Organization.",
+      "unverifiedRow": "Details for this entry are hidden until it can be verified for the displayed Organization.",
       "cancel": "Cancel",
       "columns": {
         "name": "Name",

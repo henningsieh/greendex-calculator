@@ -45,7 +45,7 @@
       "pendingDescription": "Annulla un invito per revocarlo prima che venga accettato.",
       "noPending": "Nessun invito in sospeso.",
       "noRole": "Nessun ruolo",
-      "unverifiedRow": "Questa voce è nascosta finché non può essere verificata per l’organizzazione visualizzata.",
+      "unverifiedRow": "I dettagli di questa voce sono nascosti finché non può essere verificata per l’organizzazione visualizzata.",
       "cancel": "Annulla",
       "columns": {
         "name": "Nome",

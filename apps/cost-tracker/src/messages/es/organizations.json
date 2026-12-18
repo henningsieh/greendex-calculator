@@ -45,7 +45,7 @@
       "pendingDescription": "Cancela una invitación para revocarla antes de que se acepte.",
       "noPending": "No hay invitaciones pendientes.",
       "noRole": "Sin rol",
-      "unverifiedRow": "Esta entrada está oculta hasta que pueda verificarse para la organización mostrada.",
+      "unverifiedRow": "Los detalles de esta entrada están ocultos hasta que pueda verificarse para la organización mostrada.",
       "cancel": "Cancelar",
       "columns": {
         "name": "Nombre",

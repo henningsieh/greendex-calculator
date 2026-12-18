@@ -45,7 +45,7 @@
       "pendingDescription": "Annulez une invitation pour la révoquer avant son acceptation.",
       "noPending": "Aucune invitation en attente.",
       "noRole": "Aucun rôle",
-      "unverifiedRow": "Cette entrée est masquée tant qu’elle ne peut pas être vérifiée pour l’organisation affichée.",
+      "unverifiedRow": "Les détails de cette entrée sont masqués tant qu’elle ne peut pas être vérifiée pour l’organisation affichée.",
       "cancel": "Annuler",
       "columns": {
         "name": "Nom",

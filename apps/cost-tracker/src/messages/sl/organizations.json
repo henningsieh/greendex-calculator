@@ -45,7 +45,7 @@
       "pendingDescription": "Preklicite povabilo, da ga umaknete, preden je sprejeto.",
       "noPending": "Ni čakajočih povabil.",
       "noRole": "Brez vloge",
-      "unverifiedRow": "Ta zapis ostane skrit, dokler ga ni mogoče preveriti za prikazano organizacijo.",
+      "unverifiedRow": "Podatki tega zapisa ostanejo skriti, dokler ga ni mogoče preveriti za prikazano organizacijo.",
       "cancel": "Prekliči",
       "columns": {
         "name": "Ime",
