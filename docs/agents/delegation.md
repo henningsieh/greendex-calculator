@@ -25,3 +25,9 @@ Follow the authoritative [two-loop testing policy](instructions/conventions.md#t
 The main agent reviews the actual diff and evidence, resolves findings, and grants final acceptance. Completion alone is not acceptance. One coordinator owns sequential heavy builds and final repository-wide production gates after all writers finish. Reviewers and fixing children do not run competing full gates. Independent Standards and Spec reviews cover the same integration candidate; repairs require focused checks, renewed final-diff review, and the complete final matrix for the resulting candidate. Planned tooling is not acceptance evidence.
 
 For issue work, follow [ticket progress and close-out rules](issue-tracker.md). Keep implementation tickets open until merged and honor dependency blockers.
+
+## Audit close-out
+
+Keep working plans, progress notes, and test evidence in the ignored `.audit/<issue-number>/` directory. Use a short task slug when there is no issue. For Superpowers, use the `superpowers/plans/` and `superpowers/sdd/` subdirectories there instead of writing to `docs/superpowers/`.
+
+At handoff, record decisions and test results in the GitHub issue or PR. Keep audit artifacts out of Git. Share only reviewed evidence with sensitive data removed. Keep credentials, session state, and raw browser artifacts local.

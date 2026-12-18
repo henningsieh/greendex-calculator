@@ -30,6 +30,8 @@ Follow the authoritative [two-loop testing policy](docs/agents/instructions/conv
 
 Follow the [delegation guide](docs/agents/delegation.md) for assignments, handoffs, and acceptance. The main agent retains scope, decisions, and final acceptance. Keep one writer per worktree, including formatting and lint fixes.
 
+At every implementation handoff, follow [audit close-out](docs/agents/delegation.md#audit-close-out) for local planning artifacts and verification evidence.
+
 ## Commit Conventions
 
 Conventional Commits 1.0.0: `<type>[optional scope]: <description>`, imperative, no trailing period. One logical change per commit. Run `pnpm run format && pnpm run lint` before every commit; never bypass the pre-commit hook with `HUSKY=0` or `git commit --no-verify`.
