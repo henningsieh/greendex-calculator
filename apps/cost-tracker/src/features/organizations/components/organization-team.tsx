@@ -88,6 +88,9 @@ export function OrganizationTeam({
 
   const memberRows = members.data.members;
   const invitationRows = pending.data.invitations;
+  const verifiedInvitationRows = invitationRows.filter(
+    (entry) => entry.organizationId === activeOrganizationId,
+  );
   const mismatched =
     memberRows.some((entry) => entry.organizationId !== activeOrganizationId) ||
     invitationRows.some((entry) => entry.organizationId !== activeOrganizationId);
@@ -141,9 +144,9 @@ export function OrganizationTeam({
             <Badge
               variant="secondary"
               data-testid="staff-invitation-count"
-              data-count={invitationRows.length}
+              data-count={verifiedInvitationRows.length}
             >
-              {invitationRows.length}
+              {verifiedInvitationRows.length}
             </Badge>
           </SectionTabsTrigger>
         </SectionTabsList>
@@ -163,12 +166,12 @@ export function OrganizationTeam({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {memberRows.map((entry) => {
+                  {memberRows.map((entry, index) => {
                     if (entry.organizationId !== activeOrganizationId) {
                       return (
                         <TableRow
                           key={entry.id}
-                          data-testid={`staff-member-${entry.id}`}
+                          data-testid={`staff-member-unverified-${index}`}
                         >
                           <TableCell colSpan={3}>
                             {t("team.unverifiedRow")}
@@ -235,12 +238,12 @@ export function OrganizationTeam({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {invitationRows.map((entry) => {
+                  {invitationRows.map((entry, index) => {
                     if (entry.organizationId !== activeOrganizationId) {
                       return (
                         <TableRow
                           key={entry.id}
-                          data-testid={`staff-invitation-${entry.id}`}
+                          data-testid={`staff-invitation-unverified-${index}`}
                         >
                           <TableCell colSpan={3}>
                             {t("team.unverifiedRow")}

@@ -85,6 +85,9 @@ export function OrganizationTeam({
   );
   const memberRows = members.data.members;
   const invitationRows = pending.data.invitations;
+  const verifiedInvitationRows = invitationRows.filter(
+    (entry) => entry.organizationId === activeOrganizationId,
+  );
   const mismatched =
     memberRows.some((entry) => entry.organizationId !== activeOrganizationId) ||
     invitationRows.some((entry) => entry.organizationId !== activeOrganizationId);
@@ -152,9 +155,9 @@ export function OrganizationTeam({
                 tone="muted"
                 compact
                 data-testid="spa-staff-invitation-count"
-                data-count={invitationRows.length}
+                data-count={verifiedInvitationRows.length}
               >
-                {invitationRows.length}
+                {verifiedInvitationRows.length}
               </StatusPill>
             </UnderlineTabsTab>
           </UnderlineTabsList>
@@ -178,12 +181,12 @@ export function OrganizationTeam({
                 />
               ) : (
                 <ul className="divide-y divide-border rounded-xl border border-border bg-card px-4">
-                  {memberRows.map((entry) => {
+                  {memberRows.map((entry, index) => {
                     if (entry.organizationId !== activeOrganizationId) {
                       return (
                         <li
                           key={entry.id}
-                          data-testid={`spa-staff-member-${entry.id}`}
+                          data-testid={`spa-staff-member-unverified-${index}`}
                           className="py-4"
                         >
                           <p className="text-sm text-muted-foreground">
@@ -239,12 +242,12 @@ export function OrganizationTeam({
                 />
               ) : (
                 <ul className="divide-y divide-border rounded-xl border border-border bg-card px-4">
-                  {invitationRows.map((entry) => {
+                  {invitationRows.map((entry, index) => {
                     if (entry.organizationId !== activeOrganizationId) {
                       return (
                         <li
                           key={entry.id}
-                          data-testid={`spa-staff-invitation-${entry.id}`}
+                          data-testid={`spa-staff-invitation-unverified-${index}`}
                           className="py-4"
                         >
                           <p className="text-sm text-muted-foreground">

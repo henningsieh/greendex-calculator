@@ -14,7 +14,9 @@ const mocks = vi.hoisted(() => ({
   notify: vi.fn(),
   invitationSent: false,
   memberOrganizationId: "org-a" as string | undefined,
+  member2OrganizationId: undefined as string | undefined,
   invitationOrganizationId: "org-a" as string | undefined,
+  invitation2OrganizationId: undefined as string | undefined,
   queryInputs: vi.fn(),
 }));
 
@@ -35,32 +37,36 @@ vi.mock("@/lib/orpc/orpc", () => ({
           mocks.queryInputs("members", options?.input);
           return {
             queryKey: ["spa-organizations", "listMembers"],
-            queryFn: async () => ({
-              members: [
-                {
-                  ...(mocks.memberOrganizationId === undefined
-                    ? {}
-                    : { organizationId: mocks.memberOrganizationId }),
-                  id: "member-1",
-                  userId: "owner-1",
-                  name: "Staff Owner",
-                  email: "owner@example.org",
-                  role: ORGANIZATION_ROLES.OrganizationOwner,
-                  createdAt: "2026-01-01T00:00:00.000Z",
-                },
-                {
-                  ...(mocks.memberOrganizationId === undefined
-                    ? {}
-                    : { organizationId: mocks.memberOrganizationId }),
-                  id: "member-2",
-                  userId: "hybrid-1",
-                  name: "Hybrid Admin",
-                  email: "hybrid@example.org",
-                  role: `${ORGANIZATION_ROLES.OrganizationAdmin},${ORGANIZATION_ROLES.Participant}`,
-                  createdAt: "2026-01-02T00:00:00.000Z",
-                },
-              ],
-            }),
+            queryFn: async () => {
+              const member2OrganizationId =
+                mocks.member2OrganizationId ?? mocks.memberOrganizationId;
+              return {
+                members: [
+                  {
+                    ...(mocks.memberOrganizationId === undefined
+                      ? {}
+                      : { organizationId: mocks.memberOrganizationId }),
+                    id: "member-1",
+                    userId: "owner-1",
+                    name: "Staff Owner",
+                    email: "owner@example.org",
+                    role: ORGANIZATION_ROLES.OrganizationOwner,
+                    createdAt: "2026-01-01T00:00:00.000Z",
+                  },
+                  {
+                    ...(member2OrganizationId === undefined
+                      ? {}
+                      : { organizationId: member2OrganizationId }),
+                    id: "member-2",
+                    userId: "hybrid-1",
+                    name: "Hybrid Admin",
+                    email: "hybrid@example.org",
+                    role: `${ORGANIZATION_ROLES.OrganizationAdmin},${ORGANIZATION_ROLES.Participant}`,
+                    createdAt: "2026-01-02T00:00:00.000Z",
+                  },
+                ],
+              };
+            },
           };
         },
       },
@@ -69,34 +75,38 @@ vi.mock("@/lib/orpc/orpc", () => ({
           mocks.queryInputs("invitations", options?.input);
           return {
             queryKey: ["spa-organizations", "listPendingInvitations"],
-            queryFn: async () => ({
-              invitations: [
-                {
-                  ...(mocks.invitationOrganizationId === undefined
-                    ? {}
-                    : { organizationId: mocks.invitationOrganizationId }),
-                  id: "invitation-1",
-                  email: "pending@example.org",
-                  role: ORGANIZATION_ROLES.OrganizationAdmin,
-                  expiresAt: "2026-02-01T00:00:00.000Z",
-                  createdAt: "2026-01-03T00:00:00.000Z",
-                },
-                ...(mocks.invitationSent
-                  ? [
-                      {
-                        ...(mocks.invitationOrganizationId === undefined
-                          ? {}
-                          : { organizationId: mocks.invitationOrganizationId }),
-                        id: "invitation-2",
-                        email: "new@example.org",
-                        role: ORGANIZATION_ROLES.OrganizationOwner,
-                        expiresAt: "2026-02-01T00:00:00.000Z",
-                        createdAt: "2026-01-04T00:00:00.000Z",
-                      },
-                    ]
-                  : []),
-              ],
-            }),
+            queryFn: async () => {
+              const invitation2OrganizationId =
+                mocks.invitation2OrganizationId ?? mocks.invitationOrganizationId;
+              return {
+                invitations: [
+                  {
+                    ...(mocks.invitationOrganizationId === undefined
+                      ? {}
+                      : { organizationId: mocks.invitationOrganizationId }),
+                    id: "invitation-1",
+                    email: "pending@example.org",
+                    role: ORGANIZATION_ROLES.OrganizationAdmin,
+                    expiresAt: "2026-02-01T00:00:00.000Z",
+                    createdAt: "2026-01-03T00:00:00.000Z",
+                  },
+                  ...(mocks.invitationSent
+                    ? [
+                        {
+                          ...(invitation2OrganizationId === undefined
+                            ? {}
+                            : { organizationId: invitation2OrganizationId }),
+                          id: "invitation-2",
+                          email: "new@example.org",
+                          role: ORGANIZATION_ROLES.OrganizationOwner,
+                          expiresAt: "2026-02-01T00:00:00.000Z",
+                          createdAt: "2026-01-04T00:00:00.000Z",
+                        },
+                      ]
+                    : []),
+                ],
+              };
+            },
           };
         },
       },
@@ -152,7 +162,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.invitationSent = false;
   mocks.memberOrganizationId = "org-a";
+  mocks.member2OrganizationId = undefined;
   mocks.invitationOrganizationId = "org-a";
+  mocks.invitation2OrganizationId = undefined;
   mocks.cancelInvitation.mockResolvedValue({ success: true });
   mocks.inviteMember.mockImplementation(async () => {
     mocks.invitationSent = true;
@@ -313,8 +325,12 @@ it("hides fetched invitations from another Organization", async () => {
     await screen.findByTestId("spa-organization-team-mismatch"),
   ).toHaveAttribute("role", "alert");
   expect(screen.getByTestId("spa-member-name-member-1")).toBeVisible();
+  expect(screen.getByTestId("spa-staff-invitation-count")).toHaveAttribute(
+    "data-count",
+    "0",
+  );
   await user.click(await screen.findByTestId("spa-staff-tab-invitations"));
-  const row = await screen.findByTestId("spa-staff-invitation-invitation-1");
+  const row = await screen.findByTestId("spa-staff-invitation-unverified-0");
   expect(row).toBeVisible();
   expect(
     screen.queryByTestId("spa-invitation-email-invitation-1"),
@@ -344,7 +360,11 @@ it("hides members from another Organization but keeps verified invitations", asy
     screen.queryByTestId("spa-member-email-member-1"),
   ).not.toBeInTheDocument();
   expect(screen.queryByTestId("spa-staff-role-owner")).not.toBeInTheDocument();
-  expect(screen.getByTestId("spa-staff-member-member-1")).toBeVisible();
+  expect(screen.getByTestId("spa-staff-member-unverified-0")).toBeVisible();
+  expect(screen.getByTestId("spa-staff-invitation-count")).toHaveAttribute(
+    "data-count",
+    "1",
+  );
   await user.click(await screen.findByTestId("spa-staff-tab-invitations"));
   expect(
     await screen.findByTestId("spa-invitation-email-invitation-1"),
@@ -363,6 +383,10 @@ it("hides rows without an Organization id from an older server", async () => {
   expect(
     await screen.findByTestId("spa-organization-team-mismatch"),
   ).toHaveAttribute("role", "alert");
+  expect(screen.getByTestId("spa-staff-invitation-count")).toHaveAttribute(
+    "data-count",
+    "0",
+  );
   expect(
     screen.queryByTestId("spa-member-name-member-1"),
   ).not.toBeInTheDocument();
@@ -370,10 +394,10 @@ it("hides rows without an Organization id from an older server", async () => {
     screen.queryByTestId("spa-member-email-member-1"),
   ).not.toBeInTheDocument();
   expect(screen.queryByTestId("spa-staff-role-owner")).not.toBeInTheDocument();
-  expect(screen.getByTestId("spa-staff-member-member-1")).toBeVisible();
+  expect(screen.getByTestId("spa-staff-member-unverified-0")).toBeVisible();
   await user.click(await screen.findByTestId("spa-staff-tab-invitations"));
   expect(
-    await screen.findByTestId("spa-staff-invitation-invitation-1"),
+    await screen.findByTestId("spa-staff-invitation-unverified-0"),
   ).toBeVisible();
   expect(
     screen.queryByTestId("spa-invitation-email-invitation-1"),
@@ -416,3 +440,35 @@ it.each([undefined, "org-b"])(
     expect(mocks.notify).not.toHaveBeenCalled();
   },
 );
+
+it("renders mixed lists with only verified rows actionable", async () => {
+  mocks.member2OrganizationId = "org-b";
+  mocks.invitation2OrganizationId = "org-b";
+  mocks.invitationSent = true;
+  const user = userEvent.setup();
+  renderTeam();
+
+  expect(
+    await screen.findByTestId("spa-organization-team-mismatch"),
+  ).toHaveAttribute("role", "alert");
+  expect(screen.getByTestId("spa-member-name-member-1")).toBeVisible();
+  expect(screen.getByTestId("spa-staff-member-unverified-1")).toBeVisible();
+  expect(
+    screen.queryByTestId("spa-member-name-member-2"),
+  ).not.toBeInTheDocument();
+  expect(screen.getByTestId("spa-staff-invitation-count")).toHaveAttribute(
+    "data-count",
+    "1",
+  );
+  await user.click(await screen.findByTestId("spa-staff-tab-invitations"));
+  expect(
+    await screen.findByTestId("spa-invitation-email-invitation-1"),
+  ).toBeVisible();
+  expect(
+    screen.getByTestId("spa-cancel-staff-invitation-invitation-1"),
+  ).toBeEnabled();
+  expect(screen.getByTestId("spa-staff-invitation-unverified-1")).toBeVisible();
+  expect(
+    screen.queryByTestId("spa-invitation-email-invitation-2"),
+  ).not.toBeInTheDocument();
+});
