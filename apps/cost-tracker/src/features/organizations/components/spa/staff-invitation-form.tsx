@@ -6,6 +6,7 @@ import {
   useIsMutating,
   useMutation,
   useQueryClient,
+  useSuspenseQuery,
 } from "@tanstack/react-query";
 import { Button } from "@ui-sdk/react/button";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
@@ -25,6 +26,7 @@ import {
   isOrganizationSwitchBlocked,
   useOrganizationSwitchBlocked,
 } from "@/features/organizations/organization-switch";
+import { refreshOrganizationFacts } from "@/features/organizations/refresh-organization-facts";
 import { staffInvitationGrantRoles } from "@/features/organizations/staff-invitation-policy";
 import {
   staffInvitationMutationKey,
@@ -65,43 +67,43 @@ export function StaffInvitationForm({
   const [role, setRole] = useState<StaffRole>(
     ORGANIZATION_ROLES.OrganizationAdmin,
   );
-  const [failure, setFailure] = useState("");
   const availableRoles = staffInvitationGrantRoles(membershipRole);
   const roleOptions = availableRoles.map((value) => ({
     value,
     label: t(ROLE_MESSAGE_KEYS[value]),
   }));
-  const queryKey = staffInvitationsOptions(organizationId).queryKey;
+  const options = staffInvitationsOptions(organizationId);
+  const { isSuccess } = useSuspenseQuery(options);
   const mutationKey = staffInvitationMutationKey(organizationId);
   const invite = useMutation(
     orpcQuery.organizations.inviteMember.mutationOptions({
       mutationKey,
       onSuccess: async (result) => {
         if (result.organizationId !== organizationId) {
-          if (isCurrent() && !isOrganizationSwitchBlocked(queryClient))
-            setFailure(reasonText("ORGANIZATION_CHANGED"));
+          showFailure(reasonText("ORGANIZATION_CHANGED"));
           return;
         }
-        await queryClient.invalidateQueries({
-          queryKey,
-          exact: true,
-          refetchType: isOrganizationSwitchBlocked(queryClient)
-            ? "none"
-            : "active",
-        });
-        if (isCurrent() && !isOrganizationSwitchBlocked(queryClient)) {
+        if (
+          (await refreshOrganizationFacts(queryClient, options.queryKey)) &&
+          canPresentResult()
+        ) {
           notifications.show(t("team.invitationSent", { email: result.email }));
           onComplete();
         }
       },
-      onError: (error) => {
-        if (isCurrent() && !isOrganizationSwitchBlocked(queryClient))
-          setFailure(errorText(error));
-      },
+      onError: (error) => showFailure(errorText(error)),
     }),
   );
   const busy = useIsMutating({ mutationKey, exact: true }) > 0;
-  const disabled = switchBlocked || busy;
+  const disabled = switchBlocked || busy || !isSuccess;
+
+  function canPresentResult() {
+    return isCurrent() && !isOrganizationSwitchBlocked(queryClient);
+  }
+
+  function showFailure(title: string) {
+    if (canPresentResult()) notifications.show({ type: "error", title });
+  }
 
   function sendInvite(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -109,11 +111,10 @@ export function StaffInvitationForm({
     if (
       normalizedEmail &&
       availableRoles.includes(role) &&
-      isCurrent() &&
-      !isOrganizationSwitchBlocked(queryClient) &&
+      canPresentResult() &&
+      queryClient.getQueryState(options.queryKey)?.status === "success" &&
       !queryClient.isMutating({ mutationKey, exact: true })
     ) {
-      setFailure("");
       invite.mutate({ organizationId, email: normalizedEmail, role });
     }
   }
@@ -146,10 +147,7 @@ export function StaffInvitationForm({
             className={inputClass}
             disabled={disabled}
             value={email}
-            onValueChange={(value) => {
-              setEmail(value);
-              setFailure("");
-            }}
+            onValueChange={setEmail}
           />
         </Field>
         <Field name="role" className="grid gap-1.5">
@@ -162,7 +160,6 @@ export function StaffInvitationForm({
             disabled={disabled}
             onValueChange={(value) => {
               if (value) setRole(value);
-              setFailure("");
             }}
           >
             <SelectTrigger
@@ -191,15 +188,6 @@ export function StaffInvitationForm({
             </SelectContent>
           </Select>
         </Field>
-        {failure && (
-          <p
-            role="alert"
-            className="text-sm text-destructive"
-            data-testid="spa-staff-invite-error"
-          >
-            {failure}
-          </p>
-        )}
         <div className="flex flex-wrap justify-end gap-2">
           <Button
             type="submit"

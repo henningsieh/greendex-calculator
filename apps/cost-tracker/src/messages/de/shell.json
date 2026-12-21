@@ -15,6 +15,7 @@
       "edition": "GreenDex Cost Tracker · Erasmus-Edition"
     },
     "common": {
+      "organizationTeamRefreshFailed": "Das Team der Organisation konnte nicht aktualisiert werden. Lade die Seite neu, bevor du es erneut versuchst.",
       "notifications": "Benachrichtigungen",
       "dismiss": "Benachrichtigung schließen",
       "saving": "Änderungen werden gespeichert…",

@@ -99,8 +99,7 @@
       "remove": "Mitgliedschaft entfernen",
       "saved": "Rollen gespeichert.",
       "removed": "Mitgliedschaft entfernt.",
-      "unavailable": "Diese Mitgliedschaft kann nicht mehr verwaltet werden.",
-      "refreshFailed": "Die Änderung wurde gespeichert, aber die Mitgliederliste konnte nicht aktualisiert werden. Laden Sie die Seite neu, um die aktuellen Mitgliedschaften zu sehen."
+      "unavailable": "Diese Mitgliedschaft kann nicht mehr verwaltet werden."
     }
   }
 }

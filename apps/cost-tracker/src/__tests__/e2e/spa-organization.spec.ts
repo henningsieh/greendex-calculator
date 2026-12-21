@@ -709,6 +709,54 @@ test.describe.serial("SPA Organization destination", () => {
     }
   });
 
+  test("keeps verified invitation facts and reports one error when cancellation cannot refresh", async ({
+    page,
+  }) => {
+    const invitationId = randomUUID();
+    await db.insert(invitation).values({
+      id: invitationId,
+      organizationId: owner.organizationId,
+      email: `refresh-${suffix}@example.invalid`,
+      role: ORGANIZATION_ROLES.OrganizationAdmin,
+      expiresAt: new Date(Date.now() + 86_400_000),
+      inviterId: owner.id,
+    });
+    try {
+      await openDestination(page);
+      await page.getByTestId("spa-organization-tab-team").click();
+      const opener = page.getByTestId(
+        `spa-manage-staff-invitation-${invitationId}`,
+      );
+      const cancel = page.getByTestId(
+        `spa-cancel-staff-invitation-${invitationId}`,
+      );
+      const count = page.getByTestId("spa-staff-invitation-count");
+      await opener.click();
+      const verifiedCount = await count.getAttribute("data-count");
+      await page.route(
+        "**/api/rpc/organizations/listPendingInvitations*",
+        (route) => route.fulfill({ status: 500, json: {} }),
+      );
+      await cancel.click();
+      await page.getByTestId("confirm-dialog-execute").click();
+      const toast = page.getByTestId("spa-notification");
+      await expect(toast).toHaveCount(1);
+      await expect(toast).toHaveAttribute("data-notification-type", "error");
+      await expect(count).toHaveAttribute("data-count", verifiedCount!);
+      await expect(cancel).toBeDisabled();
+      await expect(opener).toBeDisabled();
+      expect(
+        (
+          await db.query.invitation.findFirst({
+            where: eq(invitation.id, invitationId),
+          })
+        )?.status,
+      ).toBe("canceled");
+    } finally {
+      await db.delete(invitation).where(eq(invitation.id, invitationId));
+    }
+  });
+
   test("edits a Membership and confirms its removal from the shared pane", async ({
     page,
   }) => {
@@ -770,7 +818,11 @@ test.describe.serial("SPA Organization destination", () => {
       await expect(remove).toBeDisabled();
       await expect(row.getByTestId("spa-staff-role-admin")).toHaveCount(0);
       release.resolve();
-      await expect(panel.getByTestId("spa-membership-error")).toBeVisible();
+      await expect(page.getByTestId("spa-notification")).toHaveAttribute(
+        "data-notification-type",
+        "error",
+      );
+      await expect(admin).toBeChecked();
       expect(writes).toBe(1);
       expect((await currentMembership())?.role).toBe(initialRole);
       await page.unroute(saveRoute);

@@ -1,7 +1,7 @@
 "use client";
 import { createContext } from "react";
 
-type Report = (error: unknown) => void;
+type Report = (error: unknown, organizationFacts: boolean) => void;
 
 // The query client outlives individual route groups. A mounted shell may
 // handle grouped background errors instead of the legacy viewport.
@@ -14,9 +14,9 @@ export function createRefreshErrors() {
         if (active === report) active = undefined;
       };
     },
-    report(error: unknown) {
+    report(error: unknown, organizationFacts: boolean) {
       if (!active) return false;
-      active(error);
+      active(error, organizationFacts);
       return true;
     },
   };

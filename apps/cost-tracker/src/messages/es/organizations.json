@@ -99,8 +99,7 @@
       "remove": "Eliminar membresía",
       "saved": "Se guardaron los roles de la membresía.",
       "removed": "Se eliminó la membresía.",
-      "unavailable": "Ya no se puede gestionar esta membresía.",
-      "refreshFailed": "Se guardó el cambio, pero no se pudo actualizar la lista. Recarga la página para ver las membresías actuales."
+      "unavailable": "Ya no se puede gestionar esta membresía."
     }
   }
 }

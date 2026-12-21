@@ -104,7 +104,7 @@ export function OrganizationTeam({
               type="button"
               data-testid="spa-open-staff-invitation"
               className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none enabled:hover:bg-primary/90 disabled:opacity-50"
-              disabled={openersDisabled}
+              disabled={openersDisabled || pending.isRefetchError}
               onClick={(event) =>
                 panel?.open(
                   {
@@ -171,7 +171,7 @@ export function OrganizationTeam({
                       aria-label={t("membership.manageLabel", {
                         email: entry.email,
                       })}
-                      disabled={openersDisabled}
+                      disabled={openersDisabled || members.isRefetchError}
                       className={actionClass}
                       onClick={(event) =>
                         panel?.open(
@@ -258,7 +258,7 @@ export function OrganizationTeam({
                   <Button
                     type="button"
                     data-testid={`spa-manage-staff-invitation-${entry.id}`}
-                    disabled={openersDisabled}
+                    disabled={openersDisabled || pending.isRefetchError}
                     className={actionClass}
                     onClick={(event) =>
                       panel?.open(

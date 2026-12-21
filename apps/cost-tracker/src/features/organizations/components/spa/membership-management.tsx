@@ -24,7 +24,9 @@ import {
   isOrganizationSwitchBlocked,
   reloadOrganizationPage,
   useOrganizationSwitchBlocked,
+  waitForOrganizationSwitch,
 } from "@/features/organizations/organization-switch";
+import { refreshOrganizationFacts } from "@/features/organizations/refresh-organization-facts";
 import { staffMembersOptions } from "@/features/organizations/staff-query-options";
 import { useConfirmation } from "@/features/shell/components/confirmation-provider";
 import { useNotifications } from "@/features/shell/components/notifications";
@@ -59,7 +61,7 @@ export function MembershipManagement({
   const errorText = useApiErrorText();
   const switchBlocked = useOrganizationSwitchBlocked();
   const options = staffMembersOptions(organizationId);
-  const { data } = useSuspenseQuery(options);
+  const { data, isRefetchError } = useSuspenseQuery(options);
   const roster = data.members.filter(
     (entry) => entry.organizationId === organizationId,
   );
@@ -75,11 +77,9 @@ export function MembershipManagement({
   }>();
   const roles =
     draft && draft.baseline === targetRole ? draft.roles : targetRoles;
-  const [failure, setFailure] = useState("");
-  const [refreshFailed, setRefreshFailed] = useState(false);
   const mutationKey = ["membership-write", organizationId] as const;
   const busy = useIsMutating({ mutationKey, exact: true }) > 0;
-  const disabled = busy || switchBlocked || refreshFailed;
+  const disabled = busy || switchBlocked || isRefetchError;
   const allowRemoval = actions.canRemove && !lastOwner;
   const hasChanges =
     roles.length !== targetRoles.length ||
@@ -94,37 +94,15 @@ export function MembershipManagement({
     affectsActor: boolean,
     stillManager: boolean,
   ) {
-    if (
-      affectsActor &&
-      !stillManager &&
-      isScopeMounted() &&
-      !isOrganizationSwitchBlocked(queryClient)
-    ) {
-      reloadOrganizationPage();
+    if (affectsActor && !stillManager && isScopeMounted()) {
+      if (await waitForOrganizationSwitch(queryClient)) reloadOrganizationPage();
       return;
     }
-    try {
-      await queryClient.invalidateQueries(
-        {
-          queryKey: options.queryKey,
-          exact: true,
-          refetchType: isOrganizationSwitchBlocked(queryClient)
-            ? "none"
-            : "active",
-        },
-        { throwOnError: true },
-      );
-    } catch {
-      if (canPresentResult()) setRefreshFailed(true);
-      if (
-        affectsActor &&
-        isScopeMounted() &&
-        !isOrganizationSwitchBlocked(queryClient)
-      )
-        router.refresh();
-      return;
-    }
-    if (canPresentResult()) {
+    const refreshed = await refreshOrganizationFacts(
+      queryClient,
+      options.queryKey,
+    );
+    if (refreshed && canPresentResult()) {
       notifications.show(t(removed ? "membership.removed" : "membership.saved"));
       onComplete(removed);
     }
@@ -137,7 +115,8 @@ export function MembershipManagement({
   }
 
   function showFailure(error: unknown) {
-    if (canPresentResult()) setFailure(errorText(error));
+    if (canPresentResult())
+      notifications.show({ type: "error", title: errorText(error) });
   }
 
   const save = useMutation(
@@ -164,6 +143,7 @@ export function MembershipManagement({
     return (
       !disabled &&
       canPresentResult() &&
+      queryClient.getQueryState(options.queryKey)?.status === "success" &&
       !queryClient.isMutating({ mutationKey, exact: true }) &&
       queryClient
         .getQueryData(options.queryKey)
@@ -180,7 +160,6 @@ export function MembershipManagement({
     event.preventDefault();
     if (!actions.canUpdate || !hasChanges || !roles.length || !canSubmit())
       return;
-    setFailure("");
     save.mutate({
       organizationId,
       membershipId,
@@ -201,7 +180,6 @@ export function MembershipManagement({
       })) &&
       canSubmit()
     ) {
-      setFailure("");
       remove.mutate({ organizationId, membershipId });
     }
   }
@@ -229,10 +207,9 @@ export function MembershipManagement({
               roles={roles}
               disabled={disabled}
               lastOwner={lastOwner}
-              setRoles={(roles) => {
-                setDraft({ baseline: editableTarget.role, roles });
-                setFailure("");
-              }}
+              setRoles={(roles) =>
+                setDraft({ baseline: editableTarget.role, roles })
+              }
             />
             <Button
               type="submit"
@@ -268,15 +245,6 @@ export function MembershipManagement({
             {t("membership.unavailable")}
           </p>
         )
-      )}
-      {(failure || refreshFailed) && (
-        <p
-          role="alert"
-          data-testid="spa-membership-error"
-          className="text-sm text-destructive"
-        >
-          {refreshFailed ? t("membership.refreshFailed") : failure}
-        </p>
       )}
     </section>
   );

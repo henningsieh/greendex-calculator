@@ -9,19 +9,19 @@ import {
 } from "@tanstack/react-query";
 import { Button } from "@ui-sdk/react/button";
 import { LoaderCircleIcon } from "lucide-react";
-import { useState } from "react";
 
 import {
   isOrganizationSwitchBlocked,
   useOrganizationSwitchBlocked,
 } from "@/features/organizations/organization-switch";
+import { refreshOrganizationFacts } from "@/features/organizations/refresh-organization-facts";
 import {
   staffInvitationMutationKey,
   staffInvitationsOptions,
 } from "@/features/organizations/staff-query-options";
 import { useConfirmation } from "@/features/shell/components/confirmation-provider";
 import { useNotifications } from "@/features/shell/components/notifications";
-import { orpc } from "@/lib/orpc/orpc";
+import { orpcQuery } from "@/lib/orpc/orpc";
 import { useApiErrorText, useApiReasonText } from "@/lib/orpc/use-api-error-text";
 
 export function StaffInvitationManagement({
@@ -42,32 +42,33 @@ export function StaffInvitationManagement({
   const errorText = useApiErrorText();
   const reasonText = useApiReasonText();
   const switchBlocked = useOrganizationSwitchBlocked();
-  const [failure, setFailure] = useState("");
   const options = staffInvitationsOptions(organizationId);
-  const { data } = useSuspenseQuery(options);
+  const { data, isRefetchError } = useSuspenseQuery(options);
   const invitation = data.invitations.find(isSelectedInvitation);
   const mutationKey = staffInvitationMutationKey(organizationId);
-  const cancel = useMutation({
-    mutationKey,
-    mutationFn: () =>
-      orpc.organizations.cancelInvitation({ organizationId, invitationId }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: options.queryKey,
-        exact: true,
-        refetchType: isOrganizationSwitchBlocked(queryClient) ? "none" : "active",
-      });
-      if (isCurrent() && !isOrganizationSwitchBlocked(queryClient)) {
-        notifications.show(t("team.invitationCancelled"));
-        onComplete();
-      }
-    },
-    onError: (error) => {
-      if (isCurrent() && !isOrganizationSwitchBlocked(queryClient))
-        setFailure(errorText(error));
-    },
-  });
+  const cancel = useMutation(
+    orpcQuery.organizations.cancelInvitation.mutationOptions({
+      mutationKey,
+      onSuccess: async () => {
+        if (
+          (await refreshOrganizationFacts(queryClient, options.queryKey)) &&
+          canPresentResult()
+        ) {
+          notifications.show(t("team.invitationCancelled"));
+          onComplete();
+        }
+      },
+      onError: (error) => {
+        if (canPresentResult())
+          notifications.show({ type: "error", title: errorText(error) });
+      },
+    }),
+  );
   const busy = useIsMutating({ mutationKey, exact: true }) > 0;
+
+  function canPresentResult() {
+    return isCurrent() && !isOrganizationSwitchBlocked(queryClient);
+  }
 
   function isSelectedInvitation(entry: { id: string; organizationId: string }) {
     return entry.id === invitationId && entry.organizationId === organizationId;
@@ -82,15 +83,14 @@ export function StaffInvitationManagement({
         intent: "destructive",
         returnFocus: trigger,
       })) &&
-      isCurrent() &&
-      !isOrganizationSwitchBlocked(queryClient) &&
+      canPresentResult() &&
+      queryClient.getQueryState(options.queryKey)?.status === "success" &&
       !queryClient.isMutating({ mutationKey, exact: true }) &&
       queryClient
         .getQueryData(options.queryKey)
         ?.invitations.some(isSelectedInvitation)
     ) {
-      setFailure("");
-      cancel.mutate();
+      cancel.mutate({ organizationId, invitationId });
     }
   }
 
@@ -111,20 +111,11 @@ export function StaffInvitationManagement({
               {invitation.email}
             </dd>
           </dl>
-          {failure && (
-            <p
-              role="alert"
-              className="text-sm text-destructive"
-              data-testid="spa-staff-invitation-cancel-error"
-            >
-              {failure}
-            </p>
-          )}
           <Button
             type="button"
             aria-haspopup="dialog"
             data-testid={`spa-cancel-staff-invitation-${invitation.id}`}
-            disabled={busy || switchBlocked}
+            disabled={busy || switchBlocked || isRefetchError}
             aria-busy={busy || undefined}
             className="inline-flex min-h-10 w-fit items-center gap-2 rounded-lg bg-destructive px-4 py-2 text-sm font-medium text-destructive-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none enabled:hover:bg-destructive/90 disabled:opacity-50"
             onClick={(event) =>

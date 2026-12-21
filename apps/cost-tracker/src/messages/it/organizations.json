@@ -99,8 +99,7 @@
       "remove": "Rimuovi iscrizione",
       "saved": "Ruoli salvati.",
       "removed": "Iscrizione rimossa.",
-      "unavailable": "Non è più possibile gestire questa iscrizione.",
-      "refreshFailed": "La modifica è stata salvata, ma non è stato possibile aggiornare l’elenco. Ricarica la pagina per vedere le iscrizioni attuali."
+      "unavailable": "Non è più possibile gestire questa iscrizione."
     }
   }
 }

@@ -99,8 +99,7 @@
       "remove": "Lidmaatschap verwijderen",
       "saved": "Rollen opgeslagen.",
       "removed": "Lidmaatschap verwijderd.",
-      "unavailable": "Dit lidmaatschap kan niet meer worden beheerd.",
-      "refreshFailed": "De wijziging is opgeslagen, maar de ledenlijst kon niet worden bijgewerkt. Laad de pagina opnieuw om de huidige lidmaatschappen te zien."
+      "unavailable": "Dit lidmaatschap kan niet meer worden beheerd."
     }
   }
 }

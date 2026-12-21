@@ -72,10 +72,15 @@ export function SpaNotifications({ children }: { children: ReactNode }) {
   const refreshErrors = use(RefreshErrors);
   const errorText = useApiErrorText();
   useEffect(() => {
-    return refreshErrors?.subscribe((error) =>
-      notifications.show({ type: "error", title: errorText(error) }),
+    return refreshErrors?.subscribe((error, organizationFacts) =>
+      notifications.show({
+        type: "error",
+        title: organizationFacts
+          ? t("organizationTeamRefreshFailed")
+          : errorText(error),
+      }),
     );
-  }, [errorText, notifications, refreshErrors]);
+  }, [errorText, notifications, refreshErrors, t]);
   useEffect(
     () => () => {
       notifications.queue.dismiss();
@@ -95,7 +100,11 @@ export function SpaNotifications({ children }: { children: ReactNode }) {
         className={styles.region}
       >
         {(entry) => (
-          <Toast className={styles.toast} data-testid="spa-notification">
+          <Toast
+            className={styles.toast}
+            data-testid="spa-notification"
+            data-notification-type={entry.type}
+          >
             {entry.type === "loading" ? (
               <LoaderCircleIcon
                 aria-hidden

@@ -6,6 +6,7 @@ import { useOrganizationPanel } from "@/features/organizations/components/spa/or
 import { OrganizationSettings } from "@/features/organizations/components/spa/organization-settings";
 import { OrganizationSettingsShapeSkeleton } from "@/features/organizations/components/spa/organization-settings-skeleton";
 import { StaffInvitationForm } from "@/features/organizations/components/spa/staff-invitation-form";
+import { StaffInvitationFormShapeSkeleton } from "@/features/organizations/components/spa/staff-invitation-form-skeleton";
 import { StaffInvitationManagement } from "@/features/organizations/components/spa/staff-invitation-management";
 import { StaffInvitationManagementShapeSkeleton } from "@/features/organizations/components/spa/staff-invitation-management-skeleton";
 import { AsyncRegion } from "@/ui-sdk/async-region";
@@ -28,13 +29,17 @@ export function OrganizationPanel() {
       );
     case "invite":
       return (
-        <StaffInvitationForm
-          key={organizationId}
-          organizationId={organizationId}
-          membershipRole={selection.membershipRole}
-          isCurrent={() => panel.isCurrent(selection)}
-          onComplete={panel.close}
-        />
+        <AsyncRegion
+          key={`invite:${organizationId}`}
+          fallback={<StaffInvitationFormShapeSkeleton />}
+        >
+          <StaffInvitationForm
+            organizationId={organizationId}
+            membershipRole={selection.membershipRole}
+            isCurrent={() => panel.isCurrent(selection)}
+            onComplete={panel.close}
+          />
+        </AsyncRegion>
       );
     case "manage-membership":
       return (

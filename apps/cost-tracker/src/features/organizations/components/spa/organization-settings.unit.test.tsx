@@ -407,27 +407,51 @@ it.each([undefined, "org-b"])(
   },
 );
 
-it("does not refresh or notify for a save settling during an Organization switch", async () => {
-  const save = Promise.withResolvers<{ success: true; organizationId: string }>();
-  mocks.updateSettings.mockReturnValueOnce(save.promise);
-  const user = userEvent.setup();
-  const { client } = renderSettings();
-  const input = await screen.findByTestId("spa-organization-name");
-  await user.clear(input);
-  await user.type(input, "Pending name");
-  await user.click(screen.getByTestId("spa-save-organization-settings"));
-  const switching = holdOrganizationSwitch(client);
-  await act(async () => {
-    save.resolve({ success: true, organizationId: "org-a" });
-    await save.promise;
-  });
-  await waitFor(() =>
-    expect(
-      client.isMutating({ mutationKey: ["spa-update-organization-settings"] }),
-    ).toBe(0),
-  );
-  expect(mocks.refresh).not.toHaveBeenCalled();
-  expect(mocks.notify).not.toHaveBeenCalled();
-  switching.gate.resolve();
-  await switching.done;
-});
+it.each([true, false])(
+  "reconciles a confirmed settings write only if switching fails (switch success: %s)",
+  async (switchSucceeded) => {
+    const save = Promise.withResolvers<{
+      success: true;
+      organizationId: string;
+    }>();
+    mocks.updateSettings.mockReturnValueOnce(save.promise);
+    const user = userEvent.setup();
+    const { client } = renderSettings();
+    const input = await screen.findByTestId("spa-organization-name");
+    await user.clear(input);
+    await user.type(input, "Pending name");
+    await user.click(screen.getByTestId("spa-save-organization-settings"));
+    const switching = holdOrganizationSwitch(client);
+    const failed = switchSucceeded
+      ? undefined
+      : expect(switching.done).rejects.toThrow("Switch failed");
+    mocks.getSettings.mockReturnValue({
+      id: "org-a",
+      name: "Pending name",
+      country: "DE",
+    });
+    await act(async () => {
+      save.resolve({ success: true, organizationId: "org-a" });
+      await save.promise;
+    });
+    expect(client.getQueryData(["spa-organization-settings"])).toMatchObject({
+      name: "Original organization",
+    });
+    expect(mocks.refresh).not.toHaveBeenCalled();
+    expect(mocks.notify).not.toHaveBeenCalled();
+    await act(async () => {
+      if (switchSucceeded) {
+        switching.gate.resolve();
+        await switching.done;
+      } else {
+        switching.gate.reject(new Error("Switch failed"));
+        await failed;
+      }
+    });
+    await waitFor(() => expect(client.isMutating()).toBe(0));
+    expect(client.getQueryData(["spa-organization-settings"])).toMatchObject({
+      name: switchSucceeded ? "Original organization" : "Pending name",
+    });
+    expect(mocks.refresh).toHaveBeenCalledTimes(switchSucceeded ? 0 : 1);
+  },
+);

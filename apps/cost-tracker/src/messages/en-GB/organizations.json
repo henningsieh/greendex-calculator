@@ -99,8 +99,7 @@
       "remove": "Remove Membership",
       "saved": "Membership roles saved.",
       "removed": "Membership removed.",
-      "unavailable": "This Membership is no longer available to manage.",
-      "refreshFailed": "The change was saved, but the Team roster could not be refreshed. Reload the page to see the current Memberships."
+      "unavailable": "This Membership is no longer available to manage."
     }
   }
 }

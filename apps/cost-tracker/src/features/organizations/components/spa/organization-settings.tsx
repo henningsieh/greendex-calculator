@@ -26,6 +26,7 @@ import { Controller, useForm } from "react-hook-form";
 import {
   isOrganizationSwitchBlocked,
   useOrganizationSwitchBlocked,
+  waitForOrganizationSwitch,
 } from "@/features/organizations/organization-switch";
 import type { OrganizationSettingsValues } from "@/features/organizations/types";
 import {
@@ -102,7 +103,7 @@ function SettingsForm({
   });
   const mutation = orpcQuery.organizations.updateSettings.mutationOptions({
     onSuccess: async (result, { name, country }) => {
-      if (isOrganizationSwitchBlocked(queryClient)) return;
+      if (!(await waitForOrganizationSwitch(queryClient))) return;
       if (result.organizationId !== activeOrganizationId) {
         notifications.show({
           type: "error",

@@ -99,8 +99,7 @@
       "remove": "Retirer l’adhésion",
       "saved": "Rôles enregistrés.",
       "removed": "Adhésion retirée.",
-      "unavailable": "Cette adhésion ne peut plus être gérée.",
-      "refreshFailed": "La modification a été enregistrée, mais la liste n’a pas pu être actualisée. Rechargez la page pour voir les adhésions actuelles."
+      "unavailable": "Cette adhésion ne peut plus être gérée."
     }
   }
 }

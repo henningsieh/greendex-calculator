@@ -15,6 +15,7 @@
       "edition": "GreenDex Cost Tracker · izdaja Erasmus"
     },
     "common": {
+      "organizationTeamRefreshFailed": "Ekipe organizacije ni bilo mogoče osvežiti. Znova naložite stran, preden poskusite znova.",
       "notifications": "Obvestila",
       "dismiss": "Zapri obvestilo",
       "saving": "Shranjevanje sprememb …",

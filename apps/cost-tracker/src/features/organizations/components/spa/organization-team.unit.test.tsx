@@ -9,6 +9,7 @@ import { beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
 import { OrganizationPanel } from "@/features/organizations/components/spa/organization-panel";
 import { OrganizationPanelProvider } from "@/features/organizations/components/spa/organization-panel-context";
+import { organizationSwitchKey } from "@/features/organizations/organization-switch";
 import { ConfirmationProvider } from "@/features/shell/components/confirmation-provider";
 
 const mocks = vi.hoisted(() => ({
@@ -18,6 +19,8 @@ const mocks = vi.hoisted(() => ({
   inviteMember: vi.fn(),
   notify: vi.fn(),
   invitationSent: false,
+  invitationRefreshFails: false,
+  memberRemoved: false,
   invitationCancelled: false,
   memberOrganizationId: "org-a" as string | undefined,
   member2OrganizationId: undefined as string | undefined,
@@ -33,9 +36,6 @@ vi.mock("@/lib/i18n/routing", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 vi.mock("@/lib/orpc/orpc", () => ({
-  orpc: {
-    organizations: { cancelInvitation: mocks.cancelInvitation },
-  },
   orpcQuery: {
     organizations: {
       listMembers: {
@@ -70,7 +70,7 @@ vi.mock("@/lib/orpc/orpc", () => ({
                     role: `${ORGANIZATION_ROLES.OrganizationAdmin},${ORGANIZATION_ROLES.Participant}`,
                     createdAt: "2026-01-02T00:00:00.000Z",
                   },
-                ],
+                ].filter(({ id }) => id !== "member-2" || !mocks.memberRemoved),
               };
             },
           };
@@ -82,6 +82,7 @@ vi.mock("@/lib/orpc/orpc", () => ({
           return {
             queryKey: ["spa-organizations", "listPendingInvitations"],
             queryFn: async () => {
+              if (mocks.invitationRefreshFails) throw new Error("refresh failed");
               const invitation2OrganizationId =
                 mocks.invitation2OrganizationId ?? mocks.invitationOrganizationId;
               return {
@@ -132,6 +133,12 @@ vi.mock("@/lib/orpc/orpc", () => ({
           ...options,
         }),
       },
+      cancelInvitation: {
+        mutationOptions: (options: object) => ({
+          mutationFn: (input: unknown) => mocks.cancelInvitation(input),
+          ...options,
+        }),
+      },
       inviteMember: {
         mutationOptions: (options: object) => ({
           mutationKey: ["spa-invite-organization-member"],
@@ -168,7 +175,7 @@ function renderTeam(
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return render(
+  const view = render(
     <QueryClientProvider client={client}>
       <ConfirmationProvider>
         <OrganizationPanelProvider>
@@ -191,11 +198,18 @@ function renderTeam(
       </ConfirmationProvider>
     </QueryClientProvider>,
   );
+  return { client, ...view };
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.invitationSent = false;
+  mocks.invitationRefreshFails = false;
+  mocks.memberRemoved = false;
+  mocks.removeMembership.mockImplementation(async () => {
+    mocks.memberRemoved = true;
+    return { success: true, affectsActor: false };
+  });
   mocks.invitationCancelled = false;
   mocks.memberOrganizationId = "org-a";
   mocks.member2OrganizationId = undefined;
@@ -338,9 +352,11 @@ it("retains verified invitation facts when cancellation fails", async () => {
     await screen.findByTestId("spa-cancel-staff-invitation-invitation-1"),
   );
   await user.click(await screen.findByTestId("confirm-dialog-execute"));
-  expect(
-    await screen.findByTestId("spa-staff-invitation-cancel-error"),
-  ).toHaveAttribute("role", "alert");
+  await waitFor(() =>
+    expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ type: "error" }),
+    ),
+  );
   expect(screen.getByTestId("spa-staff-invitation-count")).toHaveAttribute(
     "data-count",
     "1",
@@ -349,7 +365,6 @@ it("retains verified invitation facts when cancellation fails", async () => {
   expect(
     screen.getByTestId("spa-cancel-staff-invitation-invitation-1"),
   ).toBeEnabled();
-  expect(mocks.notify).not.toHaveBeenCalled();
 });
 
 it("invites an allowed role and refreshes pending invitations", async () => {
@@ -411,7 +426,7 @@ it("does not let an Admin grant Owner", async () => {
   ).not.toBeInTheDocument();
 });
 
-it("keeps invitation failures inline without success feedback", async () => {
+it("reports an invitation write failure once and retains the draft", async () => {
   mocks.inviteMember.mockRejectedValueOnce(new Error("network unavailable"));
   const user = userEvent.setup();
   renderTeam();
@@ -422,18 +437,18 @@ it("keeps invitation failures inline without success feedback", async () => {
   );
   await user.click(screen.getByTestId("spa-send-staff-invitation"));
 
-  expect(await screen.findByTestId("spa-staff-invite-error")).toHaveAttribute(
-    "role",
-    "alert",
+  await waitFor(() =>
+    expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ type: "error" }),
+    ),
   );
   expect(screen.getByTestId("spa-staff-invite")).toBeVisible();
   expect(screen.getByTestId("spa-staff-invite-email")).toHaveValue(
     "new@example.org",
   );
-  expect(mocks.notify).not.toHaveBeenCalled();
 });
 
-it("surfaces an Organization mismatch rejection inline", async () => {
+it("reports an Organization mismatch rejection once", async () => {
   mocks.inviteMember.mockRejectedValueOnce(
     new ORPCError("CONFLICT", {
       message: "The active Organization changed.",
@@ -450,12 +465,12 @@ it("surfaces an Organization mismatch rejection inline", async () => {
   );
   await user.click(screen.getByTestId("spa-send-staff-invitation"));
 
-  expect(await screen.findByTestId("spa-staff-invite-error")).toHaveAttribute(
-    "role",
-    "alert",
+  await waitFor(() =>
+    expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ type: "error" }),
+    ),
   );
   expect(screen.getByTestId("spa-staff-invite")).toBeVisible();
-  expect(mocks.notify).not.toHaveBeenCalled();
 });
 
 it("hides fetched invitations from another Organization", async () => {
@@ -560,15 +575,15 @@ it.each([undefined, "org-b"])(
     await user.click(await screen.findByTestId("spa-staff-invite-role-owner"));
     await user.click(screen.getByTestId("spa-send-staff-invitation"));
 
-    expect(await screen.findByTestId("spa-staff-invite-error")).toHaveAttribute(
-      "role",
-      "alert",
+    await waitFor(() =>
+      expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ type: "error" }),
+      ),
     );
     expect(screen.getByTestId("spa-staff-invite")).toBeVisible();
     expect(screen.getByTestId("spa-staff-invite-email")).toHaveValue(
       "new@example.org",
     );
-    expect(mocks.notify).not.toHaveBeenCalled();
   },
 );
 
@@ -628,4 +643,91 @@ it("exposes a named Membership opener to an Admin only for eligible rows", async
   expect(pane.getByTestId("spa-member-role-participant")).toBeChecked();
   expect(pane.queryByTestId("spa-member-role-owner")).not.toBeInTheDocument();
   expect(pane.getByTestId("spa-remove-membership")).toBeEnabled();
+});
+
+it.each(["invite", "cancel"] as const)(
+  "keeps verified invitations and blocks another write when refresh fails after %s",
+  async (action) => {
+    const user = userEvent.setup();
+    const { client } = renderTeam();
+    const count = await screen.findByTestId("spa-staff-invitation-count");
+    if (action === "invite") {
+      await user.click(screen.getByTestId("spa-open-staff-invitation"));
+      await user.type(
+        screen.getByTestId("spa-staff-invite-email"),
+        "new@example.org",
+      );
+      mocks.invitationRefreshFails = true;
+      await user.click(screen.getByTestId("spa-send-staff-invitation"));
+    } else {
+      await user.click(
+        screen.getByTestId("spa-manage-staff-invitation-invitation-1"),
+      );
+      await user.click(
+        screen.getByTestId("spa-cancel-staff-invitation-invitation-1"),
+      );
+      mocks.invitationRefreshFails = true;
+      await user.click(await screen.findByTestId("confirm-dialog-execute"));
+    }
+    await waitFor(() => {
+      expect(
+        client.getQueryState(["spa-organizations", "listPendingInvitations"])
+          ?.status,
+      ).toBe("error");
+      expect(client.isMutating()).toBe(0);
+    });
+    expect(count).toHaveAttribute("data-count", "1");
+    expect(screen.getByTestId("spa-staff-invitation-invitation-1")).toBeVisible();
+    expect(
+      screen.getByTestId("spa-manage-staff-invitation-invitation-1"),
+    ).toBeDisabled();
+    expect(mocks.notify).not.toHaveBeenCalled(); // The query refresh toast owns this error.
+    if (action === "invite") {
+      expect(screen.getByTestId("spa-staff-invite-email")).toHaveValue(
+        "new@example.org",
+      );
+      expect(screen.getByTestId("spa-send-staff-invitation")).toBeDisabled();
+    } else {
+      expect(
+        screen.getByTestId("spa-cancel-staff-invitation-invitation-1"),
+      ).toBeDisabled();
+    }
+  },
+);
+
+it("refreshes a confirmed Membership removal if switching fails", async () => {
+  const user = userEvent.setup();
+  const { client } = renderTeam();
+  await user.click(await screen.findByTestId("spa-manage-member-member-2"));
+  await user.click(screen.getByTestId("spa-remove-membership"));
+  const removal = Promise.withResolvers<{ success: true; affectsActor: false }>();
+  mocks.removeMembership.mockReturnValueOnce(removal.promise);
+  await user.click(await screen.findByTestId("confirm-dialog-execute"));
+  const switchGate = Promise.withResolvers<never>();
+  const switching = client
+    .getMutationCache()
+    .build(client, {
+      mutationKey: organizationSwitchKey,
+      mutationFn: () => switchGate.promise,
+    })
+    .execute(undefined);
+  const failed = expect(switching).rejects.toThrow("Switch failed");
+  try {
+    await act(async () => {
+      mocks.memberRemoved = true;
+      removal.resolve({ success: true, affectsActor: false });
+      await removal.promise;
+    });
+    expect(screen.getByTestId("spa-staff-member-member-2")).toBeVisible();
+  } finally {
+    await act(async () => {
+      switchGate.reject(new Error("Switch failed"));
+      await failed;
+    });
+  }
+  await waitFor(() =>
+    expect(
+      screen.queryByTestId("spa-staff-member-member-2"),
+    ).not.toBeInTheDocument(),
+  );
 });

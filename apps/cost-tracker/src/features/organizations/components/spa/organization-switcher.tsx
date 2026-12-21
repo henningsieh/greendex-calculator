@@ -14,6 +14,7 @@ import { CheckIcon, ChevronDownIcon, LoaderCircleIcon } from "lucide-react";
 import { useState } from "react";
 
 import {
+  isOrganizationSwitchBlocking,
   organizationSwitchKey,
   reloadOrganizationPage,
 } from "@/features/organizations/organization-switch";
@@ -43,8 +44,9 @@ export function OrganizationSwitcher({
       if (result.error) throw result.error;
     },
   });
-  const pendingId =
-    mutation.isPending || mutation.isSuccess ? mutation.variables : null;
+  const pendingId = isOrganizationSwitchBlocking(mutation.status)
+    ? mutation.variables
+    : null;
   const active = organizations.find(
     (organization) => organization.id === activeOrganizationId,
   );

@@ -49,7 +49,8 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        if (refreshErrors.report(error)) return;
+        if (refreshErrors.report(error, query.meta?.organizationFacts === true))
+          return;
         toast.add({
           description: <ErrorPresentation error={error} />,
           title: "Could not refresh data",
