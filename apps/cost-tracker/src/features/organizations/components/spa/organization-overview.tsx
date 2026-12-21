@@ -3,11 +3,11 @@
 import { useLocale, useTranslations } from "@greendex/i18n/client";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Button } from "@ui-sdk/react/button";
-import { useSyncExternalStore } from "react";
 
 import { useOrganizationPanel } from "@/features/organizations/components/spa/organization-panel-context";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import { useApiReasonText } from "@/lib/orpc/use-api-error-text";
+import { useHydrated } from "@/lib/use-hydrated";
 import { getEUCountryOptions } from "@/ui-sdk/eu-country-names";
 
 export function OrganizationOverview({
@@ -19,11 +19,7 @@ export function OrganizationOverview({
   const locale = useLocale();
   const reasonText = useApiReasonText();
   const panel = useOrganizationPanel();
-  const hydrated = useSyncExternalStore(
-    () => () => undefined,
-    () => true,
-    () => false,
-  );
+  const hydrated = useHydrated();
   const { data } = useSuspenseQuery(
     orpcQuery.organizations.getSettings.queryOptions({
       input: { organizationId: activeOrganizationId },

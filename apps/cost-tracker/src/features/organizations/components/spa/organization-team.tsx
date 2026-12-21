@@ -9,7 +9,6 @@ import { useDateFormat } from "@greendex/i18n/datetime/client";
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { Button } from "@ui-sdk/react/button";
 import { MailQuestionIcon, PlusIcon, UsersRoundIcon } from "lucide-react";
-import { useSyncExternalStore } from "react";
 
 import { ROLE_MESSAGE_KEYS } from "@/features/organizations/components/organization-role-labels";
 import { useOrganizationPanel } from "@/features/organizations/components/spa/organization-panel-context";
@@ -21,6 +20,7 @@ import {
   staffMembersOptions,
 } from "@/features/organizations/staff-query-options";
 import { useApiReasonText } from "@/lib/orpc/use-api-error-text";
+import { useHydrated } from "@/lib/use-hydrated";
 import { EmptyState } from "@/ui-sdk/empty-state";
 import { StatusPill } from "@/ui-sdk/status-pill";
 
@@ -63,11 +63,7 @@ export function OrganizationTeam({
   const reasonText = useApiReasonText();
   const panel = useOrganizationPanel();
   const switchBlocked = useOrganizationSwitchBlocked();
-  const hydrated = useSyncExternalStore(
-    () => () => undefined,
-    () => true,
-    () => false,
-  );
+  const hydrated = useHydrated();
   const openersDisabled = !hydrated || switchBlocked || !panel;
   const canManageInvitations = canManageStaffInvitations(membershipRole);
   const [members, pending] = useSuspenseQueries({
@@ -158,7 +154,10 @@ export function OrganizationTeam({
                 <dl className="text-sm">
                   <dt className="font-medium">{t("team.memberSince")}</dt>
                   <dd className="text-muted-foreground">
-                    <time dateTime={entry.createdAt}>
+                    <time
+                      className="whitespace-nowrap tabular-nums"
+                      dateTime={entry.createdAt}
+                    >
                       {dateFormat.format(entry.createdAt, "date.medium")}
                     </time>
                   </dd>
@@ -199,6 +198,7 @@ export function OrganizationTeam({
           <StatusPill
             tone="muted"
             compact
+            className="tabular-nums"
             data-testid="spa-staff-invitation-count"
             data-count={invitationRows.length}
           >
@@ -240,7 +240,10 @@ export function OrganizationTeam({
                   <div>
                     <dt className="font-medium">{t("team.sentDate")}</dt>
                     <dd className="text-muted-foreground">
-                      <time dateTime={entry.createdAt}>
+                      <time
+                        className="whitespace-nowrap tabular-nums"
+                        dateTime={entry.createdAt}
+                      >
                         {dateFormat.format(entry.createdAt, "date.medium")}
                       </time>
                     </dd>
@@ -248,7 +251,10 @@ export function OrganizationTeam({
                   <div>
                     <dt className="font-medium">{t("team.expiryDate")}</dt>
                     <dd className="text-muted-foreground">
-                      <time dateTime={entry.expiresAt}>
+                      <time
+                        className="whitespace-nowrap tabular-nums"
+                        dateTime={entry.expiresAt}
+                      >
                         {dateFormat.format(entry.expiresAt, "date.medium")}
                       </time>
                     </dd>

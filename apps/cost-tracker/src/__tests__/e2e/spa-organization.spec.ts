@@ -10,7 +10,7 @@ import {
   user,
 } from "@greendex/database/schema";
 import { NextIntlClientProvider } from "@greendex/i18n/client";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { hashPassword } from "better-auth/crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import { createElement, type ComponentProps } from "react";
@@ -52,6 +52,11 @@ async function signIn(page: Page, email: string, password: string) {
   await page.getByTestId("password").fill(password);
   await page.getByTestId("auth-submit").click();
   await page.waitForURL(/\/app|\/projects/);
+}
+
+async function expectAlignedDate(date: Locator) {
+  await expect(date).toHaveCSS("font-variant-numeric", "tabular-nums");
+  await expect(date).toHaveCSS("white-space", "nowrap");
 }
 
 async function openDestination(page: Page) {
@@ -159,9 +164,11 @@ test.describe.serial("SPA Organization destination", () => {
             ),
           )
           .toBe(0);
-        await expect(
-          strip.locator('[data-slot="tabs-indicator"][data-visible]'),
-        ).toHaveCount(1);
+        const indicator = strip.locator(
+          '[data-slot="tabs-indicator"][data-visible]',
+        );
+        await expect(indicator).toHaveCount(1);
+        await expect(indicator).toHaveCSS("bottom", "0px");
         await expect(selected).toHaveAttribute("aria-selected", "true");
         if (open) await page.getByTestId("shell-panel-close").click();
       }
@@ -282,7 +289,7 @@ test.describe.serial("SPA Organization destination", () => {
     const scripts = Promise.withResolvers<void>();
     await page.route("**/_next/static/**/*.js*", async (route) => {
       await scripts.promise;
-      await route.continue().catch(() => {});
+      await route.continue();
     });
     try {
       await page.goto("/en-GB/app/organization", { waitUntil: "commit" });
@@ -377,6 +384,7 @@ test.describe.serial("SPA Organization destination", () => {
       "datetime",
       coordinator.membershipCreatedAt.toISOString(),
     );
+    await expectAlignedDate(membership.locator("time"));
     await expect(page.getByTestId("spa-open-staff-invitation")).toBeVisible();
   });
 
@@ -430,7 +438,7 @@ test.describe.serial("SPA Organization destination", () => {
         async (route) => {
           started.resolve();
           await held.promise;
-          await route.continue().catch(() => {});
+          await route.continue();
         },
       );
       await page.getByTestId("spa-save-organization-settings").click();
@@ -653,7 +661,7 @@ test.describe.serial("SPA Organization destination", () => {
         async (route) => {
           started.resolve();
           await held.promise;
-          await route.continue().catch(() => {});
+          await route.continue();
         },
       );
       await cancel.click();
@@ -731,6 +739,11 @@ test.describe.serial("SPA Organization destination", () => {
         `spa-cancel-staff-invitation-${invitationId}`,
       );
       const count = page.getByTestId("spa-staff-invitation-count");
+      const dates = page
+        .getByTestId(`spa-staff-invitation-${invitationId}`)
+        .locator("time");
+      await expectAlignedDate(dates.nth(0));
+      await expectAlignedDate(dates.nth(1));
       await opener.click();
       const verifiedCount = await count.getAttribute("data-count");
       await page.route(
@@ -895,7 +908,7 @@ test.describe.serial("SPA Organization destination", () => {
         async (route) => {
           started.resolve();
           await held.promise;
-          await route.continue().catch(() => {});
+          await route.continue();
         },
       );
       await page.getByTestId("spa-save-member-roles").click();

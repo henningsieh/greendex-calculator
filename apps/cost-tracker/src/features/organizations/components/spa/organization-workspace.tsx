@@ -65,22 +65,20 @@ export function OrganizationWorkspace({
         >
           <UnderlineTabsList
             aria-label={t("page.sections")}
-            className="mb-5 overflow-x-auto"
-            style={
-              { "--underline-indicator-bottom": "0px" } as React.CSSProperties
-            }
+            className="mb-5"
+            scrollable
           >
             <UnderlineTabsTab
               value="overview"
               data-testid="spa-organization-tab-overview"
-              className="mb-0 min-h-10 shrink-0 px-3 whitespace-nowrap"
+              className="min-h-10 shrink-0 px-3 whitespace-nowrap"
             >
               {t("page.overviewTitle")}
             </UnderlineTabsTab>
             <UnderlineTabsTab
               value="team"
               data-testid="spa-organization-tab-team"
-              className="mb-0 min-h-10 shrink-0 px-3 whitespace-nowrap"
+              className="min-h-10 shrink-0 px-3 whitespace-nowrap"
             >
               {t("page.teamTitle")}
             </UnderlineTabsTab>

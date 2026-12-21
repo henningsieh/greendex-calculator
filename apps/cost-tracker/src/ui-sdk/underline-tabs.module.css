@@ -5,6 +5,18 @@
   border-bottom: 1px solid var(--border);
 }
 
+.scrollable {
+  overflow-x: auto;
+}
+
+.scrollable > .tab {
+  margin-bottom: 0;
+}
+
+.scrollable > .indicator {
+  bottom: 0;
+}
+
 .tab {
   padding: 0.625rem 1rem;
   font-size: 0.875rem;
@@ -30,7 +42,7 @@
 
 .indicator {
   position: absolute;
-  bottom: var(--underline-indicator-bottom, -1px);
+  bottom: -1px;
   left: var(--active-tab-left);
   width: var(--active-tab-width);
   height: 3px;
