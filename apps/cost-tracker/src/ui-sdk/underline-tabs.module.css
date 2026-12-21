@@ -17,6 +17,7 @@
 }
 
 .tab[data-selected] {
+  border-bottom-color: transparent;
   color: var(--foreground);
   font-weight: 600;
 }
