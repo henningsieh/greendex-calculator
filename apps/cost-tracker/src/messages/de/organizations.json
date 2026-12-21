@@ -14,6 +14,11 @@
         "title": "Organisationseinladung stornieren?",
         "description": "Die Organisationseinladung für {email} stornieren? Sie kann danach nicht mehr angenommen werden.",
         "execute": "Einladung stornieren"
+      },
+      "removeMembership": {
+        "title": "Mitgliedschaft entfernen?",
+        "description": "Organisationszugriff für {email} entfernen? Dadurch werden auch die mit dieser Mitgliedschaft verknüpften Projektzuweisungen für Koordinierende entfernt. Projektteilnahmen bleiben bestehen.",
+        "execute": "Mitgliedschaft entfernen"
       }
     },
     "page": {
@@ -85,6 +90,17 @@
       "select": "Organisation auswählen",
       "aria": "Aktive Organisation: {organization}. Organisation wechseln",
       "failed": "Organisation konnte nicht gewechselt werden. Versuche es erneut."
+    },
+    "membership": {
+      "manage": "Verwalten",
+      "manageLabel": "Mitgliedschaft von {email} verwalten",
+      "title": "Mitgliedschaft verwalten",
+      "save": "Rollen speichern",
+      "remove": "Mitgliedschaft entfernen",
+      "saved": "Rollen gespeichert.",
+      "removed": "Mitgliedschaft entfernt.",
+      "unavailable": "Diese Mitgliedschaft kann nicht mehr verwaltet werden.",
+      "refreshFailed": "Die Änderung wurde gespeichert, aber die Mitgliederliste konnte nicht aktualisiert werden. Laden Sie die Seite neu, um die aktuellen Mitgliedschaften zu sehen."
     }
   }
 }

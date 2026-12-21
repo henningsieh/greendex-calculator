@@ -29,7 +29,7 @@ const scopedMembership = authorized
     await requireOrganizationManager(context.user.id, organizationId, errors);
 
     const [target] = await db
-      .select({ id: member.id })
+      .select({ id: member.id, userId: member.userId })
       .from(member)
       .where(
         and(
@@ -40,10 +40,19 @@ const scopedMembership = authorized
       .limit(1);
     if (!target) throw situations.notFound();
 
-    return next({ context: { organizationId, membershipId: target.id } });
+    return next({
+      context: {
+        organizationId,
+        membershipId: target.id,
+        affectsActor: target.userId === context.user.id,
+      },
+    });
   });
 
-const MembershipWriteResultSchema = z.object({ success: z.literal(true) });
+const MembershipWriteResultSchema = z.object({
+  success: z.literal(true),
+  affectsActor: z.boolean(),
+});
 
 export const updateMemberRoles = scopedMembership
   .input(UpdateMemberRolesInputSchema)
@@ -57,7 +66,7 @@ export const updateMemberRoles = scopedMembership
         role: [...new Set(input.roles)],
       },
     });
-    return { success: true as const };
+    return { success: true as const, affectsActor: context.affectsActor };
   });
 
 export const removeMembership = scopedMembership
@@ -74,5 +83,5 @@ export const removeMembership = scopedMembership
     for (const cookie of headers?.getSetCookie() ?? []) {
       context.resHeaders?.append("set-cookie", cookie);
     }
-    return { success: true as const };
+    return { success: true as const, affectsActor: context.affectsActor };
   });

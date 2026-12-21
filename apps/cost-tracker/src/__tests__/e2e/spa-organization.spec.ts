@@ -709,6 +709,182 @@ test.describe.serial("SPA Organization destination", () => {
     }
   });
 
+  test("edits a Membership and confirms its removal from the shared pane", async ({
+    page,
+  }) => {
+    const membershipId = randomUUID();
+    const initialRole = `${ORGANIZATION_ROLES.ProjectCoordinator},${ORGANIZATION_ROLES.Participant}`;
+    await db.insert(member).values({
+      id: membershipId,
+      organizationId: owner.organizationId,
+      userId: withoutMembership.id,
+      role: initialRole,
+      createdAt: new Date(),
+    });
+    const currentMembership = () =>
+      db.query.member.findFirst({ where: eq(member.id, membershipId) });
+    const release = Promise.withResolvers<void>();
+    try {
+      await openDestination(page);
+      await page.getByTestId("spa-organization-tab-team").click();
+      const work = page.locator('[data-shell-region="work"]');
+      const panel = page.locator('[data-shell-panel="workspace"]');
+      const row = work.getByTestId(`spa-staff-member-${membershipId}`);
+      const manage = row.getByTestId(`spa-manage-member-${membershipId}`);
+      const save = panel.getByTestId("spa-save-member-roles");
+      const remove = panel.getByTestId("spa-remove-membership");
+      await expect(manage).toBeEnabled();
+      await manage.focus();
+      await page.keyboard.press("Enter");
+      await expect(panel).toBeFocused();
+      await expect(
+        panel.getByTestId(`spa-managed-member-email-${membershipId}`),
+      ).toBeVisible();
+      await expect(work.getByTestId("spa-save-member-roles")).toHaveCount(0);
+      await expect(work.getByTestId("spa-remove-membership")).toHaveCount(0);
+      await expect(save).toBeDisabled();
+      await expect(
+        panel.getByTestId("spa-member-role-coordinator"),
+      ).toBeChecked();
+      await expect(
+        panel.getByTestId("spa-member-role-participant"),
+      ).toBeChecked();
+      const admin = panel.getByTestId("spa-member-role-admin");
+      await admin.focus();
+      await page.keyboard.press("Space");
+      await expect(admin).toBeChecked();
+      await expect(row.getByTestId("spa-staff-role-admin")).toHaveCount(0);
+
+      const started = Promise.withResolvers<void>();
+      let writes = 0;
+      const saveRoute = "**/api/rpc/organizations/updateMemberRoles";
+      await page.route(saveRoute, async (route) => {
+        writes++;
+        started.resolve();
+        await release.promise;
+        await route.fulfill({ status: 500, json: {} });
+      });
+      await save.click();
+      await started.promise;
+      await expect(save).toBeDisabled();
+      await expect(remove).toBeDisabled();
+      await expect(row.getByTestId("spa-staff-role-admin")).toHaveCount(0);
+      release.resolve();
+      await expect(panel.getByTestId("spa-membership-error")).toBeVisible();
+      expect(writes).toBe(1);
+      expect((await currentMembership())?.role).toBe(initialRole);
+      await page.unroute(saveRoute);
+      await save.click();
+      await expect(row.getByTestId("spa-staff-role-admin")).toBeVisible();
+      await expect(row.getByTestId("spa-staff-role-coordinator")).toBeVisible();
+      await expect(row.getByTestId("spa-staff-role-participant")).toBeVisible();
+      await expect(manage).toBeFocused();
+      expect((await currentMembership())?.role.split(",").sort()).toEqual([
+        "admin",
+        "coordinator",
+        "participant",
+      ]);
+
+      await page.setViewportSize({ width: 320, height: 800 });
+      await manage.click();
+      await expect(remove).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await remove.click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toHaveCount(1);
+      await expect(panel.getByRole("dialog")).toHaveCount(0);
+      await expect(dialog.getByTestId("confirm-dialog-cancel")).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await expect(remove).toBeFocused();
+      expect(await currentMembership()).toBeDefined();
+      await remove.click();
+      await dialog.getByTestId("confirm-dialog-execute").click();
+      await expect(row).toHaveCount(0);
+      await expect(panel.getByTestId("spa-membership-management")).toHaveCount(0);
+      await expect(work).toBeFocused();
+      expect(await currentMembership()).toBeUndefined();
+    } finally {
+      release.resolve();
+      await db.delete(member).where(eq(member.id, membershipId));
+    }
+  });
+
+  test("switching Organizations clears a Membership target and an in-flight role draft", async ({
+    page,
+  }) => {
+    await openDestination(page);
+    const second = { id: randomUUID(), name: `Membership switch ${suffix}` };
+    const otherOwnerId = randomUUID();
+    const draftId = coordinator.membershipId;
+    const held = Promise.withResolvers<void>();
+    await db.insert(organization).values({
+      id: second.id,
+      name: second.name,
+      country: "FR",
+      slug: second.id,
+      createdAt: new Date(),
+    });
+    try {
+      await db.insert(member).values({
+        id: otherOwnerId,
+        userId: owner.id,
+        organizationId: second.id,
+        role: "owner",
+        createdAt: new Date(),
+      });
+      await page.reload();
+      await page.getByTestId("spa-organization-tab-team").click();
+      await page.getByTestId(`spa-manage-member-${draftId}`).click();
+      await page.getByTestId("spa-member-role-admin").click();
+      const started = Promise.withResolvers<void>();
+      await page.route(
+        "**/api/rpc/organizations/updateMemberRoles",
+        async (route) => {
+          started.resolve();
+          await held.promise;
+          await route.continue().catch(() => {});
+        },
+      );
+      await page.getByTestId("spa-save-member-roles").click();
+      await started.promise;
+      await expect(page.getByTestId("spa-save-member-roles")).toBeDisabled();
+      await page.getByTestId("spa-organization-switcher").click();
+      await Promise.all([
+        page.waitForEvent(
+          "framenavigated",
+          (frame) => frame === page.mainFrame(),
+        ),
+        page.getByTestId(`spa-switch-organization-${second.id}`).click(),
+      ]);
+      held.resolve();
+      await expect(
+        page.getByTestId("spa-organization-saved-name"),
+      ).toHaveAttribute("data-value", second.name);
+      await expect(page.getByTestId("spa-membership-management")).toHaveCount(0);
+      await page.getByTestId("spa-organization-tab-team").click();
+      await expect(
+        page.getByTestId(`spa-staff-member-${otherOwnerId}`),
+      ).toBeVisible();
+      await expect(page.getByTestId(`spa-staff-member-${draftId}`)).toHaveCount(
+        0,
+      );
+      await expect(page.getByTestId("spa-notification")).toHaveCount(0);
+      await page.getByTestId(`spa-manage-member-${otherOwnerId}`).click();
+      await expect(page.getByTestId("spa-member-role-owner")).toBeChecked();
+      await expect(page.getByTestId("spa-member-role-owner")).toBeDisabled();
+      await expect(page.getByTestId("spa-member-role-admin")).not.toBeChecked();
+      await expect(page.getByTestId("spa-remove-membership")).toHaveCount(0);
+      expect(
+        (await db.query.member.findFirst({ where: eq(member.id, draftId) }))
+          ?.role,
+      ).toBe("coordinator,participant");
+    } finally {
+      held.resolve();
+      await db.delete(organization).where(eq(organization.id, second.id));
+    }
+  });
+
   test("renders no Organization data on direct entry without membership", async ({
     page,
   }) => {
@@ -721,6 +897,7 @@ test.describe.serial("SPA Organization destination", () => {
     await expect(page.getByTestId("spa-edit-organization")).toHaveCount(0);
     await expect(page.getByTestId("spa-organization-saved-name")).toHaveCount(0);
     await expect(page.getByTestId("spa-open-staff-invitation")).toHaveCount(0);
+    await expect(page.getByTestId(/^spa-manage-member-/)).toHaveCount(0);
     await expect(page.getByTestId("destination-organization")).toHaveCount(0);
   });
 
@@ -741,5 +918,6 @@ test.describe.serial("SPA Organization destination", () => {
     await expect(page.getByTestId("spa-edit-organization")).toHaveCount(0);
     await expect(page.getByTestId("spa-organization-saved-name")).toHaveCount(0);
     await expect(page.getByTestId("spa-open-staff-invitation")).toHaveCount(0);
+    await expect(page.getByTestId(/^spa-manage-member-/)).toHaveCount(0);
   });
 });

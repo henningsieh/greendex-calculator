@@ -14,6 +14,11 @@
         "title": "Annuler l’invitation à l’organisation ?",
         "description": "Annuler l’invitation à l’organisation pour {email} ? Elle ne pourra plus être acceptée.",
         "execute": "Annuler l’invitation"
+      },
+      "removeMembership": {
+        "title": "Retirer l’adhésion ?",
+        "description": "Retirer l’accès à l’organisation pour {email} ? Les affectations de coordination de projet liées à cette adhésion seront aussi supprimées. Les participations aux projets sont conservées.",
+        "execute": "Retirer l’adhésion"
       }
     },
     "page": {
@@ -85,6 +90,17 @@
       "select": "Sélectionner une organisation",
       "aria": "Organisation active : {organization}. Changer d’organisation",
       "failed": "Impossible de changer d’organisation. Réessayez."
+    },
+    "membership": {
+      "manage": "Gérer",
+      "manageLabel": "Gérer l’adhésion de {email}",
+      "title": "Gérer l’adhésion",
+      "save": "Enregistrer les rôles",
+      "remove": "Retirer l’adhésion",
+      "saved": "Rôles enregistrés.",
+      "removed": "Adhésion retirée.",
+      "unavailable": "Cette adhésion ne peut plus être gérée.",
+      "refreshFailed": "La modification a été enregistrée, mais la liste n’a pas pu être actualisée. Rechargez la page pour voir les adhésions actuelles."
     }
   }
 }

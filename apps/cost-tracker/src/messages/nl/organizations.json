@@ -14,6 +14,11 @@
         "title": "Organisatie-uitnodiging annuleren?",
         "description": "De organisatie-uitnodiging voor {email} annuleren? Daarna kan ze niet meer worden geaccepteerd.",
         "execute": "Uitnodiging annuleren"
+      },
+      "removeMembership": {
+        "title": "Lidmaatschap verwijderen?",
+        "description": "De toegang tot de organisatie voor {email} intrekken? Dit verwijdert ook de projectcoördinatietoewijzingen die aan dit lidmaatschap zijn gekoppeld. Projectdeelnames blijven behouden.",
+        "execute": "Lidmaatschap verwijderen"
       }
     },
     "page": {
@@ -85,6 +90,17 @@
       "select": "Organisatie selecteren",
       "aria": "Actieve organisatie: {organization}. Organisatie wisselen",
       "failed": "De organisatie kon niet worden gewisseld. Probeer het opnieuw."
+    },
+    "membership": {
+      "manage": "Beheren",
+      "manageLabel": "Lidmaatschap van {email} beheren",
+      "title": "Lidmaatschap beheren",
+      "save": "Rollen opslaan",
+      "remove": "Lidmaatschap verwijderen",
+      "saved": "Rollen opgeslagen.",
+      "removed": "Lidmaatschap verwijderd.",
+      "unavailable": "Dit lidmaatschap kan niet meer worden beheerd.",
+      "refreshFailed": "De wijziging is opgeslagen, maar de ledenlijst kon niet worden bijgewerkt. Laad de pagina opnieuw om de huidige lidmaatschappen te zien."
     }
   }
 }

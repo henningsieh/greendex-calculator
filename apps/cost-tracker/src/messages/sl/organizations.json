@@ -14,6 +14,11 @@
         "title": "Preklicati povabilo v organizacijo?",
         "description": "Preklicati povabilo v organizacijo za {email}? Povabila ne bo več mogoče sprejeti.",
         "execute": "Prekliči povabilo"
+      },
+      "removeMembership": {
+        "title": "Odstraniti članstvo?",
+        "description": "Želite uporabniku {email} preklicati dostop do organizacije? S tem se odstranijo tudi dodelitve za koordinacijo projektov, vezane na to članstvo. Udeležbe v projektih se ne odstranijo.",
+        "execute": "Odstrani članstvo"
       }
     },
     "page": {
@@ -85,6 +90,17 @@
       "select": "Izberite organizacijo",
       "aria": "Aktivna organizacija: {organization}. Preklopi organizacijo",
       "failed": "Organizacije ni mogoče preklopiti. Poskusite znova."
+    },
+    "membership": {
+      "manage": "Upravljaj",
+      "manageLabel": "Upravljaj članstvo za {email}",
+      "title": "Upravljaj članstvo",
+      "save": "Shrani vloge",
+      "remove": "Odstrani članstvo",
+      "saved": "Vloge so shranjene.",
+      "removed": "Članstvo je odstranjeno.",
+      "unavailable": "Tega članstva ni več mogoče upravljati.",
+      "refreshFailed": "Sprememba je bila shranjena, vendar seznama članov ni bilo mogoče osvežiti. Znova naložite stran za ogled trenutnih članstev."
     }
   }
 }

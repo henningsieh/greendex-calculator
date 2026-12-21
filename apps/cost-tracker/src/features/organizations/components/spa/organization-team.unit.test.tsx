@@ -13,6 +13,8 @@ import { ConfirmationProvider } from "@/features/shell/components/confirmation-p
 
 const mocks = vi.hoisted(() => ({
   cancelInvitation: vi.fn(),
+  updateMemberRoles: vi.fn(),
+  removeMembership: vi.fn(),
   inviteMember: vi.fn(),
   notify: vi.fn(),
   invitationSent: false,
@@ -28,7 +30,7 @@ vi.mock("@/features/shell/components/notifications", () => ({
   useNotifications: () => ({ show: mocks.notify }),
 }));
 vi.mock("@/lib/i18n/routing", () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 vi.mock("@/lib/orpc/orpc", () => ({
   orpc: {
@@ -117,6 +119,18 @@ vi.mock("@/lib/orpc/orpc", () => ({
             },
           };
         },
+      },
+      updateMemberRoles: {
+        mutationOptions: (options: object) => ({
+          mutationFn: mocks.updateMemberRoles,
+          ...options,
+        }),
+      },
+      removeMembership: {
+        mutationOptions: (options: object) => ({
+          mutationFn: mocks.removeMembership,
+          ...options,
+        }),
       },
       inviteMember: {
         mutationOptions: (options: object) => ({
@@ -225,6 +239,7 @@ it("shows both Team sections and the dates of the verified records without chang
 
 it("exposes a named Invite opener that opens the pane without a dialog", async () => {
   mocks.invitationCancelled = true;
+  mocks.memberOrganizationId = "org-b";
   const agent = createAgent();
   renderTeam();
   const pane = await screen.findByTestId("team-pane");
@@ -583,4 +598,34 @@ it("renders mixed lists with only verified rows actionable", async () => {
   expect(
     screen.queryByTestId("spa-invitation-email-invitation-2"),
   ).not.toBeInTheDocument();
+});
+
+it("exposes a named Membership opener to an Admin only for eligible rows", async () => {
+  const agent = createAgent();
+  renderTeam(ORGANIZATION_ROLES.OrganizationAdmin);
+  const opener = await screen.findByTestId("spa-manage-member-member-2");
+  expect(
+    screen.queryByTestId("spa-manage-member-member-1"),
+  ).not.toBeInTheDocument();
+  const button = agent
+    .snapshot()
+    .find(
+      (entry) =>
+        entry.component === "button" &&
+        entry.label === opener.getAttribute("aria-label") &&
+        !entry.offPage,
+    );
+  expect(button?.label).toBeTruthy();
+  await act(async () => {
+    const result = await agent.act({
+      steps: [{ ref: button!.ref, action: "press" }],
+    });
+    expect(result.ok).toBe(true);
+  });
+  const pane = within(screen.getByTestId("team-pane"));
+  expect(pane.getByTestId("spa-managed-member-email-member-2")).toBeVisible();
+  expect(pane.getByTestId("spa-member-role-admin")).toBeChecked();
+  expect(pane.getByTestId("spa-member-role-participant")).toBeChecked();
+  expect(pane.queryByTestId("spa-member-role-owner")).not.toBeInTheDocument();
+  expect(pane.getByTestId("spa-remove-membership")).toBeEnabled();
 });

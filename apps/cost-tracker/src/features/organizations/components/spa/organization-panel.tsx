@@ -1,5 +1,7 @@
 "use client";
 
+import { MembershipManagement } from "@/features/organizations/components/spa/membership-management";
+import { MembershipManagementShapeSkeleton } from "@/features/organizations/components/spa/membership-management-skeleton";
 import { useOrganizationPanel } from "@/features/organizations/components/spa/organization-panel-context";
 import { OrganizationSettings } from "@/features/organizations/components/spa/organization-settings";
 import { OrganizationSettingsShapeSkeleton } from "@/features/organizations/components/spa/organization-settings-skeleton";
@@ -33,6 +35,22 @@ export function OrganizationPanel() {
           isCurrent={() => panel.isCurrent(selection)}
           onComplete={panel.close}
         />
+      );
+    case "manage-membership":
+      return (
+        <AsyncRegion
+          key={`membership:${organizationId}:${selection.membershipId}`}
+          fallback={<MembershipManagementShapeSkeleton />}
+        >
+          <MembershipManagement
+            organizationId={organizationId}
+            membershipId={selection.membershipId}
+            actorRole={selection.membershipRole}
+            isScopeMounted={panel.isScopeMounted}
+            isCurrent={() => panel.isCurrent(selection)}
+            onComplete={(removed) => panel.close({ restoreToWork: removed })}
+          />
+        </AsyncRegion>
       );
     case "manage-invitation":
       return (

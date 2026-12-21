@@ -14,6 +14,11 @@
         "title": "Cancel Organization Invitation?",
         "description": "Cancel the Organization Invitation for {email}? It can no longer be accepted.",
         "execute": "Cancel invitation"
+      },
+      "removeMembership": {
+        "title": "Remove Membership?",
+        "description": "Remove Organization access for {email}? This also removes Project coordinator assignments tied to this Membership. Project Participations are not removed.",
+        "execute": "Remove Membership"
       }
     },
     "page": {
@@ -85,6 +90,17 @@
       "select": "Select Organization",
       "aria": "Acting Organization: {organization}. Switch Organization",
       "failed": "Could not switch Organization. Try again."
+    },
+    "membership": {
+      "manage": "Manage",
+      "manageLabel": "Manage Membership for {email}",
+      "title": "Manage Membership",
+      "save": "Save roles",
+      "remove": "Remove Membership",
+      "saved": "Membership roles saved.",
+      "removed": "Membership removed.",
+      "unavailable": "This Membership is no longer available to manage.",
+      "refreshFailed": "The change was saved, but the Team roster could not be refreshed. Reload the page to see the current Memberships."
     }
   }
 }

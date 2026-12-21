@@ -13,6 +13,7 @@ import { useSyncExternalStore } from "react";
 
 import { ROLE_MESSAGE_KEYS } from "@/features/organizations/components/organization-role-labels";
 import { useOrganizationPanel } from "@/features/organizations/components/spa/organization-panel-context";
+import { membershipActions } from "@/features/organizations/membership-actions";
 import { useOrganizationSwitchBlocked } from "@/features/organizations/organization-switch";
 import { canManageStaffInvitations } from "@/features/organizations/staff-invitation-policy";
 import {
@@ -134,7 +135,7 @@ export function OrganizationTeam({
               <li
                 key={entry.id}
                 data-testid={`spa-staff-member-${entry.id}`}
-                className="grid gap-3 py-4 @lg/work:grid-cols-[minmax(0,1fr)_auto_auto] @lg/work:items-center"
+                className="grid gap-3 py-4 @lg/work:grid-cols-[minmax(0,1fr)_auto_auto_auto] @lg/work:items-center"
               >
                 <div className="min-w-0">
                   <p
@@ -162,6 +163,31 @@ export function OrganizationTeam({
                     </time>
                   </dd>
                 </dl>
+                {membershipRole &&
+                  membershipActions(membershipRole, entry.role).canUpdate && (
+                    <Button
+                      type="button"
+                      data-testid={`spa-manage-member-${entry.id}`}
+                      aria-label={t("membership.manageLabel", {
+                        email: entry.email,
+                      })}
+                      disabled={openersDisabled}
+                      className={actionClass}
+                      onClick={(event) =>
+                        panel?.open(
+                          {
+                            kind: "manage-membership",
+                            organizationId: activeOrganizationId,
+                            membershipId: entry.id,
+                            membershipRole,
+                          },
+                          event.currentTarget,
+                        )
+                      }
+                    >
+                      {t("membership.manage")}
+                    </Button>
+                  )}
               </li>
             ))}
           </ul>

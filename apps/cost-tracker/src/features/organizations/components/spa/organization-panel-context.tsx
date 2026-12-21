@@ -15,6 +15,7 @@ type OrganizationPanelSelection = { organizationId: string } & (
   | { kind: "settings" }
   | { kind: "invite"; membershipRole: string }
   | { kind: "manage-invitation"; invitationId: string }
+  | { kind: "manage-membership"; membershipId: string; membershipRole: string }
 );
 
 type OrganizationPanelContext = {
@@ -22,6 +23,7 @@ type OrganizationPanelContext = {
   open: (selection: OrganizationPanelSelection, opener: HTMLElement) => void;
   close: (options?: { restoreToWork?: boolean }) => void;
   isCurrent: (selection: OrganizationPanelSelection) => boolean;
+  isScopeMounted: () => boolean;
 };
 
 const Context = createContext<OrganizationPanelContext | null>(null);
@@ -31,15 +33,17 @@ export function OrganizationPanelProvider({ children }: { children: ReactNode })
     null,
   );
   const current = useRef<OrganizationPanelSelection | null>(null);
+  const scopeMounted = useRef(false);
   const origin = useRef<HTMLElement | null>(null);
   const work = useRef<HTMLElement | null>(null);
 
-  useLayoutEffect(
-    () => () => {
+  useLayoutEffect(() => {
+    scopeMounted.current = true;
+    return () => {
+      scopeMounted.current = false;
       current.current = null;
-    },
-    [],
-  );
+    };
+  }, []);
 
   function open(next: OrganizationPanelSelection, opener: HTMLElement) {
     if (origin.current !== opener) {
@@ -78,6 +82,7 @@ export function OrganizationPanelProvider({ children }: { children: ReactNode })
         open,
         close,
         isCurrent: (action) => current.current === action,
+        isScopeMounted: () => scopeMounted.current,
       }}
     >
       {children}
