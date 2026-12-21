@@ -1,6 +1,10 @@
 import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
 import { ORPCError } from "@orpc/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createAgent } from "@ui-sdk/react/agent";
@@ -20,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   notify: vi.fn(),
   invitationSent: false,
   invitationRefreshFails: false,
+  memberRefreshFails: false,
   memberRemoved: false,
   invitationCancelled: false,
   memberOrganizationId: "org-a" as string | undefined,
@@ -44,6 +49,7 @@ vi.mock("@/lib/orpc/orpc", () => ({
           return {
             queryKey: ["spa-organizations", "listMembers"],
             queryFn: async () => {
+              if (mocks.memberRefreshFails) throw new Error("refresh failed");
               const member2OrganizationId =
                 mocks.member2OrganizationId ?? mocks.memberOrganizationId;
               return {
@@ -205,6 +211,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.invitationSent = false;
   mocks.invitationRefreshFails = false;
+  mocks.memberRefreshFails = false;
   mocks.memberRemoved = false;
   mocks.removeMembership.mockImplementation(async () => {
     mocks.memberRemoved = true;
@@ -681,7 +688,7 @@ it.each(["invite", "cancel"] as const)(
     expect(
       screen.getByTestId("spa-manage-staff-invitation-invitation-1"),
     ).toBeDisabled();
-    expect(mocks.notify).not.toHaveBeenCalled(); // The query refresh toast owns this error.
+    expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(expect.any(String));
     if (action === "invite") {
       expect(screen.getByTestId("spa-staff-invite-email")).toHaveValue(
         "new@example.org",
@@ -694,6 +701,74 @@ it.each(["invite", "cancel"] as const)(
     }
   },
 );
+
+it("acknowledges an invitation and blocks stale actions until a paused refresh resumes", async () => {
+  const user = userEvent.setup();
+  const { client } = renderTeam();
+  const count = await screen.findByTestId("spa-staff-invitation-count");
+  const opener = screen.getByTestId("spa-open-staff-invitation");
+  await user.click(opener);
+  await user.type(
+    screen.getByTestId("spa-staff-invite-email"),
+    "new@example.org",
+  );
+  const send = screen.getByTestId("spa-send-staff-invitation");
+  const invite = mocks.inviteMember.getMockImplementation()!;
+  const wasOnline = onlineManager.isOnline();
+  mocks.inviteMember.mockImplementationOnce(async (...args) => {
+    const result = await invite(...args);
+    onlineManager.setOnline(false);
+    return result;
+  });
+
+  try {
+    await user.click(send);
+    await waitFor(() => {
+      expect(
+        client.getQueryState(["spa-organizations", "listPendingInvitations"]),
+      ).toMatchObject({
+        status: "success",
+        fetchStatus: "paused",
+        isInvalidated: true,
+      });
+      expect(client.isMutating()).toBe(0);
+      expect(send).toBeDisabled();
+      expect(opener).toBeDisabled();
+    });
+    expect(count).toHaveAttribute("data-count", "1");
+    expect(screen.getByTestId("spa-staff-invite-email")).toBeVisible();
+    expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(expect.any(String));
+    expect(
+      screen.getByTestId("spa-manage-staff-invitation-invitation-1"),
+    ).toBeDisabled();
+    await user.click(send);
+    expect(mocks.inviteMember).toHaveBeenCalledTimes(1);
+  } finally {
+    await act(async () => onlineManager.setOnline(wasOnline));
+  }
+
+  await waitFor(() => {
+    expect(count).toHaveAttribute("data-count", "2");
+    expect(opener).toBeEnabled();
+  });
+});
+
+it("acknowledges removal even when the roster cannot refresh", async () => {
+  const user = userEvent.setup();
+  const { client } = renderTeam();
+  await user.click(await screen.findByTestId("spa-manage-member-member-2"));
+  await user.click(screen.getByTestId("spa-remove-membership"));
+  mocks.memberRefreshFails = true;
+  await user.click(await screen.findByTestId("confirm-dialog-execute"));
+  await waitFor(() => {
+    expect(
+      client.getQueryState(["spa-organizations", "listMembers"])?.status,
+    ).toBe("error");
+    expect(client.isMutating()).toBe(0);
+  });
+  expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(expect.any(String));
+  expect(screen.getByTestId("spa-remove-membership")).toBeDisabled();
+});
 
 it("refreshes a confirmed Membership removal if switching fails", async () => {
   const user = userEvent.setup();

@@ -72,6 +72,10 @@ export function OrganizationTeam({
       staffInvitationsOptions(activeOrganizationId),
     ],
   });
+  const memberActionsDisabled =
+    openersDisabled || members.isRefetchError || members.fetchStatus !== "idle";
+  const invitationActionsDisabled =
+    openersDisabled || pending.isRefetchError || pending.fetchStatus !== "idle";
   const memberRows = members.data.members.filter(
     (entry) => entry.organizationId === activeOrganizationId,
   );
@@ -100,7 +104,7 @@ export function OrganizationTeam({
               type="button"
               data-testid="spa-open-staff-invitation"
               className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none enabled:hover:bg-primary/90 disabled:opacity-50"
-              disabled={openersDisabled || pending.isRefetchError}
+              disabled={invitationActionsDisabled}
               onClick={(event) =>
                 panel?.open(
                   {
@@ -170,7 +174,7 @@ export function OrganizationTeam({
                       aria-label={t("membership.manageLabel", {
                         email: entry.email,
                       })}
-                      disabled={openersDisabled || members.isRefetchError}
+                      disabled={memberActionsDisabled}
                       className={actionClass}
                       onClick={(event) =>
                         panel?.open(
@@ -264,7 +268,7 @@ export function OrganizationTeam({
                   <Button
                     type="button"
                     data-testid={`spa-manage-staff-invitation-${entry.id}`}
-                    disabled={openersDisabled || pending.isRefetchError}
+                    disabled={invitationActionsDisabled}
                     className={actionClass}
                     onClick={(event) =>
                       panel?.open(

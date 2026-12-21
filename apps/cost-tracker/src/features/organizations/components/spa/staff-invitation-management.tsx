@@ -14,7 +14,10 @@ import {
   isOrganizationSwitchBlocked,
   useOrganizationSwitchBlocked,
 } from "@/features/organizations/organization-switch";
-import { refreshOrganizationFacts } from "@/features/organizations/refresh-organization-facts";
+import {
+  organizationFactsAreCurrent,
+  refreshOrganizationFacts,
+} from "@/features/organizations/refresh-organization-facts";
 import {
   staffInvitationMutationKey,
   staffInvitationsOptions,
@@ -43,20 +46,22 @@ export function StaffInvitationManagement({
   const reasonText = useApiReasonText();
   const switchBlocked = useOrganizationSwitchBlocked();
   const options = staffInvitationsOptions(organizationId);
-  const { data, isRefetchError } = useSuspenseQuery(options);
+  const { data, isRefetchError, fetchStatus } = useSuspenseQuery(options);
   const invitation = data.invitations.find(isSelectedInvitation);
   const mutationKey = staffInvitationMutationKey(organizationId);
   const cancel = useMutation(
     orpcQuery.organizations.cancelInvitation.mutationOptions({
       mutationKey,
       onSuccess: async () => {
-        if (
-          (await refreshOrganizationFacts(queryClient, options.queryKey)) &&
-          canPresentResult()
-        ) {
-          notifications.show(t("team.invitationCancelled"));
-          onComplete();
-        }
+        const refreshed = await refreshOrganizationFacts(
+          queryClient,
+          options.queryKey,
+          () => {
+            if (canPresentResult())
+              notifications.show(t("team.invitationCancelled"));
+          },
+        );
+        if (refreshed && canPresentResult()) onComplete();
       },
       onError: (error) => {
         if (canPresentResult())
@@ -84,7 +89,7 @@ export function StaffInvitationManagement({
         returnFocus: trigger,
       })) &&
       canPresentResult() &&
-      queryClient.getQueryState(options.queryKey)?.status === "success" &&
+      organizationFactsAreCurrent(queryClient, options.queryKey) &&
       !queryClient.isMutating({ mutationKey, exact: true }) &&
       queryClient
         .getQueryData(options.queryKey)
@@ -115,7 +120,9 @@ export function StaffInvitationManagement({
             type="button"
             aria-haspopup="dialog"
             data-testid={`spa-cancel-staff-invitation-${invitation.id}`}
-            disabled={busy || switchBlocked || isRefetchError}
+            disabled={
+              busy || switchBlocked || isRefetchError || fetchStatus !== "idle"
+            }
             aria-busy={busy || undefined}
             className="inline-flex min-h-10 w-fit items-center gap-2 rounded-lg bg-destructive px-4 py-2 text-sm font-medium text-destructive-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none enabled:hover:bg-destructive/90 disabled:opacity-50"
             onClick={(event) =>

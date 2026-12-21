@@ -237,7 +237,7 @@
       {
         "name": "duration-panel",
         "value": "200ms",
-        "purpose": "Docked right-panel open, close and resize settle in the SPA shell (height/transform/flex-basis transitions)."
+        "purpose": "The docked right panel settles when opening and closing in the SPA shell. Resizing is immediate."
       },
       {
         "name": "duration-press",

@@ -95,22 +95,25 @@ function ProjectName({
 function restoreWorkspacePanel(
   root: HTMLDivElement,
   workspace: WorkspaceDestination | null,
-  hasAction: boolean,
+  organizationSelected: boolean,
 ) {
   delete root.dataset.panelMotion;
   if (!workspace) return;
   const state = readBrowserPreference(shellPanelPreference(workspace));
-  root.dataset.panel = hasAction && state.open ? "open" : "closed";
-  root.dataset.panelExpanded = hasAction && state.expanded ? "true" : "false";
+  const isOrganization = workspace === "organization";
+  // Organization selection is authoritative because preference writes can fail.
+  const open = isOrganization ? organizationSelected : state.open;
+  const expanded = (!isOrganization || organizationSelected) && state.expanded;
+  root.dataset.panel = open ? "open" : "closed";
+  root.dataset.panelExpanded = String(expanded);
   root.style.setProperty("--panel-width", `${state.width}px`);
   // Next can retain an inactive Settings editor inside the work region.
   const controls = root.querySelector(":scope > [data-shell-panel]");
   const expand = controls?.querySelector<HTMLElement>("[data-panel-expand]");
-  expand?.setAttribute("aria-expanded", String(hasAction && state.expanded));
-  const expandLabel =
-    hasAction && state.expanded
-      ? expand?.dataset.restoreLabel
-      : expand?.dataset.expandLabel;
+  expand?.setAttribute("aria-expanded", String(expanded));
+  const expandLabel = expanded
+    ? expand?.dataset.restoreLabel
+    : expand?.dataset.expandLabel;
   if (expandLabel) expand?.setAttribute("aria-label", expandLabel);
   controls
     ?.querySelector<HTMLElement>("[data-panel-edge]")
@@ -184,12 +187,8 @@ function WorkArea({
   useLayoutEffect(() => {
     const root = areaRef.current;
     if (!root) return;
-    restoreWorkspacePanel(
-      root,
-      workspace,
-      !isOrganization || hasOrganizationAction,
-    );
-  }, [workspace, t, isOrganization, hasOrganizationAction]);
+    restoreWorkspacePanel(root, workspace, hasOrganizationAction);
+  }, [workspace, t, hasOrganizationAction]);
 
   return (
     <div

@@ -26,7 +26,10 @@ import {
   useOrganizationSwitchBlocked,
   waitForOrganizationSwitch,
 } from "@/features/organizations/organization-switch";
-import { refreshOrganizationFacts } from "@/features/organizations/refresh-organization-facts";
+import {
+  organizationFactsAreCurrent,
+  refreshOrganizationFacts,
+} from "@/features/organizations/refresh-organization-facts";
 import { staffMembersOptions } from "@/features/organizations/staff-query-options";
 import { useConfirmation } from "@/features/shell/components/confirmation-provider";
 import { useNotifications } from "@/features/shell/components/notifications";
@@ -61,7 +64,7 @@ export function MembershipManagement({
   const errorText = useApiErrorText();
   const switchBlocked = useOrganizationSwitchBlocked();
   const options = staffMembersOptions(organizationId);
-  const { data, isRefetchError } = useSuspenseQuery(options);
+  const { data, isRefetchError, fetchStatus } = useSuspenseQuery(options);
   const roster = data.members.filter(
     (entry) => entry.organizationId === organizationId,
   );
@@ -79,7 +82,8 @@ export function MembershipManagement({
     draft && draft.baseline === targetRole ? draft.roles : targetRoles;
   const mutationKey = ["membership-write", organizationId] as const;
   const busy = useIsMutating({ mutationKey, exact: true }) > 0;
-  const disabled = busy || switchBlocked || isRefetchError;
+  const disabled =
+    busy || switchBlocked || isRefetchError || fetchStatus !== "idle";
   const allowRemoval = actions.canRemove && !lastOwner;
   const hasChanges =
     roles.length !== targetRoles.length ||
@@ -101,11 +105,14 @@ export function MembershipManagement({
     const refreshed = await refreshOrganizationFacts(
       queryClient,
       options.queryKey,
+      () => {
+        if (canPresentResult())
+          notifications.show(
+            t(removed ? "membership.removed" : "membership.saved"),
+          );
+      },
     );
-    if (refreshed && canPresentResult()) {
-      notifications.show(t(removed ? "membership.removed" : "membership.saved"));
-      onComplete(removed);
-    }
+    if (refreshed && canPresentResult()) onComplete(removed);
     if (
       affectsActor &&
       isScopeMounted() &&
@@ -143,7 +150,7 @@ export function MembershipManagement({
     return (
       !disabled &&
       canPresentResult() &&
-      queryClient.getQueryState(options.queryKey)?.status === "success" &&
+      organizationFactsAreCurrent(queryClient, options.queryKey) &&
       !queryClient.isMutating({ mutationKey, exact: true }) &&
       queryClient
         .getQueryData(options.queryKey)

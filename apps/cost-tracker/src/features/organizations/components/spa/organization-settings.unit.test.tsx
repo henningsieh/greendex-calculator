@@ -226,27 +226,28 @@ it.each([
   expect(mocks.updateSettings).not.toHaveBeenCalled();
 });
 
-it("disables editing and saving when fetched settings belong to another Organization", async () => {
+it("removes the form when a refresh returns another Organization", async () => {
+  const { client } = renderSettings();
+  await screen.findByTestId("spa-organization-name");
   mocks.getSettings.mockReturnValue({
     id: "org-b",
     name: "Foreign organization",
     country: "FR",
   });
-  renderSettings();
-  const input = await screen.findByTestId("spa-organization-name");
-  const country = screen.getByTestId("spa-organization-country");
-  const save = screen.getByTestId("spa-save-organization-settings");
+  await act(async () => {
+    await client.invalidateQueries();
+  });
 
   expect(
     await screen.findByTestId("spa-organization-settings-mismatch"),
   ).toHaveAttribute("role", "alert");
-  expect(input).toBeDisabled();
-  expect(country).toBeDisabled();
-  expect(save).toBeDisabled();
-  const form = screen.getByTestId("spa-organization-settings");
-  await act(async () => {
-    expect(fireEvent.submit(form)).toBe(false);
-  });
+  expect(
+    screen.queryByTestId("spa-organization-settings"),
+  ).not.toBeInTheDocument();
+  expect(screen.queryByTestId("spa-organization-name")).not.toBeInTheDocument();
+  expect(
+    screen.queryByTestId("spa-organization-country"),
+  ).not.toBeInTheDocument();
   expect(mocks.updateSettings).not.toHaveBeenCalled();
 });
 

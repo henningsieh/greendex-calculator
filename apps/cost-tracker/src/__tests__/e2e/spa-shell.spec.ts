@@ -771,6 +771,10 @@ for (const { id, path, noOptionalPanes } of nonProjectDestinations) {
             0,
           );
           await expect(panel).toHaveCount(1);
+          await expect(page.locator('[data-shell="workspace"]')).toHaveAttribute(
+            "data-panel",
+            "closed",
+          );
         }
       }
       await expect(context.getByTestId("project-list-row")).toHaveCount(0);

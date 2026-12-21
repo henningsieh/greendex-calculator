@@ -26,7 +26,10 @@ import {
   isOrganizationSwitchBlocked,
   useOrganizationSwitchBlocked,
 } from "@/features/organizations/organization-switch";
-import { refreshOrganizationFacts } from "@/features/organizations/refresh-organization-facts";
+import {
+  organizationFactsAreCurrent,
+  refreshOrganizationFacts,
+} from "@/features/organizations/refresh-organization-facts";
 import { staffInvitationGrantRoles } from "@/features/organizations/staff-invitation-policy";
 import {
   staffInvitationMutationKey,
@@ -73,7 +76,7 @@ export function StaffInvitationForm({
     label: t(ROLE_MESSAGE_KEYS[value]),
   }));
   const options = staffInvitationsOptions(organizationId);
-  const { isSuccess } = useSuspenseQuery(options);
+  const { isSuccess, fetchStatus } = useSuspenseQuery(options);
   const mutationKey = staffInvitationMutationKey(organizationId);
   const invite = useMutation(
     orpcQuery.organizations.inviteMember.mutationOptions({
@@ -83,19 +86,23 @@ export function StaffInvitationForm({
           showFailure(reasonText("ORGANIZATION_CHANGED"));
           return;
         }
-        if (
-          (await refreshOrganizationFacts(queryClient, options.queryKey)) &&
-          canPresentResult()
-        ) {
-          notifications.show(t("team.invitationSent", { email: result.email }));
-          onComplete();
-        }
+        const refreshed = await refreshOrganizationFacts(
+          queryClient,
+          options.queryKey,
+          () => {
+            if (canPresentResult())
+              notifications.show(
+                t("team.invitationSent", { email: result.email }),
+              );
+          },
+        );
+        if (refreshed && canPresentResult()) onComplete();
       },
       onError: (error) => showFailure(errorText(error)),
     }),
   );
   const busy = useIsMutating({ mutationKey, exact: true }) > 0;
-  const disabled = switchBlocked || busy || !isSuccess;
+  const disabled = switchBlocked || busy || !isSuccess || fetchStatus !== "idle";
 
   function canPresentResult() {
     return isCurrent() && !isOrganizationSwitchBlocked(queryClient);
@@ -112,7 +119,7 @@ export function StaffInvitationForm({
       normalizedEmail &&
       availableRoles.includes(role) &&
       canPresentResult() &&
-      queryClient.getQueryState(options.queryKey)?.status === "success" &&
+      organizationFactsAreCurrent(queryClient, options.queryKey) &&
       !queryClient.isMutating({ mutationKey, exact: true })
     ) {
       invite.mutate({ organizationId, email: normalizedEmail, role });

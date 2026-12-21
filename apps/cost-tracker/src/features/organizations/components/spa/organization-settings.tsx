@@ -62,6 +62,18 @@ export function OrganizationSettings({
       meta: { costTrackerORPC: true },
     }),
   );
+  const reasonText = useApiReasonText();
+  if (data.id !== activeOrganizationId) {
+    return (
+      <p
+        role="alert"
+        data-testid="spa-organization-settings-mismatch"
+        className="text-sm text-destructive"
+      >
+        {reasonText("ORGANIZATION_CHANGED")}
+      </p>
+    );
+  }
   return (
     <SettingsForm
       key={data.id}
@@ -128,7 +140,6 @@ function SettingsForm({
   const { name: nameError, country: countryError } = errors;
   const pending = update.isPending;
   const busy = pending || saving;
-  const mismatched = organization.id !== activeOrganizationId;
 
   return (
     <form
@@ -136,7 +147,6 @@ function SettingsForm({
       data-testid="spa-organization-settings"
       onSubmit={form.handleSubmit((values) => {
         if (
-          !mismatched &&
           !isOrganizationSwitchBlocked(queryClient) &&
           (values.name !== defaultValues?.name ||
             values.country !== defaultValues?.country) &&
@@ -146,15 +156,6 @@ function SettingsForm({
         }
       })}
     >
-      {mismatched && (
-        <p
-          role="alert"
-          data-testid="spa-organization-settings-mismatch"
-          className="text-sm text-destructive"
-        >
-          {reasonText("ORGANIZATION_CHANGED")}
-        </p>
-      )}
       <Controller
         control={form.control}
         name="name"
@@ -169,7 +170,7 @@ function SettingsForm({
               className={inputClass}
               data-testid="spa-organization-name"
               aria-required="true"
-              disabled={pending || mismatched}
+              disabled={pending}
               value={field.value}
               onValueChange={field.onChange}
               onBlur={field.onBlur}
@@ -208,7 +209,7 @@ function SettingsForm({
               <Select<EUCountryCode>
                 items={countryOptions}
                 value={field.value}
-                disabled={pending || mismatched}
+                disabled={pending}
                 onValueChange={(value) => {
                   if (value) field.onChange(value);
                 }}
@@ -275,7 +276,7 @@ function SettingsForm({
       <Button
         type="submit"
         data-testid="spa-save-organization-settings"
-        disabled={busy || !isDirty || switchBlocked || mismatched}
+        disabled={busy || !isDirty || switchBlocked}
         className={buttonClass}
       >
         {busy && (

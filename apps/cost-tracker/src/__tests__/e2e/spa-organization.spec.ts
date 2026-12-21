@@ -725,7 +725,7 @@ test.describe.serial("SPA Organization destination", () => {
     }
   });
 
-  test("keeps verified invitation facts and reports one error when cancellation cannot refresh", async ({
+  test("confirms cancellation separately from the failed invitation refresh", async ({
     page,
   }) => {
     const invitationId = randomUUID();
@@ -760,9 +760,16 @@ test.describe.serial("SPA Organization destination", () => {
       );
       await cancel.click();
       await page.getByTestId("confirm-dialog-execute").click();
-      const toast = page.getByTestId("spa-notification");
-      await expect(toast).toHaveCount(1);
-      await expect(toast).toHaveAttribute("data-notification-type", "error");
+      await expect(
+        page.locator(
+          '[data-testid="spa-notification"][data-notification-type="success"]',
+        ),
+      ).toHaveCount(1);
+      await expect(
+        page.locator(
+          '[data-testid="spa-notification"][data-notification-type="error"]',
+        ),
+      ).toHaveCount(1);
       await expect(count).toHaveAttribute("data-count", verifiedCount!);
       await expect(cancel).toBeDisabled();
       await expect(opener).toBeDisabled();
