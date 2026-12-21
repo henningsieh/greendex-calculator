@@ -162,11 +162,14 @@ function WorkArea({
         {children}
         {hasWorkspacePanel && <PanelOpenTrigger label={openerLabel} />}
       </main>
-      {hasWorkspacePanel && (
+      {/* Keep empty reset slots in the tree on destinations without a workspace. */}
+      {hasWorkspacePanel ? (
         <SidePanel scope="workspace" label={label} controls={controls}>
           {panel}
         </SidePanel>
-      )}
+      ) : workspace === null ? (
+        panel
+      ) : null}
     </div>
   );
 }
