@@ -2,7 +2,7 @@
 
 import { QueryClientProvider } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
 import { toast } from "@/components/ui/toast";
@@ -13,9 +13,6 @@ import {
   RefreshErrors,
 } from "@/lib/tanstack-react-query/refresh-errors";
 
-// Client-only: excluded from the prerendered shell so it stays deterministic
-// under Cache Components (devtools construct browser tooling during render).
-// Unchanged runtime behavior otherwise.
 const ReactQueryDevtools = dynamic(
   () =>
     import("@tanstack/react-query-devtools").then(
@@ -23,6 +20,19 @@ const ReactQueryDevtools = dynamic(
     ),
   { ssr: false },
 );
+
+const subscribeToHydration = () => () => undefined;
+
+function QueryDevtools() {
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    () => true,
+    () => false,
+  );
+
+  // Keep the browser-only bailout out of Next.js instant validation.
+  return hydrated ? <ReactQueryDevtools initialIsOpen={false} /> : null;
+}
 
 export function QueryProvider({ children }: { children: React.ReactNode }) {
   const [refreshErrors] = useState(createRefreshErrors);
@@ -52,7 +62,7 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <RefreshErrors value={refreshErrors}>{children}</RefreshErrors>
-      <ReactQueryDevtools initialIsOpen={false} />
+      <QueryDevtools />
     </QueryClientProvider>
   );
 }
