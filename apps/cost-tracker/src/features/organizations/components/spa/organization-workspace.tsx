@@ -3,8 +3,8 @@
 import { useTranslations } from "@greendex/i18n/client";
 import { useState } from "react";
 
-import { OrganizationSettings } from "@/features/organizations/components/spa/organization-settings";
-import { OrganizationSettingsShapeSkeleton } from "@/features/organizations/components/spa/organization-settings-skeleton";
+import { OrganizationOverview } from "@/features/organizations/components/spa/organization-overview";
+import { OrganizationOverviewShapeSkeleton } from "@/features/organizations/components/spa/organization-overview-skeleton";
 import { OrganizationSwitcher } from "@/features/organizations/components/spa/organization-switcher";
 import { OrganizationTeam } from "@/features/organizations/components/spa/organization-team";
 import { OrganizationTeamShapeSkeleton } from "@/features/organizations/components/spa/organization-team-skeleton";
@@ -17,7 +17,7 @@ import {
   UnderlineTabsTab,
 } from "@/ui-sdk/underline-tabs";
 
-type Section = "settings" | "team";
+type Section = "overview" | "team";
 
 export function OrganizationWorkspace({
   activeOrganizationId,
@@ -29,7 +29,7 @@ export function OrganizationWorkspace({
   organizations: OrganizationMembershipSummary[];
 }) {
   const t = useTranslations("organizations");
-  const [section, setSection] = useState<Section>("settings");
+  const [section, setSection] = useState<Section>("overview");
 
   return (
     <div
@@ -44,8 +44,8 @@ export function OrganizationWorkspace({
             </h1>
             <p className="max-w-4xl text-sm/6 text-muted-foreground">
               {t(
-                section === "settings"
-                  ? "page.settingsDescription"
+                section === "overview"
+                  ? "page.overviewDescription"
                   : "page.teamDescription",
               )}
             </p>
@@ -60,32 +60,35 @@ export function OrganizationWorkspace({
           className="min-w-0"
           value={section}
           onValueChange={(value) => {
-            if (value === "settings" || value === "team") setSection(value);
+            if (value === "overview" || value === "team") setSection(value);
           }}
         >
           <UnderlineTabsList
             aria-label={t("page.sections")}
             className="mb-5 overflow-x-auto"
+            style={
+              { "--underline-indicator-bottom": "0px" } as React.CSSProperties
+            }
           >
             <UnderlineTabsTab
-              value="settings"
-              data-testid="spa-organization-tab-settings"
-              className="min-h-10 shrink-0 px-3 whitespace-nowrap"
+              value="overview"
+              data-testid="spa-organization-tab-overview"
+              className="mb-0 min-h-10 shrink-0 px-3 whitespace-nowrap"
             >
-              {t("page.settingsTitle")}
+              {t("page.overviewTitle")}
             </UnderlineTabsTab>
             <UnderlineTabsTab
               value="team"
               data-testid="spa-organization-tab-team"
-              className="min-h-10 shrink-0 px-3 whitespace-nowrap"
+              className="mb-0 min-h-10 shrink-0 px-3 whitespace-nowrap"
             >
               {t("page.teamTitle")}
             </UnderlineTabsTab>
           </UnderlineTabsList>
-          <UnderlineTabsPanel value="settings">
-            {section === "settings" && (
-              <AsyncRegion fallback={<OrganizationSettingsShapeSkeleton />}>
-                <OrganizationSettings
+          <UnderlineTabsPanel value="overview">
+            {section === "overview" && (
+              <AsyncRegion fallback={<OrganizationOverviewShapeSkeleton />}>
+                <OrganizationOverview
                   activeOrganizationId={activeOrganizationId}
                 />
               </AsyncRegion>

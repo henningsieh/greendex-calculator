@@ -18,10 +18,11 @@
     },
     "page": {
       "title": "Organisation",
-      "settingsTitle": "Einstellungen",
+      "overviewTitle": "Überblick",
       "teamTitle": "Team",
       "sections": "Organisationsbereiche",
       "settingsDescription": "Passe die Einstellungen der aktiven Organisation an.",
+      "overviewDescription": "Details der aktiven Organisation ansehen.",
       "teamDescription": "Verwalte Teammitglieder und ausstehende Einladungen für die aktive Organisation.",
       "restrictedTitle": "Auf Verantwortliche und Verwaltende beschränkt",
       "restrictedDescription": "Nur Verantwortliche und Verwaltende können die Einstellungen und das Team der aktiven Organisation verwalten. Wende dich an eine verantwortliche oder verwaltende Person, wenn du Zugriff benötigst."
@@ -63,6 +64,7 @@
       }
     },
     "settings": {
+      "edit": "Organisation bearbeiten",
       "title": "{organization} Einstellungen",
       "country": "Land der Organisation",
       "saved": "Organisation gespeichert.",

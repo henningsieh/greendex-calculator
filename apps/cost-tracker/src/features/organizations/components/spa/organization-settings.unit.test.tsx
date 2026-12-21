@@ -406,3 +406,28 @@ it.each([undefined, "org-b"])(
     expect(screen.getByTestId("spa-save-organization-settings")).toBeEnabled();
   },
 );
+
+it("does not refresh or notify for a save settling during an Organization switch", async () => {
+  const save = Promise.withResolvers<{ success: true; organizationId: string }>();
+  mocks.updateSettings.mockReturnValueOnce(save.promise);
+  const user = userEvent.setup();
+  const { client } = renderSettings();
+  const input = await screen.findByTestId("spa-organization-name");
+  await user.clear(input);
+  await user.type(input, "Pending name");
+  await user.click(screen.getByTestId("spa-save-organization-settings"));
+  const switching = holdOrganizationSwitch(client);
+  await act(async () => {
+    save.resolve({ success: true, organizationId: "org-a" });
+    await save.promise;
+  });
+  await waitFor(() =>
+    expect(
+      client.isMutating({ mutationKey: ["spa-update-organization-settings"] }),
+    ).toBe(0),
+  );
+  expect(mocks.refresh).not.toHaveBeenCalled();
+  expect(mocks.notify).not.toHaveBeenCalled();
+  switching.gate.resolve();
+  await switching.done;
+});

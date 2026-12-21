@@ -1,10 +1,19 @@
 "use client";
 
-import { useMutationState } from "@tanstack/react-query";
+import { useMutationState, type QueryClient } from "@tanstack/react-query";
 
 import { authClient } from "@/lib/auth-client";
 
 export const organizationSwitchKey = ["organization-switch"] as const;
+
+export function isOrganizationSwitchBlocked(client: QueryClient) {
+  return client
+    .getMutationCache()
+    .findAll({ mutationKey: organizationSwitchKey, exact: true })
+    .some(
+      ({ state }) => state.status === "pending" || state.status === "success",
+    );
+}
 
 export function useOrganizationSwitchBlocked() {
   return useMutationState({

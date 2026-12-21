@@ -4,8 +4,8 @@ import { beforeAll, expect, it, vi } from "vitest";
 
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
 
-vi.mock("@/features/organizations/components/spa/organization-settings", () => ({
-  OrganizationSettings: ({
+vi.mock("@/features/organizations/components/spa/organization-overview", () => ({
+  OrganizationOverview: ({
     activeOrganizationId,
   }: {
     activeOrganizationId: string;
@@ -48,13 +48,13 @@ const props = {
   ],
 };
 
-it("shows Settings first and switches to Team without changing destinations", async () => {
+it("shows Overview first and switches to Team without changing destinations", async () => {
   const user = userEvent.setup();
   render(<OrganizationWorkspace {...props} />);
 
-  const settingsTab = screen.getByTestId("spa-organization-tab-settings");
+  const overviewTab = screen.getByTestId("spa-organization-tab-overview");
   const teamTab = screen.getByTestId("spa-organization-tab-team");
-  expect(settingsTab).toHaveAttribute("aria-selected", "true");
+  expect(overviewTab).toHaveAttribute("aria-selected", "true");
   expect(screen.getByTestId("spa-organization-settings-content")).toHaveAttribute(
     "data-organization-id",
     "org-a",

@@ -18,10 +18,11 @@
     },
     "page": {
       "title": "Organisatie",
-      "settingsTitle": "Instellingen",
+      "overviewTitle": "Overzicht",
       "teamTitle": "Team",
       "sections": "Organisatiesecties",
       "settingsDescription": "Beheer de instellingen van de actieve organisatie.",
+      "overviewDescription": "Bekijk de gegevens van de actieve organisatie.",
       "teamDescription": "Beheer teamleden en openstaande uitnodigingen voor de actieve organisatie.",
       "restrictedTitle": "Alleen voor Eigenaren en Beheerders",
       "restrictedDescription": "Alleen Eigenaren en Beheerders kunnen de instellingen en het team van de actieve organisatie beheren. Vraag een Eigenaar of Beheerder om toegang als je die nodig hebt."
@@ -63,6 +64,7 @@
       }
     },
     "settings": {
+      "edit": "Organisatie bewerken",
       "title": "Instellingen van {organization}",
       "country": "Land van de organisatie",
       "saved": "Organisatie opgeslagen.",

@@ -10,6 +10,10 @@ import {
   type ReactNode,
 } from "react";
 
+import {
+  OrganizationPanelProvider,
+  useOrganizationPanel,
+} from "@/features/organizations/components/spa/organization-panel-context";
 import { useProject } from "@/features/participations/components/spa/workspace-data";
 import {
   PanelControls,
@@ -38,7 +42,12 @@ type WorkAreaProps = {
   panel: ReactNode;
   workspaceTitle: string;
   panelStates: Record<WorkspaceDestination, ShellPanelState>;
-  availability: { projects: boolean; claims: boolean; partners: boolean };
+  availability: {
+    projects: boolean;
+    claims: boolean;
+    partners: boolean;
+    organization: boolean;
+  };
 };
 
 export function ShellWorkArea(props: WorkAreaProps) {
@@ -53,7 +62,7 @@ export function ShellWorkArea(props: WorkAreaProps) {
   const [selection, setSelection] = useState<{ id: string; name: string } | null>(
     null,
   );
-  return (
+  const contents = (
     <>
       {id && <ProjectName id={id} onName={setSelection} />}
       <WorkArea
@@ -61,6 +70,11 @@ export function ShellWorkArea(props: WorkAreaProps) {
         projectName={selection?.id === id ? selection.name : undefined}
       />
     </>
+  );
+  return destination === "organization" ? (
+    <OrganizationPanelProvider>{contents}</OrganizationPanelProvider>
+  ) : (
+    contents
   );
 }
 
@@ -78,6 +92,51 @@ function ProjectName({
   return null;
 }
 
+function restoreWorkspacePanel(
+  root: HTMLDivElement,
+  workspace: WorkspaceDestination | null,
+  hasAction: boolean,
+) {
+  delete root.dataset.panelMotion;
+  if (!workspace) return;
+  const state = readBrowserPreference(shellPanelPreference(workspace));
+  root.dataset.panel = hasAction && state.open ? "open" : "closed";
+  root.dataset.panelExpanded = hasAction && state.expanded ? "true" : "false";
+  root.style.setProperty("--panel-width", `${state.width}px`);
+  // Next can retain an inactive Settings editor inside the work region.
+  const controls = root.querySelector(":scope > [data-shell-panel]");
+  const expand = controls?.querySelector<HTMLElement>("[data-panel-expand]");
+  expand?.setAttribute("aria-expanded", String(hasAction && state.expanded));
+  const expandLabel =
+    hasAction && state.expanded
+      ? expand?.dataset.restoreLabel
+      : expand?.dataset.expandLabel;
+  if (expandLabel) expand?.setAttribute("aria-label", expandLabel);
+  controls
+    ?.querySelector<HTMLElement>("[data-panel-edge]")
+    ?.setAttribute("aria-valuenow", String(state.width));
+}
+
+function workspacePanelLabel(
+  t: ReturnType<typeof useTranslations<"shell">>,
+  workspace: WorkspaceDestination | null,
+  workspaceTitle: string,
+  projectName: string | undefined,
+) {
+  switch (workspace) {
+    case "projects":
+      return projectName
+        ? t("panel.projectNamed", { name: projectName })
+        : t("panel.project");
+    case "claims":
+      return t("nav.claimReviews");
+    case "partners":
+      return t("nav.partnerOrganizations");
+    default:
+      return workspaceTitle;
+  }
+}
+
 function WorkArea({
   children,
   context,
@@ -89,25 +148,22 @@ function WorkArea({
 }: WorkAreaProps & { projectName?: string }) {
   const destination = useSelectedLayoutSegment();
   const t = useTranslations("shell");
+  const organizationPanel = useOrganizationPanel();
+  const isOrganization = destination === "organization";
   const settings = destination === "settings";
   const workspace = isWorkspaceDestination(destination) ? destination : null;
   const hasWorkspacePanel = workspace !== null && availability[workspace];
   const areaRef = useRef<HTMLDivElement>(null);
   const isProject = workspace === "projects";
-  const label = isProject
-    ? projectName
-      ? t("panel.projectNamed", { name: projectName })
-      : t("panel.project")
-    : workspace === "claims"
-      ? t("nav.claimReviews")
-      : workspace === "partners"
-        ? t("nav.partnerOrganizations")
-        : workspaceTitle;
+  const label = workspacePanelLabel(t, workspace, workspaceTitle, projectName);
   const openerLabel = t("panel.contextualAction", {
     action: t(isProject ? "panel.projectOpen" : "panel.open"),
     context: label,
   });
   const initial = panelStates[workspace ?? "projects"];
+  const effectiveInitial = isOrganization
+    ? { ...initial, open: false, expanded: false }
+    : initial;
   const controls = isProject ? (
     <PanelControls
       key={workspace}
@@ -116,39 +172,32 @@ function WorkArea({
       context={label}
     />
   ) : (
-    <PanelControls key={workspace} state={initial} context={label} />
+    <PanelControls
+      key={workspace}
+      state={effectiveInitial}
+      context={label}
+      onClosed={isOrganization ? organizationPanel?.close : undefined}
+    />
   );
 
   useLayoutEffect(() => {
     const root = areaRef.current;
     if (!root) return;
-    delete root.dataset.panelMotion;
-    if (!workspace) return;
-    const state = readBrowserPreference(shellPanelPreference(workspace));
-    root.dataset.panel = state.open ? "open" : "closed";
-    root.dataset.panelExpanded = state.expanded ? "true" : "false";
-    root.style.setProperty("--panel-width", `${state.width}px`);
-    // Next can retain an inactive Settings editor inside the work region.
-    const controls = root.querySelector(":scope > [data-shell-panel]");
-    const expand = controls?.querySelector<HTMLElement>("[data-panel-expand]");
-    expand?.setAttribute("aria-expanded", String(state.expanded));
-    const expandLabel = state.expanded
-      ? expand?.dataset.restoreLabel
-      : expand?.dataset.expandLabel;
-    if (expandLabel) expand?.setAttribute("aria-label", expandLabel);
-    controls
-      ?.querySelector<HTMLElement>("[data-panel-edge]")
-      ?.setAttribute("aria-valuenow", String(state.width));
-  }, [workspace, t]);
+    restoreWorkspacePanel(
+      root,
+      workspace,
+      !isOrganization || Boolean(organizationPanel?.organizationId),
+    );
+  }, [workspace, t, isOrganization, organizationPanel?.organizationId]);
 
   return (
     <div
       ref={areaRef}
       data-shell="workspace"
       data-workspace-destination={workspace ?? undefined}
-      data-panel={hasWorkspacePanel && initial.open ? "open" : "closed"}
+      data-panel={hasWorkspacePanel && effectiveInitial.open ? "open" : "closed"}
       data-panel-expanded={
-        hasWorkspacePanel && initial.expanded ? "true" : "false"
+        hasWorkspacePanel && effectiveInitial.expanded ? "true" : "false"
       }
       style={{ "--panel-width": `${initial.width}px` } as React.CSSProperties}
       className="relative flex min-w-0 flex-1 overflow-clip"
@@ -156,11 +205,14 @@ function WorkArea({
       {workspace && !hasWorkspacePanel ? null : context}
       <main
         data-shell-region="work"
+        tabIndex={-1}
         data-work={hasWorkspacePanel ? "region" : undefined}
         className={`relative min-w-0 flex-1 ${settings ? "overflow-hidden" : "overflow-y-auto"}`}
       >
         {children}
-        {hasWorkspacePanel && <PanelOpenTrigger label={openerLabel} />}
+        {hasWorkspacePanel && !isOrganization && (
+          <PanelOpenTrigger label={openerLabel} />
+        )}
       </main>
       {/* Keep empty reset slots in the tree on destinations without a workspace. */}
       {hasWorkspacePanel ? (

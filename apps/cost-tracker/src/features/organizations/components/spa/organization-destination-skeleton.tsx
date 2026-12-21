@@ -21,7 +21,10 @@ export function OrganizationDestinationShapeSkeleton() {
           <div className="h-10 w-40 rounded-lg bg-muted" />
         </div>
         <div className="grid gap-4">
-          <div className="flex gap-6 border-b border-border pb-3">
+          <div
+            data-testid="spa-organization-loading-strip"
+            className="flex gap-6 border-b border-border pb-3"
+          >
             <div className="h-5 w-16 rounded-sm bg-muted" />
             <div className="h-5 w-12 rounded-sm bg-muted" />
           </div>

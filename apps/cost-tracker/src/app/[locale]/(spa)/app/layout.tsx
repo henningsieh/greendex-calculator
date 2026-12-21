@@ -64,12 +64,14 @@ async function ShellBoundary({
   const { user } = await requireSession();
   const queryClient = getQueryClient();
   const t = await getTranslations("shell");
-  const [availability, projects, claims, partners] = await Promise.all([
-    resolveDestinationAvailability(queryClient),
-    readShellPanelPreference("projects"),
-    readShellPanelPreference("claims"),
-    readShellPanelPreference("partners"),
-  ]);
+  const [availability, projects, claims, partners, organization] =
+    await Promise.all([
+      resolveDestinationAvailability(queryClient),
+      readShellPanelPreference("projects"),
+      readShellPanelPreference("claims"),
+      readShellPanelPreference("partners"),
+      readShellPanelPreference("organization"),
+    ]);
 
   return (
     <AccountIdentityProvider user={{ name: user.name, email: user.email }}>
@@ -85,7 +87,7 @@ async function ShellBoundary({
             context={context}
             panel={panel}
             workspaceTitle={t("panel.title")}
-            panelStates={{ projects, claims, partners }}
+            panelStates={{ projects, claims, partners, organization }}
           >
             {children}
           </ShellWorkArea>

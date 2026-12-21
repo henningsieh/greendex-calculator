@@ -21,11 +21,17 @@ import { ShellWorkArea } from "./shell-work-area";
 it("uses only the active Project and distinct destination contexts for controls", () => {
   const props = {
     workspaceTitle: "fixture",
-    availability: { projects: true, claims: true, partners: true },
+    availability: {
+      projects: true,
+      claims: true,
+      partners: true,
+      organization: true,
+    },
     panelStates: {
       projects: { open: true, width: 420, expanded: false },
       claims: { open: true, width: 420, expanded: false },
       partners: { open: true, width: 420, expanded: false },
+      organization: { open: false, width: 420, expanded: false },
     },
     context: null,
     panel: null,

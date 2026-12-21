@@ -23,7 +23,10 @@ import { ChevronDownIcon, LoaderCircleIcon } from "lucide-react";
 import { useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 
-import { useOrganizationSwitchBlocked } from "@/features/organizations/organization-switch";
+import {
+  isOrganizationSwitchBlocked,
+  useOrganizationSwitchBlocked,
+} from "@/features/organizations/organization-switch";
 import type { OrganizationSettingsValues } from "@/features/organizations/types";
 import {
   ORGANIZATION_NAME_MAX_LENGTH,
@@ -99,6 +102,7 @@ function SettingsForm({
   });
   const mutation = orpcQuery.organizations.updateSettings.mutationOptions({
     onSuccess: async (result, { name, country }) => {
+      if (isOrganizationSwitchBlocked(queryClient)) return;
       if (result.organizationId !== activeOrganizationId) {
         notifications.show({
           type: "error",
@@ -112,6 +116,7 @@ function SettingsForm({
       await queryClient.invalidateQueries();
     },
     onError: (error) => {
+      if (isOrganizationSwitchBlocked(queryClient)) return;
       notifications.show({ type: "error", title: errorText(error) });
     },
   });

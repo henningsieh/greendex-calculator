@@ -30,7 +30,7 @@
 
 .indicator {
   position: absolute;
-  bottom: -1px;
+  bottom: var(--underline-indicator-bottom, -1px);
   left: var(--active-tab-left);
   width: var(--active-tab-width);
   height: 3px;

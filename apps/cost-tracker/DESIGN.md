@@ -163,6 +163,8 @@ One shell holds every protected view: centered content at `max-w-7xl` (1280px), 
 
 **The Shell Holds Rule.** Every protected view lives inside the same centered shell and spacing rhythm; full-bleed is reserved for brand moments, never for workflows.
 
+**SPA workspace rule.** The center shows saved facts and navigation; explicit openers select entity actions and editors in the shared right pane. Every action needing confirmation uses the one centered shell confirmation, including archive and reopen. Do not put an editor, mutation submission, or destructive command in the center or add another confirmation mechanism.
+
 ## Elevation & Depth
 
 Flat by default, glowing by exception. Depth comes from tonal layering (paper ground, white cards, translucent dark cards) and hairline rings (`ring-1 ring-foreground/5`), not from resting shadows. Cards rest flat with a hairline ring; dialogs float on `shadow-md` with a 10% foreground ring; dropdowns and popovers use mid shadows. The amber glow vocabulary (primary glow, secondary glow, headline accent, CTA breath) belongs to brand and confirmation moments only.

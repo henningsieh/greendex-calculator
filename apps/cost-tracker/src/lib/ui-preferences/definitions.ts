@@ -93,12 +93,21 @@ function clampPanelWidth(value: number): number {
   );
 }
 
-export type WorkspaceDestination = "projects" | "claims" | "partners";
+export type WorkspaceDestination =
+  | "projects"
+  | "claims"
+  | "partners"
+  | "organization";
 
 export function isWorkspaceDestination(
   value: unknown,
 ): value is WorkspaceDestination {
-  return value === "projects" || value === "claims" || value === "partners";
+  return (
+    value === "projects" ||
+    value === "claims" ||
+    value === "partners" ||
+    value === "organization"
+  );
 }
 
 export function shellPanelPreference(
