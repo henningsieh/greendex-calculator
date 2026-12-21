@@ -731,6 +731,7 @@ describe("Organization Membership management through Better Auth", () => {
     const foreignInput = { organizationId, membershipId: foreign.id };
     const roleUpdate = {
       ...input,
+      expectedRoles: [ORGANIZATION_ROLES.Participant],
       roles: [ORGANIZATION_ROLES.OrganizationAdmin],
     };
 
@@ -751,11 +752,16 @@ describe("Organization Membership management through Better Auth", () => {
       owner.api.removeMembership({ ...input, membershipId: randomUUID() }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
     await expect(
-      admin.api.updateMemberRoles({ ...roleUpdate, ...ownerInput }),
+      admin.api.updateMemberRoles({
+        ...roleUpdate,
+        ...ownerInput,
+        expectedRoles: [ORGANIZATION_ROLES.OrganizationOwner],
+      }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(
       admin.api.updateMemberRoles({
         ...input,
+        expectedRoles: [ORGANIZATION_ROLES.Participant],
         roles: [ORGANIZATION_ROLES.OrganizationOwner],
       }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
@@ -763,7 +769,11 @@ describe("Organization Membership management through Better Auth", () => {
       code: "BAD_REQUEST",
     });
     await expect(
-      owner.api.updateMemberRoles({ ...roleUpdate, ...ownerInput }),
+      owner.api.updateMemberRoles({
+        ...roleUpdate,
+        ...ownerInput,
+        expectedRoles: [ORGANIZATION_ROLES.OrganizationOwner],
+      }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     await expect(owner.api.removeMembership(ownerInput)).rejects.toMatchObject({
       code: "BAD_REQUEST",
@@ -773,7 +783,7 @@ describe("Organization Membership management through Better Auth", () => {
       ["member" as typeof ORGANIZATION_ROLES.Participant],
     ]) {
       await expect(
-        owner.api.updateMemberRoles({ ...input, roles }),
+        owner.api.updateMemberRoles({ ...roleUpdate, roles }),
       ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     }
 
@@ -799,6 +809,74 @@ describe("Organization Membership management through Better Auth", () => {
       await owner.api.listMembers({ organizationId: foreignOrganizationId }),
     ).toMatchObject({
       members: [expect.objectContaining({ id: foreign.id, role: "owner" })],
+    });
+  }, 30_000);
+
+  it("rejects an edit based on stale roles and preserves the newer role set", async () => {
+    const { organizationId, owner, admin, target } =
+      await membershipManagementFixture();
+    const input = {
+      organizationId,
+      membershipId: target.id,
+      expectedRoles: [ORGANIZATION_ROLES.Participant],
+    };
+    await owner.api.updateMemberRoles({
+      ...input,
+      roles: [
+        ORGANIZATION_ROLES.ProjectCoordinator,
+        ORGANIZATION_ROLES.Participant,
+      ],
+    });
+    await expect(
+      admin.api.updateMemberRoles({
+        ...input,
+        roles: [ORGANIZATION_ROLES.OrganizationAdmin],
+      }),
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      data: { reason: "STATE_CONFLICT" },
+    });
+    await admin.api.updateMemberRoles({
+      ...input,
+      expectedRoles: [
+        ORGANIZATION_ROLES.Participant,
+        ORGANIZATION_ROLES.ProjectCoordinator,
+      ],
+      roles: [ORGANIZATION_ROLES.ProjectCoordinator],
+    });
+    expect(
+      (await admin.api.listMembers({ organizationId })).members.find(
+        ({ id }) => id === target.id,
+      )?.role,
+    ).toBe(ORGANIZATION_ROLES.ProjectCoordinator);
+  }, 30_000);
+
+  it("allows only one concurrent replacement from the same role baseline", async () => {
+    const { organizationId, owner, target } = await membershipManagementFixture();
+    const input = {
+      organizationId,
+      membershipId: target.id,
+      expectedRoles: [ORGANIZATION_ROLES.Participant],
+    };
+    const outcomes = await Promise.allSettled([
+      owner.api.updateMemberRoles({
+        ...input,
+        roles: [ORGANIZATION_ROLES.OrganizationAdmin],
+      }),
+      owner.api.updateMemberRoles({
+        ...input,
+        roles: [ORGANIZATION_ROLES.ProjectCoordinator],
+      }),
+    ]);
+    expect(outcomes.filter(({ status }) => status === "fulfilled")).toHaveLength(
+      1,
+    );
+    expect(outcomes).toContainEqual({
+      status: "rejected",
+      reason: expect.objectContaining({
+        code: "CONFLICT",
+        data: { reason: "STATE_CONFLICT" },
+      }),
     });
   }, 30_000);
 
@@ -849,6 +927,7 @@ describe("Organization Membership management through Better Auth", () => {
 
     await admin.api.updateMemberRoles({
       ...input,
+      expectedRoles: [ORGANIZATION_ROLES.Participant],
       roles: [
         ORGANIZATION_ROLES.Participant,
         ORGANIZATION_ROLES.ProjectCoordinator,

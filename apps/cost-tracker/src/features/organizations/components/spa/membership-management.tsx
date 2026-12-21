@@ -181,7 +181,12 @@ export function MembershipManagement({
     if (!actions.canUpdate || !hasChanges || !roles.length || !canSubmit())
       return;
     setFailure("");
-    save.mutate({ organizationId, membershipId, roles });
+    save.mutate({
+      organizationId,
+      membershipId,
+      expectedRoles: targetRoles,
+      roles,
+    });
   }
 
   async function requestRemoval(trigger: HTMLElement, email: string) {

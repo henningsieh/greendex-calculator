@@ -53,11 +53,11 @@ export const auth = createServerAuth({
   },
 });
 
-/** Keep Better Auth's APIs and hooks, but bind every join write to its transaction.
+/** Keep Better Auth's APIs and hooks, but bind native operations to the caller’s transaction.
  * Do not enable adapter-owned transactions: the caller owns commit/rollback.
  * Regression coverage exercises this boundary with the installed real adapter.
  */
-export function createJoinTransactionAuth(
+export function createTransactionAuth(
   tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
 ) {
   // compatibility risk: Keep the real-adapter rollback regression tests when upgrading Better Auth; transaction binding is not explicitly documented upstream.

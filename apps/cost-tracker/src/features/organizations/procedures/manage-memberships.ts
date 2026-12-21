@@ -12,7 +12,7 @@ import {
   MembershipTargetSchema,
   UpdateMemberRolesInputSchema,
 } from "@/features/organizations/validation-schemas";
-import { auth } from "@/lib/auth";
+import { auth, createTransactionAuth } from "@/lib/auth";
 import { createSituationErrors } from "@/lib/orpc/errors";
 import { authorized } from "@/lib/orpc/middleware";
 
@@ -57,14 +57,40 @@ const MembershipWriteResultSchema = z.object({
 export const updateMemberRoles = scopedMembership
   .input(UpdateMemberRolesInputSchema)
   .output(MembershipWriteResultSchema)
-  .handler(async ({ context, input }) => {
-    await auth.api.updateMemberRole({
-      headers: context.headers,
-      body: {
-        organizationId: context.organizationId,
-        memberId: context.membershipId,
-        role: [...new Set(input.roles)],
-      },
+  .handler(async ({ context, errors, input }) => {
+    await db.transaction(async (tx) => {
+      // Hold the target lock through the native write so two editors cannot
+      // both replace the same baseline.
+      const [target] = await tx
+        .select({ role: member.role })
+        .from(member)
+        .where(
+          and(
+            eq(member.id, context.membershipId),
+            eq(member.organizationId, context.organizationId),
+          ),
+        )
+        .for("update");
+      const situations = createSituationErrors(errors);
+      if (!target) throw situations.notFound();
+      const storedRoles = new Set(
+        target.role.split(",").map((role) => role.trim()),
+      );
+      const expectedRoles = new Set(input.expectedRoles);
+      if (
+        storedRoles.size !== expectedRoles.size ||
+        [...expectedRoles].some((role) => !storedRoles.has(role))
+      ) {
+        throw situations.conflict();
+      }
+      await createTransactionAuth(tx).api.updateMemberRole({
+        headers: context.headers,
+        body: {
+          organizationId: context.organizationId,
+          memberId: context.membershipId,
+          role: [...new Set(input.roles)],
+        },
+      });
     });
     return { success: true as const, affectsActor: context.affectsActor };
   });

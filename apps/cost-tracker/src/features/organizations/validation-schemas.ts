@@ -33,11 +33,14 @@ export const MembershipTargetSchema = OrganizationScopeInputSchema.extend({
     .refine((id) => !id.includes("@")),
 });
 
+const MembershipRolesSchema = z
+  .array(OrganizationRoleSchema)
+  .min(1)
+  .max(OrganizationRoleSchema.options.length);
+
 export const UpdateMemberRolesInputSchema = MembershipTargetSchema.extend({
-  roles: z
-    .array(OrganizationRoleSchema)
-    .min(1)
-    .max(OrganizationRoleSchema.options.length),
+  expectedRoles: MembershipRolesSchema,
+  roles: MembershipRolesSchema,
 });
 
 export const OptionalEmptyInputSchema = z.object({}).optional();
