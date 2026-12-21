@@ -282,7 +282,7 @@ test.describe.serial("SPA Organization destination", () => {
     await expect(page.locator('[data-shell-region="work"]')).toBeFocused();
   });
 
-  test("keyboard opener waits for hydration and opens the shell panel", async ({
+  test("keyboard opener and tabs wait for hydration before accepting input", async ({
     page,
   }) => {
     await signIn(page, owner.email, owner.password);
@@ -294,10 +294,14 @@ test.describe.serial("SPA Organization destination", () => {
     try {
       await page.goto("/en-GB/app/organization", { waitUntil: "commit" });
       const opener = page.getByTestId("spa-edit-organization");
+      const overview = page.getByTestId("spa-organization-tab-overview");
+      const team = page.getByTestId("spa-organization-tab-team");
       const root = page.locator('[data-shell="workspace"]');
       const panel = page.locator('[data-shell-panel="workspace"]');
       await expect(opener).toBeVisible();
       await expect(opener).toBeDisabled();
+      await expect(overview).toBeDisabled();
+      await expect(team).toBeDisabled();
       await opener.focus();
       await expect(opener).not.toBeFocused();
       await page.keyboard.press("Enter");
@@ -310,6 +314,10 @@ test.describe.serial("SPA Organization destination", () => {
       await expect(root).toHaveAttribute("data-panel", "open");
       await expect(panel).toBeVisible();
       await expect(panel.getByTestId("spa-organization-name")).toBeVisible();
+      await expect(team).toBeEnabled();
+      await team.focus();
+      await page.keyboard.press("Enter");
+      await expect(team).toHaveAttribute("aria-selected", "true");
     } finally {
       scripts.resolve();
     }
