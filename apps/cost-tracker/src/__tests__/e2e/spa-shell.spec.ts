@@ -1185,6 +1185,7 @@ test.describe("an Organization that hosts nothing", () => {
     const cancel = dialog.getByTestId("confirm-dialog-cancel");
     const execute = dialog.getByTestId("confirm-dialog-execute");
 
+    await expect(avatar).toBeEnabled();
     await avatar.press("Enter");
     await page.keyboard.press("End");
     await expect(logout).toBeFocused();

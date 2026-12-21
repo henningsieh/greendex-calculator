@@ -1116,9 +1116,59 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
       await db.delete(participants).where(eq(participants.id, pendingId));
     }
     await h.reload();
-    for (const card of await group.getByRole("listitem").all()) {
-      await expect(card.getByRole("button")).toHaveCount(0);
-      await expect(card.getByRole("link")).toHaveCount(0);
+    const reportCards = group.getByRole("listitem");
+    await expect(reportCards).toHaveCount(3);
+    const disclosureSelector =
+      ':is(h3, dd) > span > bdi[aria-hidden="true"] ~ button[data-slot="popover-trigger"][aria-haspopup="dialog"]';
+    const popup = h
+      .getByRole("dialog")
+      .and(h.locator('[data-slot="popover-content"][data-open]'));
+    for (const card of await reportCards.all()) {
+      await expect(
+        card
+          .getByRole("button", { includeHidden: true })
+          .and(card.locator(`:not(${disclosureSelector})`)),
+      ).toHaveCount(0);
+      await expect(card.getByRole("link", { includeHidden: true })).toHaveCount(
+        0,
+      );
+      for (const trigger of await card.locator(disclosureSelector).all()) {
+        expect(
+          await trigger.evaluate((button) => {
+            const clipped = button.parentElement?.querySelector(":scope > bdi");
+            return clipped != null && clipped.scrollWidth > clipped.clientWidth;
+          }),
+          "the disclosure follows a clipped participant value",
+        ).toBe(true);
+        await trigger.click();
+        try {
+          const valueSelector = ":scope > bdi:only-child";
+          await expect
+            .poll(() => popup.locator(valueSelector).first().isVisible(), {
+              message: "the disclosed value is visible",
+            })
+            .toBe(true);
+          expect(
+            await trigger.evaluate((button, selector) => {
+              const disclosed = document.getElementById(
+                button.getAttribute("aria-controls") ?? "",
+              );
+              const value = disclosed?.querySelector(selector);
+              return (
+                disclosed?.hasAttribute("data-open") === true &&
+                value != null &&
+                value.childElementCount === 0 &&
+                value.id !== "" &&
+                disclosed.getAttribute("aria-labelledby") === value.id
+              );
+            }, valueSelector),
+            "the linked popover contains only its accessible label and no actions",
+          ).toBe(true);
+        } finally {
+          await h.keyboard.press("Escape");
+        }
+        await expect(popup).toHaveCount(0);
+      }
     }
     await expect(
       h
