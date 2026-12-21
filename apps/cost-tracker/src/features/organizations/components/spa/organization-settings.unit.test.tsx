@@ -334,6 +334,10 @@ it("blocks saving while the Organization switcher is switching", async () => {
   const { gate, done } = holdOrganizationSwitch(client);
   const failed = expect(done).rejects.toThrow("Switch failed");
   try {
+    // The mutation is already pending before React disables the button.
+    await act(async () => {
+      expect(fireEvent.submit(form)).toBe(false);
+    });
     await waitFor(() => expect(save).toBeDisabled());
     await act(async () => {
       expect(fireEvent.submit(form)).toBe(false);

@@ -725,7 +725,7 @@ for (const locale of ["en-GB", "de"]) {
 
 const nonProjectDestinations = [
   { id: "dashboard", path: "/en-GB/app", noOptionalPanes: true },
-  { id: "organization", path: "/en-GB/app/organization", noOptionalPanes: true },
+  { id: "organization", path: "/en-GB/app/organization", noOptionalPanes: false },
   { id: "claims", path: "/en-GB/app/claims", noOptionalPanes: false },
   { id: "partners", path: "/en-GB/app/partners", noOptionalPanes: false },
   { id: "settings", path: "/en-GB/app/settings", noOptionalPanes: false },
@@ -764,8 +764,13 @@ for (const { id, path, noOptionalPanes } of nonProjectDestinations) {
         if (id === "organization") {
           await expect(page.getByTestId("spa-organization")).toBeVisible();
           await expect(
-            page.getByTestId("spa-organization-settings"),
+            work.getByTestId("spa-organization-saved-name"),
           ).toBeVisible();
+          await expect(work.getByTestId("spa-edit-organization")).toBeEnabled();
+          await expect(work.getByTestId("spa-organization-settings")).toHaveCount(
+            0,
+          );
+          await expect(panel).toHaveCount(1);
         }
       }
       await expect(context.getByTestId("project-list-row")).toHaveCount(0);
@@ -773,13 +778,15 @@ for (const { id, path, noOptionalPanes } of nonProjectDestinations) {
       await expect(work).toBeVisible();
       await expect(panel.filter({ visible: true })).toHaveCount(0);
 
-      if (noOptionalPanes) {
+      if (noOptionalPanes || id === "organization") {
         await expect(context).toHaveCount(0);
-        await expect(panel).toHaveCount(0);
         await expect(open).toHaveCount(0);
-        await expect(
-          page.getByRole("separator", { includeHidden: true }),
-        ).toHaveCount(0);
+        if (noOptionalPanes) {
+          await expect(panel).toHaveCount(0);
+          await expect(
+            page.getByRole("separator", { includeHidden: true }),
+          ).toHaveCount(0);
+        }
         await expect
           .poll(async () => {
             const bounds = await work.boundingBox();
@@ -827,6 +834,11 @@ for (const { id, path, noOptionalPanes } of nonProjectDestinations) {
     await expectDestinationPanes();
     await page.reload();
     await expectDestinationPanes();
+    if (id === "organization") {
+      await work.getByTestId("spa-edit-organization").click();
+      await expect(panel.getByTestId("spa-organization-settings")).toBeVisible();
+      await expect(work.getByTestId("spa-organization-settings")).toHaveCount(0);
+    }
   });
 }
 

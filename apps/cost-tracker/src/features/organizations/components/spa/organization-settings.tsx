@@ -137,7 +137,7 @@ function SettingsForm({
       onSubmit={form.handleSubmit((values) => {
         if (
           !mismatched &&
-          !switchBlocked &&
+          !isOrganizationSwitchBlocked(queryClient) &&
           (values.name !== defaultValues?.name ||
             values.country !== defaultValues?.country) &&
           !queryClient.isMutating({ mutationKey: mutation.mutationKey })
