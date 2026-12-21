@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@greendex/database";
 import { member } from "@greendex/database/schema";
+import { openapi } from "@orpc/openapi";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
@@ -57,6 +58,12 @@ const MembershipWriteResultSchema = z.object({
 export const updateMemberRoles = scopedMembership
   .input(UpdateMemberRolesInputSchema)
   .output(MembershipWriteResultSchema)
+  .meta(
+    openapi({
+      tags: ["Organizations"],
+      summary: "Update Organization Membership roles",
+    }),
+  )
   .handler(async ({ context, errors, input }) => {
     await db.transaction(async (tx) => {
       // Hold the target lock through the native write so two editors cannot
@@ -97,6 +104,12 @@ export const updateMemberRoles = scopedMembership
 
 export const removeMembership = scopedMembership
   .output(MembershipWriteResultSchema)
+  .meta(
+    openapi({
+      tags: ["Organizations"],
+      summary: "Remove an Organization Membership",
+    }),
+  )
   .handler(async ({ context }) => {
     const { headers } = await auth.api.removeMember({
       returnHeaders: true,
