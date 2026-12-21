@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@greendex/database";
-import { member } from "@greendex/database/schema";
+import { member, organization } from "@greendex/database/schema";
 import { openapi } from "@orpc/openapi";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -13,7 +13,7 @@ import {
   MembershipTargetSchema,
   UpdateMemberRolesInputSchema,
 } from "@/features/organizations/validation-schemas";
-import { auth, createTransactionAuth } from "@/lib/auth";
+import { createTransactionAuth } from "@/lib/auth";
 import { createSituationErrors } from "@/lib/orpc/errors";
 import { authorized } from "@/lib/orpc/middleware";
 
@@ -55,6 +55,31 @@ const MembershipWriteResultSchema = z.object({
   affectsActor: z.boolean(),
 });
 
+async function lockMembershipForManagement(
+  tx: Parameters<typeof createTransactionAuth>[0],
+  {
+    organizationId,
+    membershipId,
+  }: { organizationId: string; membershipId: string },
+) {
+  // Serialize role changes and removals before Better Auth counts Owners,
+  // without blocking foreign-key checks for writes that preserve Owners.
+  await tx
+    .select({ id: organization.id })
+    .from(organization)
+    .where(eq(organization.id, organizationId))
+    .for("no key update");
+  // Hold the target lock through the write to protect the role baseline.
+  const [target] = await tx
+    .select({ role: member.role })
+    .from(member)
+    .where(
+      and(eq(member.id, membershipId), eq(member.organizationId, organizationId)),
+    )
+    .for("update");
+  return target;
+}
+
 export const updateMemberRoles = scopedMembership
   .input(UpdateMemberRolesInputSchema)
   .output(MembershipWriteResultSchema)
@@ -66,18 +91,7 @@ export const updateMemberRoles = scopedMembership
   )
   .handler(async ({ context, errors, input }) => {
     await db.transaction(async (tx) => {
-      // Hold the target lock through the native write so two editors cannot
-      // both replace the same baseline.
-      const [target] = await tx
-        .select({ role: member.role })
-        .from(member)
-        .where(
-          and(
-            eq(member.id, context.membershipId),
-            eq(member.organizationId, context.organizationId),
-          ),
-        )
-        .for("update");
+      const target = await lockMembershipForManagement(tx, context);
       const situations = createSituationErrors(errors);
       if (!target) throw situations.notFound();
       const storedRoles = new Set(
@@ -110,14 +124,18 @@ export const removeMembership = scopedMembership
       summary: "Remove an Organization Membership",
     }),
   )
-  .handler(async ({ context }) => {
-    const { headers } = await auth.api.removeMember({
-      returnHeaders: true,
-      headers: context.headers,
-      body: {
-        organizationId: context.organizationId,
-        memberIdOrEmail: context.membershipId,
-      },
+  .handler(async ({ context, errors }) => {
+    const { headers } = await db.transaction(async (tx) => {
+      const target = await lockMembershipForManagement(tx, context);
+      if (!target) throw createSituationErrors(errors).notFound();
+      return createTransactionAuth(tx).api.removeMember({
+        returnHeaders: true,
+        headers: context.headers,
+        body: {
+          organizationId: context.organizationId,
+          memberIdOrEmail: context.membershipId,
+        },
+      });
     });
     for (const cookie of headers?.getSetCookie() ?? []) {
       context.resHeaders?.append("set-cookie", cookie);

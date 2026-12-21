@@ -7,11 +7,15 @@ import { renderWithMessages as render } from "@/__tests__/render-with-messages";
 
 const mocks = vi.hoisted(() => ({
   setActive: vi.fn(),
+  getSession: vi.fn(),
   reload: vi.fn(),
 }));
 
 vi.mock("@/lib/auth-client", () => ({
-  authClient: { organization: { setActive: mocks.setActive } },
+  authClient: {
+    organization: { setActive: mocks.setActive },
+    getSession: mocks.getSession,
+  },
 }));
 vi.mock(
   "@/features/organizations/organization-switch",
@@ -24,6 +28,7 @@ vi.mock(
 );
 
 import { OrganizationSwitcher } from "@/features/organizations/components/spa/organization-switcher";
+import { isOrganizationSwitchBlocked } from "@/features/organizations/organization-switch";
 
 const organizations = [
   { id: "org-a", name: "Alpha", role: "owner" },
@@ -50,6 +55,9 @@ beforeAll(() => {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.setActive.mockResolvedValue({});
+  mocks.getSession.mockResolvedValue({
+    data: { session: { activeOrganizationId: "org-a" } },
+  });
 });
 
 function renderSwitcher() {
@@ -64,6 +72,13 @@ function renderSwitcher() {
       />
     </QueryClientProvider>,
   );
+  return client;
+}
+
+async function selectOtherOrganization() {
+  const user = userEvent.setup();
+  await user.click(screen.getByTestId("spa-organization-switcher"));
+  await user.click(await screen.findByTestId("spa-switch-organization-org-b"));
 }
 
 it("marks the current membership and reloads after switching", async () => {
@@ -84,18 +99,55 @@ it("marks the current membership and reloads after switching", async () => {
   });
 });
 
-it("shows safe feedback and does not reload when switching fails", async () => {
-  mocks.setActive.mockRejectedValue(new Error("revoked"));
-  const user = userEvent.setup();
-  renderSwitcher();
-  await user.click(screen.getByTestId("spa-organization-switcher"));
-  await user.click(await screen.findByTestId("spa-switch-organization-org-b"));
+it("shows safe feedback without reloading after a rejection leaves the session unchanged", async () => {
+  mocks.setActive.mockResolvedValue({ error: { status: 400 } });
+  const client = renderSwitcher();
+  await selectOtherOrganization();
 
-  await waitFor(() => {
-    expect(screen.getByRole("alert")).toHaveAttribute(
-      "data-switch-status",
-      "failed",
-    );
-  });
+  expect(await screen.findByRole("alert")).toHaveAttribute(
+    "data-switch-status",
+    "failed",
+  );
   expect(mocks.reload).not.toHaveBeenCalled();
+  expect(isOrganizationSwitchBlocked(client)).toBe(false);
+});
+
+it("reloads after a lost switch response without unblocking organization writes", async () => {
+  const response = Promise.withResolvers<never>();
+  mocks.setActive.mockReturnValueOnce(response.promise);
+  const client = renderSwitcher();
+  mocks.reload.mockImplementationOnce(() => {
+    expect(isOrganizationSwitchBlocked(client)).toBe(true);
+  });
+  await selectOtherOrganization();
+  expect(isOrganizationSwitchBlocked(client)).toBe(true);
+
+  response.reject(new TypeError("Network error"));
+
+  await waitFor(() => expect(mocks.reload).toHaveBeenCalledOnce());
+  expect(isOrganizationSwitchBlocked(client)).toBe(true);
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+it("keeps writes blocked while checking whether a rejected switch cleared the active organization", async () => {
+  const session = Promise.withResolvers<{
+    data: { session: { activeOrganizationId: null } };
+  }>();
+  mocks.setActive.mockResolvedValue({ error: { status: 403 } });
+  mocks.getSession.mockReturnValueOnce(session.promise);
+  const client = renderSwitcher();
+  await selectOtherOrganization();
+
+  expect(mocks.getSession).toHaveBeenCalledExactlyOnceWith({
+    query: { disableCookieCache: true },
+    fetchOptions: { cache: "no-store" },
+  });
+  expect(isOrganizationSwitchBlocked(client)).toBe(true);
+  expect(screen.getByTestId("spa-organization-switcher")).toBeDisabled();
+  expect(mocks.reload).not.toHaveBeenCalled();
+
+  session.resolve({ data: { session: { activeOrganizationId: null } } });
+
+  await waitFor(() => expect(mocks.reload).toHaveBeenCalledOnce());
+  expect(isOrganizationSwitchBlocked(client)).toBe(true);
 });

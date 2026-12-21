@@ -14,6 +14,7 @@ import { CheckIcon, ChevronDownIcon, LoaderCircleIcon } from "lucide-react";
 import { useState } from "react";
 
 import {
+  isOrganizationSwitchBlocked,
   isOrganizationSwitchBlocking,
   organizationSwitchKey,
   reloadOrganizationPage,
@@ -40,8 +41,27 @@ export function OrganizationSwitcher({
   const mutation = useMutation({
     mutationKey: organizationSwitchKey,
     mutationFn: async (organizationId: string) => {
-      const result = await authClient.organization.setActive({ organizationId });
-      if (result.error) throw result.error;
+      // Success and unconfirmed outcomes both reload while the switch guard
+      // is still active; a lost response does not imply the write failed.
+      const result = await authClient.organization
+        .setActive({ organizationId })
+        .catch(() => null);
+      const error = result?.error;
+      if (!error) return;
+      const { status } = error;
+      if (status !== 400 && status !== 401 && status !== 403 && status !== 429)
+        return;
+
+      // Even a native rejection can clear the active Organization. Only
+      // resume writes when a fresh session confirms the displayed scope.
+      const session = await authClient
+        .getSession({
+          query: { disableCookieCache: true },
+          fetchOptions: { cache: "no-store" },
+        })
+        .catch(() => null);
+      if (session?.data?.session.activeOrganizationId === activeOrganizationId)
+        throw error;
     },
   });
   const pendingId = isOrganizationSwitchBlocking(mutation.status)
@@ -54,7 +74,7 @@ export function OrganizationSwitcher({
   async function switchOrganization(organizationId: string) {
     if (
       organizationId === activeOrganizationId ||
-      queryClient.isMutating({ mutationKey: organizationSwitchKey }) > 0
+      isOrganizationSwitchBlocked(queryClient)
     ) {
       return;
     }

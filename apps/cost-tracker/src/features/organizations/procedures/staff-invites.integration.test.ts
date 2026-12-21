@@ -19,7 +19,7 @@ import {
   verification,
 } from "@greendex/database/schema";
 import { createRouterClient } from "@orpc/server";
-import { and, eq, like } from "drizzle-orm";
+import { and, eq, like, sql } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const emailMocks = vi.hoisted(() => ({
@@ -879,6 +879,96 @@ describe("Organization Membership management through Better Auth", () => {
       }),
     });
   }, 30_000);
+
+  it.each(["demotion", "removal"] as const)(
+    "preserves an Owner when self-demotion overlaps another Owner's %s",
+    async (operation) => {
+      const { organizationId, owner, admin } =
+        await membershipManagementFixture();
+      const [secondOwner] = await db
+        .update(member)
+        .set({ role: ORGANIZATION_ROLES.OrganizationOwner })
+        .where(
+          and(
+            eq(member.organizationId, organizationId),
+            eq(member.userId, admin.userId),
+          ),
+        )
+        .returning({ id: member.id });
+      const secondInput = { organizationId, membershipId: secondOwner!.id };
+      const demotion = {
+        expectedRoles: [ORGANIZATION_ROLES.OrganizationOwner],
+        roles: [ORGANIZATION_ROLES.OrganizationAdmin],
+      };
+      const { blocked, outcomes } = await db.transaction(async (tx) => {
+        const blocker = await tx.execute<{ pid: number }>(
+          sql`select pg_backend_pid() as pid`,
+        );
+        const pid = blocker.rows[0]!.pid;
+        await tx
+          .select({ id: organization.id })
+          .from(organization)
+          .where(eq(organization.id, organizationId))
+          .for("no key update");
+
+        const outcomes = Promise.allSettled([
+          owner.api.updateMemberRoles({
+            ...demotion,
+            organizationId,
+            membershipId: owner.id,
+          }),
+          operation === "removal"
+            ? admin.api.removeMembership(secondInput)
+            : admin.api.updateMemberRoles({ ...demotion, ...secondInput }),
+        ]);
+        // Observe both calls waiting on the fixture Organization. A waiter may
+        // be queued behind the other waiter rather than the holder itself.
+        const deadline = Date.now() + 5000;
+        let blocked = 0;
+        while (blocked < 2 && Date.now() < deadline) {
+          const result = await db.execute<{ count: number }>(sql`
+            with recursive waiters(pid) as (
+              select ${pid}::int
+              union
+              select activity.pid from pg_stat_activity activity
+              join waiters on waiters.pid = any(pg_blocking_pids(activity.pid))
+            )
+            select count(*)::int - 1 as count from waiters
+          `);
+          blocked = result.rows[0]!.count;
+        }
+        return { blocked, outcomes };
+      });
+      const settled = await outcomes;
+      expect(blocked).toBe(2);
+      expect(settled.filter(({ status }) => status === "fulfilled")).toHaveLength(
+        1,
+      );
+      expect(settled).toContainEqual({
+        status: "rejected",
+        reason: expect.objectContaining({ code: "BAD_REQUEST" }),
+      });
+      expect(
+        await db.query.member.findMany({
+          where: and(
+            eq(member.organizationId, organizationId),
+            eq(member.role, ORGANIZATION_ROLES.OrganizationOwner),
+          ),
+        }),
+      ).toHaveLength(1);
+      if (operation === "removal") {
+        expect(
+          await auth.api.getSession({ headers: admin.headers }),
+        ).toMatchObject({
+          session: {
+            activeOrganizationId:
+              settled[1]?.status === "fulfilled" ? null : organizationId,
+          },
+        });
+      }
+    },
+    30_000,
+  );
 
   it("updates a combined role set and removes bound assignments without removing Participation", async () => {
     const { organizationId, foreignOrganizationId, admin, target } =
