@@ -4,7 +4,7 @@ import { useTranslations } from "@greendex/i18n/client";
 
 export function OrganizationCardSkeleton() {
   return (
-    <div className="grid max-w-2xl gap-5 rounded-xl border border-border bg-card p-4 @sm/work:p-6">
+    <div className="grid gap-5 rounded-xl border border-border bg-card p-4 @sm/work:p-6">
       <div className="grid gap-1.5">
         <div className="h-4 w-32 rounded-sm bg-muted" />
         <div className="h-10 w-full rounded-lg bg-muted" />

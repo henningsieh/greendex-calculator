@@ -11,12 +11,12 @@ export function OrganizationDestinationShapeSkeleton() {
       <span className="sr-only">{t("loading.label")}</span>
       <div
         aria-hidden="true"
-        className="mx-auto grid w-full max-w-3xl gap-6 p-4 motion-safe:animate-pulse @sm/work:p-6 @3xl/work:px-12"
+        className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-8 motion-safe:animate-pulse"
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="grid min-w-0 flex-1 basis-56 gap-2">
-            <div className="h-7 w-40 rounded-md bg-muted" />
-            <div className="h-4 w-72 max-w-full rounded-sm bg-muted" />
+            <div className="h-9 w-48 max-w-full rounded-md bg-muted sm:h-10" />
+            <div className="my-1 h-4 w-72 max-w-full rounded-sm bg-muted" />
           </div>
           <div className="h-10 w-40 rounded-lg bg-muted" />
         </div>

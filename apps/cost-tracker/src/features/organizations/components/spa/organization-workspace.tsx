@@ -36,11 +36,13 @@ export function OrganizationWorkspace({
       data-testid="spa-organization"
       className="@container/work h-full overflow-y-auto"
     >
-      <div className="mx-auto grid w-full max-w-3xl gap-6 p-4 @sm/work:p-6 @3xl/work:px-12">
+      <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-8">
         <header className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-1 basis-56">
-            <h1 className="text-xl font-semibold">{t("page.title")}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
+          <div className="flex min-w-0 flex-1 basis-56 flex-col gap-2">
+            <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+              {t("page.title")}
+            </h1>
+            <p className="max-w-4xl text-sm/6 text-muted-foreground">
               {t(
                 section === "settings"
                   ? "page.settingsDescription"

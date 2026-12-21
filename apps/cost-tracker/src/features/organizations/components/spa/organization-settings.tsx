@@ -126,7 +126,7 @@ function SettingsForm({
 
   return (
     <form
-      className="grid w-full max-w-2xl gap-5 rounded-xl border border-border bg-card p-4 @sm/work:p-6"
+      className="grid w-full gap-5 rounded-xl border border-border bg-card p-4 @sm/work:p-6"
       data-testid="spa-organization-settings"
       onSubmit={form.handleSubmit((values) => {
         if (
