@@ -19,8 +19,8 @@ import {
   staffInvitationsOptions,
   staffMembersOptions,
 } from "@/features/organizations/staff-query-options";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useApiReasonText } from "@/lib/orpc/use-api-error-text";
-import { useHydrated } from "@/lib/use-hydrated";
 import { EmptyState } from "@/ui-sdk/empty-state";
 import { StatusPill } from "@/ui-sdk/status-pill";
 

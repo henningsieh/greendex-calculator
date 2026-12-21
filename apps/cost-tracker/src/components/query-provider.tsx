@@ -2,10 +2,11 @@
 
 import { QueryClientProvider } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 
 import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
 import { toast } from "@/components/ui/toast";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { createORPCErrorToastGrouper } from "@/lib/orpc/error-toast-grouping";
 import { createQueryClient } from "@/lib/tanstack-react-query/client";
 import {
@@ -21,14 +22,8 @@ const ReactQueryDevtools = dynamic(
   { ssr: false },
 );
 
-const subscribeToHydration = () => () => undefined;
-
 function QueryDevtools() {
-  const hydrated = useSyncExternalStore(
-    subscribeToHydration,
-    () => true,
-    () => false,
-  );
+  const hydrated = useHydrated();
 
   // Keep the browser-only bailout out of Next.js instant validation.
   return hydrated ? <ReactQueryDevtools initialIsOpen={false} /> : null;

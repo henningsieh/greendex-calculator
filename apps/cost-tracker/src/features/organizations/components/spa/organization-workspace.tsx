@@ -9,7 +9,6 @@ import { OrganizationSwitcher } from "@/features/organizations/components/spa/or
 import { OrganizationTeam } from "@/features/organizations/components/spa/organization-team";
 import { OrganizationTeamShapeSkeleton } from "@/features/organizations/components/spa/organization-team-skeleton";
 import type { OrganizationMembershipSummary } from "@/features/organizations/types";
-import { useHydrated } from "@/lib/use-hydrated";
 import { AsyncRegion } from "@/ui-sdk/async-region";
 import {
   UnderlineTabs,
@@ -30,7 +29,6 @@ export function OrganizationWorkspace({
   organizations: OrganizationMembershipSummary[];
 }) {
   const t = useTranslations("organizations");
-  const hydrated = useHydrated();
   const [section, setSection] = useState<Section>("overview");
 
   return (
@@ -72,7 +70,6 @@ export function OrganizationWorkspace({
           >
             <UnderlineTabsTab
               value="overview"
-              disabled={!hydrated}
               data-testid="spa-organization-tab-overview"
               className="min-h-10 shrink-0 px-3 whitespace-nowrap"
             >
@@ -80,7 +77,6 @@ export function OrganizationWorkspace({
             </UnderlineTabsTab>
             <UnderlineTabsTab
               value="team"
-              disabled={!hydrated}
               data-testid="spa-organization-tab-team"
               className="min-h-10 shrink-0 px-3 whitespace-nowrap"
             >

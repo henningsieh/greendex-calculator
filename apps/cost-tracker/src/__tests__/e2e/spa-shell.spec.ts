@@ -62,6 +62,14 @@ test("the shell renders its surfaces around the Dashboard", async ({ page }) => 
     // compile can take longer than the default assertion window.
     { timeout: 30_000 },
   );
+  const overview = page.getByTestId("spa-tab-overview");
+  const projects = page.getByTestId("spa-tab-projects");
+  await expect(overview).toHaveAttribute("aria-selected", "true");
+  await projects.click();
+  await expect(page.getByTestId("spa-panel-projects")).toBeVisible();
+  await projects.press("ArrowLeft");
+  await expect(overview).toBeFocused();
+  await expect(page.getByTestId("spa-panel-overview")).toBeVisible();
 });
 
 test("sidebar hints follow hover and keyboard focus without moving it", async ({

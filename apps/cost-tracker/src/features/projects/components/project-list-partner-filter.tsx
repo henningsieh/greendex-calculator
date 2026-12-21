@@ -3,7 +3,6 @@
 import { useTranslations } from "@greendex/i18n/client";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ChevronDownIcon } from "lucide-react";
-import { useSyncExternalStore } from "react";
 
 import {
   DropdownMenu,
@@ -17,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { getProjectPartnerFilterQueryOptions } from "@/features/projects/list-query-options";
 import type { ProjectListQueryState } from "@/features/projects/types";
 import type { ProjectListState } from "@/features/projects/types";
+import { useHydrated } from "@/hooks/use-hydrated";
 
 export function ProjectListPartnerFilter({
   state,
@@ -28,11 +28,7 @@ export function ProjectListPartnerFilter({
   const t = useTranslations("projects.list");
   // This boundary may hydrate after the list. Enable the trigger only once
   // its own handlers are mounted, rather than relying on the list's signal.
-  const isHydrated = useSyncExternalStore(
-    () => () => undefined,
-    () => true,
-    () => false,
-  );
+  const isHydrated = useHydrated();
   // Options belong to the whole authorized scope. Keep their query stable
   // while selecting partners or paging so the open multi-select stays mounted.
   const { data } = useSuspenseQuery(getProjectPartnerFilterQueryOptions(state));

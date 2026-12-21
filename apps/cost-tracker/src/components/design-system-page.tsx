@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { THEMES } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 import { StarWreath } from "@/ui-sdk/star-wreath";
@@ -133,11 +134,7 @@ export default function DesignSystemPage() {
   const t = useTranslations("shell");
   const { theme, setTheme } = useTheme();
   const [demoProject, setDemoProject] = React.useState("");
-  const mounted = React.useSyncExternalStore(
-    () => () => undefined,
-    () => true,
-    () => false,
-  );
+  const mounted = useHydrated();
 
   return (
     <div className="mx-auto flex w-full max-w-295 flex-col gap-16 px-12 py-16 max-sm:px-4.5">

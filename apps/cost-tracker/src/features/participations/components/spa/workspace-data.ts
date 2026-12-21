@@ -1,12 +1,12 @@
 "use client";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
-import { useSyncExternalStore } from "react";
 
 import { ProjectStatusSchema } from "@/features/projects/types";
 import {
   useNotifications,
   type NotificationResult,
 } from "@/features/shell/components/notifications";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import type { Outputs } from "@/lib/orpc/router";
 import { useApiErrorText } from "@/lib/orpc/use-api-error-text";
@@ -21,15 +21,10 @@ export const workspacePolicy = {
   staleTime: 15000,
 } as const;
 
-const subscribe = () => () => {};
 // Parallel slots hydrate independently. A fast response in the first must not
 // replace the other slot's server-rendered skeleton during hydration.
 export function useProject(projectId: string) {
-  const hydrated = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  );
+  const hydrated = useHydrated();
   const query = useQuery(
     orpcQuery.projects.get.queryOptions({
       input: { projectId },

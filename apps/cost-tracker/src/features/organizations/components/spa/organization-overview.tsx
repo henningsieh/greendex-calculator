@@ -5,9 +5,9 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Button } from "@ui-sdk/react/button";
 
 import { useOrganizationPanel } from "@/features/organizations/components/spa/organization-panel-context";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import { useApiReasonText } from "@/lib/orpc/use-api-error-text";
-import { useHydrated } from "@/lib/use-hydrated";
 import { getEUCountryOptions } from "@/ui-sdk/eu-country-names";
 
 export function OrganizationOverview({

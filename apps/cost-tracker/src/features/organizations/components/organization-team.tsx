@@ -10,7 +10,7 @@ import {
   useQueryClient,
   useSuspenseQueries,
 } from "@tanstack/react-query";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import {
@@ -47,6 +47,7 @@ import {
   staffInvitationsOptions,
   staffMembersOptions,
 } from "@/features/organizations/staff-query-options";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { orpc } from "@/lib/orpc/orpc";
 
 function roleBadges(role: string, label: (entry: OrganizationRole) => string) {
@@ -69,11 +70,7 @@ export function OrganizationTeam({
 }) {
   const queryClient = useQueryClient();
   const t = useTranslations("organizations");
-  const isHydrated = useSyncExternalStore(
-    () => () => undefined,
-    () => true,
-    () => false,
-  );
+  const isHydrated = useHydrated();
   const { confirm, dialog } = useConfirmDialog();
   const [members, pending] = useSuspenseQueries({
     queries: [

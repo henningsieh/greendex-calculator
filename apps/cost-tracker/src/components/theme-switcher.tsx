@@ -3,7 +3,6 @@
 import { useTranslations } from "@greendex/i18n/client";
 import { CheckIcon, ChevronDownIcon, PaletteIcon } from "lucide-react";
 import { useTheme } from "next-themes";
-import * as React from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -14,10 +13,9 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { THEMES, isThemeValue } from "@/lib/themes";
 import { ThemeSwatch } from "@/ui-sdk/theme-swatch";
-
-const subscribeToHydration = () => () => undefined;
 
 /* Header theme switcher — mirrors OrganizationSwitcher 1:1.
    Trigger: icon-only (palette + chevron), label lives in aria-label.
@@ -25,11 +23,7 @@ const subscribeToHydration = () => () => undefined;
    All 4 themes from lib/themes; dots preview each theme's swatch. */
 export function ThemeSwitcher() {
   const t = useTranslations("shell.themeSwitcher");
-  const mounted = React.useSyncExternalStore(
-    subscribeToHydration,
-    () => true,
-    () => false,
-  );
+  const mounted = useHydrated();
   const { setTheme, theme } = useTheme();
   const current =
     mounted && theme && isThemeValue(theme)
