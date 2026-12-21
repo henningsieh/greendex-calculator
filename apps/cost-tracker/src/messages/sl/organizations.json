@@ -34,6 +34,9 @@
     "team": {
       "membersTitle": "Člani",
       "membersDescription": "Vsi z vlogo osebja organizacije. Združene vloge, kot je Udeleženec, ostanejo vidne in ohranjajo svoj dostop.",
+      "memberSince": "Član od",
+      "sentDate": "Poslano",
+      "expiryDate": "Poteče",
       "noMembers": "Še ni članov.",
       "inviteTitle": "Povabi osebje",
       "inviteDescription": "Lastniki lahko povabijo lastnike in skrbnike. Skrbniki lahko povabijo skrbnike. Dostop koordinatorja projekta ostane vezan na dodelitev in se tukaj nikoli ne dodeli.",

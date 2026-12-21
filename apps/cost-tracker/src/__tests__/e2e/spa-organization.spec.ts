@@ -348,10 +348,10 @@ test.describe.serial("SPA Organization destination", () => {
 
     await page.getByTestId("spa-organization-tab-team").click();
     await expect(page.getByTestId("spa-organization-team")).toBeVisible();
-    await expect(page.getByTestId("spa-staff-tab-members")).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    const team = page.getByTestId("spa-organization-team");
+    await expect(team.getByRole("tablist")).toHaveCount(0);
+    await expect(team.getByTestId("spa-staff-members")).toBeVisible();
+    await expect(team.getByTestId("spa-staff-invitations")).toBeVisible();
     await expect(page.locator('[data-testid^="spa-staff-member-"]')).toHaveCount(
       2,
     );
@@ -477,7 +477,6 @@ test.describe.serial("SPA Organization destination", () => {
     registerPrivateValues(recipient);
     await openDestination(page);
     await page.getByTestId("spa-organization-tab-team").click();
-    await page.getByTestId("spa-staff-tab-invitations").click();
     await page.getByTestId("spa-open-staff-invitation").click();
     await page.getByTestId("spa-staff-invite-email").fill(recipient);
     await page.getByTestId("spa-send-staff-invitation").click();

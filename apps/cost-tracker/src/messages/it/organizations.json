@@ -34,6 +34,9 @@
     "team": {
       "membersTitle": "Membri",
       "membersDescription": "Tutti quelli con un ruolo nel personale dell’organizzazione. I ruoli combinati, come Partecipante, restano visibili e mantengono il proprio accesso.",
+      "memberSince": "Membro dal",
+      "sentDate": "Inviato",
+      "expiryDate": "Scade",
       "noMembers": "Nessun membro al momento.",
       "inviteTitle": "Invita personale",
       "inviteDescription": "I responsabili possono invitare altri responsabili e amministratori. Gli amministratori possono invitare altri amministratori. L’accesso come referente di progetto dipende dalle assegnazioni e non viene mai concesso qui.",

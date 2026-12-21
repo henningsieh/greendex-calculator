@@ -34,6 +34,9 @@
     "team": {
       "membersTitle": "Membres",
       "membersDescription": "Toutes les personnes ayant un rôle de personnel dans l’organisation. Les rôles combinés, comme Participant, restent visibles et conservent leur propre accès.",
+      "memberSince": "Membre depuis",
+      "sentDate": "Envoyée",
+      "expiryDate": "Expire",
       "noMembers": "Aucun membre pour le moment.",
       "inviteTitle": "Inviter du personnel",
       "inviteDescription": "Les propriétaires peuvent inviter des propriétaires et des gestionnaires. Les gestionnaires peuvent inviter des gestionnaires. L’accès au rôle de coordinateur de projet reste lié aux affectations et n’est jamais accordé ici.",

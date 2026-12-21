@@ -34,6 +34,9 @@
     "team": {
       "membersTitle": "Miembros",
       "membersDescription": "Todas las personas con un rol de personal de la organización. Los roles combinados, como Participante, siguen visibles y mantienen su propio acceso.",
+      "memberSince": "Miembro desde",
+      "sentDate": "Enviada",
+      "expiryDate": "Caduca",
       "noMembers": "Todavía no hay miembros.",
       "inviteTitle": "Invitar personal",
       "inviteDescription": "Las personas responsables pueden invitar a otras personas responsables y administradoras. Las personas administradoras pueden invitar a otras personas administradoras. El acceso como coordinador/a se basa en asignaciones y nunca se concede aquí.",

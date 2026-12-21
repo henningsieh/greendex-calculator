@@ -34,6 +34,9 @@
     "team": {
       "membersTitle": "Mitglieder",
       "membersDescription": "Alle mit einer Organisationsteam-Rolle. Kombinierte Rollen wie Teilnehmende bleiben sichtbar und behalten ihren eigenen Zugriff.",
+      "memberSince": "Mitglied seit",
+      "sentDate": "Gesendet",
+      "expiryDate": "Läuft ab",
       "noMembers": "Noch keine Mitglieder.",
       "inviteTitle": "Mitarbeitende einladen",
       "inviteDescription": "Verantwortliche können Verantwortliche und Verwaltende einladen. Verwaltende können Verwaltende einladen. Die Rolle Koordinierende bleibt zuweisungsbasiert und wird hier nie vergeben.",

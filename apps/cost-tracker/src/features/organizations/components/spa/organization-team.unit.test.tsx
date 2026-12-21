@@ -177,6 +177,24 @@ beforeEach(() => {
   });
 });
 
+it("shows both Team sections and the dates of the verified records without changing tabs", async () => {
+  renderTeam();
+  const team = await screen.findByTestId("spa-organization-team");
+  const roster = within(team).getByTestId("spa-staff-members");
+  const invitations = within(team).getByTestId("spa-staff-invitations");
+  expect(within(team).queryByRole("tablist")).not.toBeInTheDocument();
+  expect(within(roster).getAllByRole("listitem")).toHaveLength(2);
+  expect(
+    within(roster).getByTestId("spa-staff-member-member-2").querySelector("time"),
+  ).toHaveAttribute("datetime", "2026-01-02T00:00:00.000Z");
+  const row = within(invitations).getByTestId(
+    "spa-staff-invitation-invitation-1",
+  );
+  expect(
+    Array.from(row.querySelectorAll("time"), (time) => time.dateTime),
+  ).toEqual(["2026-01-03T00:00:00.000Z", "2026-02-01T00:00:00.000Z"]);
+});
+
 it("lists combined roles and cancels an invitation only after confirmation", async () => {
   const user = userEvent.setup();
   renderTeam();
@@ -198,7 +216,6 @@ it("lists combined roles and cancels an invitation only after confirmation", asy
     organizationId: "org-a",
   });
 
-  await user.click(screen.getByTestId("spa-staff-tab-invitations"));
   const cancel = await screen.findByTestId(
     "spa-cancel-staff-invitation-invitation-1",
   );
@@ -216,13 +233,11 @@ it("lists combined roles and cancels an invitation only after confirmation", asy
   });
 });
 
-it("invites an allowed role and refreshes invitations without leaving the tab", async () => {
+it("invites an allowed role and refreshes pending invitations", async () => {
   const user = userEvent.setup();
   renderTeam();
 
-  await user.click(await screen.findByTestId("spa-staff-tab-invitations"));
-  const invitationsTab = screen.getByTestId("spa-staff-tab-invitations");
-  await user.click(screen.getByTestId("spa-open-staff-invitation"));
+  await user.click(await screen.findByTestId("spa-open-staff-invitation"));
   await user.type(
     screen.getByTestId("spa-staff-invite-email"),
     "new@example.org",
@@ -239,7 +254,7 @@ it("invites an allowed role and refreshes invitations without leaving the tab", 
       role: ORGANIZATION_ROLES.OrganizationOwner,
     });
   });
-  expect(invitationsTab).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByTestId("spa-staff-invitations")).toBeVisible();
   expect(
     await screen.findByTestId("spa-staff-invitation-invitation-2"),
   ).toBeVisible();
@@ -318,7 +333,6 @@ it("surfaces an Organization mismatch rejection inline", async () => {
 
 it("hides fetched invitations from another Organization", async () => {
   mocks.invitationOrganizationId = "org-b";
-  const user = userEvent.setup();
   renderTeam();
 
   expect(
@@ -329,14 +343,9 @@ it("hides fetched invitations from another Organization", async () => {
     "data-count",
     "0",
   );
-  await user.click(await screen.findByTestId("spa-staff-tab-invitations"));
-  const row = await screen.findByTestId("spa-staff-invitation-unverified-0");
-  expect(row).toBeVisible();
+  expect(screen.getByTestId("spa-staff-invitations-empty")).toBeVisible();
   expect(
     screen.queryByTestId("spa-invitation-email-invitation-1"),
-  ).not.toBeInTheDocument();
-  expect(
-    within(row).queryByTestId("spa-staff-role-admin"),
   ).not.toBeInTheDocument();
   expect(
     screen.queryByTestId("spa-cancel-staff-invitation-invitation-1"),
@@ -347,7 +356,6 @@ it("hides fetched invitations from another Organization", async () => {
 
 it("hides members from another Organization but keeps verified invitations", async () => {
   mocks.memberOrganizationId = "org-b";
-  const user = userEvent.setup();
   renderTeam();
 
   expect(
@@ -360,12 +368,10 @@ it("hides members from another Organization but keeps verified invitations", asy
     screen.queryByTestId("spa-member-email-member-1"),
   ).not.toBeInTheDocument();
   expect(screen.queryByTestId("spa-staff-role-owner")).not.toBeInTheDocument();
-  expect(screen.getByTestId("spa-staff-member-unverified-0")).toBeVisible();
   expect(screen.getByTestId("spa-staff-invitation-count")).toHaveAttribute(
     "data-count",
     "1",
   );
-  await user.click(await screen.findByTestId("spa-staff-tab-invitations"));
   expect(
     await screen.findByTestId("spa-invitation-email-invitation-1"),
   ).toBeVisible();
@@ -377,7 +383,6 @@ it("hides members from another Organization but keeps verified invitations", asy
 it("hides rows without an Organization id from an older server", async () => {
   mocks.memberOrganizationId = undefined;
   mocks.invitationOrganizationId = undefined;
-  const user = userEvent.setup();
   renderTeam();
 
   expect(
@@ -394,11 +399,10 @@ it("hides rows without an Organization id from an older server", async () => {
     screen.queryByTestId("spa-member-email-member-1"),
   ).not.toBeInTheDocument();
   expect(screen.queryByTestId("spa-staff-role-owner")).not.toBeInTheDocument();
-  expect(screen.getByTestId("spa-staff-member-unverified-0")).toBeVisible();
-  await user.click(await screen.findByTestId("spa-staff-tab-invitations"));
+  expect(screen.getByTestId("spa-staff-invitations-empty")).toBeVisible();
   expect(
-    await screen.findByTestId("spa-staff-invitation-unverified-0"),
-  ).toBeVisible();
+    within(screen.getByTestId("spa-staff-members")).queryByRole("list"),
+  ).not.toBeInTheDocument();
   expect(
     screen.queryByTestId("spa-invitation-email-invitation-1"),
   ).not.toBeInTheDocument();
@@ -445,14 +449,12 @@ it("renders mixed lists with only verified rows actionable", async () => {
   mocks.member2OrganizationId = "org-b";
   mocks.invitation2OrganizationId = "org-b";
   mocks.invitationSent = true;
-  const user = userEvent.setup();
   renderTeam();
 
   expect(
     await screen.findByTestId("spa-organization-team-mismatch"),
   ).toHaveAttribute("role", "alert");
   expect(screen.getByTestId("spa-member-name-member-1")).toBeVisible();
-  expect(screen.getByTestId("spa-staff-member-unverified-1")).toBeVisible();
   expect(
     screen.queryByTestId("spa-member-name-member-2"),
   ).not.toBeInTheDocument();
@@ -460,14 +462,12 @@ it("renders mixed lists with only verified rows actionable", async () => {
     "data-count",
     "1",
   );
-  await user.click(await screen.findByTestId("spa-staff-tab-invitations"));
   expect(
     await screen.findByTestId("spa-invitation-email-invitation-1"),
   ).toBeVisible();
   expect(
     screen.getByTestId("spa-cancel-staff-invitation-invitation-1"),
   ).toBeEnabled();
-  expect(screen.getByTestId("spa-staff-invitation-unverified-1")).toBeVisible();
   expect(
     screen.queryByTestId("spa-invitation-email-invitation-2"),
   ).not.toBeInTheDocument();

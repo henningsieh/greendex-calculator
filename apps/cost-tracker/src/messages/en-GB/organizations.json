@@ -34,6 +34,9 @@
     "team": {
       "membersTitle": "Members",
       "membersDescription": "Everyone with an Organization staff role. Combined roles such as Participant stay visible and keep their own access.",
+      "memberSince": "Member since",
+      "sentDate": "Sent",
+      "expiryDate": "Expires",
       "noMembers": "No members yet.",
       "inviteTitle": "Invite staff",
       "inviteDescription": "Owners can invite owners and admins. Admins can invite admins. Project Coordinator access stays assignment-based and is never granted here.",

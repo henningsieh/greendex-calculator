@@ -35,26 +35,20 @@ export function OrganizationTeamSectionSkeleton() {
   return (
     <div className="grid gap-4">
       <span className="sr-only">{t("loading.staff")}</span>
-      <div aria-hidden="true" className="grid gap-4 motion-safe:animate-pulse">
-        <div className="flex gap-6 border-b border-border pb-3">
-          <div className="h-5 w-20 rounded-sm bg-muted" />
-          <div className="h-5 w-36 rounded-sm bg-muted" />
-        </div>
-        <div className="h-4 w-80 max-w-full rounded-sm bg-muted" />
-        <div className="divide-y divide-border rounded-xl border border-border bg-card px-4">
-          {[0, 1, 2].map((index) => (
-            <div
-              key={index}
-              className="flex items-center justify-between gap-3 py-4"
-            >
+      <div aria-hidden="true" className="grid gap-8 motion-safe:animate-pulse">
+        {["members", "invitations"].map((section) => (
+          <div key={section} className="grid gap-3">
+            <div className="h-5 w-36 rounded-sm bg-muted" />
+            <div className="h-4 w-80 max-w-full rounded-sm bg-muted" />
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
               <div className="grid min-w-0 flex-1 gap-1.5">
                 <div className="h-4 w-32 max-w-full rounded-sm bg-muted" />
                 <div className="h-4 w-48 max-w-full rounded-sm bg-muted" />
               </div>
               <div className="h-6 w-16 shrink-0 rounded-full bg-muted" />
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
       </div>
     </div>
   );

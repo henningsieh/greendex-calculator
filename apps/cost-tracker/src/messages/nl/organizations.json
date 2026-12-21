@@ -34,6 +34,9 @@
     "team": {
       "membersTitle": "Leden",
       "membersDescription": "Iedereen met een rol in het organisatieteam. Gecombineerde rollen zoals Deelnemer blijven zichtbaar en behouden hun eigen toegang.",
+      "memberSince": "Lid sinds",
+      "sentDate": "Verzonden",
+      "expiryDate": "Verloopt",
       "noMembers": "Nog geen leden.",
       "inviteTitle": "Teamleden uitnodigen",
       "inviteDescription": "Eigenaren kunnen eigenaren en beheerders uitnodigen. Beheerders kunnen beheerders uitnodigen. Toegang als projectcoördinator blijft toewijzingsgebaseerd en wordt hier nooit verleend.",
