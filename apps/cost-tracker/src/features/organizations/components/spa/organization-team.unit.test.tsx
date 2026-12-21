@@ -1,11 +1,14 @@
 import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
 import { ORPCError } from "@orpc/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createAgent } from "@ui-sdk/react/agent";
 import { beforeAll, beforeEach, expect, it, vi } from "vitest";
 
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
+import { OrganizationPanel } from "@/features/organizations/components/spa/organization-panel";
+import { OrganizationPanelProvider } from "@/features/organizations/components/spa/organization-panel-context";
 import { ConfirmationProvider } from "@/features/shell/components/confirmation-provider";
 
 const mocks = vi.hoisted(() => ({
@@ -13,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   inviteMember: vi.fn(),
   notify: vi.fn(),
   invitationSent: false,
+  invitationCancelled: false,
   memberOrganizationId: "org-a" as string | undefined,
   member2OrganizationId: undefined as string | undefined,
   invitationOrganizationId: "org-a" as string | undefined,
@@ -80,16 +84,20 @@ vi.mock("@/lib/orpc/orpc", () => ({
                 mocks.invitation2OrganizationId ?? mocks.invitationOrganizationId;
               return {
                 invitations: [
-                  {
-                    ...(mocks.invitationOrganizationId === undefined
-                      ? {}
-                      : { organizationId: mocks.invitationOrganizationId }),
-                    id: "invitation-1",
-                    email: "pending@example.org",
-                    role: ORGANIZATION_ROLES.OrganizationAdmin,
-                    expiresAt: "2026-02-01T00:00:00.000Z",
-                    createdAt: "2026-01-03T00:00:00.000Z",
-                  },
+                  ...(!mocks.invitationCancelled
+                    ? [
+                        {
+                          ...(mocks.invitationOrganizationId === undefined
+                            ? {}
+                            : { organizationId: mocks.invitationOrganizationId }),
+                          id: "invitation-1",
+                          email: "pending@example.org",
+                          role: ORGANIZATION_ROLES.OrganizationAdmin,
+                          expiresAt: "2026-02-01T00:00:00.000Z",
+                          createdAt: "2026-01-03T00:00:00.000Z",
+                        },
+                      ]
+                    : []),
                   ...(mocks.invitationSent
                     ? [
                         {
@@ -149,10 +157,23 @@ function renderTeam(
   return render(
     <QueryClientProvider client={client}>
       <ConfirmationProvider>
-        <OrganizationTeam
-          activeOrganizationId="org-a"
-          membershipRole={membershipRole}
-        />
+        <OrganizationPanelProvider>
+          <div data-shell="workspace" data-panel="closed">
+            <main data-shell-region="work" data-testid="team-work" tabIndex={-1}>
+              <OrganizationTeam
+                activeOrganizationId="org-a"
+                membershipRole={membershipRole}
+              />
+            </main>
+            <aside
+              data-shell-panel="workspace"
+              data-testid="team-pane"
+              tabIndex={-1}
+            >
+              <OrganizationPanel />
+            </aside>
+          </div>
+        </OrganizationPanelProvider>
       </ConfirmationProvider>
     </QueryClientProvider>,
   );
@@ -161,11 +182,15 @@ function renderTeam(
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.invitationSent = false;
+  mocks.invitationCancelled = false;
   mocks.memberOrganizationId = "org-a";
   mocks.member2OrganizationId = undefined;
   mocks.invitationOrganizationId = "org-a";
   mocks.invitation2OrganizationId = undefined;
-  mocks.cancelInvitation.mockResolvedValue({ success: true });
+  mocks.cancelInvitation.mockImplementation(async () => {
+    mocks.invitationCancelled = true;
+    return { success: true };
+  });
   mocks.inviteMember.mockImplementation(async () => {
     mocks.invitationSent = true;
     return {
@@ -184,6 +209,9 @@ it("shows both Team sections and the dates of the verified records without chang
   const invitations = within(team).getByTestId("spa-staff-invitations");
   expect(within(team).queryByRole("tablist")).not.toBeInTheDocument();
   expect(within(roster).getAllByRole("listitem")).toHaveLength(2);
+  const hybrid = within(roster).getByTestId("spa-staff-member-member-2");
+  expect(within(hybrid).getByTestId("spa-staff-role-participant")).toBeVisible();
+  expect(within(hybrid).getByTestId("spa-staff-role-admin")).toBeVisible();
   expect(
     within(roster).getByTestId("spa-staff-member-member-2").querySelector("time"),
   ).toHaveAttribute("datetime", "2026-01-02T00:00:00.000Z");
@@ -195,34 +223,79 @@ it("shows both Team sections and the dates of the verified records without chang
   ).toEqual(["2026-01-03T00:00:00.000Z", "2026-02-01T00:00:00.000Z"]);
 });
 
-it("lists combined roles and cancels an invitation only after confirmation", async () => {
+it("exposes a named Invite opener that opens the pane without a dialog", async () => {
+  mocks.invitationCancelled = true;
+  const agent = createAgent();
+  renderTeam();
+  const pane = await screen.findByTestId("team-pane");
+  const openers = agent
+    .snapshot()
+    .filter((entry) => entry.component === "button" && !entry.offPage);
+  expect(openers).toHaveLength(1);
+  const [invite] = openers;
+  expect(invite?.label).toBeTruthy();
+  await act(async () => {
+    const result = await agent.act({
+      steps: [{ ref: invite!.ref, action: "press" }],
+    });
+    expect(result.ok).toBe(true);
+  });
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(within(pane).getByTestId("spa-staff-invite-email")).toBeVisible();
+  expect(
+    within(screen.getByTestId("team-work")).queryByTestId(
+      "spa-staff-invite-email",
+    ),
+  ).not.toBeInTheDocument();
+  expect(pane).toHaveFocus();
+});
+
+it("opens the selected invitation in the pane before offering cancellation", async () => {
   const user = userEvent.setup();
   renderTeam();
-
-  expect(await screen.findByTestId("spa-staff-member-member-1")).toBeVisible();
-  expect(
-    within(screen.getByTestId("spa-staff-member-member-2")).getByTestId(
-      "spa-staff-role-participant",
-    ),
-  ).toHaveAttribute("data-role", "participant");
-  expect(screen.getByTestId("spa-staff-invitation-count")).toHaveAttribute(
-    "data-count",
-    "1",
+  const work = await screen.findByTestId("team-work");
+  const pane = await screen.findByTestId("team-pane");
+  const row = await within(work).findByTestId(
+    "spa-staff-invitation-invitation-1",
   );
+  expect(
+    within(row).queryByTestId("spa-cancel-staff-invitation-invitation-1"),
+  ).not.toBeInTheDocument();
+  await user.click(
+    within(row).getByTestId("spa-manage-staff-invitation-invitation-1"),
+  );
+  expect(
+    within(pane).getByTestId("spa-cancel-staff-invitation-invitation-1"),
+  ).toBeVisible();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(mocks.cancelInvitation).not.toHaveBeenCalled();
+});
+
+it("dismisses cancellation without writing and refreshes the count after confirmation", async () => {
+  const user = userEvent.setup();
+  renderTeam();
+  const count = await screen.findByTestId("spa-staff-invitation-count");
+  expect(count).toHaveAttribute("data-count", "1");
   expect(mocks.queryInputs).toHaveBeenCalledWith("members", {
     organizationId: "org-a",
   });
   expect(mocks.queryInputs).toHaveBeenCalledWith("invitations", {
     organizationId: "org-a",
   });
-
+  await user.click(
+    screen.getByTestId("spa-manage-staff-invitation-invitation-1"),
+  );
   const cancel = await screen.findByTestId(
     "spa-cancel-staff-invitation-invitation-1",
   );
   await user.click(cancel);
   const dialog = await screen.findByRole("dialog");
+  await user.click(within(dialog).getByTestId("confirm-dialog-cancel"));
+  await waitFor(() => expect(cancel).toHaveFocus());
   expect(mocks.cancelInvitation).not.toHaveBeenCalled();
-  await user.click(within(dialog).getByTestId("confirm-dialog-execute"));
+  expect(count).toHaveAttribute("data-count", "1");
+  await user.click(cancel);
+  await user.click(await screen.findByTestId("confirm-dialog-execute"));
 
   await waitFor(() => {
     expect(mocks.cancelInvitation).toHaveBeenCalledExactlyOnceWith({
@@ -231,6 +304,37 @@ it("lists combined roles and cancels an invitation only after confirmation", asy
     });
     expect(mocks.notify).toHaveBeenCalledOnce();
   });
+  expect(count).toHaveAttribute("data-count", "0");
+  expect(screen.getByTestId("spa-staff-invitations-empty")).toBeVisible();
+  expect(
+    screen.queryByTestId("spa-staff-invitation-management"),
+  ).not.toBeInTheDocument();
+  expect(screen.getByTestId("team-work")).toHaveFocus();
+});
+
+it("retains verified invitation facts when cancellation fails", async () => {
+  mocks.cancelInvitation.mockRejectedValueOnce(new Error("network unavailable"));
+  const user = userEvent.setup();
+  renderTeam();
+  await user.click(
+    await screen.findByTestId("spa-manage-staff-invitation-invitation-1"),
+  );
+  await user.click(
+    await screen.findByTestId("spa-cancel-staff-invitation-invitation-1"),
+  );
+  await user.click(await screen.findByTestId("confirm-dialog-execute"));
+  expect(
+    await screen.findByTestId("spa-staff-invitation-cancel-error"),
+  ).toHaveAttribute("role", "alert");
+  expect(screen.getByTestId("spa-staff-invitation-count")).toHaveAttribute(
+    "data-count",
+    "1",
+  );
+  expect(screen.getByTestId("spa-staff-invitation-invitation-1")).toBeVisible();
+  expect(
+    screen.getByTestId("spa-cancel-staff-invitation-invitation-1"),
+  ).toBeEnabled();
+  expect(mocks.notify).not.toHaveBeenCalled();
 });
 
 it("invites an allowed role and refreshes pending invitations", async () => {
@@ -259,6 +363,11 @@ it("invites an allowed role and refreshes pending invitations", async () => {
     await screen.findByTestId("spa-staff-invitation-invitation-2"),
   ).toBeVisible();
   expect(mocks.notify).toHaveBeenCalledOnce();
+  expect(screen.getByTestId("spa-open-staff-invitation")).toHaveFocus();
+  expect(screen.getByTestId("spa-staff-invitation-count")).toHaveAttribute(
+    "data-count",
+    "2",
+  );
 });
 
 it.each([ORGANIZATION_ROLES.Participant, ORGANIZATION_ROLES.ProjectCoordinator])(
@@ -268,6 +377,9 @@ it.each([ORGANIZATION_ROLES.Participant, ORGANIZATION_ROLES.ProjectCoordinator])
     expect(await screen.findByTestId("spa-staff-member-member-1")).toBeVisible();
     expect(
       screen.queryByTestId("spa-open-staff-invitation"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("spa-manage-staff-invitation-invitation-1"),
     ).not.toBeInTheDocument();
   },
 );
@@ -348,7 +460,7 @@ it("hides fetched invitations from another Organization", async () => {
     screen.queryByTestId("spa-invitation-email-invitation-1"),
   ).not.toBeInTheDocument();
   expect(
-    screen.queryByTestId("spa-cancel-staff-invitation-invitation-1"),
+    screen.queryByTestId("spa-manage-staff-invitation-invitation-1"),
   ).not.toBeInTheDocument();
   expect(mocks.cancelInvitation).not.toHaveBeenCalled();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -376,7 +488,7 @@ it("hides members from another Organization but keeps verified invitations", asy
     await screen.findByTestId("spa-invitation-email-invitation-1"),
   ).toBeVisible();
   expect(
-    screen.getByTestId("spa-cancel-staff-invitation-invitation-1"),
+    screen.getByTestId("spa-manage-staff-invitation-invitation-1"),
   ).toBeEnabled();
 });
 
@@ -407,7 +519,7 @@ it("hides rows without an Organization id from an older server", async () => {
     screen.queryByTestId("spa-invitation-email-invitation-1"),
   ).not.toBeInTheDocument();
   expect(
-    screen.queryByTestId("spa-cancel-staff-invitation-invitation-1"),
+    screen.queryByTestId("spa-manage-staff-invitation-invitation-1"),
   ).not.toBeInTheDocument();
   expect(mocks.cancelInvitation).not.toHaveBeenCalled();
 });
@@ -466,7 +578,7 @@ it("renders mixed lists with only verified rows actionable", async () => {
     await screen.findByTestId("spa-invitation-email-invitation-1"),
   ).toBeVisible();
   expect(
-    screen.getByTestId("spa-cancel-staff-invitation-invitation-1"),
+    screen.getByTestId("spa-manage-staff-invitation-invitation-1"),
   ).toBeEnabled();
   expect(
     screen.queryByTestId("spa-invitation-email-invitation-2"),

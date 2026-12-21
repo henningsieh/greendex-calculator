@@ -50,7 +50,10 @@ export function OrganizationOverview({
           data-testid="spa-edit-organization"
           className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           onClick={(event) =>
-            panel?.open(activeOrganizationId, event.currentTarget)
+            panel?.open(
+              { kind: "settings", organizationId: activeOrganizationId },
+              event.currentTarget,
+            )
           }
         >
           {t("settings.edit")}

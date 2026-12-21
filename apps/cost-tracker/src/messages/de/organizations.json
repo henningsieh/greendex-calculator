@@ -38,6 +38,8 @@
       "sentDate": "Gesendet",
       "expiryDate": "Läuft ab",
       "noMembers": "Noch keine Mitglieder.",
+      "manageInvitation": "Verwalten",
+      "manageInvitationTitle": "Einladung verwalten",
       "inviteTitle": "Mitarbeitende einladen",
       "inviteDescription": "Verantwortliche können Verantwortliche und Verwaltende einladen. Verwaltende können Verwaltende einladen. Die Rolle Koordinierende bleibt zuweisungsbasiert und wird hier nie vergeben.",
       "unavailable": "Organisationsteam ist nicht verfügbar",

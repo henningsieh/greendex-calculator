@@ -13,3 +13,7 @@ export function staffInvitationsOptions(organizationId: string) {
     meta: { costTrackerORPC: true },
   });
 }
+
+export function staffInvitationMutationKey(organizationId: string) {
+  return ["staff-invitation-write", organizationId] as const;
+}

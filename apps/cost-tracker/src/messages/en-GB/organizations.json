@@ -38,6 +38,8 @@
       "sentDate": "Sent",
       "expiryDate": "Expires",
       "noMembers": "No members yet.",
+      "manageInvitation": "Manage",
+      "manageInvitationTitle": "Manage invitation",
       "inviteTitle": "Invite staff",
       "inviteDescription": "Owners can invite owners and admins. Admins can invite admins. Project Coordinator access stays assignment-based and is never granted here.",
       "unavailable": "Organization staff is unavailable",

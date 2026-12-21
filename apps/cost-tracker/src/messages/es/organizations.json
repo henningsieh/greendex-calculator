@@ -38,6 +38,8 @@
       "sentDate": "Enviada",
       "expiryDate": "Caduca",
       "noMembers": "Todavía no hay miembros.",
+      "manageInvitation": "Gestionar",
+      "manageInvitationTitle": "Gestionar invitación",
       "inviteTitle": "Invitar personal",
       "inviteDescription": "Las personas responsables pueden invitar a otras personas responsables y administradoras. Las personas administradoras pueden invitar a otras personas administradoras. El acceso como coordinador/a se basa en asignaciones y nunca se concede aquí.",
       "unavailable": "El personal de la organización no está disponible",

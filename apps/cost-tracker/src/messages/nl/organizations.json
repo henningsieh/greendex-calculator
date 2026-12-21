@@ -38,6 +38,8 @@
       "sentDate": "Verzonden",
       "expiryDate": "Verloopt",
       "noMembers": "Nog geen leden.",
+      "manageInvitation": "Beheren",
+      "manageInvitationTitle": "Uitnodiging beheren",
       "inviteTitle": "Teamleden uitnodigen",
       "inviteDescription": "Eigenaren kunnen eigenaren en beheerders uitnodigen. Beheerders kunnen beheerders uitnodigen. Toegang als projectcoördinator blijft toewijzingsgebaseerd en wordt hier nooit verleend.",
       "unavailable": "Het organisatieteam is niet beschikbaar",

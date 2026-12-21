@@ -37,6 +37,8 @@ const withoutMembership = {
 };
 const coordinator = {
   id: randomUUID(),
+  membershipId: randomUUID(),
+  membershipCreatedAt: new Date("2026-02-13T12:00:00.000Z"),
   email: `spa-organization-coordinator-${suffix}@example.invalid`,
   password: randomUUID(),
 };
@@ -45,6 +47,7 @@ registerPrivateValues(coordinator.password);
 
 async function signIn(page: Page, email: string, password: string) {
   await page.goto("/login", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("h1[data-focus-ready='true']")).toBeVisible();
   await page.getByTestId("email").fill(email);
   await page.getByTestId("password").fill(password);
   await page.getByTestId("auth-submit").click();
@@ -121,11 +124,11 @@ test.describe.serial("SPA Organization destination", () => {
       createdAt: now,
     });
     await db.insert(member).values({
-      id: randomUUID(),
+      id: coordinator.membershipId,
       userId: coordinator.id,
       organizationId: owner.organizationId,
-      role: ORGANIZATION_ROLES.ProjectCoordinator,
-      createdAt: now,
+      role: `${ORGANIZATION_ROLES.ProjectCoordinator},${ORGANIZATION_ROLES.Participant}`,
+      createdAt: coordinator.membershipCreatedAt,
     });
   });
 
@@ -352,8 +355,27 @@ test.describe.serial("SPA Organization destination", () => {
     await expect(team.getByRole("tablist")).toHaveCount(0);
     await expect(team.getByTestId("spa-staff-members")).toBeVisible();
     await expect(team.getByTestId("spa-staff-invitations")).toBeVisible();
-    await expect(page.locator('[data-testid^="spa-staff-member-"]')).toHaveCount(
-      2,
+    await expect(
+      team.getByTestId("spa-staff-members").getByRole("listitem"),
+    ).toHaveCount(2);
+    const membership = team.getByTestId(
+      `spa-staff-member-${coordinator.membershipId}`,
+    );
+    await expect(
+      membership.getByTestId(`spa-member-name-${coordinator.membershipId}`),
+    ).toBeVisible();
+    await expect(
+      membership.getByTestId(`spa-member-email-${coordinator.membershipId}`),
+    ).toBeVisible();
+    await expect(
+      membership.getByTestId("spa-staff-role-coordinator"),
+    ).toBeVisible();
+    await expect(
+      membership.getByTestId("spa-staff-role-participant"),
+    ).toBeVisible();
+    await expect(membership.locator("time")).toHaveAttribute(
+      "datetime",
+      coordinator.membershipCreatedAt.toISOString(),
     );
     await expect(page.getByTestId("spa-open-staff-invitation")).toBeVisible();
   });
@@ -471,28 +493,42 @@ test.describe.serial("SPA Organization destination", () => {
     ).toBe(partnersPreference.value);
   });
 
-  test("invites and cancels an Organization Invitation", async ({ page }) => {
+  test("invites and cancels in the shell pane, including narrow layout and confirmation dismissal", async ({
+    page,
+  }) => {
     const recipient = process.env.EMAIL_TEST_RECIPIENT;
     if (!recipient) throw new Error("EMAIL_TEST_RECIPIENT required");
     registerPrivateValues(recipient);
     await openDestination(page);
     await page.getByTestId("spa-organization-tab-team").click();
-    await page.getByTestId("spa-open-staff-invitation").click();
-    await page.getByTestId("spa-staff-invite-email").fill(recipient);
-    await page.getByTestId("spa-send-staff-invitation").click();
-    await expect(page.getByTestId("spa-staff-invite")).toBeHidden();
+    const work = page.locator('[data-shell-region="work"]');
+    const panel = page.locator('[data-shell-panel="workspace"]');
+    const opener = work.getByTestId("spa-open-staff-invitation");
+    const email = panel.getByTestId("spa-staff-invite-email");
+    const count = work.getByTestId("spa-staff-invitation-count");
+    await expect(count).toHaveAttribute("data-count", "0");
+    await expect(work.getByTestId("spa-staff-invitations-empty")).toBeVisible();
+    await expect(opener).toBeEnabled();
+    await opener.focus();
+    await page.keyboard.press("Enter");
+    await expect(panel).toBeFocused();
+    await expect(email).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(work.getByTestId("spa-staff-invite-email")).toHaveCount(0);
+    await email.fill(recipient);
+    await page.getByTestId("shell-panel-close").click();
+    await expect(opener).toBeFocused();
 
-    await expect
-      .poll(async () => {
-        const row = await db.query.invitation.findFirst({
-          where: and(
-            eq(invitation.organizationId, owner.organizationId),
-            eq(invitation.email, recipient),
-          ),
-        });
-        return row?.status;
-      })
-      .toBe("pending");
+    await page.setViewportSize({ width: 320, height: 800 });
+    await opener.click();
+    await expect(email).toBeVisible();
+    await expect(email).toHaveValue("");
+    await email.fill(recipient);
+    await panel.getByTestId("spa-send-staff-invitation").click();
+    await expect(panel.getByTestId("spa-staff-invite")).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    await expect(count).toHaveAttribute("data-count", "1");
+
     const created = await db.query.invitation.findFirst({
       where: and(
         eq(invitation.organizationId, owner.organizationId),
@@ -500,20 +536,177 @@ test.describe.serial("SPA Organization destination", () => {
       ),
     });
     if (!created) throw new Error("Run-owned Organization Invitation missing");
-
-    const row = page.getByTestId(`spa-staff-invitation-${created.id}`);
-    await expect(row).toBeVisible();
-    await page.getByTestId(`spa-cancel-staff-invitation-${created.id}`).click();
-    await page.getByTestId("confirm-dialog-execute").click();
-    await expect
-      .poll(async () => {
-        const current = await db.query.invitation.findFirst({
+    expect(created.status).toBe("pending");
+    const invitationStatus = async () =>
+      (
+        await db.query.invitation.findFirst({
           where: eq(invitation.id, created.id),
-        });
-        return current?.status;
-      })
-      .not.toBe("pending");
+        })
+      )?.status;
+    const row = work.getByTestId(`spa-staff-invitation-${created.id}`);
+    await expect(row.getByTestId("spa-staff-role-admin")).toBeVisible();
+    await expect(row.locator("time").nth(0)).toHaveAttribute(
+      "datetime",
+      created.createdAt.toISOString(),
+    );
+    await expect(row.locator("time").nth(1)).toHaveAttribute(
+      "datetime",
+      created.expiresAt.toISOString(),
+    );
+    await expect(
+      work.getByTestId(`spa-cancel-staff-invitation-${created.id}`),
+    ).toHaveCount(0);
+    const manage = row.getByTestId(`spa-manage-staff-invitation-${created.id}`);
+    await manage.click();
+    await expect(
+      panel.getByTestId(`spa-managed-invitation-email-${created.id}`),
+    ).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    const cancel = panel.getByTestId(`spa-cancel-staff-invitation-${created.id}`);
+    await cancel.click();
+    const confirmation = page.getByRole("dialog");
+    await expect(confirmation).toBeVisible();
+    await expect(panel.getByRole("dialog")).toHaveCount(0);
+    await expect(confirmation.getByTestId("confirm-dialog-cancel")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(confirmation).toHaveCount(0);
+    await expect(cancel).toBeFocused();
+    expect(await invitationStatus()).toBe("pending");
+    await expect(count).toHaveAttribute("data-count", "1");
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.getByTestId("shell-panel-close").click();
+    await expect(manage).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(cancel).toBeVisible();
+    await cancel.click();
+    await confirmation.getByTestId("confirm-dialog-execute").click();
     await expect(row).toHaveCount(0);
+    await expect(count).toHaveAttribute("data-count", "0");
+    await expect(work.getByTestId("spa-staff-invitations-empty")).toBeVisible();
+    await expect(
+      panel.getByTestId("spa-staff-invitation-management"),
+    ).toHaveCount(0);
+    await expect(work).toBeFocused();
+    expect(await invitationStatus()).toBe("canceled");
+  });
+
+  test("switching Organizations clears invitation drafts and targets while cancellation is in flight", async ({
+    page,
+  }) => {
+    await openDestination(page);
+    const second = { id: randomUUID(), name: `Second ${suffix}` };
+    const firstInvitation = randomUUID();
+    const secondInvitation = randomUUID();
+    const now = new Date();
+    await db.insert(organization).values({
+      id: second.id,
+      name: second.name,
+      country: "FR",
+      slug: second.id,
+      createdAt: now,
+    });
+    const held = Promise.withResolvers<void>();
+    try {
+      await db.insert(member).values({
+        id: randomUUID(),
+        userId: owner.id,
+        organizationId: second.id,
+        role: ORGANIZATION_ROLES.OrganizationOwner,
+        createdAt: now,
+      });
+      await db.insert(invitation).values([
+        {
+          id: firstInvitation,
+          organizationId: owner.organizationId,
+          email: `first-${suffix}@example.invalid`,
+          role: ORGANIZATION_ROLES.OrganizationAdmin,
+          expiresAt: new Date(now.getTime() + 86_400_000),
+          inviterId: owner.id,
+        },
+        {
+          id: secondInvitation,
+          organizationId: second.id,
+          email: `second-${suffix}@example.invalid`,
+          role: ORGANIZATION_ROLES.OrganizationAdmin,
+          expiresAt: new Date(now.getTime() + 86_400_000),
+          inviterId: owner.id,
+        },
+      ]);
+      await page.reload();
+      await page.getByTestId("spa-organization-tab-team").click();
+      const invite = page.getByTestId("spa-open-staff-invitation");
+      const email = page.getByTestId("spa-staff-invite-email");
+      await invite.click();
+      await email.fill(`draft-${suffix}@example.invalid`);
+      await page
+        .getByTestId(`spa-manage-staff-invitation-${firstInvitation}`)
+        .click();
+      const cancel = page.getByTestId(
+        `spa-cancel-staff-invitation-${firstInvitation}`,
+      );
+      await expect(cancel).toBeVisible();
+      const started = Promise.withResolvers<void>();
+      await page.route(
+        "**/api/rpc/organizations/cancelInvitation",
+        async (route) => {
+          started.resolve();
+          await held.promise;
+          await route.continue().catch(() => {});
+        },
+      );
+      await cancel.click();
+      await page
+        .getByRole("dialog")
+        .getByTestId("confirm-dialog-execute")
+        .click();
+      await started.promise;
+      await expect(cancel).toBeDisabled();
+      await page.getByTestId("spa-organization-switcher").click();
+      await Promise.all([
+        page.waitForEvent(
+          "framenavigated",
+          (frame) => frame === page.mainFrame(),
+        ),
+        page.getByTestId(`spa-switch-organization-${second.id}`).click(),
+      ]);
+      held.resolve();
+      await expect(
+        page.getByTestId("spa-organization-saved-name"),
+      ).toHaveAttribute("data-value", second.name);
+      await expect(
+        page.getByTestId("spa-staff-invitation-management"),
+      ).toHaveCount(0);
+      await page.getByTestId("spa-organization-tab-team").click();
+      await expect(
+        page.getByTestId(`spa-staff-invitation-${secondInvitation}`),
+      ).toBeVisible();
+      await expect(
+        page.getByTestId(`spa-staff-invitation-${firstInvitation}`),
+      ).toHaveCount(0);
+      await expect(
+        page.getByTestId("spa-staff-invitation-count"),
+      ).toHaveAttribute("data-count", "1");
+      await expect(page.getByTestId("spa-notification")).toHaveCount(0);
+      await invite.click();
+      await expect(email).toHaveValue("");
+      const old = await db.query.invitation.findFirst({
+        where: eq(invitation.id, firstInvitation),
+      });
+      expect(old?.status).toBe("pending");
+    } finally {
+      held.resolve();
+      await db
+        .delete(invitation)
+        .where(
+          and(
+            eq(invitation.id, firstInvitation),
+            eq(invitation.organizationId, owner.organizationId),
+          ),
+        );
+      await db.delete(organization).where(eq(organization.id, second.id));
+    }
   });
 
   test("renders no Organization data on direct entry without membership", async ({

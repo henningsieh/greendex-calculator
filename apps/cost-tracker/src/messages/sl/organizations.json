@@ -38,6 +38,8 @@
       "sentDate": "Poslano",
       "expiryDate": "Poteče",
       "noMembers": "Še ni članov.",
+      "manageInvitation": "Upravljaj",
+      "manageInvitationTitle": "Upravljanje povabila",
       "inviteTitle": "Povabi osebje",
       "inviteDescription": "Lastniki lahko povabijo lastnike in skrbnike. Skrbniki lahko povabijo skrbnike. Dostop koordinatorja projekta ostane vezan na dodelitev in se tukaj nikoli ne dodeli.",
       "unavailable": "Osebje organizacije ni na voljo",

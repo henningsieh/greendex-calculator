@@ -150,6 +150,7 @@ function WorkArea({
   const t = useTranslations("shell");
   const organizationPanel = useOrganizationPanel();
   const isOrganization = destination === "organization";
+  const hasOrganizationAction = Boolean(organizationPanel?.selection);
   const settings = destination === "settings";
   const workspace = isWorkspaceDestination(destination) ? destination : null;
   const hasWorkspacePanel = workspace !== null && availability[workspace];
@@ -186,9 +187,9 @@ function WorkArea({
     restoreWorkspacePanel(
       root,
       workspace,
-      !isOrganization || Boolean(organizationPanel?.organizationId),
+      !isOrganization || hasOrganizationAction,
     );
-  }, [workspace, t, isOrganization, organizationPanel?.organizationId]);
+  }, [workspace, t, isOrganization, hasOrganizationAction]);
 
   return (
     <div

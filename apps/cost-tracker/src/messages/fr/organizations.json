@@ -38,6 +38,8 @@
       "sentDate": "Envoyée",
       "expiryDate": "Expire",
       "noMembers": "Aucun membre pour le moment.",
+      "manageInvitation": "Gérer",
+      "manageInvitationTitle": "Gérer l’invitation",
       "inviteTitle": "Inviter du personnel",
       "inviteDescription": "Les propriétaires peuvent inviter des propriétaires et des gestionnaires. Les gestionnaires peuvent inviter des gestionnaires. L’accès au rôle de coordinateur de projet reste lié aux affectations et n’est jamais accordé ici.",
       "unavailable": "Le personnel de l’organisation est indisponible",

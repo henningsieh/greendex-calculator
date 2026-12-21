@@ -6,25 +6,20 @@ import {
 } from "@greendex/auth/permissions";
 import { useTranslations } from "@greendex/i18n/client";
 import { useDateFormat } from "@greendex/i18n/datetime/client";
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQueries,
-} from "@tanstack/react-query";
+import { useSuspenseQueries } from "@tanstack/react-query";
 import { Button } from "@ui-sdk/react/button";
-import { LoaderCircleIcon, MailQuestionIcon, UsersRoundIcon } from "lucide-react";
-import { useState } from "react";
+import { MailQuestionIcon, PlusIcon, UsersRoundIcon } from "lucide-react";
+import { useSyncExternalStore } from "react";
 
 import { ROLE_MESSAGE_KEYS } from "@/features/organizations/components/organization-role-labels";
-import { StaffInviteAction } from "@/features/organizations/components/spa/staff-invite-action";
+import { useOrganizationPanel } from "@/features/organizations/components/spa/organization-panel-context";
+import { useOrganizationSwitchBlocked } from "@/features/organizations/organization-switch";
+import { canManageStaffInvitations } from "@/features/organizations/staff-invitation-policy";
 import {
   staffInvitationsOptions,
   staffMembersOptions,
 } from "@/features/organizations/staff-query-options";
-import { useConfirmation } from "@/features/shell/components/confirmation-provider";
-import { useNotifications } from "@/features/shell/components/notifications";
-import { orpc } from "@/lib/orpc/orpc";
-import { useApiErrorText, useApiReasonText } from "@/lib/orpc/use-api-error-text";
+import { useApiReasonText } from "@/lib/orpc/use-api-error-text";
 import { EmptyState } from "@/ui-sdk/empty-state";
 import { StatusPill } from "@/ui-sdk/status-pill";
 
@@ -62,22 +57,24 @@ export function OrganizationTeam({
   activeOrganizationId: string;
   membershipRole: string | undefined;
 }) {
-  const queryClient = useQueryClient();
   const t = useTranslations("organizations");
-  const confirm = useConfirmation();
-  const notifications = useNotifications();
-  const errorText = useApiErrorText();
-  const reasonText = useApiReasonText();
   const dateFormat = useDateFormat();
+  const reasonText = useApiReasonText();
+  const panel = useOrganizationPanel();
+  const switchBlocked = useOrganizationSwitchBlocked();
+  const hydrated = useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false,
+  );
+  const openersDisabled = !hydrated || switchBlocked || !panel;
+  const canManageInvitations = canManageStaffInvitations(membershipRole);
   const [members, pending] = useSuspenseQueries({
     queries: [
       staffMembersOptions(activeOrganizationId),
       staffInvitationsOptions(activeOrganizationId),
     ],
   });
-  const [pendingInvitationIds, setPendingInvitationIds] = useState(
-    () => new Set<string>(),
-  );
   const memberRows = members.data.members.filter(
     (entry) => entry.organizationId === activeOrganizationId,
   );
@@ -87,30 +84,6 @@ export function OrganizationTeam({
   const mismatched =
     memberRows.length !== members.data.members.length ||
     invitationRows.length !== pending.data.invitations.length;
-  const cancel = useMutation({
-    mutationFn: (invitationId: string) =>
-      orpc.organizations.cancelInvitation({
-        organizationId: activeOrganizationId,
-        invitationId,
-      }),
-    onSuccess: async () => {
-      notifications.show(t("team.invitationCancelled"));
-      await queryClient.invalidateQueries({
-        queryKey: staffInvitationsOptions(activeOrganizationId).queryKey,
-      });
-    },
-    onError: (error) => {
-      notifications.show({ type: "error", title: errorText(error) });
-    },
-    onSettled: (_data, _error, invitationId) => {
-      setPendingInvitationIds((current) => {
-        const next = new Set(current);
-        next.delete(invitationId);
-        return next;
-      });
-    },
-  });
-
   return (
     <div className="grid min-w-0 gap-8" data-testid="spa-organization-team">
       {mismatched && (
@@ -125,10 +98,27 @@ export function OrganizationTeam({
       <section className="grid gap-3" data-testid="spa-staff-members">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">{t("team.membersTitle")}</h2>
-          <StaffInviteAction
-            activeOrganizationId={activeOrganizationId}
-            membershipRole={membershipRole}
-          />
+          {membershipRole && canManageInvitations && (
+            <Button
+              type="button"
+              data-testid="spa-open-staff-invitation"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none enabled:hover:bg-primary/90 disabled:opacity-50"
+              disabled={openersDisabled}
+              onClick={(event) =>
+                panel?.open(
+                  {
+                    kind: "invite",
+                    organizationId: activeOrganizationId,
+                    membershipRole,
+                  },
+                  event.currentTarget,
+                )
+              }
+            >
+              <PlusIcon aria-hidden className="size-4" />
+              {t("team.inviteTitle")}
+            </Button>
+          )}
         </div>
         <p className="max-w-2xl text-sm text-muted-foreground">
           {t("team.membersDescription")}
@@ -189,9 +179,6 @@ export function OrganizationTeam({
             {invitationRows.length}
           </StatusPill>
         </h2>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          {t("team.pendingDescription")}
-        </p>
         {invitationRows.length === 0 ? (
           <div data-testid="spa-staff-invitations-empty">
             <EmptyState
@@ -201,88 +188,68 @@ export function OrganizationTeam({
           </div>
         ) : (
           <ul className="divide-y divide-border rounded-xl border border-border bg-card px-4">
-            {invitationRows.map((entry) => {
-              const cancelling = pendingInvitationIds.has(entry.id);
-              return (
-                <li
-                  key={entry.id}
-                  data-testid={`spa-staff-invitation-${entry.id}`}
-                  className="grid gap-3 py-4 @lg/work:grid-cols-[minmax(0,1fr)_auto_auto_auto] @lg/work:items-center"
+            {invitationRows.map((entry) => (
+              <li
+                key={entry.id}
+                data-testid={`spa-staff-invitation-${entry.id}`}
+                className="grid gap-3 py-4 @lg/work:grid-cols-[minmax(0,1fr)_auto_auto_auto] @lg/work:items-center"
+              >
+                <p
+                  className="min-w-0 font-medium wrap-anywhere"
+                  data-testid={`spa-invitation-email-${entry.id}`}
                 >
-                  <p
-                    className="min-w-0 font-medium wrap-anywhere"
-                    data-testid={`spa-invitation-email-${entry.id}`}
-                  >
-                    {entry.email}
-                  </p>
-                  {entry.role ? (
-                    <RolePills
-                      role={entry.role}
-                      label={(role) => t(ROLE_MESSAGE_KEYS[role])}
-                    />
-                  ) : (
-                    <span className="text-sm text-muted-foreground">
-                      {t("team.noRole")}
-                    </span>
-                  )}
-                  <dl className="flex flex-wrap gap-3 text-sm">
-                    <div>
-                      <dt className="font-medium">{t("team.sentDate")}</dt>
-                      <dd className="text-muted-foreground">
-                        <time dateTime={entry.createdAt}>
-                          {dateFormat.format(entry.createdAt, "date.medium")}
-                        </time>
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="font-medium">{t("team.expiryDate")}</dt>
-                      <dd className="text-muted-foreground">
-                        <time dateTime={entry.expiresAt}>
-                          {dateFormat.format(entry.expiresAt, "date.medium")}
-                        </time>
-                      </dd>
-                    </div>
-                  </dl>
+                  {entry.email}
+                </p>
+                {entry.role ? (
+                  <RolePills
+                    role={entry.role}
+                    label={(role) => t(ROLE_MESSAGE_KEYS[role])}
+                  />
+                ) : (
+                  <span className="text-sm text-muted-foreground">
+                    {t("team.noRole")}
+                  </span>
+                )}
+                <dl className="flex flex-wrap gap-3 text-sm">
+                  <div>
+                    <dt className="font-medium">{t("team.sentDate")}</dt>
+                    <dd className="text-muted-foreground">
+                      <time dateTime={entry.createdAt}>
+                        {dateFormat.format(entry.createdAt, "date.medium")}
+                      </time>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-medium">{t("team.expiryDate")}</dt>
+                    <dd className="text-muted-foreground">
+                      <time dateTime={entry.expiresAt}>
+                        {dateFormat.format(entry.expiresAt, "date.medium")}
+                      </time>
+                    </dd>
+                  </div>
+                </dl>
+                {canManageInvitations && (
                   <Button
                     type="button"
-                    data-testid={`spa-cancel-staff-invitation-${entry.id}`}
-                    disabled={cancelling}
-                    aria-busy={cancelling || undefined}
+                    data-testid={`spa-manage-staff-invitation-${entry.id}`}
+                    disabled={openersDisabled}
                     className={actionClass}
-                    onClick={async (event) => {
-                      const trigger = event.currentTarget;
-                      if (
-                        await confirm({
-                          title: t("confirmations.cancelInvitation.title"),
-                          description: t(
-                            "confirmations.cancelInvitation.description",
-                            { email: entry.email },
-                          ),
-                          confirmText: t(
-                            "confirmations.cancelInvitation.execute",
-                          ),
-                          intent: "destructive",
-                          returnFocus: trigger,
-                        })
-                      ) {
-                        setPendingInvitationIds((current) =>
-                          new Set(current).add(entry.id),
-                        );
-                        cancel.mutate(entry.id);
-                      }
-                    }}
+                    onClick={(event) =>
+                      panel?.open(
+                        {
+                          kind: "manage-invitation",
+                          organizationId: activeOrganizationId,
+                          invitationId: entry.id,
+                        },
+                        event.currentTarget,
+                      )
+                    }
                   >
-                    {cancelling && (
-                      <LoaderCircleIcon
-                        aria-hidden
-                        className="size-4 shrink-0 motion-safe:animate-spin"
-                      />
-                    )}
-                    {cancelling ? t("confirmations.pending") : t("team.cancel")}
+                    {t("team.manageInvitation")}
                   </Button>
-                </li>
-              );
-            })}
+                )}
+              </li>
+            ))}
           </ul>
         )}
       </section>

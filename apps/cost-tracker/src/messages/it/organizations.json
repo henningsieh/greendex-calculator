@@ -38,6 +38,8 @@
       "sentDate": "Inviato",
       "expiryDate": "Scade",
       "noMembers": "Nessun membro al momento.",
+      "manageInvitation": "Gestisci",
+      "manageInvitationTitle": "Gestisci invito",
       "inviteTitle": "Invita personale",
       "inviteDescription": "I responsabili possono invitare altri responsabili e amministratori. Gli amministratori possono invitare altri amministratori. L’accesso come referente di progetto dipende dalle assegnazioni e non viene mai concesso qui.",
       "unavailable": "Il personale dell’organizzazione non è disponibile",
