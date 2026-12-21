@@ -12,11 +12,12 @@ import { ORPCError } from "@orpc/server";
 import { and, asc, desc, eq, gt } from "drizzle-orm";
 import { z } from "zod";
 
-import { requireCostTrackerRole } from "@/features/organizations/roles";
 import {
-  canManageStaffInvitations,
-  staffInvitationGrantRoles,
-} from "@/features/organizations/staff-invitation-policy";
+  requireActiveOrganization,
+  requireOrganizationManager,
+} from "@/features/organizations/procedures/organization-management-access";
+import { requireCostTrackerRole } from "@/features/organizations/roles";
+import { staffInvitationGrantRoles } from "@/features/organizations/staff-invitation-policy";
 import {
   AcceptOrganizationInvitationInputSchema,
   CancelOrganizationInvitationInputSchema,
@@ -59,38 +60,6 @@ const InviteResultSchema = z.object({
 });
 
 type ProcedureErrors = Parameters<Parameters<typeof authorized.use>[0]>[0];
-
-function requireActiveOrganization(
-  activeOrganizationId: string | null | undefined,
-  errors: ProcedureErrors["errors"],
-): string {
-  if (!activeOrganizationId) {
-    throw createSituationErrors(errors).selectOrganization();
-  }
-  return activeOrganizationId;
-}
-
-async function requireOrganizationManager(
-  userId: string,
-  organizationId: string,
-  errors: ProcedureErrors["errors"],
-): Promise<string> {
-  const [membership] = await db
-    .select({ role: member.role })
-    .from(member)
-    .where(
-      and(eq(member.organizationId, organizationId), eq(member.userId, userId)),
-    )
-    .limit(1);
-
-  if (!membership) {
-    throw createSituationErrors(errors).notMember();
-  }
-
-  if (canManageStaffInvitations(membership.role)) return membership.role;
-
-  throw createSituationErrors(errors).organizationManagementRequired();
-}
 
 export const organizationPageAccess = authorized.handler(
   async ({ context, errors }) => {

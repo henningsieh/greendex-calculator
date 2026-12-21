@@ -1,7 +1,9 @@
+import { OrganizationRoleSchema } from "@greendex/auth/organization-roles";
 import { isValidOrganizationRole } from "@greendex/auth/permissions";
 import {
   IDENTIFIER_MAX_LENGTH,
   invitation,
+  member,
   organization,
 } from "@greendex/database/schema";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
@@ -21,6 +23,21 @@ export const OrganizationIdSchema = createSelectSchema(organization)
 
 export const OrganizationScopeInputSchema = z.object({
   organizationId: OrganizationIdSchema,
+});
+
+export const MembershipTargetSchema = OrganizationScopeInputSchema.extend({
+  // Better Auth interprets IDs containing @ as email addresses on removal.
+  membershipId: createSelectSchema(member)
+    .shape.id.min(1)
+    .max(IDENTIFIER_MAX_LENGTH)
+    .refine((id) => !id.includes("@")),
+});
+
+export const UpdateMemberRolesInputSchema = MembershipTargetSchema.extend({
+  roles: z
+    .array(OrganizationRoleSchema)
+    .min(1)
+    .max(OrganizationRoleSchema.options.length),
 });
 
 export const OptionalEmptyInputSchema = z.object({}).optional();

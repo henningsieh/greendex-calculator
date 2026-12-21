@@ -45,6 +45,10 @@ import {
   listOrganizationOptions,
   listMyOrganizations,
 } from "@/features/organizations/procedures/discovery";
+import {
+  removeMembership,
+  updateMemberRoles,
+} from "@/features/organizations/procedures/manage-memberships";
 import { listMemberships as listOrganizationMemberships } from "@/features/organizations/procedures/memberships";
 import {
   getSettings,
@@ -140,6 +144,8 @@ export const router = {
     listMine: listMyOrganizations,
     listMemberships: listOrganizationMemberships,
     listMembers: listOrganizationMembers,
+    updateMemberRoles,
+    removeMembership,
     listPendingInvitations: listOrganizationInvitations,
     inviteMember: inviteOrganizationMember,
     acceptInvitation: acceptOrganizationInvitation,
