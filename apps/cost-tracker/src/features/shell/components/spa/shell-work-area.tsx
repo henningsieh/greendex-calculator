@@ -21,6 +21,7 @@ import {
   type PanelLabelKeys,
 } from "@/features/shell/components/panel-controls";
 import { SidePanel } from "@/features/shell/components/side-panel";
+import { WorkspacePlaceholderAvailability } from "@/features/shell/components/spa/workspace-placeholder";
 import { readBrowserPreference } from "@/lib/ui-preferences/browser";
 import {
   shellPanelPreference,
@@ -63,13 +64,13 @@ export function ShellWorkArea(props: WorkAreaProps) {
     null,
   );
   const contents = (
-    <>
+    <WorkspacePlaceholderAvailability value={props.availability}>
       {id && <ProjectName id={id} onName={setSelection} />}
       <WorkArea
         {...props}
         projectName={selection?.id === id ? selection.name : undefined}
       />
-    </>
+    </WorkspacePlaceholderAvailability>
   );
   return destination === "organization" ? (
     <OrganizationPanelProvider>{contents}</OrganizationPanelProvider>
@@ -140,6 +141,12 @@ function workspacePanelLabel(
   }
 }
 
+function keepsBareWorkspaceSlots(workspace: WorkspaceDestination | null) {
+  // The placeholders render nothing when unavailable, but Next must still
+  // visit their route segments to validate the navigation.
+  return workspace === null || workspace === "claims" || workspace === "partners";
+}
+
 function WorkArea({
   children,
   context,
@@ -157,6 +164,7 @@ function WorkArea({
   const settings = destination === "settings";
   const workspace = isWorkspaceDestination(destination) ? destination : null;
   const hasWorkspacePanel = workspace !== null && availability[workspace];
+  const keepBareSlots = keepsBareWorkspaceSlots(workspace);
   const areaRef = useRef<HTMLDivElement>(null);
   const isProject = workspace === "projects";
   const label = workspacePanelLabel(t, workspace, workspaceTitle, projectName);
@@ -202,7 +210,7 @@ function WorkArea({
       style={{ "--panel-width": `${initial.width}px` } as React.CSSProperties}
       className="relative flex min-w-0 flex-1 overflow-clip"
     >
-      {workspace && !hasWorkspacePanel ? null : context}
+      {hasWorkspacePanel || keepBareSlots ? context : null}
       <main
         data-shell-region="work"
         tabIndex={-1}
@@ -219,7 +227,7 @@ function WorkArea({
         <SidePanel scope="workspace" label={label} controls={controls}>
           {panel}
         </SidePanel>
-      ) : workspace === null ? (
+      ) : keepBareSlots ? (
         panel
       ) : null}
     </div>

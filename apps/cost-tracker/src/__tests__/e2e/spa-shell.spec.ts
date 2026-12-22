@@ -11,6 +11,7 @@ import { eq, inArray } from "drizzle-orm";
 import { THEMES } from "@/lib/themes";
 
 import { expect, registerPrivateValues, test } from "./fixtures/artifact-privacy";
+import { trackNextDevValidation } from "./fixtures/next-dev-validation";
 
 /**
  * The shell above every `/app` page.
@@ -1237,11 +1238,13 @@ test.describe("an Organization that hosts nothing", () => {
       page.locator('[data-shell-region="destinations"]'),
     ).toBeVisible();
     await expect(page.getByTestId("destination-claims")).toHaveCount(0);
-    await page.goto("/en-GB/app/claims");
-    await expect(
-      page.locator('[data-shell-region="context"]:visible'),
-    ).toHaveCount(0);
+    const claims = new URL("/en-GB/app/claims", page.url());
+    const verifyDevValidation = await trackNextDevValidation(claims);
+    await page.goto(claims.href);
+    await expect(page.locator('[data-shell-region="context"]')).toHaveCount(0);
+    await expect(page.getByTestId("workspace-placeholder-claims")).toHaveCount(0);
     await expect(page.getByTestId("shell-panel-open")).toHaveCount(0);
+    await verifyDevValidation?.();
   });
 });
 
