@@ -19,6 +19,7 @@ import { CheckIcon } from "lucide-react";
 import { useState, type SyntheticEvent } from "react";
 
 import { ROLE_MESSAGE_KEYS } from "@/features/organizations/components/organization-role-labels";
+import { useOrganizationWriteFeedback } from "@/features/organizations/components/spa/use-organization-write-feedback";
 import { membershipActions } from "@/features/organizations/membership-actions";
 import {
   isOrganizationSwitchBlocked,
@@ -35,7 +36,6 @@ import { useConfirmation } from "@/features/shell/components/confirmation-provid
 import { useNotifications } from "@/features/shell/components/notifications";
 import { useRouter } from "@/lib/i18n/routing";
 import { orpcQuery } from "@/lib/orpc/orpc";
-import { useApiErrorText } from "@/lib/orpc/use-api-error-text";
 
 const owner = ORGANIZATION_ROLES.OrganizationOwner;
 const actionClass =
@@ -48,6 +48,7 @@ export function MembershipManagement({
   isCurrent,
   isScopeMounted,
   onComplete,
+  onActorChange,
 }: {
   organizationId: string;
   membershipId: string;
@@ -55,13 +56,14 @@ export function MembershipManagement({
   isCurrent: () => boolean;
   isScopeMounted: () => boolean;
   onComplete: (removed: boolean) => void;
+  onActorChange: () => void;
 }) {
   const t = useTranslations("organizations");
   const queryClient = useQueryClient();
   const router = useRouter();
   const confirm = useConfirmation();
   const notifications = useNotifications();
-  const errorText = useApiErrorText();
+  const feedback = useOrganizationWriteFeedback(isCurrent);
   const switchBlocked = useOrganizationSwitchBlocked();
   const options = staffMembersOptions(organizationId);
   const { data, isRefetchError, fetchStatus } = useSuspenseQuery(options);
@@ -89,41 +91,35 @@ export function MembershipManagement({
     roles.length !== targetRoles.length ||
     roles.some((role) => !targetRoles.includes(role));
 
-  function canPresentResult() {
-    return isCurrent() && !isOrganizationSwitchBlocked(queryClient);
-  }
-
   async function complete(
     removed: boolean,
     affectsActor: boolean,
     stillManager: boolean,
   ) {
     if (affectsActor && !stillManager && isScopeMounted()) {
-      if (await waitForOrganizationSwitch(queryClient)) reloadOrganizationPage();
+      if ((await waitForOrganizationSwitch(queryClient)) && isScopeMounted())
+        reloadOrganizationPage();
       return;
     }
     const refreshed = await refreshOrganizationFacts(
       queryClient,
       options.queryKey,
       () => {
-        if (canPresentResult())
+        if (feedback.canPresentResult())
           notifications.show(
             t(removed ? "membership.removed" : "membership.saved"),
           );
+        if (affectsActor && isScopeMounted()) onActorChange();
       },
     );
-    if (refreshed && canPresentResult()) onComplete(removed);
+    if (!affectsActor && refreshed && feedback.canPresentResult())
+      onComplete(removed);
     if (
       affectsActor &&
       isScopeMounted() &&
       !isOrganizationSwitchBlocked(queryClient)
     )
       router.refresh();
-  }
-
-  function showFailure(error: unknown) {
-    if (canPresentResult())
-      notifications.show({ type: "error", title: errorText(error) });
   }
 
   const save = useMutation(
@@ -135,21 +131,21 @@ export function MembershipManagement({
           affectsActor,
           membershipActions(roles.join(","), "").canUpdate,
         ),
-      onError: showFailure,
+      onError: feedback.onError,
     }),
   );
   const remove = useMutation(
     orpcQuery.organizations.removeMembership.mutationOptions({
       mutationKey,
       onSuccess: ({ affectsActor }) => complete(true, affectsActor, false),
-      onError: showFailure,
+      onError: feedback.onError,
     }),
   );
 
   function canSubmit() {
     return (
       !disabled &&
-      canPresentResult() &&
+      feedback.canPresentResult() &&
       organizationFactsAreCurrent(queryClient, options.queryKey) &&
       !queryClient.isMutating({ mutationKey, exact: true }) &&
       queryClient

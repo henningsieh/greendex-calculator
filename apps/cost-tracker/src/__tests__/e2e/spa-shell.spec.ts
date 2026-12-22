@@ -1052,6 +1052,7 @@ test.describe("an Organization that hosts nothing", () => {
     const avatar = page.getByTestId("spa-account-trigger");
     const settings = page.getByTestId("spa-account-settings");
     await expectUserData(avatar, "SS");
+    await expect(avatar).toBeEnabled();
     await avatar.press("Enter");
     await expect(settings).toBeFocused();
     await expectUserData(

@@ -1,4 +1,6 @@
 import "server-only";
+import { getLocale } from "@greendex/i18n/server";
+
 import { OrganizationRestricted } from "@/features/organizations/components/spa/organization-restricted";
 import { OrganizationWorkspace } from "@/features/organizations/components/spa/organization-workspace";
 import { resolveStaffOrganizationContext } from "@/features/organizations/staff-eligibility";
@@ -7,6 +9,7 @@ import {
   staffInvitationsOptions,
   staffMembersOptions,
 } from "@/features/organizations/staff-query-options";
+import { redirect } from "@/lib/i18n/routing";
 import { orpc, orpcQuery } from "@/lib/orpc/orpc";
 import { getSession, hasOrganizationMembership } from "@/lib/session";
 import {
@@ -15,10 +18,14 @@ import {
   swallowPrefetchError,
 } from "@/lib/tanstack-react-query/hydration";
 
+async function redirectToOrganizationRecovery() {
+  // The protected Projects entry runs the existing onboarding and recovery gate.
+  return redirect({ href: "/projects", locale: await getLocale() });
+}
+
 export async function OrganizationDestination() {
-  // Keep direct entry consistent with the legacy route: Organization recovery
-  // owns the no-Membership state, so this destination renders no scoped data.
-  if (!(await hasOrganizationMembership())) return null;
+  if (!(await hasOrganizationMembership()))
+    return redirectToOrganizationRecovery();
 
   const [session, memberships] = await Promise.all([
     getSession(),
@@ -28,12 +35,12 @@ export async function OrganizationDestination() {
     memberships,
     activeOrganizationId: session?.session.activeOrganizationId ?? null,
   });
-  if (context.status !== "ready") return null;
+  if (context.status !== "ready") return redirectToOrganizationRecovery();
 
   const active = memberships.find(
     ({ id }) => id === context.activeOrganizationId,
   );
-  if (!active) return null;
+  if (!active) return redirectToOrganizationRecovery();
   // Match the legacy Organization pages, which only serve Owners and Admins.
   if (!canManageStaffInvitations(active.role)) {
     return (

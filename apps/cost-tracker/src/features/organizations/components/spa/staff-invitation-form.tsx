@@ -22,9 +22,10 @@ import { ChevronDownIcon, LoaderCircleIcon } from "lucide-react";
 import { useState, type SyntheticEvent } from "react";
 
 import { ROLE_MESSAGE_KEYS } from "@/features/organizations/components/organization-role-labels";
+import { useOrganizationWriteFeedback } from "@/features/organizations/components/spa/use-organization-write-feedback";
 import {
-  isOrganizationSwitchBlocked,
   useOrganizationSwitchBlocked,
+  waitForOrganizationSwitch,
 } from "@/features/organizations/organization-switch";
 import {
   organizationFactsAreCurrent,
@@ -38,7 +39,7 @@ import {
 import type { StaffRole } from "@/features/organizations/types";
 import { useNotifications } from "@/features/shell/components/notifications";
 import { orpcQuery } from "@/lib/orpc/orpc";
-import { useApiErrorText, useApiReasonText } from "@/lib/orpc/use-api-error-text";
+import { useApiReasonText } from "@/lib/orpc/use-api-error-text";
 
 import motion from "@/ui-sdk/motion.module.css";
 
@@ -63,7 +64,7 @@ export function StaffInvitationForm({
   const queryClient = useQueryClient();
   const t = useTranslations("organizations");
   const notifications = useNotifications();
-  const errorText = useApiErrorText();
+  const feedback = useOrganizationWriteFeedback(isCurrent);
   const reasonText = useApiReasonText();
   const switchBlocked = useOrganizationSwitchBlocked();
   const [email, setEmail] = useState("");
@@ -81,35 +82,48 @@ export function StaffInvitationForm({
   const invite = useMutation(
     orpcQuery.organizations.inviteMember.mutationOptions({
       mutationKey,
-      onSuccess: async (result) => {
+      onSuccess: async (result, submitted) => {
+        if (result.organizationId === undefined) {
+          if (
+            (await waitForOrganizationSwitch(queryClient)) &&
+            feedback.canPresentResult()
+          ) {
+            clearSubmittedEmail(submitted.email);
+            feedback.recoverUnverifiedResult();
+          }
+          return;
+        }
         if (result.organizationId !== organizationId) {
-          showFailure(reasonText("ORGANIZATION_CHANGED"));
+          await feedback.showError(reasonText("ORGANIZATION_CHANGED"));
           return;
         }
         const refreshed = await refreshOrganizationFacts(
           queryClient,
           options.queryKey,
           () => {
-            if (canPresentResult())
+            if (feedback.canPresentResult()) {
+              clearSubmittedEmail(submitted.email);
               notifications.show(
                 t("team.invitationSent", { email: result.email }),
               );
+            }
           },
         );
-        if (refreshed && canPresentResult()) onComplete();
+        if (refreshed && feedback.canPresentResult()) onComplete();
       },
-      onError: (error) => showFailure(errorText(error)),
+      onError: feedback.onError,
     }),
   );
   const busy = useIsMutating({ mutationKey, exact: true }) > 0;
-  const disabled = switchBlocked || busy || !isSuccess || fetchStatus !== "idle";
+  const disabled =
+    switchBlocked ||
+    feedback.recovering ||
+    busy ||
+    !isSuccess ||
+    fetchStatus !== "idle";
 
-  function canPresentResult() {
-    return isCurrent() && !isOrganizationSwitchBlocked(queryClient);
-  }
-
-  function showFailure(title: string) {
-    if (canPresentResult()) notifications.show({ type: "error", title });
+  function clearSubmittedEmail(submittedEmail: string) {
+    setEmail((draft) => (draft.trim() === submittedEmail ? "" : draft));
   }
 
   function sendInvite(event: SyntheticEvent<HTMLFormElement>) {
@@ -118,7 +132,8 @@ export function StaffInvitationForm({
     if (
       normalizedEmail &&
       availableRoles.includes(role) &&
-      canPresentResult() &&
+      !feedback.recovering &&
+      feedback.canPresentResult() &&
       organizationFactsAreCurrent(queryClient, options.queryKey) &&
       !queryClient.isMutating({ mutationKey, exact: true })
     ) {

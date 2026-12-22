@@ -22,6 +22,8 @@ const mocks = vi.hoisted(() => ({
   removeMembership: vi.fn(),
   inviteMember: vi.fn(),
   notify: vi.fn(),
+  reload: vi.fn(),
+  member2Role: "",
   invitationSent: false,
   invitationRefreshFails: false,
   memberRefreshFails: false,
@@ -37,6 +39,13 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/features/shell/components/notifications", () => ({
   useNotifications: () => ({ show: mocks.notify }),
 }));
+vi.mock(
+  import("@/features/organizations/organization-switch"),
+  async (original) => ({
+    ...(await original()),
+    reloadOrganizationPage: mocks.reload,
+  }),
+);
 vi.mock("@/lib/i18n/routing", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
@@ -73,7 +82,7 @@ vi.mock("@/lib/orpc/orpc", () => ({
                     userId: "hybrid-1",
                     name: "Hybrid Admin",
                     email: "hybrid@example.org",
-                    role: `${ORGANIZATION_ROLES.OrganizationAdmin},${ORGANIZATION_ROLES.Participant}`,
+                    role: mocks.member2Role,
                     createdAt: "2026-01-02T00:00:00.000Z",
                   },
                 ].filter(({ id }) => id !== "member-2" || !mocks.memberRemoved),
@@ -213,6 +222,7 @@ beforeEach(() => {
   mocks.invitationRefreshFails = false;
   mocks.memberRefreshFails = false;
   mocks.memberRemoved = false;
+  mocks.member2Role = `${ORGANIZATION_ROLES.OrganizationAdmin},${ORGANIZATION_ROLES.Participant}`;
   mocks.removeMembership.mockImplementation(async () => {
     mocks.memberRemoved = true;
     return { success: true, affectsActor: false };
@@ -562,35 +572,39 @@ it("hides rows without an Organization id from an older server", async () => {
 });
 
 it.each([undefined, "org-b"])(
-  "does not report success when the invitation response echoes %s",
-  async (echo) => {
+  "does not accept an invitation response with Organization ID %s",
+  async (organizationId) => {
     mocks.inviteMember.mockResolvedValueOnce({
       invitationId: "invitation-2",
       email: "new@example.org",
-      role: ORGANIZATION_ROLES.OrganizationOwner,
-      ...(echo === undefined ? {} : { organizationId: echo }),
+      role: ORGANIZATION_ROLES.OrganizationAdmin,
+      ...(organizationId === undefined ? {} : { organizationId }),
     });
     const user = userEvent.setup();
     renderTeam();
 
     await user.click(await screen.findByTestId("spa-open-staff-invitation"));
-    await user.type(
-      screen.getByTestId("spa-staff-invite-email"),
-      "new@example.org",
-    );
-    await user.click(screen.getByTestId("spa-staff-invite-role"));
-    await user.click(await screen.findByTestId("spa-staff-invite-role-owner"));
-    await user.click(screen.getByTestId("spa-send-staff-invitation"));
+    const input = screen.getByTestId("spa-staff-invite-email");
+    await user.type(input, "new@example.org");
+    const submit = screen.getByTestId("spa-send-staff-invitation");
+    await user.click(submit);
 
-    await waitFor(() =>
-      expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ type: "error" }),
-      ),
-    );
-    expect(screen.getByTestId("spa-staff-invite")).toBeVisible();
-    expect(screen.getByTestId("spa-staff-invite-email")).toHaveValue(
-      "new@example.org",
-    );
+    if (organizationId === undefined) {
+      await waitFor(() => expect(mocks.reload).toHaveBeenCalledOnce());
+      expect(mocks.notify).not.toHaveBeenCalled();
+      expect(input).toHaveValue("");
+      expect(submit).toBeDisabled();
+      await user.click(submit);
+      expect(mocks.inviteMember).toHaveBeenCalledOnce();
+    } else {
+      await waitFor(() =>
+        expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({ type: "error" }),
+        ),
+      );
+      expect(mocks.reload).not.toHaveBeenCalled();
+      expect(input).toHaveValue("new@example.org");
+    }
   },
 );
 
@@ -690,10 +704,20 @@ it.each(["invite", "cancel"] as const)(
     ).toBeDisabled();
     expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(expect.any(String));
     if (action === "invite") {
-      expect(screen.getByTestId("spa-staff-invite-email")).toHaveValue(
-        "new@example.org",
-      );
-      expect(screen.getByTestId("spa-send-staff-invitation")).toBeDisabled();
+      const input = screen.getByTestId("spa-staff-invite-email");
+      const submit = screen.getByTestId("spa-send-staff-invitation");
+      expect(input).toHaveValue("");
+      expect(submit).toBeDisabled();
+      mocks.invitationRefreshFails = false;
+      await act(async () => {
+        await client.refetchQueries({
+          queryKey: ["spa-organizations", "listPendingInvitations"],
+        });
+      });
+      await waitFor(() => expect(input).toBeEnabled());
+      expect(submit).toBeDisabled();
+      await user.click(submit);
+      expect(mocks.inviteMember).toHaveBeenCalledOnce();
     } else {
       expect(
         screen.getByTestId("spa-cancel-staff-invitation-invitation-1"),
@@ -736,7 +760,7 @@ it("acknowledges an invitation and blocks stale actions until a paused refresh r
       expect(opener).toBeDisabled();
     });
     expect(count).toHaveAttribute("data-count", "1");
-    expect(screen.getByTestId("spa-staff-invite-email")).toBeVisible();
+    expect(screen.getByTestId("spa-staff-invite-email")).toHaveValue("");
     expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(expect.any(String));
     expect(
       screen.getByTestId("spa-manage-staff-invitation-invitation-1"),
@@ -750,7 +774,11 @@ it("acknowledges an invitation and blocks stale actions until a paused refresh r
   await waitFor(() => {
     expect(count).toHaveAttribute("data-count", "2");
     expect(opener).toBeEnabled();
+    expect(screen.getByTestId("spa-staff-invite-email")).toBeEnabled();
   });
+  expect(send).toBeDisabled();
+  await user.click(send);
+  expect(mocks.inviteMember).toHaveBeenCalledOnce();
 });
 
 it("acknowledges removal even when the roster cannot refresh", async () => {
@@ -805,4 +833,109 @@ it("refreshes a confirmed Membership removal if switching fails", async () => {
       screen.queryByTestId("spa-staff-member-member-2"),
     ).not.toBeInTheDocument(),
   );
+});
+
+it.each([
+  ["invite", false],
+  ["cancel", false],
+  ["remove", false],
+  ["invite", true],
+] as const)(
+  "defers %s rejection through a failed switch and suppresses a stale selection: %s",
+  async (action, replaceSelection) => {
+    const user = userEvent.setup();
+    const { client } = renderTeam();
+    const write = Promise.withResolvers<never>();
+    const inviteOpener = await screen.findByTestId("spa-open-staff-invitation");
+    const memberOpener = screen.getByTestId("spa-manage-member-member-2");
+    const writeCall = {
+      invite: mocks.inviteMember,
+      cancel: mocks.cancelInvitation,
+      remove: mocks.removeMembership,
+    }[action];
+    writeCall.mockReturnValueOnce(write.promise);
+    if (action === "invite") {
+      await user.click(inviteOpener);
+      await user.type(
+        screen.getByTestId("spa-staff-invite-email"),
+        "retry@example.org",
+      );
+      await user.click(screen.getByTestId("spa-send-staff-invitation"));
+    } else {
+      await user.click(
+        action === "cancel"
+          ? screen.getByTestId("spa-manage-staff-invitation-invitation-1")
+          : memberOpener,
+      );
+      await user.click(
+        screen.getByTestId(
+          action === "cancel"
+            ? "spa-cancel-staff-invitation-invitation-1"
+            : "spa-remove-membership",
+        ),
+      );
+      await user.click(await screen.findByTestId("confirm-dialog-execute"));
+    }
+    expect(writeCall).toHaveBeenCalledOnce();
+    if (replaceSelection) await user.click(memberOpener);
+
+    const switchGate = Promise.withResolvers<never>();
+    const switching = client
+      .getMutationCache()
+      .build(client, {
+        mutationKey: organizationSwitchKey,
+        mutationFn: () => switchGate.promise,
+      })
+      .execute(undefined)
+      .catch(() => {});
+    await act(async () => write.reject(new Error("Write rejected")));
+    expect(mocks.notify).not.toHaveBeenCalled();
+    await act(async () => {
+      switchGate.reject(new Error("Switch failed"));
+      await switching;
+    });
+    await waitFor(() => expect(client.isMutating()).toBe(0));
+    if (replaceSelection) {
+      expect(mocks.notify).not.toHaveBeenCalled();
+      expect(screen.getByTestId("spa-membership-management")).toBeVisible();
+    } else {
+      expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ type: "error" }),
+      );
+    }
+  },
+);
+
+it("closes the self-demotion editor even if the roster refresh fails", async () => {
+  mocks.member2Role = ORGANIZATION_ROLES.OrganizationOwner;
+  mocks.updateMemberRoles.mockResolvedValueOnce({
+    success: true,
+    affectsActor: true,
+  });
+  const user = userEvent.setup();
+  const { client } = renderTeam();
+  await user.click(await screen.findByTestId("spa-manage-member-member-1"));
+  await user.click(screen.getByTestId("spa-member-role-admin"));
+  await user.click(screen.getByTestId("spa-member-role-owner"));
+  mocks.memberRefreshFails = true;
+  await user.click(screen.getByTestId("spa-save-member-roles"));
+
+  await waitFor(() => {
+    expect(
+      client.getQueryState(["spa-organizations", "listMembers"])?.status,
+    ).toBe("error");
+    expect(
+      screen.queryByTestId("spa-membership-management"),
+    ).not.toBeInTheDocument();
+  });
+  expect(mocks.updateMemberRoles.mock.calls.map(([input]) => input)).toEqual([
+    {
+      organizationId: "org-a",
+      membershipId: "member-1",
+      expectedRoles: [ORGANIZATION_ROLES.OrganizationOwner],
+      roles: [ORGANIZATION_ROLES.OrganizationAdmin],
+    },
+  ]);
+  expect(screen.getByTestId("spa-manage-member-member-1")).toBeDisabled();
+  expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(expect.any(String));
 });

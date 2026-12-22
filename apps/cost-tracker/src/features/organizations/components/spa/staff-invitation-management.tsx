@@ -10,10 +10,8 @@ import {
 import { Button } from "@ui-sdk/react/button";
 import { LoaderCircleIcon } from "lucide-react";
 
-import {
-  isOrganizationSwitchBlocked,
-  useOrganizationSwitchBlocked,
-} from "@/features/organizations/organization-switch";
+import { useOrganizationWriteFeedback } from "@/features/organizations/components/spa/use-organization-write-feedback";
+import { useOrganizationSwitchBlocked } from "@/features/organizations/organization-switch";
 import {
   organizationFactsAreCurrent,
   refreshOrganizationFacts,
@@ -25,7 +23,7 @@ import {
 import { useConfirmation } from "@/features/shell/components/confirmation-provider";
 import { useNotifications } from "@/features/shell/components/notifications";
 import { orpcQuery } from "@/lib/orpc/orpc";
-import { useApiErrorText, useApiReasonText } from "@/lib/orpc/use-api-error-text";
+import { useApiReasonText } from "@/lib/orpc/use-api-error-text";
 
 export function StaffInvitationManagement({
   organizationId,
@@ -42,7 +40,7 @@ export function StaffInvitationManagement({
   const queryClient = useQueryClient();
   const confirm = useConfirmation();
   const notifications = useNotifications();
-  const errorText = useApiErrorText();
+  const feedback = useOrganizationWriteFeedback(isCurrent);
   const reasonText = useApiReasonText();
   const switchBlocked = useOrganizationSwitchBlocked();
   const options = staffInvitationsOptions(organizationId);
@@ -57,23 +55,16 @@ export function StaffInvitationManagement({
           queryClient,
           options.queryKey,
           () => {
-            if (canPresentResult())
+            if (feedback.canPresentResult())
               notifications.show(t("team.invitationCancelled"));
           },
         );
-        if (refreshed && canPresentResult()) onComplete();
+        if (refreshed && feedback.canPresentResult()) onComplete();
       },
-      onError: (error) => {
-        if (canPresentResult())
-          notifications.show({ type: "error", title: errorText(error) });
-      },
+      onError: feedback.onError,
     }),
   );
   const busy = useIsMutating({ mutationKey, exact: true }) > 0;
-
-  function canPresentResult() {
-    return isCurrent() && !isOrganizationSwitchBlocked(queryClient);
-  }
 
   function isSelectedInvitation(entry: { id: string; organizationId: string }) {
     return entry.id === invitationId && entry.organizationId === organizationId;
@@ -88,7 +79,7 @@ export function StaffInvitationManagement({
         intent: "destructive",
         returnFocus: trigger,
       })) &&
-      canPresentResult() &&
+      feedback.canPresentResult() &&
       organizationFactsAreCurrent(queryClient, options.queryKey) &&
       !queryClient.isMutating({ mutationKey, exact: true }) &&
       queryClient

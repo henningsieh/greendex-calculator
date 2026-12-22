@@ -19,6 +19,10 @@ const workspace = vi.hoisted(() => ({
 }));
 
 vi.mock("server-only", () => ({}));
+vi.mock(import("@greendex/i18n/server"), async (original) => ({
+  ...(await original()),
+  getLocale: async () => "de",
+}));
 vi.mock("@/lib/session", () => ({
   hasOrganizationMembership: mocks.hasOrganizationMembership,
   getSession: mocks.getSession,
@@ -100,13 +104,35 @@ function prepareReadyContext() {
   ]);
 }
 
-it("leaves Organization recovery in place without an active Membership", async () => {
-  mocks.hasOrganizationMembership.mockResolvedValue(false);
+it.each([null, "revoked-org"])(
+  "redirects direct entry with active Organization %s but no active Membership to recovery",
+  async (activeOrganizationId) => {
+    mocks.getSession.mockResolvedValue({ session: { activeOrganizationId } });
+    mocks.hasOrganizationMembership.mockResolvedValue(false);
 
-  await expect(OrganizationDestination()).resolves.toBeNull();
+    await expect(OrganizationDestination()).rejects.toMatchObject({
+      digest: expect.stringContaining(";/de/projects;"),
+    });
+    expect(mocks.listMemberships).not.toHaveBeenCalled();
+    expect(mocks.queryInputs).not.toHaveBeenCalled();
+  },
+);
 
-  expect(mocks.listMemberships).not.toHaveBeenCalled();
-});
+it.each([
+  { memberships: [] },
+  { memberships: [{ id: "org-b", name: "Beta", role: "owner" }] },
+])(
+  "redirects to recovery when the Membership list no longer includes the active Organization: $memberships",
+  async ({ memberships }) => {
+    prepareReadyContext();
+    mocks.listMemberships.mockResolvedValue(memberships);
+
+    await expect(OrganizationDestination()).rejects.toMatchObject({
+      digest: expect.stringContaining(";/de/projects;"),
+    });
+    expect(mocks.queryInputs).not.toHaveBeenCalled();
+  },
+);
 
 it.each([ORGANIZATION_ROLES.ProjectCoordinator, ORGANIZATION_ROLES.Participant])(
   "shows the restricted Organization notice for %s",

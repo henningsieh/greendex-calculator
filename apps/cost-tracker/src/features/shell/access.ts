@@ -6,7 +6,7 @@ import { getProjectAvailableScopesQueryOptions } from "@/features/projects/list-
 import type { DestinationAvailability } from "@/features/shell/types";
 import { orpc } from "@/lib/orpc/orpc";
 import { rethrowRenderControlFlow } from "@/lib/orpc/render-errors";
-import { getSession } from "@/lib/session";
+import { hasOrganizationMembership } from "@/lib/session";
 
 const NO_DESTINATIONS: DestinationAvailability = {
   dashboard: false,
@@ -28,8 +28,7 @@ const NO_DESTINATIONS: DestinationAvailability = {
 export async function resolveDestinationAvailability(
   queryClient: QueryClient,
 ): Promise<DestinationAvailability> {
-  const session = await getSession();
-  if (!session?.session.activeOrganizationId) return NO_DESTINATIONS;
+  if (!(await hasOrganizationMembership())) return NO_DESTINATIONS;
 
   const [scopes, reviewAccess, partners] = await Promise.all([
     guard(() => queryClient.query(getProjectAvailableScopesQueryOptions()), {

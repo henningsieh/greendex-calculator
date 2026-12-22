@@ -965,13 +965,14 @@ test.describe.serial("SPA Organization destination", () => {
     }
   });
 
-  test("renders no Organization data on direct entry without membership", async ({
+  test("opens recovery without exposing Organization data on direct entry without membership", async ({
     page,
   }) => {
     await signIn(page, withoutMembership.email, withoutMembership.password);
     await page.goto("/en-GB/app/organization");
 
-    await expect(page.locator('[data-shell-region="work"]')).toBeVisible();
+    await expect(page).toHaveURL(/\/en-GB\/projects\/?$/);
+    await expect(page.getByTestId("no-organization-access")).toBeVisible();
     await expect(page.getByTestId("spa-organization")).toHaveCount(0);
     await expect(page.getByTestId("spa-organization-settings")).toHaveCount(0);
     await expect(page.getByTestId("spa-edit-organization")).toHaveCount(0);

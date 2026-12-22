@@ -22,6 +22,7 @@ type OrganizationPanelContext = {
   selection: OrganizationPanelSelection | null;
   open: (selection: OrganizationPanelSelection, opener: HTMLElement) => void;
   close: (options?: { restoreToWork?: boolean }) => void;
+  clearActorSelection: (organizationId: string) => void;
   isCurrent: (selection: OrganizationPanelSelection) => boolean;
   isScopeMounted: () => boolean;
 };
@@ -36,6 +37,7 @@ export function OrganizationPanelProvider({ children }: { children: ReactNode })
   const scopeMounted = useRef(false);
   const origin = useRef<HTMLElement | null>(null);
   const work = useRef<HTMLElement | null>(null);
+  const focusRestore = useRef(0);
 
   useLayoutEffect(() => {
     scopeMounted.current = true;
@@ -46,6 +48,7 @@ export function OrganizationPanelProvider({ children }: { children: ReactNode })
   }, []);
 
   function open(next: OrganizationPanelSelection, opener: HTMLElement) {
+    focusRestore.current++;
     if (origin.current !== opener) {
       origin.current = opener;
       work.current =
@@ -63,16 +66,35 @@ export function OrganizationPanelProvider({ children }: { children: ReactNode })
     setSelection(null);
     const opener = restoreToWork ? null : origin.current;
     const fallback = work.current;
-    const restore = () => {
-      const target = opener?.isConnected ? opener : fallback;
-      if (!current.current && target?.isConnected)
-        target.focus({ preventScroll: true });
-      return target;
-    };
-    const target = restore();
-    if (document.activeElement !== target) window.setTimeout(restore, 250);
+    const restoreId = ++focusRestore.current;
     origin.current = null;
     work.current = null;
+    if (focusElement(opener)) return;
+    const fallbackFocused = focusElement(fallback);
+    if ((opener?.isConnected && opener !== fallback) || !fallbackFocused) {
+      const focused = document.activeElement;
+      window.setTimeout(() => {
+        if (
+          scopeMounted.current &&
+          focusRestore.current === restoreId &&
+          (document.activeElement === focused ||
+            document.activeElement === document.body) &&
+          !focusElement(opener)
+        ) {
+          focusElement(fallback);
+        }
+      }, 250);
+    }
+  }
+
+  function clearActorSelection(organizationId: string) {
+    const action = current.current;
+    if (
+      action?.organizationId === organizationId &&
+      (action.kind === "invite" || action.kind === "manage-membership")
+    ) {
+      close({ restoreToWork: true });
+    }
   }
 
   return (
@@ -81,6 +103,7 @@ export function OrganizationPanelProvider({ children }: { children: ReactNode })
         selection,
         open,
         close,
+        clearActorSelection,
         isCurrent: (action) => current.current === action,
         isScopeMounted: () => scopeMounted.current,
       }}
@@ -88,6 +111,17 @@ export function OrganizationPanelProvider({ children }: { children: ReactNode })
       {children}
     </Context>
   );
+}
+
+function focusElement(element: HTMLElement | null) {
+  if (
+    !element?.isConnected ||
+    element.closest("[hidden], [inert]") ||
+    element.matches(':disabled, [aria-disabled="true"]')
+  )
+    return false;
+  element.focus({ preventScroll: true });
+  return document.activeElement === element;
 }
 
 export function useOrganizationPanel() {

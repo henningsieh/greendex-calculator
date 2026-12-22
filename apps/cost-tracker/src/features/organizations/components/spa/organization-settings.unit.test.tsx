@@ -20,12 +20,20 @@ const mocks = vi.hoisted(() => ({
   updateSettings: vi.fn(),
   notify: vi.fn(),
   refresh: vi.fn(),
+  reload: vi.fn(),
   settingsInput: vi.fn(),
 }));
 
 vi.mock("@/features/shell/components/notifications", () => ({
   useNotifications: () => ({ show: mocks.notify }),
 }));
+vi.mock(
+  import("@/features/organizations/organization-switch"),
+  async (original) => ({
+    ...(await original()),
+    reloadOrganizationPage: mocks.reload,
+  }),
+);
 vi.mock("@/lib/i18n/routing", () => ({
   useRouter: () => ({ refresh: mocks.refresh }),
 }));
@@ -93,7 +101,10 @@ function renderSettings(
   const view = render(
     <QueryClientProvider client={client}>
       <Suspense fallback={null}>
-        <OrganizationSettings activeOrganizationId={activeOrganizationId} />
+        <OrganizationSettings
+          activeOrganizationId={activeOrganizationId}
+          isCurrent={() => true}
+        />
       </Suspense>
     </QueryClientProvider>,
   );
@@ -386,29 +397,76 @@ it("surfaces an Organization mismatch rejection and keeps the edits", async () =
   expect(mocks.refresh).not.toHaveBeenCalled();
 });
 
-it.each([undefined, "org-b"])(
-  "shows a mismatch error instead of success when the save response echoes %s",
-  async (echo) => {
-    mocks.updateSettings.mockResolvedValueOnce({
-      success: true,
-      ...(echo === undefined ? {} : { organizationId: echo }),
+it("rejects a conflicting Organization ID in a settings success response", async () => {
+  mocks.updateSettings.mockResolvedValueOnce({
+    success: true,
+    organizationId: "org-b",
+  });
+  const user = userEvent.setup();
+  renderSettings();
+  const input = await screen.findByTestId("spa-organization-name");
+  await user.clear(input);
+  await user.type(input, "Renamed organization");
+  await user.click(screen.getByTestId("spa-save-organization-settings"));
+
+  await waitFor(() => {
+    expect(mocks.notify).toHaveBeenCalledExactlyOnceWith({
+      type: "error",
+      title: messages.apiErrors.ORGANIZATION_CHANGED,
     });
+  });
+  expect(mocks.reload).not.toHaveBeenCalled();
+  expect(mocks.refresh).not.toHaveBeenCalled();
+  expect(input).toHaveValue("Renamed organization");
+});
+
+it("reloads rather than offering to retry a potentially committed legacy settings write", async () => {
+  mocks.updateSettings.mockResolvedValueOnce({ success: true });
+  const user = userEvent.setup();
+  renderSettings();
+  const input = await screen.findByTestId("spa-organization-name");
+  await user.clear(input);
+  await user.type(input, "Renamed organization");
+  const submit = screen.getByTestId("spa-save-organization-settings");
+  await user.click(submit);
+
+  await waitFor(() => expect(mocks.reload).toHaveBeenCalledOnce());
+  expect(mocks.notify).not.toHaveBeenCalled();
+  expect(mocks.refresh).not.toHaveBeenCalled();
+  expect(submit).toBeDisabled();
+  await user.click(submit);
+  expect(mocks.updateSettings).toHaveBeenCalledOnce();
+});
+
+it.each(["failed", "succeeded", "unmounted"] as const)(
+  "defers a settings rejection until a %s switch outcome can be scoped",
+  async (outcome) => {
+    const save = Promise.withResolvers<never>();
+    mocks.updateSettings.mockReturnValueOnce(save.promise);
     const user = userEvent.setup();
-    renderSettings();
+    const { client, unmount } = renderSettings();
     const input = await screen.findByTestId("spa-organization-name");
     await user.clear(input);
-    await user.type(input, "Renamed organization");
+    await user.type(input, "Pending name");
     await user.click(screen.getByTestId("spa-save-organization-settings"));
-
-    await waitFor(() => {
-      expect(mocks.notify).toHaveBeenCalledExactlyOnceWith({
-        type: "error",
-        title: messages.apiErrors.ORGANIZATION_CHANGED,
-      });
+    const switching = holdOrganizationSwitch(client);
+    const switchRejected = switching.done.catch(() => {});
+    await act(async () => save.reject(new Error("Write failed")));
+    expect(mocks.notify).not.toHaveBeenCalled();
+    if (outcome === "unmounted") unmount();
+    await act(async () => {
+      if (outcome === "succeeded") switching.gate.resolve();
+      else switching.gate.reject(new Error("Switch failed"));
+      await switchRejected;
     });
-    expect(mocks.refresh).not.toHaveBeenCalled();
-    expect(input).toHaveValue("Renamed organization");
-    expect(screen.getByTestId("spa-save-organization-settings")).toBeEnabled();
+    await waitFor(() => expect(client.isMutating()).toBe(0));
+    expect(mocks.notify).toHaveBeenCalledTimes(outcome === "failed" ? 1 : 0);
+    if (outcome === "failed") {
+      expect(mocks.notify).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "error" }),
+      );
+      expect(input).toHaveValue("Pending name");
+    }
   },
 );
 

@@ -24,7 +24,10 @@ export function OrganizationPanel() {
           key={`settings:${organizationId}`}
           fallback={<OrganizationSettingsShapeSkeleton />}
         >
-          <OrganizationSettings activeOrganizationId={organizationId} />
+          <OrganizationSettings
+            activeOrganizationId={organizationId}
+            isCurrent={() => panel.isCurrent(selection)}
+          />
         </AsyncRegion>
       );
     case "invite":
@@ -54,6 +57,7 @@ export function OrganizationPanel() {
             isScopeMounted={panel.isScopeMounted}
             isCurrent={() => panel.isCurrent(selection)}
             onComplete={(removed) => panel.close({ restoreToWork: removed })}
+            onActorChange={() => panel.clearActorSelection(organizationId)}
           />
         </AsyncRegion>
       );

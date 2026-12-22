@@ -23,6 +23,7 @@ import { ChevronDownIcon, LoaderCircleIcon } from "lucide-react";
 import { useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 
+import { useOrganizationWriteFeedback } from "@/features/organizations/components/spa/use-organization-write-feedback";
 import {
   isOrganizationSwitchBlocked,
   useOrganizationSwitchBlocked,
@@ -38,7 +39,7 @@ import { useNotifications } from "@/features/shell/components/notifications";
 import { useRouter } from "@/lib/i18n/routing";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import type { Outputs } from "@/lib/orpc/router";
-import { useApiErrorText, useApiReasonText } from "@/lib/orpc/use-api-error-text";
+import { useApiReasonText } from "@/lib/orpc/use-api-error-text";
 import { CountryFlag } from "@/ui-sdk/country-flag";
 import { getEUCountryOptions } from "@/ui-sdk/eu-country-names";
 
@@ -53,8 +54,10 @@ const selectItemClass =
 
 export function OrganizationSettings({
   activeOrganizationId,
+  isCurrent,
 }: {
   activeOrganizationId: string;
+  isCurrent: () => boolean;
 }) {
   const { data } = useSuspenseQuery(
     orpcQuery.organizations.getSettings.queryOptions({
@@ -79,6 +82,7 @@ export function OrganizationSettings({
       key={data.id}
       activeOrganizationId={activeOrganizationId}
       organization={data}
+      isCurrent={isCurrent}
     />
   );
 }
@@ -86,16 +90,18 @@ export function OrganizationSettings({
 function SettingsForm({
   activeOrganizationId,
   organization,
+  isCurrent,
 }: {
   activeOrganizationId: string;
   organization: Outputs["organizations"]["getSettings"];
+  isCurrent: () => boolean;
 }) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const t = useTranslations("organizations");
   const locale = useLocale();
   const notifications = useNotifications();
-  const errorText = useApiErrorText();
+  const feedback = useOrganizationWriteFeedback(isCurrent);
   const reasonText = useApiReasonText();
   const switchBlocked = useOrganizationSwitchBlocked();
   const countryOptions = getEUCountryOptions(locale).flatMap(({ code, label }) =>
@@ -116,29 +122,29 @@ function SettingsForm({
   const mutation = orpcQuery.organizations.updateSettings.mutationOptions({
     onSuccess: async (result, { name, country }) => {
       if (!(await waitForOrganizationSwitch(queryClient))) return;
-      if (result.organizationId !== activeOrganizationId) {
-        notifications.show({
-          type: "error",
-          title: reasonText("ORGANIZATION_CHANGED"),
-        });
+      if (result.organizationId === undefined) {
+        feedback.recoverUnverifiedResult();
         return;
       }
-      form.reset({ name, country }, { keepDirtyValues: false });
-      notifications.show(t("settings.saved"));
+      if (result.organizationId !== activeOrganizationId) {
+        await feedback.showError(reasonText("ORGANIZATION_CHANGED"));
+        return;
+      }
+      if (feedback.canPresentResult()) {
+        form.reset({ name, country }, { keepDirtyValues: false });
+        notifications.show(t("settings.saved"));
+      }
       router.refresh();
       await queryClient.invalidateQueries();
     },
-    onError: (error) => {
-      if (isOrganizationSwitchBlocked(queryClient)) return;
-      notifications.show({ type: "error", title: errorText(error) });
-    },
+    onError: feedback.onError,
   });
   const update = useMutation(mutation);
   const saving =
     useIsMutating({ mutationKey: mutation.mutationKey, exact: true }) > 0;
   const { defaultValues, errors, isDirty } = form.formState;
   const { name: nameError, country: countryError } = errors;
-  const pending = update.isPending;
+  const pending = update.isPending || feedback.recovering;
   const busy = pending || saving;
 
   return (
@@ -147,6 +153,7 @@ function SettingsForm({
       data-testid="spa-organization-settings"
       onSubmit={form.handleSubmit((values) => {
         if (
+          !feedback.recovering &&
           !isOrganizationSwitchBlocked(queryClient) &&
           (values.name !== defaultValues?.name ||
             values.country !== defaultValues?.country) &&
