@@ -257,6 +257,7 @@ export const hostProjectAssignmentsTable = pgTable(
     membershipId: text("membership_id")
       .default(sql`NULL`)
       .notNull(),
+    assignmentGeneration: integer("assignment_generation").default(0).notNull(),
     assignedAt: timestamp("assigned_at").defaultNow().notNull(),
   },
   (table) => [
@@ -292,6 +293,7 @@ export const partnerCoordinatorAssignmentsTable = pgTable(
     membershipId: text("membership_id")
       .default(sql`NULL`)
       .notNull(),
+    assignmentGeneration: integer("assignment_generation").default(0).notNull(),
     assignedAt: timestamp("assigned_at").defaultNow().notNull(),
   },
   (table) => [

@@ -1,7 +1,10 @@
 import type { ProjectLifecyclePermission } from "@greendex/auth/permissions";
-import { hostedProjectAccessFilter } from "@greendex/auth/project-coordination";
+import {
+  currentCoordinationAssignmentFilter,
+  hostedProjectAccessFilter,
+} from "@greendex/auth/project-coordination";
 import { bindProjectLifecycleAuthorization } from "@greendex/auth/project-lifecycle-authorization";
-import { db } from "@greendex/database";
+import { activateCoordinatorAssignment, db } from "@greendex/database";
 import {
   hostProjectAssignmentsTable,
   participantJourneysTable,
@@ -39,6 +42,16 @@ import {
 const authorizeCalculatorProjectLifecycle = bindProjectLifecycleAuthorization(
   "calculatorProjectLifecycle",
 );
+
+const currentHostAssignments = {
+  where: (
+    assignment: Pick<
+      typeof hostProjectAssignmentsTable,
+      "membershipId" | "assignmentGeneration"
+    >,
+  ) => currentCoordinationAssignmentFilter(db, assignment),
+  with: { user: true },
+} as const;
 
 async function lifecycleAvailability(
   projectId: string,
@@ -113,7 +126,7 @@ export const createProject = authorized
           organizationId: context.session.activeOrganizationId!,
         })
         .returning();
-      await tx.insert(hostProjectAssignmentsTable).values({
+      await activateCoordinatorAssignment(tx, {
         projectId: created.id,
         userId: context.user.id,
       });
@@ -124,7 +137,7 @@ export const createProject = authorized
     const project = await db.query.projectsTable.findFirst({
       where: eq(projectsTable.id, newProject.id),
       with: {
-        hostAssignments: { with: { user: true } },
+        hostAssignments: currentHostAssignments,
         organization: true,
       },
     });
@@ -182,7 +195,7 @@ export const listProjects = authorized
       where: and(...conditions),
       orderBy: [orderByClause],
       with: {
-        hostAssignments: { with: { user: true } },
+        hostAssignments: currentHostAssignments,
         organization: true,
       },
     });
@@ -258,7 +271,7 @@ export const getProjectById = authorized
         eq(projectsTable.organizationId, context.session.activeOrganizationId),
       ),
       with: {
-        hostAssignments: { with: { user: true } },
+        hostAssignments: currentHostAssignments,
         organization: true,
       },
     });
@@ -351,7 +364,7 @@ export const updateProject = authorized
     const project = await db.query.projectsTable.findFirst({
       where: eq(projectsTable.id, input.id),
       with: {
-        hostAssignments: { with: { user: true } },
+        hostAssignments: currentHostAssignments,
         organization: true,
       },
     });
@@ -497,7 +510,7 @@ function lifecycleCommand(action: ProjectLifecyclePermission) {
           eq(projectsTable.organizationId, context.session.activeOrganizationId),
         ),
         with: {
-          hostAssignments: { with: { user: true } },
+          hostAssignments: currentHostAssignments,
           organization: true,
         },
       });
@@ -773,7 +786,7 @@ export const getProjectForParticipation = base
     const project = await db.query.projectsTable.findFirst({
       where: eq(projectsTable.id, input.id),
       with: {
-        hostAssignments: { with: { user: true } },
+        hostAssignments: currentHostAssignments,
         organization: true,
         sharedTravelLegs: {
           orderBy: [asc(projectSharedTravelLegsTable.createdAt)],

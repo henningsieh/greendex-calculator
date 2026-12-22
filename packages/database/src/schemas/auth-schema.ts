@@ -9,6 +9,7 @@ import {
   text,
   timestamp,
   boolean,
+  integer,
   index,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
@@ -112,6 +113,7 @@ export const member = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     role: text("role").default(ORGANIZATION_ROLES.Participant).notNull(),
     createdAt: timestamp("created_at").notNull(),
+    assignmentGeneration: integer("assignment_generation").default(0).notNull(),
   },
   (table) => [
     index("member_organizationId_idx").on(table.organizationId),

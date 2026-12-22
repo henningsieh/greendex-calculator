@@ -6,17 +6,16 @@ import {
   ORGANIZATION_ROLES,
 } from "@greendex/auth/permissions";
 import { projectCoordinationScope } from "@greendex/auth/project-coordination";
-import { db } from "@greendex/database";
+import { activateCoordinatorAssignment, db } from "@greendex/database";
 import {
   groupOrganizerInvitationsTable as invitations,
   member,
-  partnerCoordinatorAssignmentsTable as assignments,
   projectPartnerOrganizationsTable as partnerships,
   projectsTable as projects,
   user,
 } from "@greendex/database/schema";
 import { openapi } from "@orpc/openapi";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -242,7 +241,13 @@ async function grantOrganizerMembership(
   if (projectCoordinationScope(current.role) !== "none") return;
   // Preserve the locked state rather than replacing the role snapshot from a session.
   const role = addOrganizationRole(current.role, newRole);
-  await tx.update(member).set({ role }).where(eq(member.id, current.id));
+  await tx
+    .update(member)
+    .set({
+      role,
+      assignmentGeneration: sql`${member.assignmentGeneration} + 1`,
+    })
+    .where(eq(member.id, current.id));
 }
 
 export const groupOrganizerInvitations = {
@@ -417,7 +422,8 @@ export const groupOrganizerInvitations = {
           .select({ email: user.email, verified: user.emailVerified })
           .from(user)
           .where(eq(user.id, context.user.id))
-          .for("update")
+          // Hold verification stable without blocking assignment foreign-key checks.
+          .for("no key update")
           .limit(1);
         if (!account || account.email.trim().toLowerCase() !== invitation.email)
           throw situation.groupOrganizerInvitationWrongAccount();
@@ -442,10 +448,10 @@ export const groupOrganizerInvitations = {
           now,
           situation,
         );
-        await tx
-          .insert(assignments)
-          .values({ partnershipId, userId: context.user.id })
-          .onConflictDoNothing();
+        await activateCoordinatorAssignment(tx, {
+          partnershipId,
+          userId: context.user.id,
+        });
         await tx
           .update(invitations)
           .set({ status, acceptedByUserId: context.user.id })

@@ -1,10 +1,6 @@
 import { projectCoordinationScope } from "@greendex/auth/project-coordination";
-import { db } from "@greendex/database";
-import {
-  hostProjectAssignmentsTable,
-  member,
-  projectsTable,
-} from "@greendex/database/schema";
+import { activateCoordinatorAssignment, db } from "@greendex/database";
+import { member, projectsTable } from "@greendex/database/schema";
 import { openapi } from "@orpc/openapi";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -57,7 +53,7 @@ export const create = authorized
         .returning({ id: projectsTable.id });
       if (!project) throw createSituationErrors(errors).internalFailure();
 
-      await tx.insert(hostProjectAssignmentsTable).values({
+      await activateCoordinatorAssignment(tx, {
         projectId: project.id,
         userId: context.user.id,
       });

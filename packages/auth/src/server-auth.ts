@@ -237,6 +237,13 @@ export function createServerAuth<const P extends BetterAuthPlugin[]>(
           organization: { additionalFields: organizationCountryFields },
           member: {
             additionalFields: {
+              assignmentGeneration: {
+                type: "number",
+                required: true,
+                input: false,
+                returned: false,
+                defaultValue: 0,
+              },
               role: {
                 type: "string",
                 required: true,

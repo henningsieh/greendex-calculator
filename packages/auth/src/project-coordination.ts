@@ -42,6 +42,23 @@ export async function activeProjectMembershipRole(
   return membership?.role;
 }
 
+export function currentCoordinationAssignmentFilter(
+  executor: ProjectScopeExecutor,
+  assignment: { membershipId: SQLWrapper; assignmentGeneration: SQLWrapper },
+) {
+  return exists(
+    executor
+      .select({ id: member.id })
+      .from(member)
+      .where(
+        and(
+          eq(member.id, assignment.membershipId),
+          eq(member.assignmentGeneration, assignment.assignmentGeneration),
+        ),
+      ),
+  );
+}
+
 export function coordinationAssignmentFilter(
   executor: ProjectScopeExecutor,
   actorId: string,
@@ -64,6 +81,7 @@ export function coordinationAssignmentFilter(
               eq(hosted.projectId, target.id),
               eq(hosted.userId, actorId),
               eq(hosted.organizationId, activeOrganizationId),
+              currentCoordinationAssignmentFilter(executor, hosted),
               verified,
             ),
           ),
@@ -77,6 +95,7 @@ export function coordinationAssignmentFilter(
               eq(partner.partnershipId, target.id),
               eq(partner.userId, actorId),
               eq(partner.organizationId, activeOrganizationId),
+              currentCoordinationAssignmentFilter(executor, partner),
               verified,
             ),
           ),

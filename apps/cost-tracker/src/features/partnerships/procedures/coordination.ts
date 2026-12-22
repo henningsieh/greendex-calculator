@@ -3,10 +3,11 @@ import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
 import {
   activeProjectMembershipRole,
   coordinationAssignmentFilter,
+  currentCoordinationAssignmentFilter,
   projectCoordinationScope,
   type ProjectScopeExecutor,
 } from "@greendex/auth/project-coordination";
-import { db } from "@greendex/database";
+import { activateCoordinatorAssignment, db } from "@greendex/database";
 import {
   member,
   partnerCoordinatorAssignmentsTable as assignments,
@@ -108,11 +109,12 @@ export async function readPartnerOrganizers(
     .selectDistinct({ userId: user.id, name: user.name, email: user.email })
     .from(assignments)
     .innerJoin(user, eq(user.id, assignments.userId))
-    .innerJoin(
-      member,
-      and(eq(member.organizationId, scope.partnerId), eq(member.userId, user.id)),
+    .where(
+      and(
+        eq(assignments.partnershipId, partnershipId),
+        currentCoordinationAssignmentFilter(db, assignments),
+      ),
     )
-    .where(eq(assignments.partnershipId, partnershipId))
     .orderBy(asc(user.name), asc(user.id));
 }
 
@@ -154,30 +156,6 @@ export const assignPartnerCoordinator = authorized
       hasOrganizationRole(actor.role, ORGANIZATION_ROLES.OrganizationAdmin)
     ))
       throw situation.organizationManagementRequired();
-    const [target] = await db
-      .select({ id: member.id, role: member.role })
-      .from(member)
-      .where(
-        and(eq(member.organizationId, orgId), eq(member.userId, input.userId)),
-      )
-      .limit(1);
-    if (target)
-      requireCostTrackerRole(target.role, () =>
-        situation.invalidOrganizationRole(),
-      );
-    if (
-      !target ||
-      !target.role
-        .split(",")
-        .some((role) =>
-          [
-            ORGANIZATION_ROLES.OrganizationOwner,
-            ORGANIZATION_ROLES.OrganizationAdmin,
-            ORGANIZATION_ROLES.ProjectCoordinator,
-          ].some((knownRole) => knownRole === role.trim()),
-        )
-    )
-      throw situation.coordinatorSelectionRequired();
     await db.transaction(async (tx) => {
       await lockActiveProject(tx, partnership.projectId, errors);
       const [current] = await tx
@@ -193,7 +171,32 @@ export const assignPartnerCoordinator = authorized
         .for("update")
         .limit(1);
       if (!current) throw situation.partnershipNotFound();
-      await tx.insert(assignments).values(input).onConflictDoNothing();
+      const [target] = await tx
+        .select({ id: member.id, role: member.role })
+        .from(member)
+        .where(
+          and(eq(member.organizationId, orgId), eq(member.userId, input.userId)),
+        )
+        .for("share")
+        .limit(1);
+      if (target)
+        requireCostTrackerRole(target.role, () =>
+          situation.invalidOrganizationRole(),
+        );
+      if (
+        !target ||
+        !target.role
+          .split(",")
+          .some((role) =>
+            [
+              ORGANIZATION_ROLES.OrganizationOwner,
+              ORGANIZATION_ROLES.OrganizationAdmin,
+              ORGANIZATION_ROLES.ProjectCoordinator,
+            ].some((knownRole) => knownRole === role.trim()),
+          )
+      )
+        throw situation.coordinatorSelectionRequired();
+      await activateCoordinatorAssignment(tx, input);
     });
     return { assigned: true as const };
   });

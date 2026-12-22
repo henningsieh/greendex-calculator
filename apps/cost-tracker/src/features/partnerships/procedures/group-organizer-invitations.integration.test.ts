@@ -270,6 +270,40 @@ it.each([
   },
 );
 
+it("keeps independent assignments active for an already eligible recipient", async () => {
+  const actor = await recipient("coordinator");
+  const organizer = { partnershipId: otherPartnershipId, userId: actor };
+  const assign = client(manager).projectPartnerships.assignPartnerCoordinator;
+  try {
+    await assign(organizer);
+    async function assignmentVersion() {
+      const [row] = await db
+        .select({ version: sql<string>`xmin::text` })
+        .from(assignments)
+        .where(
+          and(
+            eq(assignments.partnershipId, organizer.partnershipId),
+            eq(assignments.userId, actor),
+          ),
+        );
+      return row?.version;
+    }
+    const original = await assignmentVersion();
+    expect(original).toBeDefined();
+    const { link } = await issue(actor);
+    await invitations(actor).accept(link);
+    await expect(
+      client(actor).projectPartnerships.getScope({
+        partnershipId: otherPartnershipId,
+      }),
+    ).resolves.toBeDefined();
+    await assign(organizer);
+    expect(await assignmentVersion()).toBe(original);
+  } finally {
+    await db.delete(assignments).where(eq(assignments.userId, actor));
+  }
+});
+
 it("serializes concurrent accept, refuses broader actions and never restores a revoked assignment", async () => {
   const actor = await recipient();
   const { link } = await issue(actor);

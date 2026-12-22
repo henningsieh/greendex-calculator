@@ -5,6 +5,7 @@
 
 // Export database client
 export { db, createDbConnection } from "./client";
+export { activateCoordinatorAssignment } from "./coordinator-assignments";
 
 // Export all schemas
 export * from "./schema";

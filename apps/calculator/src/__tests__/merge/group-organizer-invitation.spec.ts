@@ -2,10 +2,11 @@ import { createHmac, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 
-import { db } from "@greendex/database";
+import { activateCoordinatorAssignment, db } from "@greendex/database";
 import {
   account,
   groupOrganizerInvitationsTable as invitations,
+  hostProjectAssignmentsTable as hostedAssignments,
   member,
   organization,
   partnerCoordinatorAssignmentsTable as assignments,
@@ -16,7 +17,7 @@ import {
 } from "@greendex/database/schema";
 import { expect, test, type BrowserContext } from "@playwright/test";
 import { hashPassword } from "better-auth/crypto";
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 // Mail safety: seed the invitation and accounts; intercept only the two UI commands
 // that would deliver mail. Real delivery and lifecycle are tested at the procedure seam.
@@ -42,14 +43,22 @@ const actors = [
   "unverified",
   "cancel",
   "preserving-recipient",
+  "assignment-retention-recipient",
 ].map((name) => ({
   id: randomUUID(),
   name,
   email: `${randomUUID()}@example.invalid`,
   password: randomUUID(),
 }));
-const [manager, invitee, wrong, unverified, cancelled, preservingRecipient] =
-  actors;
+const [
+  manager,
+  invitee,
+  wrong,
+  unverified,
+  cancelled,
+  preservingRecipient,
+  retentionRecipient,
+] = actors;
 
 function loopback(value?: string) {
   if (!value) throw new Error("Both local application URLs must be configured");
@@ -636,5 +645,212 @@ test("acceptance and revocation leave an authenticated recipient's independent r
     await recipientContext.close();
     await managerContext.close();
     await calculatorContext.close();
+  }
+});
+
+test("invitation promotion activates only the named retained assignment", async ({
+  browser,
+  baseURL,
+}) => {
+  const cost = loopback(
+    process.env.COST_TRACKER_E2E_BASE_URL ?? costTrackerEnv.NEXT_PUBLIC_BASE_URL,
+  );
+  const calculator = loopback(baseURL);
+  const recipientContext = await browser.newContext();
+  const calculatorContext = await browser.newContext();
+  const managerContext = await browser.newContext();
+  const userId = retentionRecipient.id;
+  const membershipId = randomUUID();
+  const invitation = randomUUID();
+  const signingKey = costTrackerEnv.BETTER_AUTH_SECRET;
+  if (!signingKey)
+    throw new Error("Cost Tracker test signing configuration is missing");
+  const acceptance = {
+    invitationId: invitation,
+    secret: createHmac("sha256", signingKey)
+      .update(`greendex:group-organizer-invitation:v1:${invitation}`)
+      .digest("base64url"),
+  };
+  async function partnerScopes() {
+    return db
+      .select({ partnershipId: assignments.partnershipId })
+      .from(assignments)
+      .where(eq(assignments.userId, userId));
+  }
+  try {
+    await db.insert(member).values([
+      {
+        id: membershipId,
+        organizationId: partner,
+        userId,
+        role: "coordinator",
+        createdAt: new Date(),
+      },
+      {
+        id: randomUUID(),
+        organizationId: host,
+        userId,
+        role: "coordinator",
+        createdAt: new Date(),
+      },
+    ]);
+    await db.insert(hostedAssignments).values([
+      { projectId: partnerHostedProject, userId },
+      { projectId, userId },
+    ]);
+    await db.insert(assignments).values([
+      { partnershipId, userId },
+      { partnershipId: otherPartnershipId, userId },
+    ]);
+    await db
+      .update(member)
+      .set({ role: "participant" })
+      .where(eq(member.id, membershipId));
+    await db.insert(invitations).values({
+      id: invitation,
+      partnershipId,
+      organizationId: partner,
+      projectId,
+      email: retentionRecipient.email,
+      issuedByUserId: manager.id,
+      expiresAt: new Date(Date.now() + 604_800_000),
+    });
+    await signIn(recipientContext, cost, retentionRecipient);
+    await signIn(calculatorContext, calculator, retentionRecipient);
+    await signIn(managerContext, cost, manager);
+    expect(await active(recipientContext, cost, partner)).toBe(200);
+    expect(await active(calculatorContext, calculator, partner)).toBe(200);
+    expect(await active(managerContext, cost, partner)).toBe(200);
+    expect(
+      await rpc(
+        recipientContext,
+        cost,
+        "groupOrganizerInvitations/accept",
+        acceptance,
+      ),
+    ).toBe(200);
+    expect(
+      await rpc(recipientContext, cost, "projectPartnerships/getScope", {
+        partnershipId,
+      }),
+    ).toBe(200);
+    expect(
+      await rpc(recipientContext, cost, "projectPartnerships/getScope", {
+        partnershipId: otherPartnershipId,
+      }),
+    ).toBe(403);
+    expect(
+      await rpc(recipientContext, cost, "projects/get", {
+        projectId: partnerHostedProject,
+      }),
+    ).toBe(403);
+    expect(
+      await rpc(recipientContext, cost, "projects/archive", {
+        projectId: partnerHostedProject,
+      }),
+    ).toBe(403);
+    expect(
+      await rpc(calculatorContext, calculator, "projects/getById", {
+        id: partnerHostedProject,
+      }),
+    ).toBe(403);
+    expect(await partnerScopes()).toEqual(
+      expect.arrayContaining([
+        { partnershipId },
+        { partnershipId: otherPartnershipId },
+      ]),
+    );
+    expect(
+      await db
+        .select({ id: hostedAssignments.projectId })
+        .from(hostedAssignments)
+        .where(
+          and(
+            eq(hostedAssignments.projectId, partnerHostedProject),
+            eq(hostedAssignments.userId, userId),
+          ),
+        ),
+    ).toEqual([{ id: partnerHostedProject }]);
+
+    expect(await active(recipientContext, cost, host)).toBe(200);
+    expect(await active(calculatorContext, calculator, host)).toBe(200);
+    expect(await rpc(recipientContext, cost, "projects/get", { projectId })).toBe(
+      200,
+    );
+    expect(
+      await rpc(calculatorContext, calculator, "projects/getById", {
+        id: projectId,
+      }),
+    ).toBe(200);
+    expect(await active(recipientContext, cost, partner)).toBe(200);
+    expect(
+      await rpc(
+        managerContext,
+        cost,
+        "projectPartnerships/assignPartnerCoordinator",
+        { partnershipId: otherPartnershipId, userId },
+      ),
+    ).toBe(200);
+    expect(
+      await rpc(recipientContext, cost, "projectPartnerships/getScope", {
+        partnershipId: otherPartnershipId,
+      }),
+    ).toBe(200);
+    expect(
+      await rpc(recipientContext, cost, "projects/get", {
+        projectId: partnerHostedProject,
+      }),
+    ).toBe(403);
+
+    expect(
+      await rpc(
+        managerContext,
+        cost,
+        "projectPartnerships/removePartnerCoordinator",
+        { partnershipId, userId },
+      ),
+    ).toBe(200);
+    expect(
+      await rpc(
+        recipientContext,
+        cost,
+        "groupOrganizerInvitations/accept",
+        acceptance,
+      ),
+    ).toBe(200);
+    expect(
+      await rpc(recipientContext, cost, "projectPartnerships/getScope", {
+        partnershipId,
+      }),
+    ).toBe(403);
+    expect(
+      await rpc(recipientContext, cost, "projectPartnerships/getScope", {
+        partnershipId: otherPartnershipId,
+      }),
+    ).toBe(200);
+
+    await activateCoordinatorAssignment(db, {
+      projectId: partnerHostedProject,
+      userId,
+    });
+    const hosted = await recipientContext.request.post(
+      `${cost}/api/rpc/projects/get`,
+      {
+        headers: { origin: cost },
+        data: { json: { projectId: partnerHostedProject } },
+      },
+    );
+    expect(hosted.status()).toBe(200);
+    expect((await hosted.json()).json.canArchive).toBe(true);
+    expect(await active(calculatorContext, calculator, partner)).toBe(200);
+    expect(
+      await rpc(calculatorContext, calculator, "projects/getById", {
+        id: partnerHostedProject,
+      }),
+    ).toBe(200);
+  } finally {
+    await recipientContext.close();
+    await calculatorContext.close();
+    await managerContext.close();
   }
 });
