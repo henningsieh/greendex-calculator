@@ -56,6 +56,32 @@
       }
     },
     "groupOrganizer": {
+      "invitation": {
+        "title": "Einladungen für Gruppenorganisierende",
+        "email": "E-Mail-Adresse der eingeladenen Person",
+        "issue": "Einladung senden",
+        "empty": "Noch keine Einladungen für Gruppenorganisierende.",
+        "expires": "Gültig bis {date}",
+        "resend": "Erneut senden",
+        "cancel": "Einladung widerrufen",
+        "cancelled": "Einladung widerrufen.",
+        "sent": "Einladung gesendet.",
+        "deliveryFailed": "Die E-Mail konnte nicht gesendet werden. Die Einladung ist gespeichert und kann erneut gesendet werden.",
+        "intro": "Nimm die Einladung an, um die Projektpartnerschaft für den Partner zu koordinieren. Verwende die E-Mail-Adresse, an die die Einladung gesendet wurde.",
+        "accept": "Einladung annehmen",
+        "accepted": "Einladung für Gruppenorganisierende angenommen.",
+        "continue": "Projektpartnerschaft öffnen",
+        "continueFailed": "Die Projektpartnerschaft konnte nicht geöffnet werden. Versuche es erneut.",
+        "originalLink": "Öffne den ursprünglichen Einladungslink aus deiner E-Mail.",
+        "signIn": "Anmelden",
+        "register": "Konto erstellen",
+        "status": {
+          "pending": "Ausstehend",
+          "accepted": "Angenommen",
+          "cancelled": "Widerrufen",
+          "expired": "Abgelaufen"
+        }
+      },
       "add": "Group Organizer hinzufügen",
       "empty": "Noch keine Group Organizer zugewiesen.",
       "noneAvailable": "In dieser Organisation sind keine weiteren geeigneten Mitglieder verfügbar.",

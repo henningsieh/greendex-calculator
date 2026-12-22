@@ -56,6 +56,32 @@
       }
     },
     "groupOrganizer": {
+      "invitation": {
+        "title": "Inviti per organizzatori di gruppo",
+        "email": "E-mail del destinatario",
+        "issue": "Invia invito",
+        "empty": "Non ci sono ancora inviti per organizzatori di gruppo.",
+        "expires": "Scade il {date}",
+        "resend": "Invia di nuovo",
+        "cancel": "Annulla invito",
+        "cancelled": "Invito annullato.",
+        "sent": "Invito inviato.",
+        "deliveryFailed": "Impossibile inviare l’e-mail. L’invito è registrato e può essere inviato di nuovo.",
+        "intro": "Accetta per coordinare il partenariato di progetto per il partner. Usa l’indirizzo e-mail che ha ricevuto l’invito.",
+        "accept": "Accetta invito",
+        "accepted": "Invito per organizzatori di gruppo accettato.",
+        "continue": "Apri il partenariato di progetto",
+        "continueFailed": "Impossibile aprire il partenariato di progetto. Riprova.",
+        "originalLink": "Per continuare, apri il link originale di invito nella tua e-mail.",
+        "signIn": "Accedi",
+        "register": "Crea un account",
+        "status": {
+          "pending": "In attesa",
+          "accepted": "Accettato",
+          "cancelled": "Annullato",
+          "expired": "Scaduto"
+        }
+      },
       "add": "Aggiungi un organizzatore del gruppo",
       "empty": "Nessun organizzatore del gruppo assegnato.",
       "noneAvailable": "Non ci sono altri membri idonei in questa organizzazione.",

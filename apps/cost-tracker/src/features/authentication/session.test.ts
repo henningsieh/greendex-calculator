@@ -107,6 +107,27 @@ describe("Cost Tracker protected session", () => {
     expect(safeSignInReturnTo("https://elsewhere.example/")).toBeUndefined();
   });
 
+  it("carries only the Group Organizer Invitation identity through authentication", () => {
+    expect(safeSignInReturnTo("/group-organizer-invitations/invite-1")).toBe(
+      "/group-organizer-invitations/invite-1",
+    );
+    expect(
+      safeSignInReturnTo(
+        "/group-organizer-invitations/invite-1#not-a-callback-secret",
+      ),
+    ).toBeUndefined();
+    expect(
+      safeSignInReturnTo(
+        "/group-organizer-invitations/invite-1?secret=not-a-callback-secret",
+      ),
+    ).toBeUndefined();
+    expect(
+      safeSignInReturnTo(
+        "//external.example/group-organizer-invitations/invite-1",
+      ),
+    ).toBeUndefined();
+  });
+
   it("returns the authenticated session for the protected shell", async () => {
     const session = {
       session: {

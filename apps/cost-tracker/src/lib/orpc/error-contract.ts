@@ -96,6 +96,27 @@ export const situationCatalog = {
     message:
       "Only the Partner in this Project Partnership may issue participant entry points.",
   },
+  groupOrganizerInvitationNotFound: {
+    code: "NOT_FOUND",
+    reason: "GROUP_ORGANIZER_INVITATION_NOT_FOUND",
+    message: "Group Organizer Invitation not found.",
+  },
+  groupOrganizerInvitationWrongAccount: {
+    code: "FORBIDDEN",
+    reason: "GROUP_ORGANIZER_INVITATION_WRONG_ACCOUNT",
+    message:
+      "Sign in with the address this Group Organizer Invitation was sent to.",
+  },
+  groupOrganizerInvitationClosed: {
+    code: "CONFLICT",
+    reason: "GROUP_ORGANIZER_INVITATION_CLOSED",
+    message: "This Group Organizer Invitation is no longer open.",
+  },
+  groupOrganizerInvitationAlreadyPending: {
+    code: "CONFLICT",
+    reason: "GROUP_ORGANIZER_INVITATION_ALREADY_PENDING",
+    message: "A Group Organizer Invitation is already pending for this address.",
+  },
   coordinatorSelectionRequired: {
     code: "BAD_REQUEST",
     reason: "ELIGIBLE_COORDINATOR_REQUIRED",

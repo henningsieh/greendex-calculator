@@ -56,6 +56,32 @@
       }
     },
     "groupOrganizer": {
+      "invitation": {
+        "title": "Povabila za organizatorje skupin",
+        "email": "E-poštni naslov prejemnika",
+        "issue": "Pošlji povabilo",
+        "empty": "Še ni povabil za organizatorje skupin.",
+        "expires": "Poteče {date}",
+        "resend": "Pošlji znova",
+        "cancel": "Prekliči povabilo",
+        "cancelled": "Povabilo je preklicano.",
+        "sent": "Povabilo je poslano.",
+        "deliveryFailed": "E-pošte ni bilo mogoče poslati. Povabilo je shranjeno in ga lahko pošljete znova.",
+        "intro": "Sprejmite povabilo za usklajevanje projektnega partnerstva za partnerja. Uporabite e-poštni naslov, ki je prejel povabilo.",
+        "accept": "Sprejmi povabilo",
+        "accepted": "Povabilo za organizatorja skupine je sprejeto.",
+        "continue": "Odpri projektno partnerstvo",
+        "continueFailed": "Projektnega partnerstva ni bilo mogoče odpreti. Poskusite znova.",
+        "originalLink": "Za nadaljevanje odprite izvirno povezavo iz e-pošte.",
+        "signIn": "Prijava",
+        "register": "Ustvari račun",
+        "status": {
+          "pending": "V teku",
+          "accepted": "Sprejeto",
+          "cancelled": "Preklicano",
+          "expired": "Poteklo"
+        }
+      },
       "add": "Dodaj organizatorja skupine",
       "empty": "Dodeljen ni še noben organizator skupine.",
       "noneAvailable": "V tej organizaciji ni drugih primernih članov.",

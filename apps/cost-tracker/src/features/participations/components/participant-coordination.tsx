@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/toast";
 import { env } from "@/env";
 import {
   participantEntryDenialMessage,
@@ -44,6 +45,7 @@ import {
   PartnerParticipationProjectHeader,
   type PartnerParticipationProject,
 } from "@/features/participations/components/partner-participation-project-header";
+import { GroupOrganizerInvitations } from "@/features/participations/components/spa/group-organizer-invitations";
 import { getSafeErrorSituation } from "@/lib/orpc/error-contract";
 import { orpc, orpcQuery } from "@/lib/orpc/orpc";
 
@@ -594,12 +596,25 @@ export function ParticipantCoordination({
         </SectionTabsContent>
         <SectionTabsContent value="organizers">
           {entryAccess.permitted && data.organizerCount != null ? (
-            <PartnerCoordinatorControls
-              key={String(data.projectArchived)}
-              partnershipId={partnershipId}
-              organizationId={data.entryContext.partnerOrganizationId}
-              archived={data.projectArchived}
-            />
+            <div className="space-y-4">
+              <PartnerCoordinatorControls
+                key={String(data.projectArchived)}
+                partnershipId={partnershipId}
+                organizationId={data.entryContext.partnerOrganizationId}
+                archived={data.projectArchived}
+              />
+              <GroupOrganizerInvitations
+                partnershipId={partnershipId}
+                editable={!data.projectArchived}
+                notify={(result) =>
+                  toast.add(
+                    typeof result === "string"
+                      ? { type: "success", title: result }
+                      : result,
+                  )
+                }
+              />
+            </div>
           ) : (
             <p data-testid="group-organizer-unavailable">
               {entryDenial ?? t("groupOrganizer.unavailable")}

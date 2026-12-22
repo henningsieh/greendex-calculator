@@ -1,5 +1,5 @@
-import { hasOrganizationRole } from "@greendex/auth/organization-roles";
 import type { ProjectLifecyclePermission } from "@greendex/auth/permissions";
+import { hostedProjectAccessFilter } from "@greendex/auth/project-coordination";
 import { bindProjectLifecycleAuthorization } from "@greendex/auth/project-lifecycle-authorization";
 import { db } from "@greendex/database";
 import {
@@ -13,14 +13,11 @@ import {
 } from "@greendex/database/schema";
 import { openapi } from "@orpc/openapi";
 import { and, asc, eq, inArray } from "drizzle-orm";
-import { headers } from "next/headers";
 import { z } from "zod";
 
-import { MEMBER_ROLES } from "@/features/organizations/types";
 import { ProjectParticipantWithUserSchema } from "@/features/participants/validation-schemas";
 import { DEFAULT_PROJECT_SORT } from "@/features/projects/types";
 import { computeSortDesc, orderByClauseFor } from "@/features/projects/utils";
-import { auth } from "@/lib/better-auth";
 import { base } from "@/lib/orpc/context";
 import { authorized, requireProjectPermissions } from "@/lib/orpc/middleware";
 
@@ -61,18 +58,19 @@ async function lifecycleAvailability(
   };
 }
 
-async function hasHostAssignment(projectId: string, userId: string) {
-  const [assignment] = await db
-    .select({ projectId: hostProjectAssignmentsTable.projectId })
-    .from(hostProjectAssignmentsTable)
-    .where(
-      and(
-        eq(hostProjectAssignmentsTable.projectId, projectId),
-        eq(hostProjectAssignmentsTable.userId, userId),
-      ),
-    )
-    .limit(1);
-  return !!assignment;
+type ProjectActor = {
+  user: { id: string };
+  session: { activeOrganizationId?: string | null };
+};
+
+export async function calculatorHostedProjects(
+  context: ProjectActor,
+  action: "read" | "coordinate",
+) {
+  const organizationId = context.session.activeOrganizationId;
+  return organizationId
+    ? hostedProjectAccessFilter(db, context.user.id, organizationId, action)
+    : null;
 }
 
 /**
@@ -81,7 +79,7 @@ async function hasHostAssignment(projectId: string, userId: string) {
  * Requires:
  * - Authentication
  * - Active organization
- * - "create" permission on project resource (owner/admin/coordinator)
+ * - "create" permission on project resource (owner/admin)
  */
 export const createProject = authorized
   .use(requireProjectPermissions(["create"]))
@@ -143,20 +141,7 @@ export const createProject = authorized
     };
   });
 
-/**
- * List projects based on user's organization membership
- *
- * Behavior:
- * - Participants (role: "participant"): See all projects in their organization (read-only)
- * - Organization Owners, admins, and coordinators: See all projects in their organization (full access)
- *
- * This respects Better Auth's organization-based permissions:
- * - Users can only see projects from organizations they are members of
- * - Projects are isolated by organization
- */
-
 export const listProjects = authorized
-  .use(requireProjectPermissions(["read"]))
   .meta(
     openapi({
       method: "GET",
@@ -179,8 +164,15 @@ export const listProjects = authorized
     const sortDesc = computeSortDesc(input);
     const orderByClause = orderByClauseFor(sortField, sortDesc);
 
+    const filter = await calculatorHostedProjects(context, "read");
+    if (!filter)
+      throw errors.FORBIDDEN({ message: "Missing required permissions: read" });
+    const scoped = db
+      .select({ id: projectsTable.id })
+      .from(projectsTable)
+      .where(filter);
     const conditions = [
-      eq(projectsTable.organizationId, context.session.activeOrganizationId),
+      inArray(projectsTable.id, scoped),
       ...(input?.archived !== undefined
         ? [eq(projectsTable.archived, input.archived)]
         : []),
@@ -218,7 +210,6 @@ export const listProjects = authorized
  * - Project must belong to user's active organization
  */
 export const getProjectById = authorized
-  .use(requireProjectPermissions(["read"]))
   .meta(
     openapi({
       method: "GET",
@@ -246,6 +237,19 @@ export const getProjectById = authorized
         message: "Project not found",
       });
     }
+
+    const filter = await calculatorHostedProjects(context, "read");
+    const [accessible] = filter
+      ? await db
+          .select({ id: projectsTable.id })
+          .from(projectsTable)
+          .where(and(eq(projectsTable.id, input.id), filter))
+          .limit(1)
+      : [];
+    if (!accessible)
+      throw errors.FORBIDDEN({
+        message: "You don't have access to this project",
+      });
 
     // Fetch project and verify it belongs to user's organization
     const existingProject = await db.query.projectsTable.findFirst({
@@ -280,11 +284,10 @@ export const getProjectById = authorized
  *
  * Requires:
  * - Authentication
- * - "update" permission on project resource (owner/admin/coordinator)
+ * - "update" permission on project resource (owner/admin)
  * - Project must belong to user's active organization
  */
 export const updateProject = authorized
-  .use(requireProjectPermissions(["update"]))
   .meta(
     openapi({
       method: "PATCH",
@@ -325,11 +328,18 @@ export const updateProject = authorized
       });
     }
 
-    if (existingProject.organizationId !== context.session.activeOrganizationId) {
+    const filter = await calculatorHostedProjects(context, "coordinate");
+    const [authorizedProject] = filter
+      ? await db
+          .select({ id: projectsTable.id })
+          .from(projectsTable)
+          .where(and(eq(projectsTable.id, input.id), filter))
+          .limit(1)
+      : [];
+    if (!authorizedProject)
       throw errors.FORBIDDEN({
         message: "You don't have permission to update this project",
       });
-    }
 
     const { organizationId: _organizationId, ...writableData } = input.data;
     await db
@@ -363,7 +373,7 @@ export const updateProject = authorized
  *
  * Requires:
  * - Authentication
- * - Organization Owner role, or admin/coordinator role AND is the responsible user of the project
+ * - Organization Owner role
  * - Project must belong to user's active organization
  */
 export const deleteProject = authorized
@@ -404,28 +414,6 @@ export const deleteProject = authorized
     if (!existingProject) {
       throw errors.NOT_FOUND({
         message: "Project not found or you don't have access to it",
-      });
-    }
-
-    // Get current member role
-    const { role } = await auth.api.getActiveMemberRole({
-      headers: await headers(),
-    });
-
-    // Organization Owners can delete any project; admins and coordinators can delete only their own.
-    const isOrganizationOwner = hasOrganizationRole(
-      role ?? "",
-      MEMBER_ROLES.OrganizationOwner,
-    );
-    const isResponsibleProjectCoordinator =
-      (hasOrganizationRole(role ?? "", MEMBER_ROLES.OrganizationAdmin) ||
-        hasOrganizationRole(role ?? "", MEMBER_ROLES.ProjectCoordinator)) &&
-      (await hasHostAssignment(existingProject.id, context.user.id));
-
-    if (!isOrganizationOwner && !isResponsibleProjectCoordinator) {
-      throw errors.FORBIDDEN({
-        message:
-          "You don't have permission to delete this project. Only an Organization Administrator or the responsible Project Coordinator can delete it.",
       });
     }
 
@@ -558,24 +546,8 @@ export const setActiveProject = authorized
         });
       }
 
-      const { role } = await auth.api.getActiveMemberRole({
-        headers: await headers(),
-      });
-
-      // Owners, admins, and coordinators may set the active project.
-      const canSetActiveProject =
-        hasOrganizationRole(role ?? "", MEMBER_ROLES.OrganizationOwner) ||
-        hasOrganizationRole(role ?? "", MEMBER_ROLES.OrganizationAdmin) ||
-        hasOrganizationRole(role ?? "", MEMBER_ROLES.ProjectCoordinator);
-      if (!canSetActiveProject) {
-        throw errors.FORBIDDEN({
-          message: "You don't have permission to set an active project",
-        });
-      }
-
-      // Verify project belongs to user's organization
       const [existingProject] = await db
-        .select()
+        .select({ id: projectsTable.id })
         .from(projectsTable)
         .where(
           and(
@@ -587,20 +559,20 @@ export const setActiveProject = authorized
           ),
         )
         .limit(1);
-
-      if (!existingProject) {
-        throw errors.NOT_FOUND({
-          message: "This Project was not found",
-        });
-      }
-
-      if (
-        existingProject.organizationId !== context.session.activeOrganizationId
-      ) {
+      if (!existingProject)
+        throw errors.NOT_FOUND({ message: "This Project was not found" });
+      const filter = await calculatorHostedProjects(context, "coordinate");
+      const [accessible] = filter
+        ? await db
+            .select({ id: projectsTable.id })
+            .from(projectsTable)
+            .where(and(eq(projectsTable.id, input.projectId), filter))
+            .limit(1)
+        : [];
+      if (!accessible)
         throw errors.FORBIDDEN({
-          message: "You don't have permission to set this project as active",
+          message: "You don't have permission to set an active project",
         });
-      }
     }
 
     await db
@@ -624,7 +596,6 @@ export const setActiveProject = authorized
  * - Project must belong to user's active organization
  */
 export const getProjectParticipants = authorized
-  .use(requireProjectPermissions(["read"]))
   .meta(
     openapi({
       method: "GET",
@@ -642,23 +613,26 @@ export const getProjectParticipants = authorized
       });
     }
 
-    // Verify project belongs to user's organization
-    const [project] = await db
-      .select()
-      .from(projectsTable)
-      .where(
-        and(
-          eq(projectsTable.id, input.projectId),
-          eq(projectsTable.organizationId, context.session.activeOrganizationId),
-        ),
-      )
-      .limit(1);
-
-    if (!project) {
+    const filter = await calculatorHostedProjects(context, "read");
+    const [project] = filter
+      ? await db
+          .select({ id: projectsTable.id })
+          .from(projectsTable)
+          .where(and(eq(projectsTable.id, input.projectId), filter))
+          .limit(1)
+      : [];
+    if (!project)
       throw errors.FORBIDDEN({
         message: "You don't have access to this project",
       });
-    }
+    const staffFilter = await calculatorHostedProjects(context, "coordinate");
+    const [staff] = staffFilter
+      ? await db
+          .select({ id: projectsTable.id })
+          .from(projectsTable)
+          .where(and(eq(projectsTable.id, input.projectId), staffFilter))
+          .limit(1)
+      : [];
 
     // Participation owns display identity; a linked User is optional.
     const participants = await db
@@ -693,7 +667,14 @@ export const getProjectParticipants = authorized
           projectParticipantsTable.id,
         ),
       )
-      .where(eq(projectParticipantsTable.projectId, input.projectId));
+      .where(
+        and(
+          eq(projectParticipantsTable.projectId, input.projectId),
+          staff
+            ? undefined
+            : eq(projectParticipantsTable.userId, context.user.id),
+        ),
+      );
 
     // NOTE: Demo delay has been moved into a global orpc middleware
 
@@ -705,7 +686,7 @@ export const getProjectParticipants = authorized
  *
  * Requires:
  * - Authentication
- * - Organization Owner role, or admin/coordinator role AND is the responsible user of each project
+ * - Organization Owner role
  * - All projects must belong to user's active organization
  */
 export const batchDeleteProjects = authorized
@@ -732,11 +713,6 @@ export const batchDeleteProjects = authorized
       });
     }
 
-    // Get current member role
-    const { role } = await auth.api.getActiveMemberRole({
-      headers: await headers(),
-    });
-
     // Verify all projects belong to user's organization and check permissions
     const projectsToDelete = await db
       .select({ id: projectsTable.id })
@@ -753,25 +729,6 @@ export const batchDeleteProjects = authorized
         message:
           "Some projects don't exist or you don't have permission to delete them",
       });
-    }
-
-    // Organization Owners can delete any project; admins and coordinators only their own.
-    const isOrganizationOwner = hasOrganizationRole(
-      role ?? "",
-      MEMBER_ROLES.OrganizationOwner,
-    );
-    for (const project of projectsToDelete) {
-      const isResponsibleProjectCoordinator =
-        (hasOrganizationRole(role ?? "", MEMBER_ROLES.OrganizationAdmin) ||
-          hasOrganizationRole(role ?? "", MEMBER_ROLES.ProjectCoordinator)) &&
-        (await hasHostAssignment(project.id, context.user.id));
-
-      if (!isOrganizationOwner && !isResponsibleProjectCoordinator) {
-        throw errors.FORBIDDEN({
-          message:
-            "You don't have permission to delete one or more of these projects. Only an Organization Administrator or the responsible Project Coordinator can delete projects.",
-        });
-      }
     }
 
     // Delete the projects

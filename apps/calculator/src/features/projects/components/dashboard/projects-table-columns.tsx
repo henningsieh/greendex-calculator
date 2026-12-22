@@ -293,7 +293,7 @@ function ProjectActionsCell({ project }: { project: ProjectWithLifecycleType }) 
     canUpdate,
     canDelete,
     isPending: permissionsPending,
-  } = useProjectPermissions();
+  } = useProjectPermissions(project);
 
   const { mutateAsync: deleteProjectMutation, isPending: isDeleting } =
     useMutation({

@@ -1,5 +1,11 @@
 import { hasOrganizationRole } from "@greendex/auth";
 import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
+import {
+  activeProjectMembershipRole,
+  coordinationAssignmentFilter,
+  projectCoordinationScope,
+  type ProjectScopeExecutor,
+} from "@greendex/auth/project-coordination";
 import { db } from "@greendex/database";
 import {
   member,
@@ -31,10 +37,11 @@ export async function requirePartnerCoordination(
   activeOrganizationId: string | null | undefined,
   errors: Denial,
   distinguishMissing = false,
+  executor: ProjectScopeExecutor = db,
 ) {
   const situation = createSituationErrors(errors);
   if (!activeOrganizationId) throw situation.selectOrganization();
-  const [scope] = await db
+  const [scope] = await executor
     .select({
       projectId: partnerships.projectId,
       partnerId: partnerships.organizationId,
@@ -53,34 +60,27 @@ export async function requirePartnerCoordination(
     throw distinguishMissing
       ? situation.accessDenied()
       : situation.partnershipNotFound();
-  const [membership] = await db
-    .select({ role: member.role })
-    .from(member)
-    .where(
-      and(
-        eq(member.userId, actorId),
-        eq(member.organizationId, activeOrganizationId),
-      ),
-    )
-    .limit(1);
-  if (!membership) throw situation.notMember();
-  if (
-    hasOrganizationRole(membership.role, ORGANIZATION_ROLES.OrganizationOwner) ||
-    hasOrganizationRole(membership.role, ORGANIZATION_ROLES.OrganizationAdmin)
-  )
+  const role = await activeProjectMembershipRole(
+    executor,
+    actorId,
+    activeOrganizationId,
+  );
+  if (!role) throw situation.notMember();
+  const coordination = projectCoordinationScope(role);
+  if (coordination === "organization")
     return { ...scope, organizationManager: true };
-  if (
-    !hasOrganizationRole(membership.role, ORGANIZATION_ROLES.ProjectCoordinator)
-  )
-    throw situation.partnerCoordinationRequired();
+  if (coordination !== "assigned") throw situation.partnerCoordinationRequired();
   if (activeOrganizationId === scope.partnerId) {
-    const [assignment] = await db
-      .select({ userId: assignments.userId })
-      .from(assignments)
+    const [assignment] = await executor
+      .select({ id: partnerships.id })
+      .from(partnerships)
       .where(
         and(
-          eq(assignments.partnershipId, partnershipId),
-          eq(assignments.userId, actorId),
+          eq(partnerships.id, partnershipId),
+          coordinationAssignmentFilter(executor, actorId, activeOrganizationId, {
+            side: "partner",
+            id: partnershipId,
+          }),
         ),
       )
       .limit(1);
@@ -91,6 +91,7 @@ export async function requirePartnerCoordination(
       actorId,
       activeOrganizationId,
       errors,
+      executor,
     );
     return { ...scope, organizationManager: false };
   }

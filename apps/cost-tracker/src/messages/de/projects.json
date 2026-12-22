@@ -161,7 +161,7 @@
       "archiving": "Wird archiviert…",
       "archiveConfirmTitle": "Projekt archivieren?",
       "archiveError": "Projekt konnte nicht archiviert werden",
-      "archiveConfirmDescription": "Das Projekt wird schreibgeschützt und erscheint nicht mehr in der aktiven Standardliste. Nur berechtigte Mitarbeitende der Gastgeberorganisation können es wieder öffnen.",
+      "archiveConfirmDescription": "Das Projekt wird schreibgeschützt und erscheint nicht mehr in der aktiven Standardliste. Nur berechtigte Mitarbeitende der Gastgeberorganisation können es wieder öffnen. Alle offenen Einladungen für Gruppenorganisierende werden dauerhaft geschlossen.",
       "archiveFeedback": "Projekt archiviert.",
       "reopen": "Projekt wieder öffnen",
       "reopenDescription": "Begründe die weitere Bearbeitung. Der Antragsstatus bleibt unverändert.",

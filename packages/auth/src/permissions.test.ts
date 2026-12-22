@@ -64,12 +64,10 @@ describe("central Project lifecycle grants and scopes", () => {
         }).success,
       ).toBe(false);
     }
-    expect(calculatorOrganizationRoles[role].statements.project).not.toContain(
-      "archive",
-    );
-    expect(calculatorOrganizationRoles[role].statements.project).not.toContain(
-      "reopen",
-    );
+    const statements = calculatorOrganizationRoles[role].statements;
+    const projectActions = "project" in statements ? statements.project : [];
+    expect(projectActions).not.toContain("archive");
+    expect(projectActions).not.toContain("reopen");
   });
 
   it("unions recognized roles only for the same resource and action", () => {
@@ -246,11 +244,15 @@ describe("Organization permissions", () => {
     ).toBe(false);
   });
 
-  it("mirrors Calculator admin project rights without archive or delete", () => {
+  it("gives the Calculator coordinator no organization-wide authority", () => {
     const coordinator = calculatorOrganizationRoles[roles.ProjectCoordinator];
-    expect(coordinator.statements.project).toEqual(["create", "read", "update"]);
+    expect(coordinator.authorize({ project: ["create"] }).success).toBe(false);
+    expect(coordinator.authorize({ organization: ["update"] }).success).toBe(
+      false,
+    );
+    expect(coordinator.authorize({ member: ["update"] }).success).toBe(false);
     expect(
-      coordinator.authorize({ project: ["create", "read", "update"] }).success,
+      coordinator.authorize({ projectParticipation: ["create"] }).success,
     ).toBe(true);
     expect(
       coordinator.authorize({ calculatorProjectLifecycle: ["archive"] }).success,

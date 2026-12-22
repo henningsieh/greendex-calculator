@@ -5,6 +5,7 @@ import { db } from "@greendex/database";
 import {
   organization,
   projectsTable,
+  projectParticipantsTable,
   session,
   member,
   user,
@@ -26,10 +27,10 @@ import { router } from "@/lib/orpc/router";
 
 /**
  * Seed actors (see `SEED_SCENARIOS` in
- * `apps/calculator/scripts/seed.ts`). The Coordinator creates and edits
- * through the supported procedures, the Owner crosses the dedicated
- * archive boundary; the attempted foreign Organization is ignored because
- * creation stays app-owned. Case Projects and sessions are removed
+ * `apps/calculator/scripts/seed.ts`). The Owner creates and archives; the
+ * Coordinator edits only after receiving a Hosted Project assignment.
+ * The attempted foreign Organization is ignored because creation stays
+ * app-owned. Case Projects and sessions are removed
  * afterwards; seed actors are never deleted or re-roled.
  */
 const SEED_ORG_SLUG = "seed-org";
@@ -132,6 +133,7 @@ it("keeps create/edit app-owned and leaves archive behind its dedicated permissi
     costTrackerArchived: true,
     archived: true,
   };
+  useHeaders(await signInSession(ownerUserId));
   const created = await client.projects.create({
     ...form,
     ...attemptedLifecycle,
@@ -157,6 +159,10 @@ it("keeps create/edit app-owned and leaves archive behind its dedicated permissi
       costTrackerArchived: true,
     })
     .where(eq(projectsTable.id, created.project.id));
+  await db
+    .insert(hostProjectAssignmentsTable)
+    .values({ projectId: created.project.id, userId: coordinatorUserId });
+  useHeaders(await signInSession(coordinatorUserId));
   const updated = await client.projects.update({
     id: created.project.id,
     data: {
@@ -329,7 +335,7 @@ it.each(lifecycleCases)(
         }),
       ).toMatchObject({ success: false });
     }
-    if (!role.includes("unknown") && role !== "participant,coordinator") {
+    if (allowed || role === "admin" || (role === "coordinator" && assigned)) {
       const detail = await client.projects.getById({ id });
       expect({ archive: detail.canArchive, reopen: detail.canReopen }).toEqual({
         archive: allowed,
@@ -521,5 +527,104 @@ it("reevaluates Calculator Membership, assignment, tenant and actor context on e
   useHeaders(new Headers());
   await expect(client.projects.archive({ id })).rejects.toMatchObject({
     code: "UNAUTHORIZED",
+  });
+});
+
+it("does not turn a Partner assignment into Calculator Project or Organization administration", async () => {
+  const actorId = await lifecycleActor("coordinator");
+  const hostedId = await lifecycleProject();
+  const partnershipId = randomUUID();
+  await db.insert(projectPartnerOrganizationsTable).values({
+    id: partnershipId,
+    projectId: hostedId,
+    organizationId: partnerOrgId,
+  });
+  await db.insert(member).values({
+    id: randomUUID(),
+    userId: actorId,
+    organizationId: partnerOrgId,
+    role: "coordinator",
+    createdAt: new Date(),
+  });
+  await db
+    .insert(partnerCoordinatorAssignmentsTable)
+    .values({ partnershipId, userId: actorId });
+  useHeaders(await signInSession(actorId, partnerOrgId));
+  const form = {
+    name: "Organizer cannot create",
+    startDate: new Date("2026-01-01"),
+    organizationId: partnerOrgId,
+    endDate: new Date("2026-01-05"),
+    location: "Berlin",
+    country: "DE" as const,
+    welcomeMessage: "Welcome",
+  };
+  const creation = client.projects.create(form).then((result) => {
+    caseProjectIds.push(result.project.id);
+    return result;
+  });
+  await expect(creation).rejects.toMatchObject({ code: "FORBIDDEN" });
+  expect(
+    await auth.api.hasPermission({
+      headers,
+      body: { permissions: { organization: ["update"] } },
+    }),
+  ).toMatchObject({ success: false });
+  await expect(client.projects.getById({ id: hostedId })).rejects.toMatchObject({
+    code: "FORBIDDEN",
+  });
+  useHeaders(await signInSession(actorId));
+  await expect(client.projects.getById({ id: hostedId })).rejects.toMatchObject({
+    code: "FORBIDDEN",
+  });
+  await expect(
+    client.projects.setActive({ projectId: hostedId }),
+  ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  await db
+    .insert(hostProjectAssignmentsTable)
+    .values({ projectId: hostedId, userId: actorId });
+  expect(await client.projects.getById({ id: hostedId })).toMatchObject({
+    id: hostedId,
+  });
+  expect(
+    await client.projects.update({ id: hostedId, data: form }),
+  ).toMatchObject({ success: true });
+});
+
+it("rechecks email verification before honoring a Hosted Project Coordinator assignment", async () => {
+  const actorId = await lifecycleActor("coordinator");
+  const id = await lifecycleProject();
+  await db
+    .insert(hostProjectAssignmentsTable)
+    .values({ projectId: id, userId: actorId });
+  useHeaders(await signInSession(actorId));
+  expect(await client.projects.getById({ id })).toMatchObject({ id });
+  await db.update(user).set({ emailVerified: false }).where(eq(user.id, actorId));
+  await expect(client.projects.getById({ id })).rejects.toMatchObject({
+    code: "FORBIDDEN",
+  });
+});
+
+it("retains own Project Participation access without widening a mixed role", async () => {
+  const actorId = await lifecycleActor("participant,coordinator");
+  const ownId = await lifecycleProject();
+  const otherId = await lifecycleProject();
+  const [participation] = await db
+    .insert(projectParticipantsTable)
+    .values({
+      projectId: ownId,
+      userId: actorId,
+      representedOrganizationId: seedOrgId,
+      displayName: "Own Participation",
+      country: "DE",
+    })
+    .returning({ id: projectParticipantsTable.id });
+  useHeaders(await signInSession(actorId));
+  expect(await client.projects.list({})).toMatchObject([{ id: ownId }]);
+  expect(
+    await client.projects.getParticipants({ projectId: ownId }),
+  ).toMatchObject([{ id: participation.id }]);
+  await expect(client.projects.getById({ id: otherId })).rejects.toMatchObject({
+    code: "FORBIDDEN",
   });
 });

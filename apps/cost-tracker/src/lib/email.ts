@@ -27,3 +27,18 @@ export function sendParticipantInvitation({
     inviteLink: `${env.NEXT_PUBLIC_BASE_URL}/participant-invitations/${invitationId}?secret=${encodeURIComponent(secret)}`,
   });
 }
+
+export function sendGroupOrganizerInvitation({
+  email,
+  invitationId,
+  secret,
+}: {
+  email: string;
+  invitationId: string;
+  secret: string;
+}) {
+  return emailSender.sendGroupOrganizerInvitation({
+    email,
+    inviteLink: `${env.NEXT_PUBLIC_BASE_URL}/group-organizer-invitations/${invitationId}#${secret}`,
+  });
+}

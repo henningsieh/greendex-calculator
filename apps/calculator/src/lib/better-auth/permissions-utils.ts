@@ -7,9 +7,16 @@
  * Note: For server-side or dynamic role checks, use auth.api.hasPermission instead.
  */
 
-import type { ProjectPermission } from "@greendex/auth/permissions";
+import {
+  hasOrganizationRole,
+  type ProjectPermission,
+} from "@greendex/auth/permissions";
 
-import { MEMBER_ROLES, type MemberRole } from "@/features/organizations/types";
+import {
+  canonicalCalculatorRole,
+  MEMBER_ROLES,
+  type MemberRole,
+} from "@/features/organizations/types";
 import { authClient } from "@/lib/better-auth/auth-client";
 
 /**
@@ -53,14 +60,16 @@ function checkProjectPermission(
  * }
  * ```
  */
-export function useProjectPermissions() {
+export function useProjectPermissions(project?: {
+  hostAssignments: readonly { userId: string }[];
+}) {
   // Get session and active organization
   const { data: session, isPending: sessionPending } = authClient.useSession();
   const { data: activeOrg, isPending: orgPending } =
     authClient.useActiveOrganization();
 
   // Default to least privileged role
-  let role: MemberRole = MEMBER_ROLES.Participant;
+  let storedRole: string = MEMBER_ROLES.Participant;
 
   // Find current user's role in the active organization
   if (activeOrg && session?.user?.id) {
@@ -68,18 +77,25 @@ export function useProjectPermissions() {
       (member) => member.userId === session.user.id,
     );
     if (currentMember?.role) {
-      role = currentMember.role;
+      storedRole = currentMember.role;
     }
   }
 
+  const role = canonicalCalculatorRole(storedRole) ?? MEMBER_ROLES.Participant;
+  const assigned = Boolean(
+    session?.user.id &&
+    project?.hostAssignments.some(({ userId }) => userId === session.user.id),
+  );
+  const canCoordinate =
+    assigned && hasOrganizationRole(storedRole, MEMBER_ROLES.ProjectCoordinator);
   const isPending = sessionPending || orgPending;
 
   return {
     role,
     isPending,
     canCreate: checkProjectPermission(role, ["create"]),
-    canRead: checkProjectPermission(role, ["read"]),
-    canUpdate: checkProjectPermission(role, ["update"]),
+    canRead: checkProjectPermission(role, ["read"]) || canCoordinate,
+    canUpdate: checkProjectPermission(role, ["update"]) || canCoordinate,
     canDelete: checkProjectPermission(role, ["delete"]),
   };
 }

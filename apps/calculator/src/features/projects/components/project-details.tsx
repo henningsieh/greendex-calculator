@@ -66,11 +66,6 @@ interface ProjectDetailsProps {
 export function ProjectDetailsHeader({ id }: ProjectDetailsProps) {
   const hydrated = useHydrated();
   const tProject = useTranslations("organization.projects");
-  const {
-    canUpdate,
-    canDelete,
-    isPending: permissionsPending,
-  } = useProjectPermissions();
   const format = useDateFormat();
   const locale = useLocale();
   const queryClient = useQueryClient();
@@ -82,6 +77,12 @@ export function ProjectDetailsHeader({ id }: ProjectDetailsProps) {
       input: { id },
     }),
   );
+
+  const {
+    canUpdate,
+    canDelete,
+    isPending: permissionsPending,
+  } = useProjectPermissions(project);
 
   // Delete project mutation
   const { mutateAsync: deleteProjectMutation, isPending: isDeleting } =
@@ -293,7 +294,6 @@ export function ProjectDetailsHeader({ id }: ProjectDetailsProps) {
  */
 export function ProjectDetails({ id }: ProjectDetailsProps) {
   const t = useTranslations("project.details");
-  const { canUpdate } = useProjectPermissions();
 
   // Fetch project details
   const { data: project } = useSuspenseQuery(
@@ -301,6 +301,8 @@ export function ProjectDetails({ id }: ProjectDetailsProps) {
       input: { id },
     }),
   );
+
+  const { canUpdate } = useProjectPermissions(project);
 
   // Fetch participants
   const { data: participants } = useSuspenseQuery(

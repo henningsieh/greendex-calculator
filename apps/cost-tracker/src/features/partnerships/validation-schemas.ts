@@ -1,5 +1,6 @@
 import {
   IDENTIFIER_MAX_LENGTH,
+  groupOrganizerInvitationsTable,
   organization,
   partnerOrganizationSetupLinksTable,
   projectPartnerOrganizationsTable,
@@ -105,3 +106,33 @@ export const SetupLinkRedemptionInputSchema = z.object({
 export const CompleteSetupLinkInputSchema = SetupLinkRedemptionInputSchema.extend(
   { organizationId: OrganizationIdSchema },
 );
+
+const GroupOrganizerInvitationSelectSchema = createSelectSchema(
+  groupOrganizerInvitationsTable,
+);
+
+export const GroupOrganizerInvitationIssueInputSchema =
+  PartnershipScopeInputSchema.extend({
+    email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
+  });
+export const GroupOrganizerInvitationIdentitySchema = z.object({
+  invitationId: GroupOrganizerInvitationSelectSchema.shape.id.regex(
+    /^[a-zA-Z0-9_-]{1,128}$/,
+  ),
+});
+export const GroupOrganizerInvitationAcceptInputSchema =
+  GroupOrganizerInvitationIdentitySchema.extend({
+    secret: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  });
+export const GroupOrganizerInvitationSummarySchema =
+  GroupOrganizerInvitationSelectSchema.pick({
+    id: true,
+    email: true,
+    status: true,
+    issuedAt: true,
+    expiresAt: true,
+  });
+export const GroupOrganizerInvitationDeliverySchema =
+  GroupOrganizerInvitationSummarySchema.extend({
+    delivery: z.enum(["sent", "failed"]),
+  });

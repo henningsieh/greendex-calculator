@@ -11,6 +11,7 @@ import { openapi } from "@orpc/openapi";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { closeGroupOrganizerInvitationsForArchive } from "@/features/partnerships/procedures/group-organizer-invitations";
 import {
   authorizeCostTrackerProjectLifecycle,
   requireLifecycleDecision,
@@ -99,6 +100,7 @@ export const archiveProject = authorized
           ? createSituationErrors(errors).projectAlreadyArchived()
           : createSituationErrors(errors).projectArchiveBlocked();
       const archived = decision.state === "archived";
+      await closeGroupOrganizerInvitationsForArchive(tx, project.id);
       await tx
         .update(setupLinks)
         .set({ enabled: false })

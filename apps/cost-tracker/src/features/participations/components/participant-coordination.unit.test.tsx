@@ -71,6 +71,14 @@ vi.mock("@/lib/orpc/orpc", async (importOriginal) => {
         },
       },
       projects: original.orpcQuery.projects,
+      groupOrganizerInvitations: {
+        list: {
+          queryOptions: () => ({
+            queryKey: ["organizer-invitations"],
+            queryFn: async () => [],
+          }),
+        },
+      },
       duplicateReviews: {
         list: {
           queryKey: original.orpcQuery.duplicateReviews.list.queryKey,
@@ -659,6 +667,17 @@ describe("ParticipantCoordination", () => {
       id: "person-1",
     });
     expect(trigger).toBeDisabled();
+  });
+
+  it("offers Group Organizer Invitations alongside direct assignment on the protected Participation page", async () => {
+    const user = userEvent.setup();
+    await renderCoordination();
+    await user.click(screen.getByTestId("participation-tab-organizers"));
+    expect(await screen.findByTestId("group-organizer-select")).toBeVisible();
+    expect(
+      await screen.findByTestId("group-organizer-invite-email"),
+    ).toBeEnabled();
+    expect(screen.getByTestId("issue-group-organizer-invitation")).toBeEnabled();
   });
 
   it("refreshes the organizer count after assignment and revocation", async () => {

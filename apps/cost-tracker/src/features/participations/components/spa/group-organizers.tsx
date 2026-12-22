@@ -6,9 +6,11 @@ import { MinusIcon, PlusIcon } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 
 import { isStaffOrganizationRole } from "@/features/organizations/staff-eligibility";
+import { useNotifications } from "@/features/shell/components/notifications";
 import { orpc, orpcQuery } from "@/lib/orpc/orpc";
 import { ListButton } from "@/ui-sdk/list-controls";
 
+import { GroupOrganizerInvitations } from "./group-organizer-invitations";
 import { OrganizerCandidatesSkeleton } from "./group-organizers-skeleton";
 import {
   ConfirmRemovalButton,
@@ -60,6 +62,7 @@ export function Organizers({
 }) {
   const t = useTranslations("participations");
   const action = useWorkspaceAction();
+  const notifications = useNotifications();
   const [adding, setAdding] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
 
@@ -142,6 +145,11 @@ export function Organizers({
           assign={assign}
         />
       )}
+      <GroupOrganizerInvitations
+        partnershipId={partnershipId}
+        editable={editable}
+        notify={notifications.show}
+      />
     </>
   );
 }

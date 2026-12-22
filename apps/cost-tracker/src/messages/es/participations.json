@@ -56,6 +56,32 @@
       }
     },
     "groupOrganizer": {
+      "invitation": {
+        "title": "Invitaciones para organizadores de grupo",
+        "email": "Correo de la persona destinataria",
+        "issue": "Enviar invitación",
+        "empty": "Aún no hay invitaciones para organizadores de grupo.",
+        "expires": "Caduca el {date}",
+        "resend": "Reenviar",
+        "cancel": "Cancelar invitación",
+        "cancelled": "Invitación cancelada.",
+        "sent": "Invitación enviada.",
+        "deliveryFailed": "No se pudo enviar el correo. La invitación está guardada y se puede reenviar.",
+        "intro": "Acepta para coordinar la colaboración de proyecto para la entidad socia. Usa el correo al que se envió la invitación.",
+        "accept": "Aceptar invitación",
+        "accepted": "Invitación para organizadores de grupo aceptada.",
+        "continue": "Abrir la colaboración de proyecto",
+        "continueFailed": "No se pudo abrir la colaboración de proyecto. Inténtalo de nuevo.",
+        "originalLink": "Abre el enlace original de la invitación en tu correo para continuar.",
+        "signIn": "Iniciar sesión",
+        "register": "Crear una cuenta",
+        "status": {
+          "pending": "Pendiente",
+          "accepted": "Aceptada",
+          "cancelled": "Cancelada",
+          "expired": "Caducada"
+        }
+      },
       "add": "Añadir persona organizadora de grupo",
       "empty": "Aún no se ha asignado a nadie para organizar el grupo.",
       "noneAvailable": "No hay más miembros elegibles en esta organización.",

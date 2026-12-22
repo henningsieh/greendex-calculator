@@ -25,6 +25,10 @@ export const messageBundleRoutes = [
     "projects",
   ],
   ["features/participations/", "participations"],
+  [
+    "features/partnerships/components/group-organizer-invitation-acceptance.tsx",
+    "participations",
+  ],
   ["features/partnerships/", "partnerships"],
   ["features/dashboard/", "projects"],
   ["features/projects/", "projects"],
@@ -58,6 +62,7 @@ export const messageBundleRoutes = [
   ["app/(protected)/projects/", "projects"],
   ["app/(protected)/user-settings/", "settings"],
   ["app/(auth)/", "onboarding"],
+  ["app/(setup)/group-organizer-invitations/", "participations"],
   ["app/(setup)/setup-links/", "partnerships"],
   ["app/(setup)/participant/", "participations"],
   ["app/(setup)/participant-invitations/", "participations"],

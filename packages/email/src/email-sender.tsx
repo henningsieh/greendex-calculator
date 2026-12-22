@@ -5,6 +5,7 @@ import { render } from "react-email";
 import { sendEmail } from "./send";
 import {
   EmailVerification,
+  GroupOrganizerInvitation,
   OrganizationInvitation,
   ParticipantInvitation,
   PasswordResetEmail,
@@ -53,6 +54,10 @@ export interface EmailSender {
   sendParticipantInvitation(
     params: SendParticipantInvitationParams,
   ): Promise<void>;
+  sendGroupOrganizerInvitation(params: {
+    email: string;
+    inviteLink: string;
+  }): Promise<void>;
   sendMagicLinkEmail(params: SendMagicLinkEmailParams): Promise<void>;
 }
 
@@ -146,6 +151,17 @@ export function createEmailSender({
 
       await sendEmail(
         { to: email, subject: "Your Participant Invitation", html },
+        transporter,
+        sender,
+      );
+    },
+
+    async sendGroupOrganizerInvitation({ email, inviteLink }) {
+      const html = await render(
+        <GroupOrganizerInvitation baseUrl={baseUrl} inviteLink={inviteLink} />,
+      );
+      await sendEmail(
+        { to: email, subject: "Your Group Organizer Invitation", html },
         transporter,
         sender,
       );

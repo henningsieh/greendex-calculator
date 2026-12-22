@@ -56,6 +56,32 @@
       }
     },
     "groupOrganizer": {
+      "invitation": {
+        "title": "Invitations à organiser un groupe",
+        "email": "Adresse e-mail du destinataire",
+        "issue": "Envoyer l’invitation",
+        "empty": "Aucune invitation à organiser un groupe pour le moment.",
+        "expires": "Expire le {date}",
+        "resend": "Renvoyer",
+        "cancel": "Annuler l’invitation",
+        "cancelled": "Invitation annulée.",
+        "sent": "Invitation envoyée.",
+        "deliveryFailed": "L’e-mail n’a pas pu être envoyé. L’invitation est enregistrée et peut être renvoyée.",
+        "intro": "Acceptez pour coordonner le partenariat de projet pour le partenaire. Utilisez l’adresse e-mail qui a reçu cette invitation.",
+        "accept": "Accepter l’invitation",
+        "accepted": "Invitation à organiser un groupe acceptée.",
+        "continue": "Ouvrir le partenariat de projet",
+        "continueFailed": "Impossible d’ouvrir le partenariat de projet. Réessayez.",
+        "originalLink": "Ouvrez le lien d’invitation original reçu par e-mail pour continuer.",
+        "signIn": "Se connecter",
+        "register": "Créer un compte",
+        "status": {
+          "pending": "En attente",
+          "accepted": "Acceptée",
+          "cancelled": "Annulée",
+          "expired": "Expirée"
+        }
+      },
       "add": "Ajouter un responsable de groupe",
       "empty": "Aucun responsable de groupe désigné.",
       "noneAvailable": "Aucun autre membre de cette organisation ne peut être désigné.",

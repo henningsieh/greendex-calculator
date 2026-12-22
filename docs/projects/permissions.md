@@ -88,20 +88,18 @@ A recipient completes their profile and accepts the current agreement version be
 - Participant personal access requires both the `participant` role in the Hosting Organization and the User's own Project Participation.
 - Client-side checks control presentation only; server-side authorization is authoritative.
 
-## Current implementation differences
+## Shared Project authority
 
-Cost Tracker applies assignment-scoped coordination and authenticated Participant entry. Calculator retains its existing administrative Project checks: the `admin` value still manages Projects, while `coordinator` grants Project create, read, and update rights, but no archive or delete. No stored-role compatibility map or data backfill is retained; development mock data is wiped and reseeded with final roles before applying the required country column.
-
-### Calculator Project CRUD role grants today
+Both applications scope Project Coordinator access to explicit assignments. Calculator exposes Hosted Project coordination but does not expose a Partner-side workspace; Cost Tracker exposes both. A Group Organizer grant cannot select or edit a Hosted Project in Calculator. A User who also holds a Participant Role can still access their own Project Participation without inheriting unrelated Project access.
 
 | Stored role | create | read | update | delete |
 | --- | --- | --- | --- | --- |
-| `owner` | Yes | Yes | Yes | Yes |
-| `admin` | Yes | Yes | Yes | No |
-| `coordinator` | Yes | Yes | Yes | No |
-| `participant` | No | Yes | No | No |
+| `owner` | Own Organization | Own Organization | Own Organization | Own Organization |
+| `admin` | Own Organization | Own Organization | Own Organization | No |
+| `coordinator` | No | Explicit assignment | Explicit assignment | No |
+| `participant` | No | Own Project Participation | No | No |
 
-The [shared auth factory](../../packages/auth/src/server-auth.ts) owns validation and selects the app's role map. Calculator uses `calculatorOrganizationRoles`. Cost Tracker uses `costTrackerOrganizationRoles` and keeps assignment-scoped coordination. Both maps live in [permissions.ts](../../packages/auth/src/permissions.ts). Pure role helpers live in [organization-roles.ts](../../packages/auth/src/organization-roles.ts).
+The shared [coordination policy](../../packages/auth/src/project-coordination.ts) evaluates the current Membership and the exact assignment in the active Organization. The [shared auth factory](../../packages/auth/src/server-auth.ts) selects the role statements in [permissions.ts](../../packages/auth/src/permissions.ts). The lifecycle differences below are outside the Group Organizer grant and are not changed by it.
 
 ### Project lifecycle role grants today
 

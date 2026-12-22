@@ -28,6 +28,7 @@ Open only when the task touches them; not required reading.
 - [Clickdummy use-case traceability](clickdummy/requirements-traceability.md)
 - [Garage S3 infrastructure](infrastructure/garage.md)
 - [Manual pair-testing (journey script, run logs, session protocol)](manual-testing/)
+- [Group Organizer Invitation lifecycle](group-organizer-invitation.generated.md) — issue, accept and permanently close Partner invitations.
 
 ## Open work
 

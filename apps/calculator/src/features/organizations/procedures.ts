@@ -1,4 +1,8 @@
 import { ORGANIZATION_ROLES } from "@greendex/auth/organization-roles";
+import {
+  activeProjectMembershipRole,
+  projectCoordinationScope,
+} from "@greendex/auth/project-coordination";
 import { db } from "@greendex/database";
 import {
   projectSharedTravelLegsTable,
@@ -291,8 +295,14 @@ export const getOrganizationStats = authorized
       totalSharedTravelLegs: z.number(),
     }),
   )
-  .handler(async ({ input }) => {
+  .handler(async ({ input, context, errors }) => {
     const { organizationId } = input;
+    const role =
+      context.session.activeOrganizationId === organizationId
+        ? await activeProjectMembershipRole(db, context.user.id, organizationId)
+        : undefined;
+    if (!role || projectCoordinationScope(role) !== "organization")
+      throw errors.FORBIDDEN();
 
     // Count total projects for the organization (excluding archived)
     const projectsResult = await db

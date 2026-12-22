@@ -35,6 +35,15 @@ const handler = new RPCHandler(router, {
 });
 
 async function handleRequest(request: Request) {
+  // Invitation commands must not be callable by safe HTTP methods or place secrets in URLs.
+  const path = URL.parse(request.url)?.pathname ?? "";
+  const invitationCommand =
+    /^\/api\/rpc\/groupOrganizerInvitations\/(issue|resend|cancel|accept)$/.test(
+      path,
+    );
+  if (invitationCommand && request.method !== "POST") {
+    return new Response(null, { status: 405, headers: { allow: "POST" } });
+  }
   const { response } = await handler.handle(request, {
     prefix: "/api/rpc",
     context: { headers: request.headers },

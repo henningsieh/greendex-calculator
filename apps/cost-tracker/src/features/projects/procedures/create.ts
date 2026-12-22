@@ -1,5 +1,4 @@
-import { addOrganizationRole, hasOrganizationRole } from "@greendex/auth";
-import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
+import { projectCoordinationScope } from "@greendex/auth/project-coordination";
 import { db } from "@greendex/database";
 import {
   hostProjectAssignmentsTable,
@@ -11,7 +10,6 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { requireCostTrackerRole } from "@/features/organizations/roles";
-import { isStaffOrganizationRole } from "@/features/organizations/staff-eligibility";
 import { ProjectCreateInputSchema } from "@/features/projects/validation-schemas";
 import { createSituationErrors } from "@/lib/orpc/errors";
 import { authorized } from "@/lib/orpc/middleware";
@@ -50,8 +48,8 @@ export const create = authorized
       requireCostTrackerRole(membership.role, () =>
         createSituationErrors(errors).invalidOrganizationRole(),
       );
-      if (!isStaffOrganizationRole(membership.role)) {
-        throw createSituationErrors(errors).hostingStaffRequired();
+      if (projectCoordinationScope(membership.role) !== "organization") {
+        throw createSituationErrors(errors).organizationManagementRequired();
       }
       const [project] = await tx
         .insert(projectsTable)
@@ -63,27 +61,6 @@ export const create = authorized
         projectId: project.id,
         userId: context.user.id,
       });
-      if (
-        !hasOrganizationRole(
-          membership.role,
-          ORGANIZATION_ROLES.OrganizationOwner,
-        ) &&
-        !hasOrganizationRole(
-          membership.role,
-          ORGANIZATION_ROLES.OrganizationAdmin,
-        )
-      ) {
-        const role = addOrganizationRole(
-          membership.role,
-          ORGANIZATION_ROLES.ProjectCoordinator,
-        );
-        if (role !== membership.role) {
-          await tx
-            .update(member)
-            .set({ role })
-            .where(eq(member.id, membership.id));
-        }
-      }
       return project;
     });
   });

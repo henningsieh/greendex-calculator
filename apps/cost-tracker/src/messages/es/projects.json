@@ -161,7 +161,7 @@
       "archiving": "Archivando…",
       "archiveConfirmTitle": "¿Archivar este proyecto?",
       "archiveError": "No se pudo archivar el proyecto",
-      "archiveConfirmDescription": "El proyecto pasará a ser de solo lectura y saldrá de la lista de activos predeterminada. Solo el personal de la organización anfitriona autorizado puede reabrirlo.",
+      "archiveConfirmDescription": "El proyecto pasará a ser de solo lectura y saldrá de la lista de activos predeterminada. Solo el personal de la organización anfitriona autorizado puede reabrirlo. Todas las invitaciones abiertas para organizadores de grupo se cerrarán permanentemente.",
       "archiveFeedback": "Proyecto archivado.",
       "reopen": "Reabrir proyecto",
       "reopenDescription": "Explica por qué se necesita seguir con la administración. Los estados de las solicitudes de reembolso no cambiarán.",

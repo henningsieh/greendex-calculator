@@ -170,7 +170,7 @@ async function readPartnershipPeople(
         .select({ id: organization.id, name: organization.name })
         .from(organization)
         .where(inArray(organization.id, [scope.hostId, scope.partnerId])),
-      isPartnerCoordinatorAssigned(userId, partnershipId),
+      isPartnerCoordinatorAssigned(userId, partnershipId, scope.partnerId),
     ],
   );
   return {
@@ -384,6 +384,7 @@ export function createParticipationProcedures(
           assignedCoordinator: await isPartnerCoordinatorAssigned(
             context.user.id,
             input.partnershipId,
+            scope.partnerId,
           ),
         },
       };

@@ -134,6 +134,30 @@ exports[`centralized error guardrails > pins the complete situation matrix indep
     "reason": "FULL_TRANSFER_REQUIRED",
     "status": 400,
   },
+  "groupOrganizerInvitationAlreadyPending": {
+    "code": "CONFLICT",
+    "message": "A Group Organizer Invitation is already pending for this address.",
+    "reason": "GROUP_ORGANIZER_INVITATION_ALREADY_PENDING",
+    "status": 409,
+  },
+  "groupOrganizerInvitationClosed": {
+    "code": "CONFLICT",
+    "message": "This Group Organizer Invitation is no longer open.",
+    "reason": "GROUP_ORGANIZER_INVITATION_CLOSED",
+    "status": 409,
+  },
+  "groupOrganizerInvitationNotFound": {
+    "code": "NOT_FOUND",
+    "message": "Group Organizer Invitation not found.",
+    "reason": "GROUP_ORGANIZER_INVITATION_NOT_FOUND",
+    "status": 404,
+  },
+  "groupOrganizerInvitationWrongAccount": {
+    "code": "FORBIDDEN",
+    "message": "Sign in with the address this Group Organizer Invitation was sent to.",
+    "reason": "GROUP_ORGANIZER_INVITATION_WRONG_ACCOUNT",
+    "status": 403,
+  },
   "hostCoordinationRequired": {
     "code": "FORBIDDEN",
     "message": "You need Hosting Organization staff access or an assignment to this Project.",
