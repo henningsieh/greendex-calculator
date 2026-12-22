@@ -1,8 +1,13 @@
 "use client";
 
 import { useTranslations } from "@greendex/i18n/client";
+import { createContext, use } from "react";
 
 type Destination = "claims" | "partners";
+
+export const WorkspacePlaceholderAvailability = createContext<
+  Record<Destination, boolean>
+>({ claims: false, partners: false });
 
 function useDestinationLabel(destination: Destination) {
   const t = useTranslations("shell");
@@ -17,6 +22,7 @@ export function WorkspacePlaceholderContext({
   destination: Destination;
 }) {
   const label = useDestinationLabel(destination);
+  if (!use(WorkspacePlaceholderAvailability)[destination]) return null;
   return (
     <div
       data-shell-region="context"
@@ -33,6 +39,7 @@ export function WorkspacePlaceholderPanel({
   destination: Destination;
 }) {
   const label = useDestinationLabel(destination);
+  if (!use(WorkspacePlaceholderAvailability)[destination]) return null;
   return (
     <p
       data-testid={`workspace-placeholder-${destination}`}
