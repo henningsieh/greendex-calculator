@@ -1,5 +1,15 @@
 reviews:
   request_changes_workflow: true
+  path_instructions:
+    - path: "apps/cost-tracker/**"
+      instructions: |
+        Apply the Cost Tracker development-only rule in AGENTS.md. Review the UI
+        and API together at the same revision. Omit findings of any severity,
+        including non-blocking architecture findings, that require a live user
+        base, backward compatibility, mixed revisions, or rollback to an older
+        UI or API contract. Do not recommend compatibility fallbacks or tests for
+        those scenarios. Continue to review authorization, Organization scoping,
+        and data integrity for the current revision.
   path_filters:
     # Vendor skill bundles are verbatim upstream copies. Patch them upstream,
     # not in this repository; they are kept only as installed bundles.
