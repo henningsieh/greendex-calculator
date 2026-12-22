@@ -469,19 +469,34 @@ test("a verified Group Organizer Invitation grants one Partner assignment across
           new URL(route.request().url()).pathname.split("/").at(-1) ?? "",
         );
         deliveryLocales.push(route.request().postDataJSON().json.locale);
-        await route.fulfill({ json: { json: { delivery: "sent" } } });
+        const delivery = deliveryCalls.at(-1) === "resend" ? "sent" : "failed";
+        await route.fulfill({ json: { json: { delivery } } });
       },
     );
     await managerPage
       .locator(`[data-invitation-id="${unverifiedInvitation}"]`)
       .getByTestId("resend-group-organizer-invitation")
       .click();
+    await expect(
+      managerPage
+        .locator(
+          '[data-testid="spa-notification"][data-notification-type="success"]',
+        )
+        .last(),
+    ).toBeVisible();
     await managerPage
       .getByTestId("group-organizer-invite-email")
       .fill("new@example.invalid");
     await managerPage.getByTestId("issue-group-organizer-invitation").click();
     await expect.poll(() => deliveryCalls).toEqual(["resend", "issue"]);
     expect(deliveryLocales).toEqual(["de", "de"]);
+    await expect(
+      managerPage
+        .locator(
+          '[data-testid="spa-notification"][data-notification-type="error"]',
+        )
+        .last(),
+    ).toBeVisible();
     expect(
       await rpc(
         managerContext,
@@ -500,6 +515,22 @@ test("a verified Group Organizer Invitation grants one Partner assignment across
     await expect(
       managerPage.locator(`[data-invitation-id="${invitationId}"]`),
     ).toHaveAttribute("data-status", "accepted");
+    await managerPage
+      .locator(`[data-invitation-id="${unverifiedInvitation}"]`)
+      .getByTestId("resend-group-organizer-invitation")
+      .click();
+    await expect(
+      managerPage.locator('[data-slot="toast"][data-type="success"]'),
+    ).toBeVisible();
+    await managerPage
+      .getByTestId("group-organizer-invite-email")
+      .fill("new@example.invalid");
+    await managerPage.getByTestId("issue-group-organizer-invitation").click();
+    await expect(
+      managerPage.locator('[data-slot="toast"][data-type="error"]'),
+    ).toBeVisible();
+    expect(deliveryCalls).toEqual(["resend", "issue", "resend", "issue"]);
+    expect(deliveryLocales).toEqual(["de", "de", "en-GB", "en-GB"]);
     expect(await active(ctContext, cost, partner)).toBe(200);
     expect(
       await rpc(ctContext, cost, "projectPartnerships/getScope", {

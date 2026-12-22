@@ -11,14 +11,38 @@ import { ERROR_STATUS_MAP } from "@/lib/orpc/error-status";
 import { createSituationErrors } from "@/lib/orpc/errors";
 import { router } from "@/lib/orpc/router";
 
+function isInvitationCommand([feature, command]: string[]) {
+  return (
+    feature === "groupOrganizerInvitations" &&
+    (command === "issue" ||
+      command === "resend" ||
+      command === "cancel" ||
+      command === "accept")
+  );
+}
+
 const handler = new RPCHandler(router, {
   errorStatusMap: ERROR_STATUS_MAP,
-  allowMethods: ["GET", ...RPC_DEFAULT_ALLOW_METHODS],
+  allowMethods: (method, _procedure, path) =>
+    method === "GET" ||
+    RPC_DEFAULT_ALLOW_METHODS.some((allowed) => allowed === method) ||
+    (method === "HEAD" && isInvitationCommand(path)),
   plugins: [
     new ResponseHeadersHandlerPlugin(),
     new GetMethodCsrfProtectionHandlerPlugin(),
   ],
   interceptors: [
+    ({ request, path, next }) => {
+      // Reject before decoding input, after oRPC has resolved the procedure.
+      if (request.method !== "POST" && isInvitationCommand(path)) {
+        return Promise.resolve({
+          status: 405,
+          headers: { allow: "POST" },
+          body: undefined,
+        });
+      }
+      return next();
+    },
     async (options) => {
       try {
         return await options.next();
@@ -35,15 +59,6 @@ const handler = new RPCHandler(router, {
 });
 
 async function handleRequest(request: Request) {
-  // Invitation commands must not be callable by safe HTTP methods or place secrets in URLs.
-  const path = URL.parse(request.url)?.pathname ?? "";
-  const invitationCommand =
-    /^\/api\/rpc\/groupOrganizerInvitations\/(issue|resend|cancel|accept)$/.test(
-      path,
-    );
-  if (invitationCommand && request.method !== "POST") {
-    return new Response(null, { status: 405, headers: { allow: "POST" } });
-  }
   const { response } = await handler.handle(request, {
     prefix: "/api/rpc",
     context: { headers: request.headers },

@@ -17,12 +17,15 @@ import { orpc } from "@/lib/orpc/orpc";
 import type { Outputs } from "@/lib/orpc/router";
 import { ListButton } from "@/ui-sdk/list-controls";
 
-const storageKey = "greendex.group-organizer-invitation";
+function invitationStorageKey(invitationId: string) {
+  return `greendex.group-organizer-invitation:${invitationId}`;
+}
 const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
 
 type Result = Outputs["groupOrganizerInvitations"]["accept"];
 
 function readInvitationSecret(invitationId: string): string | null {
+  const storageKey = invitationStorageKey(invitationId);
   const candidate = window.location.hash.slice(1);
   try {
     if (GroupOrganizerInvitationSecretSchema.safeParse(candidate).success) {
@@ -30,7 +33,6 @@ function readInvitationSecret(invitationId: string): string | null {
       localStorage.setItem(
         storageKey,
         JSON.stringify({
-          invitationId,
           secret: candidate,
           removeAfter: Date.now() + sevenDaysMs,
         }),
@@ -55,11 +57,7 @@ function readInvitationSecret(invitationId: string): string | null {
       localStorage.removeItem(storageKey);
       return null;
     }
-    if (
-      "invitationId" in stored &&
-      stored.invitationId === invitationId &&
-      "secret" in stored
-    )
+    if ("secret" in stored)
       return (
         GroupOrganizerInvitationSecretSchema.safeParse(stored.secret).data ?? null
       );
@@ -106,7 +104,7 @@ export function GroupOrganizerInvitationAcceptance({
       });
       setAccepted(result);
       try {
-        localStorage.removeItem(storageKey);
+        localStorage.removeItem(invitationStorageKey(invitationId));
       } catch {
         /* Storage is optional for direct acceptance. */
       }

@@ -41,7 +41,7 @@ export function GroupOrganizerInvitations({
 
   const action = useMutation({
     mutationFn: (command: () => Promise<NotificationResult>) => command(),
-    onSuccess: notify,
+    onSuccess: (result) => notify(result),
     onError: (error) =>
       notify({
         type: "error",
