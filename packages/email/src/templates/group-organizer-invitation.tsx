@@ -6,35 +6,43 @@ import { EmailCode } from "../components/email-code";
 import { EmailHeading } from "../components/email-heading";
 import { EmailText } from "../components/email-text";
 import { emailSpacing } from "../config/styles";
+import type { EmailFooterContent } from "./components/email-footer";
 import { EmailLayout } from "./components/email-layout";
+
+export type GroupOrganizerInvitationContent = {
+  subject: string;
+  heading: string;
+  intro: string;
+  action: string;
+  ignore: string;
+  footer: EmailFooterContent;
+};
 
 export function GroupOrganizerInvitation({
   baseUrl,
   inviteLink,
+  locale,
+  content,
 }: {
   baseUrl: string;
   inviteLink: string;
+  locale: string;
+  content: GroupOrganizerInvitationContent;
 }) {
   return (
     <EmailLayout
-      previewText="Your Group Organizer Invitation"
+      previewText={content.subject}
       websiteUrl={baseUrl}
+      locale={locale}
+      footer={content.footer}
     >
-      <EmailHeading>Group Organizer Invitation</EmailHeading>
-      <EmailText>
-        You have been invited to coordinate one Project Partnership on Greendex.
-        Sign in or create an account with this email address to accept before the
-        invitation expires.
-      </EmailText>
+      <EmailHeading>{content.heading}</EmailHeading>
+      <EmailText>{content.intro}</EmailText>
       <Section style={emailSpacing.section}>
-        <EmailButton href={inviteLink}>
-          Open Group Organizer Invitation
-        </EmailButton>
+        <EmailButton href={inviteLink}>{content.action}</EmailButton>
       </Section>
       <EmailCode>{inviteLink}</EmailCode>
-      <EmailText variant="muted">
-        If you did not expect this invitation, you can ignore this email.
-      </EmailText>
+      <EmailText variant="muted">{content.ignore}</EmailText>
     </EmailLayout>
   );
 }

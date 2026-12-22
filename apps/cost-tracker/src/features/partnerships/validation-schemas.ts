@@ -1,3 +1,4 @@
+import { LANGUAGE_CODES } from "@greendex/config/languages";
 import {
   IDENTIFIER_MAX_LENGTH,
   groupOrganizerInvitationsTable,
@@ -111,18 +112,33 @@ const GroupOrganizerInvitationSelectSchema = createSelectSchema(
   groupOrganizerInvitationsTable,
 );
 
+export const GROUP_ORGANIZER_INVITATION_EMAIL_MAX_LENGTH = 254;
+const InvitationDeliveryLocaleSchema = z.enum(LANGUAGE_CODES);
+
 export const GroupOrganizerInvitationIssueInputSchema =
   PartnershipScopeInputSchema.extend({
-    email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
+    email: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .pipe(z.email().max(GROUP_ORGANIZER_INVITATION_EMAIL_MAX_LENGTH)),
+    locale: InvitationDeliveryLocaleSchema,
   });
 export const GroupOrganizerInvitationIdentitySchema = z.object({
   invitationId: GroupOrganizerInvitationSelectSchema.shape.id.regex(
     /^[a-zA-Z0-9_-]{1,128}$/,
   ),
 });
+export const GroupOrganizerInvitationResendInputSchema =
+  GroupOrganizerInvitationIdentitySchema.extend({
+    locale: InvitationDeliveryLocaleSchema,
+  });
+export const GroupOrganizerInvitationSecretSchema = z
+  .string()
+  .regex(/^[A-Za-z0-9_-]{43}$/);
 export const GroupOrganizerInvitationAcceptInputSchema =
   GroupOrganizerInvitationIdentitySchema.extend({
-    secret: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+    secret: GroupOrganizerInvitationSecretSchema,
   });
 export const GroupOrganizerInvitationSummarySchema =
   GroupOrganizerInvitationSelectSchema.pick({

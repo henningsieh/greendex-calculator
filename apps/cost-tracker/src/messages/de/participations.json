@@ -57,6 +57,22 @@
     },
     "groupOrganizer": {
       "invitation": {
+        "actionFailed": "Die Einladung konnte nicht aktualisiert werden",
+        "acceptFailed": "Die Einladung konnte nicht angenommen werden",
+        "mail": {
+          "subject": "Ihre Einladung zur Gruppenkoordination",
+          "heading": "Einladung zur Gruppenkoordination",
+          "intro": "Sie wurden eingeladen, eine Projektpartnerschaft in Greendex zu koordinieren. Melden Sie sich mit dieser E-Mail-Adresse an oder erstellen Sie damit ein Konto, um die Einladung vor Ablauf anzunehmen.",
+          "action": "Einladung zur Gruppenkoordination öffnen",
+          "ignore": "Wenn Sie diese Einladung nicht erwartet haben, können Sie diese E-Mail ignorieren.",
+          "footer": {
+            "greeting": "Mit freundlichen Grüßen",
+            "subtitle": "Initiative für CO₂-Fußabdruck und Nachhaltigkeitsbewusstsein",
+            "mission": "🌱 Wir helfen Gemeinschaften, ihren CO₂-Fußabdruck zu berechnen und durch Baumpflanzungen und Bildung auszugleichen",
+            "erasmus": "Erasmus+-Projekt für strategische Partnerschaft",
+            "quote": "„Für nachhaltige Gewohnheiten und umweltfreundlichere Mobilität.“"
+          }
+        },
         "title": "Einladungen für Gruppenorganisierende",
         "email": "E-Mail-Adresse der eingeladenen Person",
         "issue": "Einladung senden",

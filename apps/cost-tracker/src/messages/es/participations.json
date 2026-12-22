@@ -57,6 +57,22 @@
     },
     "groupOrganizer": {
       "invitation": {
+        "actionFailed": "No se pudo actualizar la invitación",
+        "acceptFailed": "No se pudo aceptar la invitación",
+        "mail": {
+          "subject": "Tu invitación para coordinar un grupo",
+          "heading": "Invitación para coordinar un grupo",
+          "intro": "Te han invitado a coordinar una colaboración de proyecto en Greendex. Inicia sesión o crea una cuenta con esta dirección de correo electrónico para aceptar la invitación antes de que caduque.",
+          "action": "Abrir la invitación para coordinar un grupo",
+          "ignore": "Si no esperabas esta invitación, puedes ignorar este correo.",
+          "footer": {
+            "greeting": "Saludos cordiales,",
+            "subtitle": "Iniciativa sobre la huella de carbono y la concienciación sobre la sostenibilidad",
+            "mission": "🌱 Ayudamos a las comunidades a calcular y compensar su huella de carbono mediante la plantación de árboles y la educación",
+            "erasmus": "Proyecto de asociación estratégica Erasmus+",
+            "quote": "«Impulsamos hábitos sostenibles y una movilidad más ecológica.»"
+          }
+        },
         "title": "Invitaciones para organizadores de grupo",
         "email": "Correo de la persona destinataria",
         "issue": "Enviar invitación",

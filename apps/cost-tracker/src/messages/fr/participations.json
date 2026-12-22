@@ -57,6 +57,22 @@
     },
     "groupOrganizer": {
       "invitation": {
+        "actionFailed": "Impossible de mettre à jour l’invitation",
+        "acceptFailed": "Impossible d’accepter l’invitation",
+        "mail": {
+          "subject": "Votre invitation à coordonner un groupe",
+          "heading": "Invitation à coordonner un groupe",
+          "intro": "Vous avez été invité à coordonner un partenariat de projet dans Greendex. Connectez-vous ou créez un compte avec cette adresse e-mail pour accepter l’invitation avant son expiration.",
+          "action": "Ouvrir l’invitation à coordonner un groupe",
+          "ignore": "Si vous n’attendiez pas cette invitation, vous pouvez ignorer cet e-mail.",
+          "footer": {
+            "greeting": "Cordialement,",
+            "subtitle": "Initiative pour l’empreinte carbone et la sensibilisation au développement durable",
+            "mission": "🌱 Nous aidons les communautés à calculer et à compenser leur empreinte carbone grâce à la plantation d’arbres et à l’éducation",
+            "erasmus": "Projet de partenariat stratégique Erasmus+",
+            "quote": "« Pour des habitudes durables et une mobilité plus verte. »"
+          }
+        },
         "title": "Invitations à organiser un groupe",
         "email": "Adresse e-mail du destinataire",
         "issue": "Envoyer l’invitation",

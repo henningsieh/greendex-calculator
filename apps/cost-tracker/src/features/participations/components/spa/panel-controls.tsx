@@ -11,7 +11,7 @@ import { type ReactNode } from "react";
 
 import { useConfirmation } from "@/features/shell/components/confirmation-provider";
 import { useNotifications } from "@/features/shell/components/notifications";
-import { useApiErrorText } from "@/lib/orpc/use-api-error-text";
+import { ErrorPresentation } from "@/lib/orpc/error-presentation";
 import { ListButton, ListSearch } from "@/ui-sdk/list-controls";
 
 import styles from "./panel-controls.module.css";
@@ -26,10 +26,9 @@ export function LoadError({
   query: { error: unknown; refetch: () => Promise<unknown> };
 }) {
   const t = useTranslations("participations");
-  const errorText = useApiErrorText();
   return (
     <div role="alert" className="space-y-2 py-3 text-sm">
-      <p>{errorText(query.error)}</p>
+      <ErrorPresentation error={query.error} />
       <ListButton className="border-border" onClick={() => void query.refetch()}>
         {t("loading.retry")}
       </ListButton>

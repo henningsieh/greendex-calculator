@@ -6,17 +6,17 @@ import { describe, expect, it } from "vitest";
 
 import { validFieldIssues } from "@/__tests__/field-issue-fixtures";
 import {
-  ErrorDetail,
-  ErrorReason,
-  FieldErrorMessage,
-  ErrorPresentation,
-} from "@/components/error-presentation/error-presentation";
-import {
   createSafeFieldIssue,
   fieldIssueCatalog,
   hasComposedCopy,
   situationCatalog,
 } from "@/lib/orpc/error-contract";
+import {
+  ErrorDetail,
+  ErrorReason,
+  FieldErrorMessage,
+  ErrorPresentation,
+} from "@/lib/orpc/error-presentation";
 import { createSituationErrors } from "@/lib/orpc/errors";
 import german from "@/messages/de/apiErrors.json";
 import english from "@/messages/en-GB/apiErrors.json";

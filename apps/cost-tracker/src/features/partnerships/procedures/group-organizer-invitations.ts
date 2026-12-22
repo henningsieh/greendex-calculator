@@ -33,10 +33,12 @@ import {
   GroupOrganizerInvitationDeliverySchema,
   GroupOrganizerInvitationIdentitySchema,
   GroupOrganizerInvitationIssueInputSchema,
+  GroupOrganizerInvitationResendInputSchema,
   PartnershipScopeInputSchema,
   GroupOrganizerInvitationSummarySchema,
 } from "@/features/partnerships/validation-schemas";
 import { sendGroupOrganizerInvitation } from "@/lib/email";
+import type { LanguageCode } from "@/lib/i18n/types";
 import { type SituationErrors, createSituationErrors } from "@/lib/orpc/errors";
 import { authorized } from "@/lib/orpc/middleware";
 
@@ -69,12 +71,13 @@ function invitationSummary({
   };
 }
 
-async function deliver(invitation: Invitation) {
+async function deliver(invitation: Invitation, locale: LanguageCode) {
   try {
     await sendGroupOrganizerInvitation({
       email: invitation.email,
       invitationId: invitation.id,
       secret: groupOrganizerInvitationSecret(invitation.id),
+      locale,
     });
     return { ...invitationSummary(invitation), delivery: "sent" as const };
   } catch {
@@ -307,7 +310,7 @@ export const groupOrganizerInvitations = {
         if (!created) throw situation.internalFailure();
         return created;
       });
-      return deliver(invitation);
+      return deliver(invitation, input.locale);
     }),
   list: authorized
     .input(PartnershipScopeInputSchema)
@@ -341,7 +344,7 @@ export const groupOrganizerInvitations = {
       return rows.map(invitationSummary);
     }),
   resend: authorized
-    .input(GroupOrganizerInvitationIdentitySchema)
+    .input(GroupOrganizerInvitationResendInputSchema)
     .output(GroupOrganizerInvitationDeliverySchema)
     .meta(
       openapi({
@@ -359,7 +362,7 @@ export const groupOrganizerInvitations = {
           "resend",
         ),
       );
-      return deliver(invitation);
+      return deliver(invitation, input.locale);
     }),
   cancel: authorized
     .input(GroupOrganizerInvitationIdentitySchema)

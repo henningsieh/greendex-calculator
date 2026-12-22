@@ -57,6 +57,22 @@
     },
     "groupOrganizer": {
       "invitation": {
+        "actionFailed": "De uitnodiging kon niet worden bijgewerkt",
+        "acceptFailed": "De uitnodiging kon niet worden geaccepteerd",
+        "mail": {
+          "subject": "Je uitnodiging om een groep te coördineren",
+          "heading": "Uitnodiging om een groep te coördineren",
+          "intro": "Je bent uitgenodigd om een projectpartnerschap in Greendex te coördineren. Meld je aan of maak een account aan met dit e-mailadres om de uitnodiging te accepteren voordat deze verloopt.",
+          "action": "Open de uitnodiging om een groep te coördineren",
+          "ignore": "Als je deze uitnodiging niet verwachtte, kun je deze e-mail negeren.",
+          "footer": {
+            "greeting": "Met vriendelijke groet,",
+            "subtitle": "Initiatief voor CO₂-voetafdruk en duurzaamheidsbewustzijn",
+            "mission": "🌱 We helpen gemeenschappen hun CO₂-voetafdruk te berekenen en te compenseren door bomen te planten en kennis te delen",
+            "erasmus": "Erasmus+-project voor een strategisch partnerschap",
+            "quote": "‘Voor duurzame gewoonten en groenere mobiliteit.’"
+          }
+        },
         "title": "Uitnodigingen voor groepsorganisatoren",
         "email": "E-mailadres van de ontvanger",
         "issue": "Uitnodiging versturen",

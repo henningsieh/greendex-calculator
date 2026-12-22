@@ -5,26 +5,27 @@ import { useEffect, useState } from "react";
 
 import { partnershipParticipationsPath } from "@/app/paths";
 import type { AppRoute } from "@/app/routes";
+import { toast } from "@/components/ui/toast";
 import { CheckInbox } from "@/features/authentication/components/check-inbox";
 import { SignOutButton } from "@/features/authentication/components/sign-out-button";
+import { GroupOrganizerInvitationSecretSchema } from "@/features/partnerships/validation-schemas";
 import { authClient } from "@/lib/auth-client";
 import { Link, useRouter } from "@/lib/i18n/routing";
 import { getORPCErrorPresentation } from "@/lib/orpc/error-message";
+import { ErrorPresentation } from "@/lib/orpc/error-presentation";
 import { orpc } from "@/lib/orpc/orpc";
 import type { Outputs } from "@/lib/orpc/router";
-import { useApiErrorText } from "@/lib/orpc/use-api-error-text";
 import { ListButton } from "@/ui-sdk/list-controls";
 
 const storageKey = "greendex.group-organizer-invitation";
 const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
-const linkSecret = /^[A-Za-z0-9_-]{43}$/;
 
 type Result = Outputs["groupOrganizerInvitations"]["accept"];
 
 function readInvitationSecret(invitationId: string): string | null {
   const candidate = window.location.hash.slice(1);
   try {
-    if (linkSecret.test(candidate)) {
+    if (GroupOrganizerInvitationSecretSchema.safeParse(candidate).success) {
       // A verification email can open a different tab; the safe callback carries only the id.
       localStorage.setItem(
         storageKey,
@@ -54,16 +55,20 @@ function readInvitationSecret(invitationId: string): string | null {
       localStorage.removeItem(storageKey);
       return null;
     }
-    return "invitationId" in stored &&
+    if (
+      "invitationId" in stored &&
       stored.invitationId === invitationId &&
-      "secret" in stored &&
-      typeof stored.secret === "string" &&
-      linkSecret.test(stored.secret)
-      ? stored.secret
-      : null;
+      "secret" in stored
+    )
+      return (
+        GroupOrganizerInvitationSecretSchema.safeParse(stored.secret).data ?? null
+      );
+    return null;
   } catch {
     // When storage is unavailable, an already signed-in recipient can still accept directly.
-    return linkSecret.test(candidate) ? candidate : null;
+    return GroupOrganizerInvitationSecretSchema.safeParse(candidate).success
+      ? candidate
+      : null;
   }
 }
 
@@ -77,14 +82,10 @@ export function GroupOrganizerInvitationAcceptance({
   account: { email: string; emailVerified: boolean } | null;
 }) {
   const t = useTranslations("participations");
-  const apiError = useApiErrorText();
   const router = useRouter();
   const [secret, setSecret] = useState<string | null | undefined>(undefined);
   const [accepted, setAccepted] = useState<Result | null>(null);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<{ reason: string; message: string } | null>(
-    null,
-  );
 
   useEffect(() => {
     function load() {
@@ -98,7 +99,6 @@ export function GroupOrganizerInvitationAcceptance({
   async function accept() {
     if (!secret || pending) return;
     setPending(true);
-    setError(null);
     try {
       const result = await orpc.groupOrganizerInvitations.accept({
         invitationId,
@@ -111,9 +111,17 @@ export function GroupOrganizerInvitationAcceptance({
         /* Storage is optional for direct acceptance. */
       }
     } catch (failure) {
-      setError({
-        reason: getORPCErrorPresentation(failure).key,
-        message: apiError(failure),
+      toast.add({
+        type: "error",
+        title: t("groupOrganizer.invitation.acceptFailed"),
+        description: (
+          <div
+            data-testid="group-organizer-invitation-error"
+            data-reason={getORPCErrorPresentation(failure).key}
+          >
+            <ErrorPresentation error={failure} />
+          </div>
+        ),
       });
     } finally {
       setPending(false);
@@ -123,7 +131,6 @@ export function GroupOrganizerInvitationAcceptance({
   async function openPartnership() {
     if (!accepted || pending) return;
     setPending(true);
-    setError(null);
     try {
       const response = await authClient.organization.setActive({
         organizationId: accepted.organizationId,
@@ -132,18 +139,15 @@ export function GroupOrganizerInvitationAcceptance({
         router.replace(partnershipParticipationsPath(accepted.partnershipId));
         return;
       }
-      setError({
-        reason: "active-organization",
-        message: t("groupOrganizer.invitation.continueFailed"),
-      });
     } catch {
-      setError({
-        reason: "active-organization",
-        message: t("groupOrganizer.invitation.continueFailed"),
-      });
+      // A transport failure and a refused switch need the same retry feedback.
     } finally {
       setPending(false);
     }
+    toast.add({
+      type: "error",
+      title: t("groupOrganizer.invitation.continueFailed"),
+    });
   }
 
   if (account && !account.emailVerified && secret)
@@ -208,15 +212,6 @@ export function GroupOrganizerInvitationAcceptance({
           )}
         </>
       ) : null}
-      {error && (
-        <p
-          role="alert"
-          data-testid="group-organizer-invitation-error"
-          data-reason={error.reason}
-        >
-          {error.message}
-        </p>
-      )}
     </section>
   );
 }

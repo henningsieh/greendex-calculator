@@ -10,6 +10,7 @@ import {
   ParticipantInvitation,
   PasswordResetEmail,
 } from "./templates";
+import type { GroupOrganizerInvitationContent } from "./templates/group-organizer-invitation";
 
 interface User {
   email: string;
@@ -57,6 +58,8 @@ export interface EmailSender {
   sendGroupOrganizerInvitation(params: {
     email: string;
     inviteLink: string;
+    locale: string;
+    content: GroupOrganizerInvitationContent;
   }): Promise<void>;
   sendMagicLinkEmail(params: SendMagicLinkEmailParams): Promise<void>;
 }
@@ -156,12 +159,17 @@ export function createEmailSender({
       );
     },
 
-    async sendGroupOrganizerInvitation({ email, inviteLink }) {
+    async sendGroupOrganizerInvitation({ email, inviteLink, locale, content }) {
       const html = await render(
-        <GroupOrganizerInvitation baseUrl={baseUrl} inviteLink={inviteLink} />,
+        <GroupOrganizerInvitation
+          baseUrl={baseUrl}
+          inviteLink={inviteLink}
+          locale={locale}
+          content={content}
+        />,
       );
       await sendEmail(
-        { to: email, subject: "Your Group Organizer Invitation", html },
+        { to: email, subject: content.subject, html },
         transporter,
         sender,
       );

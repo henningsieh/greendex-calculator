@@ -10,12 +10,13 @@ import {
   organization,
   partnerCoordinatorAssignmentsTable as assignments,
   projectPartnerOrganizationsTable as partnerships,
+  projectParticipantsTable as participations,
   projectsTable as projects,
   user,
 } from "@greendex/database/schema";
 import { expect, test, type BrowserContext } from "@playwright/test";
 import { hashPassword } from "better-auth/crypto";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 
 // Mail safety: seed the invitation and accounts; intercept only the two UI commands
 // that would deliver mail. Real delivery and lifecycle are tested at the procedure seam.
@@ -31,15 +32,24 @@ const partnershipId = randomUUID();
 const otherPartnershipId = randomUUID();
 const invitationId = randomUUID();
 const cancellableId = randomUUID();
-const actors = ["manager", "invitee", "wrong", "unverified", "cancel"].map(
-  (name) => ({
-    id: randomUUID(),
-    name,
-    email: `${randomUUID()}@example.invalid`,
-    password: randomUUID(),
-  }),
-);
-const [manager, invitee, wrong, unverified, cancelled] = actors;
+const preservingInvitationId = randomUUID();
+const participationId = randomUUID();
+const independentMembershipId = randomUUID();
+const actors = [
+  "manager",
+  "invitee",
+  "wrong",
+  "unverified",
+  "cancel",
+  "preserving-recipient",
+].map((name) => ({
+  id: randomUUID(),
+  name,
+  email: `${randomUUID()}@example.invalid`,
+  password: randomUUID(),
+}));
+const [manager, invitee, wrong, unverified, cancelled, preservingRecipient] =
+  actors;
 
 function loopback(value?: string) {
   if (!value) throw new Error("Both local application URLs must be configured");
@@ -98,6 +108,7 @@ async function rpc(
 let secret: string;
 let unverifiedSecret: string;
 let cancelledSecret: string;
+let preservingSecret: string;
 const unverifiedInvitation = randomUUID();
 
 test.beforeAll(async () => {
@@ -111,6 +122,7 @@ test.beforeAll(async () => {
   secret = link(invitationId);
   unverifiedSecret = link(unverifiedInvitation);
   cancelledSecret = link(cancellableId);
+  preservingSecret = link(preservingInvitationId);
   await db.insert(organization).values(
     [host, partner].map((id) => ({
       id,
@@ -161,11 +173,27 @@ test.beforeAll(async () => {
     role: "owner",
     createdAt: new Date(),
   });
+  await db.insert(member).values({
+    id: independentMembershipId,
+    userId: preservingRecipient.id,
+    organizationId: host,
+    role: "participant",
+    createdAt: new Date(),
+  });
+  await db.insert(participations).values({
+    id: participationId,
+    projectId,
+    userId: preservingRecipient.id,
+    representedOrganizationId: partner,
+    displayName: "Existing Participation",
+    country: "DE",
+  });
   await db.insert(invitations).values(
     [
       { id: invitationId, email: invitee.email },
       { id: cancellableId, email: cancelled.email },
       { id: unverifiedInvitation, email: unverified.email },
+      { id: preservingInvitationId, email: preservingRecipient.email },
     ].map((invitation) => ({
       ...invitation,
       partnershipId,
@@ -395,21 +423,31 @@ test("a verified Group Organizer Invitation grants one Partner assignment across
     await signIn(managerContext, cost, manager);
     expect(await active(managerContext, cost, partner)).toBe(200);
     const managerPage = await managerContext.newPage();
-    await managerPage.goto(
-      `${cost}/en-GB/app/projects/${projectId}?panel=people`,
-    );
+    await managerPage.goto(`${cost}/de/app/projects/${projectId}?panel=people`);
     await managerPage.getByTestId("manage-tab").click();
     await managerPage.getByTestId("manage-organizers").click();
     const accepted = managerPage.locator(
-      '[data-testid="group-organizer-invitation"][data-status="accepted"]',
+      `[data-invitation-id="${invitationId}"]`,
     );
-    await expect(accepted).toHaveCount(1);
+    await expect(accepted).toHaveAttribute("data-status", "accepted");
+    await expect(
+      accepted.getByTestId("resend-group-organizer-invitation"),
+    ).toHaveCount(0);
+    await expect(
+      accepted.getByTestId("cancel-group-organizer-invitation"),
+    ).toHaveCount(0);
     const pending = managerPage.locator(
       `[data-invitation-id="${cancellableId}"]`,
     );
     await expect(pending).toHaveAttribute("data-status", "pending");
     await pending.getByTestId("cancel-group-organizer-invitation").click();
     await expect(pending).toHaveAttribute("data-status", "cancelled");
+    await expect(
+      pending.getByTestId("resend-group-organizer-invitation"),
+    ).toHaveCount(0);
+    await expect(
+      pending.getByTestId("cancel-group-organizer-invitation"),
+    ).toHaveCount(0);
     const closedContext = await browser.newContext();
     try {
       await signIn(closedContext, cost, cancelled);
@@ -423,12 +461,14 @@ test("a verified Group Organizer Invitation grants one Partner assignment across
       await closedContext.close();
     }
     const deliveryCalls: string[] = [];
+    const deliveryLocales: unknown[] = [];
     await managerPage.route(
       "**/api/rpc/groupOrganizerInvitations/{issue,resend}",
       async (route) => {
         deliveryCalls.push(
           new URL(route.request().url()).pathname.split("/").at(-1) ?? "",
         );
+        deliveryLocales.push(route.request().postDataJSON().json.locale);
         await route.fulfill({ json: { json: { delivery: "sent" } } });
       },
     );
@@ -441,6 +481,7 @@ test("a verified Group Organizer Invitation grants one Partner assignment across
       .fill("new@example.invalid");
     await managerPage.getByTestId("issue-group-organizer-invitation").click();
     await expect.poll(() => deliveryCalls).toEqual(["resend", "issue"]);
+    expect(deliveryLocales).toEqual(["de", "de"]);
     expect(
       await rpc(
         managerContext,
@@ -457,10 +498,8 @@ test("a verified Group Organizer Invitation grants one Partner assignment across
       managerPage.getByTestId("issue-group-organizer-invitation"),
     ).toBeEnabled();
     await expect(
-      managerPage.locator(
-        '[data-testid="group-organizer-invitation"][data-status="accepted"]',
-      ),
-    ).toHaveCount(1);
+      managerPage.locator(`[data-invitation-id="${invitationId}"]`),
+    ).toHaveAttribute("data-status", "accepted");
     expect(await active(ctContext, cost, partner)).toBe(200);
     expect(
       await rpc(ctContext, cost, "projectPartnerships/getScope", {
@@ -472,5 +511,99 @@ test("a verified Group Organizer Invitation grants one Partner assignment across
     await calculatorContext.close();
     await managerContext.close();
     await wrongContext.close();
+  }
+});
+
+test("acceptance and revocation leave an authenticated recipient's independent role and Project Participation untouched", async ({
+  browser,
+  baseURL,
+}) => {
+  const cost = loopback(
+    process.env.COST_TRACKER_E2E_BASE_URL ?? costTrackerEnv.NEXT_PUBLIC_BASE_URL,
+  );
+  const calculator = loopback(baseURL);
+  const recipientContext = await browser.newContext();
+  const managerContext = await browser.newContext();
+  const calculatorContext = await browser.newContext();
+  async function independentRecords() {
+    // xmin changes even on a no-op UPDATE; identical labels or values are not proof.
+    return {
+      membership: await db
+        .select({
+          id: member.id,
+          role: member.role,
+          version: sql<string>`xmin::text`,
+        })
+        .from(member)
+        .where(eq(member.id, independentMembershipId)),
+      participations: await db
+        .select({ id: participations.id, version: sql<string>`xmin::text` })
+        .from(participations)
+        .where(eq(participations.userId, preservingRecipient.id)),
+    };
+  }
+  try {
+    await signIn(recipientContext, cost, preservingRecipient);
+    await signIn(calculatorContext, calculator, preservingRecipient);
+    expect(await active(recipientContext, cost, host)).toBe(200);
+    expect(await active(calculatorContext, calculator, host)).toBe(200);
+    const before = await independentRecords();
+    expect(before.membership).toEqual([
+      {
+        id: independentMembershipId,
+        role: "participant",
+        version: expect.any(String),
+      },
+    ]);
+    expect(before.participations).toEqual([
+      { id: participationId, version: expect.any(String) },
+    ]);
+    expect(await active(recipientContext, cost, partner)).toBeGreaterThanOrEqual(
+      400,
+    );
+    const page = await recipientContext.newPage();
+    await page.goto(
+      `${cost}/en-GB/group-organizer-invitations/${preservingInvitationId}`,
+    );
+    await expect(
+      page.getByTestId("group-organizer-invitation-missing-link"),
+    ).toBeVisible();
+    await page.evaluate((value) => {
+      window.location.hash = value;
+    }, preservingSecret);
+    await page.getByTestId("accept-group-organizer-invitation").click();
+    await expect(
+      page.getByTestId("group-organizer-invitation-accepted"),
+    ).toBeVisible();
+    expect(await active(recipientContext, cost, partner)).toBe(200);
+    expect(
+      await rpc(recipientContext, cost, "projectPartnerships/getScope", {
+        partnershipId,
+      }),
+    ).toBe(200);
+    expect(await independentRecords()).toEqual(before);
+
+    await signIn(managerContext, cost, manager);
+    expect(await active(managerContext, cost, partner)).toBe(200);
+    expect(
+      await rpc(
+        managerContext,
+        cost,
+        "projectPartnerships/removePartnerCoordinator",
+        { partnershipId, userId: preservingRecipient.id },
+      ),
+    ).toBe(200);
+    expect(
+      await rpc(recipientContext, cost, "projectPartnerships/getScope", {
+        partnershipId,
+      }),
+    ).toBe(403);
+    expect(await active(recipientContext, cost, host)).toBe(200);
+    expect(await active(calculatorContext, calculator, host)).toBe(200);
+    expect(await independentRecords()).toEqual(before);
+  } finally {
+    await recipientContext.close();
+    await managerContext.close();
+    await calculatorContext.close();
   }
 });

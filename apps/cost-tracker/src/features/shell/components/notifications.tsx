@@ -3,6 +3,7 @@ import { useTranslations } from "@greendex/i18n/client";
 import {
   Toast,
   ToastClose,
+  ToastDescription,
   ToastRegion,
   ToastTitle,
   createToaster,
@@ -23,7 +24,11 @@ import styles from "./notifications.module.css";
 
 export type NotificationResult =
   | string
-  | { type: "warning" | "info" | "error"; title: string };
+  | {
+      type: "warning" | "info" | "error";
+      title: string;
+      description?: ReactNode;
+    };
 
 function createNotifications() {
   const queue = createToaster({ duration: 4000 });
@@ -122,7 +127,10 @@ export function SpaNotifications({ children }: { children: ReactNode }) {
             ) : (
               <InfoIcon aria-hidden className="text-primary" />
             )}
-            <ToastTitle className="min-w-0 text-sm font-medium wrap-anywhere" />
+            <div className="min-w-0 text-sm wrap-anywhere">
+              <ToastTitle className="font-medium" />
+              <ToastDescription />
+            </div>
             <ToastClose
               aria-label={t("dismiss")}
               className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"

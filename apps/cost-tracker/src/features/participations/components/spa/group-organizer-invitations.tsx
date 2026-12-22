@@ -1,14 +1,18 @@
 "use client";
 
-import { useFormatter, useTranslations } from "@greendex/i18n/client";
+import { useLocale, useTranslations } from "@greendex/i18n/client";
+import { useDateFormat } from "@greendex/i18n/datetime/client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import { useState } from "react";
 
+import { groupOrganizerInvitationTransition } from "@/features/partnerships/group-organizer-invitation-lifecycle";
+import { GROUP_ORGANIZER_INVITATION_EMAIL_MAX_LENGTH } from "@/features/partnerships/validation-schemas";
 import type { NotificationResult } from "@/features/shell/components/notifications";
+import { isSupportedLocale } from "@/lib/i18n/locales";
+import { ErrorPresentation } from "@/lib/orpc/error-presentation";
 import { orpc, orpcQuery } from "@/lib/orpc/orpc";
-import { useApiErrorText } from "@/lib/orpc/use-api-error-text";
 import { ListButton } from "@/ui-sdk/list-controls";
 
 import { GroupOrganizerInvitationsSkeleton } from "./group-organizer-invitations-skeleton";
@@ -25,8 +29,8 @@ export function GroupOrganizerInvitations({
   notify: (result: NotificationResult) => void;
 }) {
   const t = useTranslations("participations");
-  const format = useFormatter();
-  const errorText = useApiErrorText();
+  const dateFormat = useDateFormat();
+  const locale = useLocale();
   const [email, setEmail] = useState("");
   const query = useQuery(
     orpcQuery.groupOrganizerInvitations.list.queryOptions({
@@ -38,7 +42,12 @@ export function GroupOrganizerInvitations({
   const action = useMutation({
     mutationFn: (command: () => Promise<NotificationResult>) => command(),
     onSuccess: notify,
-    onError: (error) => notify({ type: "error", title: errorText(error) }),
+    onError: (error) =>
+      notify({
+        type: "error",
+        title: t("groupOrganizer.invitation.actionFailed"),
+        description: <ErrorPresentation error={error} />,
+      }),
     onSettled: async () => {
       await query.refetch();
     },
@@ -51,10 +60,12 @@ export function GroupOrganizerInvitations({
   }
 
   function issue() {
+    if (!isSupportedLocale(locale)) return;
     action.mutate(async () => {
       const result = await orpc.groupOrganizerInvitations.issue({
         partnershipId,
         email,
+        locale,
       });
       setEmail("");
       return deliveryFeedback(result.delivery);
@@ -83,7 +94,7 @@ export function GroupOrganizerInvitations({
               name="email"
               type="email"
               required
-              maxLength={254}
+              maxLength={GROUP_ORGANIZER_INVITATION_EMAIL_MAX_LENGTH}
               value={email}
               onChange={(event) => setEmail(event.currentTarget.value)}
             />
@@ -99,7 +110,7 @@ export function GroupOrganizerInvitations({
         </form>
       )}
       {query.isPending && <GroupOrganizerInvitationsSkeleton />}
-      {query.isError && <LoadError query={query} />}
+      {query.isLoadingError && <LoadError query={query} />}
       {query.data?.length === 0 && (
         <p className="text-sm text-muted-foreground">
           {t("groupOrganizer.invitation.empty")}
@@ -120,11 +131,12 @@ export function GroupOrganizerInvitations({
                 <p className="text-xs text-muted-foreground">
                   {t(`groupOrganizer.invitation.status.${status}`)}
                   {status === "pending" &&
-                    ` · ${t("groupOrganizer.invitation.expires", { date: format.dateTime(expiresAt, { dateStyle: "medium", timeStyle: "short" }) })}`}
+                    ` · ${t("groupOrganizer.invitation.expires", { date: dateFormat.format(expiresAt, "dateTime.medium") })}`}
                 </p>
               </div>
-              {editable && status === "pending" && (
-                <>
+              {editable &&
+                isSupportedLocale(locale) &&
+                groupOrganizerInvitationTransition(status, "resend") && (
                   <ListButton
                     className="border-border"
                     data-testid="resend-group-organizer-invitation"
@@ -134,6 +146,7 @@ export function GroupOrganizerInvitations({
                         const result =
                           await orpc.groupOrganizerInvitations.resend({
                             invitationId: id,
+                            locale,
                           });
                         return deliveryFeedback(result.delivery);
                       })
@@ -141,6 +154,9 @@ export function GroupOrganizerInvitations({
                   >
                     {t("groupOrganizer.invitation.resend")}
                   </ListButton>
+                )}
+              {editable &&
+                groupOrganizerInvitationTransition(status, "cancel") && (
                   <ListButton
                     className="border-border"
                     data-testid="cancel-group-organizer-invitation"
@@ -156,8 +172,7 @@ export function GroupOrganizerInvitations({
                   >
                     {t("groupOrganizer.invitation.cancel")}
                   </ListButton>
-                </>
-              )}
+                )}
             </li>
           ))}
         </ul>

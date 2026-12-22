@@ -57,6 +57,22 @@
     },
     "groupOrganizer": {
       "invitation": {
+        "actionFailed": "Povabila ni bilo mogoče posodobiti",
+        "acceptFailed": "Povabila ni bilo mogoče sprejeti",
+        "mail": {
+          "subject": "Vaše povabilo k usklajevanju skupine",
+          "heading": "Povabilo k usklajevanju skupine",
+          "intro": "Povabljeni ste k usklajevanju projektnega partnerstva v Greendexu. Prijavite se ali ustvarite račun s tem e-poštnim naslovom in sprejmite povabilo, preden poteče.",
+          "action": "Odprite povabilo k usklajevanju skupine",
+          "ignore": "Če tega povabila niste pričakovali, lahko to e-pošto prezrete.",
+          "footer": {
+            "greeting": "Lep pozdrav,",
+            "subtitle": "Pobuda za ogljični odtis in ozaveščanje o trajnosti",
+            "mission": "🌱 Skupnostim pomagamo izračunati in izravnati ogljični odtis s sajenjem dreves in izobraževanjem",
+            "erasmus": "Projekt strateškega partnerstva Erasmus+",
+            "quote": "»Za trajnostne navade in okolju prijaznejšo mobilnost.«"
+          }
+        },
         "title": "Povabila za organizatorje skupin",
         "email": "E-poštni naslov prejemnika",
         "issue": "Pošlji povabilo",

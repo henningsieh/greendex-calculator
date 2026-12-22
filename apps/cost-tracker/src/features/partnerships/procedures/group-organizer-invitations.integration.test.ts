@@ -18,7 +18,7 @@ import {
   user,
 } from "@greendex/database/schema";
 import { createRouterClient } from "@orpc/server";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -174,12 +174,14 @@ function invitations(actor = manager, org: string | null = partner) {
 
 async function issue(actor: string, target = partnershipId) {
   const result = await invitations().issue({
+    locale: "de",
     partnershipId: target,
     email: ` ${email(actor).toUpperCase()} `,
   });
   const last = delivery.sendGroupOrganizerInvitation.mock.lastCall?.[0];
   // Sensitive fields are used only as inputs, not included in assertion diagnostics.
   expect(last?.email === email(actor)).toBe(true);
+  expect(last?.locale).toBe("de");
   expect(
     last?.invitationId === result.id && typeof last?.secret === "string",
   ).toBe(true);
@@ -210,6 +212,30 @@ it.each([
       displayName: "Existing Participation",
       country: "DE",
     });
+    const independentMemberships = () =>
+      db
+        .select({
+          id: member.id,
+          role: member.role,
+          version: sql<string>`xmin::text`,
+        })
+        .from(member)
+        .where(
+          and(
+            eq(member.userId, actor),
+            inArray(member.organizationId, [host, other]),
+          ),
+        )
+        .orderBy(member.id);
+    const projectParticipations = () =>
+      db
+        .select({ id: participations.id, version: sql<string>`xmin::text` })
+        .from(participations)
+        .where(eq(participations.userId, actor));
+    const existingMemberships = await independentMemberships();
+    const existingParticipations = await projectParticipations();
+    expect(existingMemberships).toHaveLength(2);
+    expect(existingParticipations).toHaveLength(1);
     const { link, result } = await issue(actor);
     expect(
       await db.select().from(assignments).where(eq(assignments.userId, actor)),
@@ -228,19 +254,19 @@ it.each([
         .where(eq(assignments.userId, actor)),
     ).toEqual([{ partnershipId }]);
     expect(await membershipRole(actor)).toBe(after);
-    expect(await membershipRole(actor, host)).toBe("participant");
-    expect(await membershipRole(actor, other)).toBe("owner");
-    expect(
-      await db
-        .select()
-        .from(participations)
-        .where(eq(participations.userId, actor)),
-    ).toHaveLength(1);
+    expect(await independentMemberships()).toEqual(existingMemberships);
+    expect(await projectParticipations()).toEqual(existingParticipations);
     const listed = await invitations().list({ partnershipId });
     expect(listed.find(({ id }) => id === result.id)).toMatchObject({
       status: "accepted",
     });
     expect(listed.some((invitation) => "secret" in invitation)).toBe(false);
+    await client(manager).projectPartnerships.removePartnerCoordinator({
+      partnershipId,
+      userId: actor,
+    });
+    expect(await independentMemberships()).toEqual(existingMemberships);
+    expect(await projectParticipations()).toEqual(existingParticipations);
   },
 );
 
@@ -276,7 +302,11 @@ it("serializes concurrent accept, refuses broader actions and never restores a r
     }),
   ).rejects.toMatchObject({ code: "FORBIDDEN" });
   await expect(
-    invitations(actor).issue({ partnershipId, email: email(actor) }),
+    invitations(actor).issue({
+      locale: "en-GB",
+      partnershipId,
+      email: email(actor),
+    }),
   ).rejects.toMatchObject({ code: "FORBIDDEN" });
   await expect(granted.projects.archive({ projectId })).rejects.toMatchObject({
     code: "FORBIDDEN",
@@ -353,10 +383,16 @@ it("resends only a live invitation with the same link and restarts the seven-day
   const actor = await recipient();
   const { link, result } = await issue(actor);
   await expect(
-    invitations().issue({ partnershipId, email: email(actor) }),
+    invitations().issue({ locale: "en-GB", partnershipId, email: email(actor) }),
   ).rejects.toMatchObject({ code: "CONFLICT" });
   const before = Date.now();
-  const resent = await invitations().resend({ invitationId: result.id });
+  const resent = await invitations().resend({
+    locale: "en-GB",
+    invitationId: result.id,
+  });
+  expect(delivery.sendGroupOrganizerInvitation.mock.lastCall?.[0]?.locale).toBe(
+    "en-GB",
+  );
   expect(resent.id).toBe(result.id);
   expect(+resent.expiresAt).toBeGreaterThanOrEqual(before + 7 * day);
   expect(+resent.expiresAt).toBeLessThanOrEqual(Date.now() + 7 * day);
@@ -372,8 +408,12 @@ it("commits one pending identity on concurrent issue and permits resend after de
     new Error("fixture delivery failure"),
   );
   const issued = await Promise.allSettled([
-    invitations().issue({ partnershipId, email: email(actor) }),
-    invitations().issue({ partnershipId, email: email(actor).toUpperCase() }),
+    invitations().issue({ locale: "en-GB", partnershipId, email: email(actor) }),
+    invitations().issue({
+      locale: "en-GB",
+      partnershipId,
+      email: email(actor).toUpperCase(),
+    }),
   ]);
   const created = issued.filter((result) => result.status === "fulfilled");
   const refused = issued.filter((result) => result.status === "rejected");
@@ -394,7 +434,7 @@ it("commits one pending identity on concurrent issue and permits resend after de
     );
   expect(record.id).toBe(created[0].value.id);
   await expect(
-    invitations().resend({ invitationId: record.id }),
+    invitations().resend({ locale: "en-GB", invitationId: record.id }),
   ).resolves.toMatchObject({ id: record.id, delivery: "sent" });
 });
 
@@ -406,7 +446,7 @@ it("permanently expires the old link and issues a different link after expiry", 
     .set({ expiresAt: new Date(Date.now() - 1) })
     .where(eq(storedInvitations.id, first.result.id));
   await expect(
-    invitations().resend({ invitationId: first.result.id }),
+    invitations().resend({ locale: "en-GB", invitationId: first.result.id }),
   ).rejects.toMatchObject({ code: "CONFLICT" });
   const second = await issue(actor);
   expect(second.result.id === first.result.id).toBe(false);
@@ -453,19 +493,24 @@ it("honors a pending link after issuer demotion but refuses the demoted issuer's
     .where(and(eq(member.userId, manager), eq(member.organizationId, partner)));
   try {
     await expect(
-      invitations().resend({ invitationId: link.invitationId }),
+      invitations().resend({ locale: "en-GB", invitationId: link.invitationId }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(
       invitations().cancel({ invitationId: link.invitationId }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(
-      invitations().issue({ partnershipId, email: email(actor) }),
+      invitations().issue({
+        locale: "en-GB",
+        partnershipId,
+        email: email(actor),
+      }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(invitations(actor, null).accept(link)).resolves.toMatchObject({
       accepted: true,
     });
     expect(await membershipRole(actor)).toBe("coordinator");
     const next = await invitations(replacement).issue({
+      locale: "en-GB",
       partnershipId,
       email: email(await recipient()),
     });
@@ -486,6 +531,7 @@ it("atomically closes every open invitation and the setup link on archive, witho
   await grant(replacement, other, "admin");
   const { link } = await issue(first);
   const secondInvite = await invitations(replacement, other).issue({
+    locale: "en-GB",
     partnershipId: sameProjectOtherPartnerId,
     email: email(second),
   });
@@ -540,7 +586,7 @@ it("atomically closes every open invitation and the setup link on archive, witho
     }),
   ).rejects.toMatchObject({ code: "CONFLICT" });
   await expect(
-    invitations().resend({ invitationId: link.invitationId }),
+    invitations().resend({ locale: "en-GB", invitationId: link.invitationId }),
   ).rejects.toMatchObject({ code: "CONFLICT" });
   expect(await membershipRole(first)).toBeUndefined();
   expect(await membershipRole(second, other)).toBeUndefined();
