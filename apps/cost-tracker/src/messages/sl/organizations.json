@@ -14,11 +14,23 @@
         "title": "Preklicati povabilo v organizacijo?",
         "description": "Preklicati povabilo v organizacijo za {email}? Povabila ne bo več mogoče sprejeti.",
         "execute": "Prekliči povabilo"
+      },
+      "removeMembership": {
+        "title": "Odstraniti članstvo?",
+        "description": "Želite uporabniku {email} preklicati dostop do organizacije? S tem se odstranijo tudi dodelitve za koordinacijo projektov, vezane na to članstvo. Udeležbe v projektih se ne odstranijo.",
+        "execute": "Odstrani članstvo"
       }
     },
     "page": {
+      "title": "Organizacija",
+      "overviewTitle": "Pregled",
+      "teamTitle": "Ekipa",
+      "sections": "Razdelki organizacije",
       "settingsDescription": "Upravljajte nastavitve aktivne organizacije.",
-      "teamDescription": "Upravljajte zaposlene in čakajoča povabila za aktivno organizacijo."
+      "overviewDescription": "Preglejte podatke aktivne organizacije.",
+      "teamDescription": "Upravljajte zaposlene in čakajoča povabila za aktivno organizacijo.",
+      "restrictedTitle": "Samo za lastnike in skrbnike",
+      "restrictedDescription": "Samo lastniki in skrbniki lahko upravljajo nastavitve in ekipo aktivne organizacije. Za dostop prosite lastnika ali skrbnika."
     },
     "loading": {
       "label": "Nalaganje organizacije",
@@ -27,7 +39,12 @@
     "team": {
       "membersTitle": "Člani",
       "membersDescription": "Vsi z vlogo osebja organizacije. Združene vloge, kot je Udeleženec, ostanejo vidne in ohranjajo svoj dostop.",
+      "memberSince": "Član od",
+      "sentDate": "Poslano",
+      "expiryDate": "Poteče",
       "noMembers": "Še ni članov.",
+      "manageInvitation": "Upravljaj",
+      "manageInvitationTitle": "Upravljanje povabila",
       "inviteTitle": "Povabi osebje",
       "inviteDescription": "Lastniki lahko povabijo lastnike in skrbnike. Skrbniki lahko povabijo skrbnike. Dostop koordinatorja projekta ostane vezan na dodelitev in se tukaj nikoli ne dodeli.",
       "unavailable": "Osebje organizacije ni na voljo",
@@ -39,6 +56,7 @@
       "pendingDescription": "Preklicite povabilo, da ga umaknete, preden je sprejeto.",
       "noPending": "Ni čakajočih povabil.",
       "noRole": "Brez vloge",
+      "unverifiedRow": "Podatki tega zapisa ostanejo skriti, dokler ga ni mogoče preveriti za prikazano organizacijo.",
       "cancel": "Prekliči",
       "columns": {
         "name": "Ime",
@@ -56,6 +74,7 @@
       }
     },
     "settings": {
+      "edit": "Uredi organizacijo",
       "title": "Nastavitve: {organization}",
       "country": "Država organizacije",
       "saved": "Organizacija shranjena.",
@@ -71,6 +90,16 @@
       "select": "Izberite organizacijo",
       "aria": "Aktivna organizacija: {organization}. Preklopi organizacijo",
       "failed": "Organizacije ni mogoče preklopiti. Poskusite znova."
+    },
+    "membership": {
+      "manage": "Upravljaj",
+      "manageLabel": "Upravljaj članstvo za {email}",
+      "title": "Upravljaj članstvo",
+      "save": "Shrani vloge",
+      "remove": "Odstrani članstvo",
+      "saved": "Vloge so shranjene.",
+      "removed": "Članstvo je odstranjeno.",
+      "unavailable": "Tega članstva ni več mogoče upravljati."
     }
   }
 }

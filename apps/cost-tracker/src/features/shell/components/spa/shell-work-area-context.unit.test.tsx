@@ -1,7 +1,9 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
+import { Button } from "@ui-sdk/react/button";
 import { expect, it, vi } from "vitest";
 
 import { renderWithMessages } from "@/__tests__/render-with-messages";
+import { useOrganizationPanel } from "@/features/organizations/components/spa/organization-panel-context";
 
 const route = vi.hoisted(() => ({
   destination: "projects",
@@ -18,14 +20,79 @@ vi.mock("@/features/participations/components/spa/workspace-data", () => ({
 
 import { ShellWorkArea } from "./shell-work-area";
 
+function OrganizationOpener() {
+  const panel = useOrganizationPanel();
+  return (
+    <Button
+      type="button"
+      data-testid="edit"
+      onClick={(event) =>
+        panel?.open(
+          { kind: "settings", organizationId: "org" },
+          event.currentTarget,
+        )
+      }
+    />
+  );
+}
+
+it("keeps explicit Organization actions open without preference storage", () => {
+  const previous = route.destination;
+  route.destination = "organization";
+  const cookie = vi.spyOn(document, "cookie", "set").mockImplementation(() => {
+    throw new Error("storage unavailable");
+  });
+  try {
+    const closed = { open: false, expanded: false, width: 420 };
+    renderWithMessages(
+      <ShellWorkArea
+        workspaceTitle="fixture"
+        context={null}
+        panel={null}
+        availability={{
+          projects: true,
+          claims: true,
+          partners: true,
+          organization: true,
+        }}
+        panelStates={{
+          projects: closed,
+          claims: closed,
+          partners: closed,
+          organization: closed,
+        }}
+      >
+        <OrganizationOpener />
+      </ShellWorkArea>,
+    );
+    const opener = screen.getByTestId("edit");
+    const root = opener.closest("[data-shell]");
+    expect(root).toHaveAttribute("data-panel", "closed");
+    fireEvent.click(opener);
+    expect(cookie).toHaveBeenCalled();
+    expect(root).toHaveAttribute("data-panel", "open");
+    fireEvent.click(screen.getByTestId("shell-panel-close"));
+    expect(root).toHaveAttribute("data-panel", "closed");
+  } finally {
+    cookie.mockRestore();
+    route.destination = previous;
+  }
+});
+
 it("uses only the active Project and distinct destination contexts for controls", () => {
   const props = {
     workspaceTitle: "fixture",
-    availability: { projects: true, claims: true, partners: true },
+    availability: {
+      projects: true,
+      claims: true,
+      partners: true,
+      organization: true,
+    },
     panelStates: {
       projects: { open: true, width: 420, expanded: false },
       claims: { open: true, width: 420, expanded: false },
       partners: { open: true, width: 420, expanded: false },
+      organization: { open: false, width: 420, expanded: false },
     },
     context: null,
     panel: null,

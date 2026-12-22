@@ -4,7 +4,7 @@ import { useTranslations } from "@greendex/i18n/client";
 import { useDateFormat } from "@greendex/i18n/datetime/client";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { CalendarDaysIcon, MapPinIcon } from "lucide-react";
-import { Suspense, useRef, useSyncExternalStore } from "react";
+import { Suspense, useRef } from "react";
 
 import {
   partnershipClaimPath,
@@ -40,6 +40,7 @@ import {
 import { projectStatus } from "@/features/projects/project-lifecycle";
 import type { ProjectPartnershipSummary } from "@/features/projects/types";
 import { useDeferredPermission } from "@/hooks/use-deferred-permission";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import { viewTransitionType } from "@/lib/view-transitions";
 import { CountryValue } from "@/ui-sdk/country-value";
@@ -281,11 +282,7 @@ export function ProjectWorkspace({
   const participantLabel = useParticipationLabel("participants");
   const participationLabel = useParticipationLabel("participations");
   const dateFormat = useDateFormat();
-  const isHydrated = useSyncExternalStore(
-    () => () => undefined,
-    () => true,
-    () => false,
-  );
+  const isHydrated = useHydrated();
   const { data: project } = useSuspenseQuery(
     orpcQuery.projects.get.queryOptions({
       input: { projectId },

@@ -14,11 +14,23 @@
         "title": "Annullare l’invito all’organizzazione?",
         "description": "Annullare l’invito all’organizzazione per {email}? Non potrà più essere accettato.",
         "execute": "Annulla invito"
+      },
+      "removeMembership": {
+        "title": "Rimuovere l’iscrizione?",
+        "description": "Revocare a {email} l’accesso all’organizzazione? Verranno rimossi anche gli incarichi di coordinamento dei progetti legati a questa iscrizione. Le partecipazioni ai progetti non verranno rimosse.",
+        "execute": "Rimuovi iscrizione"
       }
     },
     "page": {
+      "title": "Organizzazione",
+      "overviewTitle": "Panoramica",
+      "teamTitle": "Team",
+      "sections": "Sezioni dell’organizzazione",
       "settingsDescription": "Gestisci le impostazioni dell’organizzazione attiva.",
-      "teamDescription": "Gestisci il personale e gli inviti in sospeso per l’organizzazione attiva."
+      "overviewDescription": "Consulta i dati dell’organizzazione attiva.",
+      "teamDescription": "Gestisci il personale e gli inviti in sospeso per l’organizzazione attiva.",
+      "restrictedTitle": "Riservato a Responsabili e Amministratori",
+      "restrictedDescription": "Solo i Responsabili e gli Amministratori possono gestire le impostazioni e il team dell’organizzazione attiva. Chiedi l’accesso a un Responsabile o Amministratore se ti serve."
     },
     "loading": {
       "label": "Caricamento dell’organizzazione",
@@ -27,7 +39,12 @@
     "team": {
       "membersTitle": "Membri",
       "membersDescription": "Tutti quelli con un ruolo nel personale dell’organizzazione. I ruoli combinati, come Partecipante, restano visibili e mantengono il proprio accesso.",
+      "memberSince": "Membro dal",
+      "sentDate": "Inviato",
+      "expiryDate": "Scade",
       "noMembers": "Nessun membro al momento.",
+      "manageInvitation": "Gestisci",
+      "manageInvitationTitle": "Gestisci invito",
       "inviteTitle": "Invita personale",
       "inviteDescription": "I responsabili possono invitare altri responsabili e amministratori. Gli amministratori possono invitare altri amministratori. L’accesso come referente di progetto dipende dalle assegnazioni e non viene mai concesso qui.",
       "unavailable": "Il personale dell’organizzazione non è disponibile",
@@ -39,6 +56,7 @@
       "pendingDescription": "Annulla un invito per revocarlo prima che venga accettato.",
       "noPending": "Nessun invito in sospeso.",
       "noRole": "Nessun ruolo",
+      "unverifiedRow": "I dettagli di questa voce sono nascosti finché non può essere verificata per l’organizzazione visualizzata.",
       "cancel": "Annulla",
       "columns": {
         "name": "Nome",
@@ -56,6 +74,7 @@
       }
     },
     "settings": {
+      "edit": "Modifica organizzazione",
       "title": "Impostazioni di {organization}",
       "country": "Paese dell’organizzazione",
       "saved": "Organizzazione salvata.",
@@ -71,6 +90,16 @@
       "select": "Seleziona organizzazione",
       "aria": "Organizzazione attiva: {organization}. Cambia organizzazione",
       "failed": "Impossibile cambiare organizzazione. Riprova."
+    },
+    "membership": {
+      "manage": "Gestisci",
+      "manageLabel": "Gestisci l’iscrizione di {email}",
+      "title": "Gestisci iscrizione",
+      "save": "Salva ruoli",
+      "remove": "Rimuovi iscrizione",
+      "saved": "Ruoli salvati.",
+      "removed": "Iscrizione rimossa.",
+      "unavailable": "Non è più possibile gestire questa iscrizione."
     }
   }
 }

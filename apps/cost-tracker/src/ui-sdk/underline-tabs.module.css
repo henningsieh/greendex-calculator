@@ -5,6 +5,18 @@
   border-bottom: 1px solid var(--border);
 }
 
+.scrollable {
+  overflow-x: auto;
+}
+
+.scrollable > .tab {
+  margin-bottom: 0;
+}
+
+.scrollable > .indicator {
+  bottom: 0;
+}
+
 .tab {
   padding: 0.625rem 1rem;
   font-size: 0.875rem;
@@ -17,6 +29,7 @@
 }
 
 .tab[data-selected] {
+  border-bottom-color: transparent;
   color: var(--foreground);
   font-weight: 600;
 }

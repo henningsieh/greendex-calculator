@@ -14,11 +14,23 @@
         "title": "Cancel Organization Invitation?",
         "description": "Cancel the Organization Invitation for {email}? It can no longer be accepted.",
         "execute": "Cancel invitation"
+      },
+      "removeMembership": {
+        "title": "Remove Membership?",
+        "description": "Remove Organization access for {email}? This also removes Project coordinator assignments tied to this Membership. Project Participations are not removed.",
+        "execute": "Remove Membership"
       }
     },
     "page": {
+      "title": "Organization",
+      "overviewTitle": "Overview",
+      "teamTitle": "Team",
+      "sections": "Organization sections",
       "settingsDescription": "Manage settings for the active Organization.",
-      "teamDescription": "Manage staff members and pending invitations for the active Organization."
+      "overviewDescription": "Review details for the active Organization.",
+      "teamDescription": "Manage staff members and pending invitations for the active Organization.",
+      "restrictedTitle": "Restricted to owners and admins",
+      "restrictedDescription": "Only owners and admins can manage the settings and team of the active Organization. Ask an owner or admin if you need access."
     },
     "loading": {
       "label": "Loading Organization",
@@ -27,7 +39,12 @@
     "team": {
       "membersTitle": "Members",
       "membersDescription": "Everyone with an Organization staff role. Combined roles such as Participant stay visible and keep their own access.",
+      "memberSince": "Member since",
+      "sentDate": "Sent",
+      "expiryDate": "Expires",
       "noMembers": "No members yet.",
+      "manageInvitation": "Manage",
+      "manageInvitationTitle": "Manage invitation",
       "inviteTitle": "Invite staff",
       "inviteDescription": "Owners can invite owners and admins. Admins can invite admins. Project Coordinator access stays assignment-based and is never granted here.",
       "unavailable": "Organization staff is unavailable",
@@ -39,6 +56,7 @@
       "pendingDescription": "Cancel an invitation to revoke it before it is accepted.",
       "noPending": "No pending invitations.",
       "noRole": "No role",
+      "unverifiedRow": "Details for this entry are hidden until it can be verified for the displayed Organization.",
       "cancel": "Cancel",
       "columns": {
         "name": "Name",
@@ -56,6 +74,7 @@
       }
     },
     "settings": {
+      "edit": "Edit organization",
       "title": "{organization} settings",
       "country": "Organization country",
       "saved": "Organization saved.",
@@ -71,6 +90,16 @@
       "select": "Select Organization",
       "aria": "Acting Organization: {organization}. Switch Organization",
       "failed": "Could not switch Organization. Try again."
+    },
+    "membership": {
+      "manage": "Manage",
+      "manageLabel": "Manage Membership for {email}",
+      "title": "Manage Membership",
+      "save": "Save roles",
+      "remove": "Remove Membership",
+      "saved": "Membership roles saved.",
+      "removed": "Membership removed.",
+      "unavailable": "This Membership is no longer available to manage."
     }
   }
 }

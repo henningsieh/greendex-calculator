@@ -5,7 +5,10 @@ import { useTranslations } from "@greendex/i18n/client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type SyntheticEvent } from "react";
 
-import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
+import {
+  ErrorPresentation,
+  ErrorReason,
+} from "@/components/error-presentation/error-presentation";
 import { PageActionBar } from "@/components/page-action-bar";
 import type { PageActionTrigger } from "@/components/page-action-bar/types";
 import { Button } from "@/components/ui/button";
@@ -33,8 +36,10 @@ import type { StaffRole } from "@/features/organizations/types";
 import { orpcQuery } from "@/lib/orpc/orpc";
 
 export function StaffInviteAction({
+  activeOrganizationId,
   membershipRole,
 }: {
+  activeOrganizationId: string;
   membershipRole: string | undefined;
 }) {
   const queryClient = useQueryClient();
@@ -51,6 +56,10 @@ export function StaffInviteAction({
   const invite = useMutation(
     orpcQuery.organizations.inviteMember.mutationOptions({
       onSuccess: async (result) => {
+        if (result.organizationId !== activeOrganizationId) {
+          setFormError(<ErrorReason reason="ORGANIZATION_CHANGED" />);
+          return;
+        }
         setInviteOpen(false);
         setEmail("");
         setRole(ORGANIZATION_ROLES.OrganizationAdmin);
@@ -59,14 +68,15 @@ export function StaffInviteAction({
           title: t("team.invitationSent", { email: result.email }),
           type: "success",
         });
-        const { queryKey } = staffInvitationsOptions;
+        const invitationsOptions = staffInvitationsOptions(activeOrganizationId);
+        const { queryKey } = invitationsOptions;
         if (queryClient.getQueryState(queryKey)?.status === "success") {
           await queryClient.invalidateQueries({ queryKey, refetchType: "all" });
         } else {
           // The header can send an invite before the body hydrates its list.
           await queryClient.cancelQueries({ queryKey });
           await queryClient
-            .query({ ...staffInvitationsOptions, staleTime: 0 })
+            .query({ ...invitationsOptions, staleTime: 0 })
             .catch(() => undefined);
         }
       },
@@ -81,7 +91,7 @@ export function StaffInviteAction({
   function sendInvite(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     if (availableRoles.includes(role) && !invite.isPending)
-      invite.mutate({ email, role });
+      invite.mutate({ organizationId: activeOrganizationId, email, role });
   }
 
   return (

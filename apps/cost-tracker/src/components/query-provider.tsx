@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
 import { toast } from "@/components/ui/toast";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { createORPCErrorToastGrouper } from "@/lib/orpc/error-toast-grouping";
 import { createQueryClient } from "@/lib/tanstack-react-query/client";
 import {
@@ -13,9 +14,6 @@ import {
   RefreshErrors,
 } from "@/lib/tanstack-react-query/refresh-errors";
 
-// Client-only: excluded from the prerendered shell so it stays deterministic
-// under Cache Components (devtools construct browser tooling during render).
-// Unchanged runtime behavior otherwise.
 const ReactQueryDevtools = dynamic(
   () =>
     import("@tanstack/react-query-devtools").then(
@@ -23,6 +21,13 @@ const ReactQueryDevtools = dynamic(
     ),
   { ssr: false },
 );
+
+function QueryDevtools() {
+  const hydrated = useHydrated();
+
+  // Keep the browser-only bailout out of Next.js instant validation.
+  return hydrated ? <ReactQueryDevtools initialIsOpen={false} /> : null;
+}
 
 export function QueryProvider({ children }: { children: React.ReactNode }) {
   const [refreshErrors] = useState(createRefreshErrors);
@@ -39,7 +44,8 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        if (refreshErrors.report(error)) return;
+        if (refreshErrors.report(error, query.meta?.organizationFacts === true))
+          return;
         toast.add({
           description: <ErrorPresentation error={error} />,
           title: "Could not refresh data",
@@ -52,7 +58,7 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <RefreshErrors value={refreshErrors}>{children}</RefreshErrors>
-      <ReactQueryDevtools initialIsOpen={false} />
+      <QueryDevtools />
     </QueryClientProvider>
   );
 }

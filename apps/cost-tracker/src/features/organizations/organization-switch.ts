@@ -1,16 +1,48 @@
 "use client";
 
-import { useMutationState } from "@tanstack/react-query";
+import {
+  useMutationState,
+  type MutationStatus,
+  type QueryClient,
+} from "@tanstack/react-query";
 
 import { authClient } from "@/lib/auth-client";
 
 export const organizationSwitchKey = ["organization-switch"] as const;
 
+const switchFilter = { mutationKey: organizationSwitchKey, exact: true } as const;
+
+export function isOrganizationSwitchBlocking(status: MutationStatus) {
+  return status === "pending" || status === "success";
+}
+
+export function isOrganizationSwitchBlocked(client: QueryClient) {
+  return client
+    .getMutationCache()
+    .findAll(switchFilter)
+    .some(({ state }) => isOrganizationSwitchBlocking(state.status));
+}
+
 export function useOrganizationSwitchBlocked() {
   return useMutationState({
-    filters: { mutationKey: organizationSwitchKey, exact: true },
+    filters: switchFilter,
     select: ({ state }) => state.status,
-  }).some((status) => status === "pending" || status === "success");
+  }).some(isOrganizationSwitchBlocking);
+}
+
+// A successful switch reloads the document; a failed switch leaves the current
+// Organization in place and its in-flight writes still need reconciliation.
+export async function waitForOrganizationSwitch(client: QueryClient) {
+  if (client.isMutating(switchFilter)) {
+    await new Promise<void>((resolve) => {
+      const unsubscribe = client.getMutationCache().subscribe(() => {
+        if (client.isMutating(switchFilter)) return;
+        unsubscribe();
+        resolve();
+      });
+    });
+  }
+  return !isOrganizationSwitchBlocked(client);
 }
 
 export function reloadOrganizationPage() {

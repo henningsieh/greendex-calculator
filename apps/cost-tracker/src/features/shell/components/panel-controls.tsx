@@ -122,12 +122,14 @@ export function PanelControls({
   context,
   onClose,
   closeDisabled,
+  onClosed,
 }: {
   state?: ShellPanelState;
   labels?: PanelLabelKeys;
   context?: string;
   onClose?: (trigger: HTMLElement) => void;
   closeDisabled?: boolean;
+  onClosed?: () => void;
 }) {
   const t = useTranslations("shell");
   const label = (key: string) =>
@@ -170,9 +172,11 @@ export function PanelControls({
       url.searchParams.delete("panel");
       window.history.replaceState(null, "", url);
     }
-    root
-      .querySelector<HTMLElement>(":scope > [data-work] > [data-panel-trigger]")
-      ?.focus({ preventScroll: true });
+    if (onClosed) onClosed();
+    else
+      root
+        .querySelector<HTMLElement>(":scope > [data-work] > [data-panel-trigger]")
+        ?.focus({ preventScroll: true });
   }
 
   function setWidth(root: HTMLElement, control: HTMLElement, width: number) {

@@ -1,7 +1,7 @@
 {
   "components": [
     {
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 24px; border: 1px solid transparent; border-radius: 14px; background: var(--primary); color: var(--primary-foreground); font-family: Inter, system-ui, sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; cursor: pointer; transition: background-color 0.22s cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn-primary:hover { background: var(--primary-hover, var(--primary)); } .ds-btn-primary:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 30%, transparent); } .ds-btn-primary:active { transform: translateY(1px); }",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 24px; border: 1px solid transparent; border-radius: 14px; background: var(--primary); color: var(--primary-foreground); font-family: Inter, system-ui, sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; cursor: default; transition: background-color 0.22s cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn-primary:hover { background: var(--primary-hover, var(--primary)); } .ds-btn-primary:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 30%, transparent); } .ds-btn-primary:active { transform: translateY(1px); }",
       "description": "The affirmative action. Erasmus Blue in light, Ember Amber in dark vibes.",
       "html": "<button class=\"ds-btn-primary\">Approve claim</button>",
       "kind": "button",
@@ -9,7 +9,7 @@
       "refersTo": "button-primary"
     },
     {
-      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 24px; border: 1px solid transparent; border-radius: 14px; background: var(--secondary); color: var(--secondary-foreground); font-family: Inter, system-ui, sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; cursor: pointer; transition: background-color 0.22s cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn-secondary:hover { background: color-mix(in oklch, var(--secondary), var(--foreground) 5%); } .ds-btn-secondary:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 30%, transparent); } .ds-btn-secondary:active { transform: translateY(1px); }",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 24px; border: 1px solid transparent; border-radius: 14px; background: var(--secondary); color: var(--secondary-foreground); font-family: Inter, system-ui, sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; cursor: default; transition: background-color 0.22s cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn-secondary:hover { background: color-mix(in oklch, var(--secondary), var(--foreground) 5%); } .ds-btn-secondary:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 30%, transparent); } .ds-btn-secondary:active { transform: translateY(1px); }",
       "description": "Quiet affirmative alternative. The secondary fill sits at 9% white in dark vibes, one step above the 5% card.",
       "html": "<button class=\"ds-btn-secondary\">Save draft</button>",
       "kind": "button",
@@ -17,7 +17,7 @@
       "refersTo": "button-secondary"
     },
     {
-      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 24px; border: 1px solid transparent; border-radius: 14px; background: transparent; color: var(--foreground); font-family: Inter, system-ui, sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; cursor: pointer; transition: background-color 0.22s cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn-ghost:hover { background: var(--muted); color: var(--foreground); } .ds-btn-ghost:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 30%, transparent); }",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 24px; border: 1px solid transparent; border-radius: 14px; background: transparent; color: var(--foreground); font-family: Inter, system-ui, sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; cursor: default; transition: background-color 0.22s cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn-ghost:hover { background: var(--muted); color: var(--foreground); } .ds-btn-ghost:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 30%, transparent); }",
       "description": "Text-only until hovered. For secondary actions that must not compete.",
       "html": "<button class=\"ds-btn-ghost\">Cancel</button>",
       "kind": "button",
@@ -75,10 +75,31 @@
   ],
   "extensions": {
     "breakpoints": [
-      { "name": "sm", "value": "640px" },
-      { "name": "md", "value": "768px" },
-      { "name": "lg", "value": "1024px" },
-      { "name": "xl", "value": "1280px" }
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "xs",
+        "value": "480px"
+      },
+      {
+        "name": "content-4xl",
+        "value": "56rem",
+        "purpose": "Container-content threshold on <main> (@4xl/content): at or above it the Project register is a dense table; below it, labelled record cards."
+      }
     ],
     "colorMeta": {
       "counter-paper": {
@@ -212,6 +233,16 @@
         "name": "duration-cta-breath",
         "purpose": "Landing CTA glow loop, opacity only, GPU friendly.",
         "value": "2.4s"
+      },
+      {
+        "name": "duration-panel",
+        "value": "200ms",
+        "purpose": "The docked right panel settles when opening and closing in the SPA shell. Resizing is immediate."
+      },
+      {
+        "name": "duration-press",
+        "value": "140ms",
+        "purpose": "Pressed SPA controls settle their transform (translate-y); control color/border states run at 160-180ms."
       }
     ],
     "shadows": [
@@ -255,7 +286,7 @@
       }
     }
   },
-  "generatedAt": "2026-11-23T15:16:00+01:00",
+  "generatedAt": "2026-12-17T18:15:47+01:00",
   "narrative": {
     "dos": [
       "Do keep button and dialog copy fixed and compact; render project, organization, and user names only in dedicated truncating surfaces (titles, title attributes), never inside controls.",
@@ -320,6 +351,11 @@
         "body": "Interactive controls round at 14px, containing surfaces at 18px. Anything rounder must earn the pill; anything sharper must earn the edge.",
         "name": "The Fourteen-Eighteen Rule",
         "section": "shapes"
+      },
+      {
+        "name": "SPA interaction rules (`/app`)",
+        "body": "Use a pointer for links to another page. Navigation controls, including Account settings in the menu, never underline their labels. Only links inside prose use `link-prose` and an underline. Use the default cursor for commands, menus, editor and panel triggers, filters, tabs, choices, switches and confirmations. Keep hover feedback, selected states and visible keyboard focus. Preserve the text cursor for editing and the resize cursor for splitters. `src/ui-sdk/shell.css` owns this behavior for the SPA, including menus and dialogs; use semantic links and SDK controls instead of setting pointers or underlines in individual components, and run `pnpm run check:spa-shell` to check the import graph for overrides.",
+        "section": "components"
       }
     ]
   },

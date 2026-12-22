@@ -13,6 +13,8 @@ Both reference paths are served by the OpenAPI reference plugin on the same hand
 
 Sign in through `POST /api/openapi/authentication/signIn` with `{ "email": "…", "password": "…" }` and retain the returned session cookies. The OpenAPI handler forwards Better Auth cookies, including sign-out cookies. Browser mutations must send a trusted `Origin`; session checks, active Organization selection, permissions, tenant-scoped persistence, and domain refusals are the existing procedures' responsibility. There is no new API-key or bearer-token scheme, and the REST interface does not grant any additional access.
 
+Organization-scoped procedures (`organizations.getSettings`, `updateSettings`, `listMembers`, `listPendingInvitations`, `inviteMember`, `cancelInvitation`) require the displayed `organizationId` in their input. A mismatch against the session's active Organization is refused with HTTP 409 and reason `ORGANIZATION_CHANGED` before reading or writing. Server and app clients deploy together so the required input stays aligned; external clients should follow the generated specification.
+
 Configure `NEXT_PUBLIC_BASE_URL` as the **absolute production application URL** at build/deploy time (for example `https://<your-cost-tracker-host>`), not a relative path or localhost. The spec's `servers` URL is that configured URL plus `/api/openapi`, so try-it targets the deployed backend rather than a guessed host. Local builds use their local absolute URL. Deploy server and app clients together. No database schema or migration is added.
 
 ## JSON values and errors

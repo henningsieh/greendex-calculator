@@ -10,6 +10,8 @@ import {
 import { cn } from "cn";
 import type { ComponentProps, ReactNode } from "react";
 
+import { useHydrated } from "@/hooks/use-hydrated";
+
 import styles from "./underline-tabs.module.css";
 
 export function UnderlineTabs(props: ComponentProps<typeof Tabs>) {
@@ -22,15 +24,20 @@ type UnderlineTabsListProps = Omit<
 > & {
   children: ReactNode;
   className?: string;
+  scrollable?: boolean;
 };
 
 export function UnderlineTabsList({
   children,
   className,
+  scrollable,
   ...props
 }: UnderlineTabsListProps) {
   return (
-    <TabsList className={cn(styles.list, className)} {...props}>
+    <TabsList
+      className={cn(styles.list, scrollable && styles.scrollable, className)}
+      {...props}
+    >
       {children}
       <TabsIndicator className={styles.indicator} />
     </TabsList>
@@ -39,9 +46,17 @@ export function UnderlineTabsList({
 
 export function UnderlineTabsTab({
   className,
+  disabled,
   ...props
 }: ComponentProps<typeof TabsTab>) {
-  return <TabsTab className={cn(styles.tab, className)} {...props} />;
+  const hydrated = useHydrated();
+  return (
+    <TabsTab
+      className={cn(styles.tab, className)}
+      disabled={!hydrated || disabled}
+      {...props}
+    />
+  );
 }
 
 export function UnderlineTabsPanel(props: ComponentProps<typeof TabsPanel>) {

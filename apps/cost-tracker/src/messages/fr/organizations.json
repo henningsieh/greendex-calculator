@@ -14,11 +14,23 @@
         "title": "Annuler l’invitation à l’organisation ?",
         "description": "Annuler l’invitation à l’organisation pour {email} ? Elle ne pourra plus être acceptée.",
         "execute": "Annuler l’invitation"
+      },
+      "removeMembership": {
+        "title": "Retirer l’adhésion ?",
+        "description": "Retirer l’accès à l’organisation pour {email} ? Les affectations de coordination de projet liées à cette adhésion seront aussi supprimées. Les participations aux projets sont conservées.",
+        "execute": "Retirer l’adhésion"
       }
     },
     "page": {
+      "title": "Organisation",
+      "overviewTitle": "Vue d’ensemble",
+      "teamTitle": "Équipe",
+      "sections": "Sections de l’organisation",
       "settingsDescription": "Gérez les paramètres de l’organisation active.",
-      "teamDescription": "Gérez les membres du personnel et les invitations en attente de l’organisation active."
+      "overviewDescription": "Consultez les informations de l’organisation active.",
+      "teamDescription": "Gérez les membres du personnel et les invitations en attente de l’organisation active.",
+      "restrictedTitle": "Réservé aux Propriétaires et Gestionnaires",
+      "restrictedDescription": "Seuls les Propriétaires et Gestionnaires peuvent gérer les paramètres et l’équipe de l’organisation active. Demandez l’accès à un Propriétaire ou Gestionnaire si nécessaire."
     },
     "loading": {
       "label": "Chargement de l’organisation",
@@ -27,7 +39,12 @@
     "team": {
       "membersTitle": "Membres",
       "membersDescription": "Toutes les personnes ayant un rôle de personnel dans l’organisation. Les rôles combinés, comme Participant, restent visibles et conservent leur propre accès.",
+      "memberSince": "Membre depuis",
+      "sentDate": "Envoyée",
+      "expiryDate": "Expire",
       "noMembers": "Aucun membre pour le moment.",
+      "manageInvitation": "Gérer",
+      "manageInvitationTitle": "Gérer l’invitation",
       "inviteTitle": "Inviter du personnel",
       "inviteDescription": "Les propriétaires peuvent inviter des propriétaires et des gestionnaires. Les gestionnaires peuvent inviter des gestionnaires. L’accès au rôle de coordinateur de projet reste lié aux affectations et n’est jamais accordé ici.",
       "unavailable": "Le personnel de l’organisation est indisponible",
@@ -39,6 +56,7 @@
       "pendingDescription": "Annulez une invitation pour la révoquer avant son acceptation.",
       "noPending": "Aucune invitation en attente.",
       "noRole": "Aucun rôle",
+      "unverifiedRow": "Les détails de cette entrée sont masqués tant qu’elle ne peut pas être vérifiée pour l’organisation affichée.",
       "cancel": "Annuler",
       "columns": {
         "name": "Nom",
@@ -56,6 +74,7 @@
       }
     },
     "settings": {
+      "edit": "Modifier l’organisation",
       "title": "Paramètres de {organization}",
       "country": "Pays de l’organisation",
       "saved": "Organisation enregistrée.",
@@ -71,6 +90,16 @@
       "select": "Sélectionner une organisation",
       "aria": "Organisation active : {organization}. Changer d’organisation",
       "failed": "Impossible de changer d’organisation. Réessayez."
+    },
+    "membership": {
+      "manage": "Gérer",
+      "manageLabel": "Gérer l’adhésion de {email}",
+      "title": "Gérer l’adhésion",
+      "save": "Enregistrer les rôles",
+      "remove": "Retirer l’adhésion",
+      "saved": "Rôles enregistrés.",
+      "removed": "Adhésion retirée.",
+      "unavailable": "Cette adhésion ne peut plus être gérée."
     }
   }
 }

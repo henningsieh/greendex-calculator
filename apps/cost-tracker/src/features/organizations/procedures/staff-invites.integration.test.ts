@@ -6,15 +6,20 @@ import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
 import { SEED_USER } from "@greendex/auth/seed-user";
 import { db } from "@greendex/database";
 import {
+  hostProjectAssignmentsTable,
   invitation,
   member,
   organization,
+  partnerCoordinatorAssignmentsTable,
+  projectParticipantsTable,
+  projectPartnerOrganizationsTable,
+  projectsTable,
   session as sessionsTable,
   user,
   verification,
 } from "@greendex/database/schema";
 import { createRouterClient } from "@orpc/server";
-import { and, eq, like } from "drizzle-orm";
+import { and, eq, like, sql } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const emailMocks = vi.hoisted(() => ({
@@ -111,6 +116,9 @@ afterEach(async () => {
     await db
       .delete(invitation)
       .where(eq(invitation.organizationId, organizationId));
+    await db
+      .delete(projectsTable)
+      .where(eq(projectsTable.organizationId, organizationId));
     await db.delete(member).where(eq(member.organizationId, organizationId));
     await db.delete(organization).where(eq(organization.id, organizationId));
   }
@@ -219,6 +227,7 @@ describe("organizations staff invites (Better Auth underneath)", () => {
       ).rejects.toMatchObject({ statusCode: 400 });
       await expect(
         ownerClient.organizations.inviteMember({
+          organizationId: created.id,
           email: targetEmail,
           role: role as typeof ORGANIZATION_ROLES.OrganizationAdmin,
         }),
@@ -384,10 +393,12 @@ describe("organizations staff invites (Better Auth underneath)", () => {
 
     const memberEmail = SEED_ADMIN_EMAIL;
     const invited = await ownerClient.organizations.inviteMember({
+      organizationId: created.id,
       email: memberEmail,
       role: ORGANIZATION_ROLES.OrganizationAdmin,
     });
     expect(invited).toMatchObject({
+      organizationId: created.id,
       email: memberEmail,
       role: ORGANIZATION_ROLES.OrganizationAdmin,
     });
@@ -406,14 +417,16 @@ describe("organizations staff invites (Better Auth underneath)", () => {
       status: "pending",
     });
 
-    const pending = await ownerClient.organizations.listPendingInvitations({});
+    const pending = await ownerClient.organizations.listPendingInvitations({
+      organizationId: created.id,
+    });
     expect(pending.invitations.map((entry) => entry.id)).toContain(
       invited.invitationId,
     );
 
     const memberHeaders = await seedSession(memberEmail);
     await expect(
-      ownerClient.organizations.listMembers({}),
+      ownerClient.organizations.listMembers({ organizationId: created.id }),
     ).resolves.toBeDefined();
     const wrongClient = createRouterClient(router, {
       context: async () => ({ headers: ownerHeaders }),
@@ -445,18 +458,22 @@ describe("organizations staff invites (Better Auth underneath)", () => {
       );
     expect(accepted.role).toBe(ORGANIZATION_ROLES.OrganizationAdmin);
 
-    const members = await ownerClient.organizations.listMembers({});
+    const members = await ownerClient.organizations.listMembers({
+      organizationId: created.id,
+    });
     expect(
       members.members.find((entry) => entry.email === memberEmail),
     ).toMatchObject({ role: ORGANIZATION_ROLES.OrganizationAdmin });
 
     const cancelledEmail = uniqueEmail("cancelled");
     const cancelled = await ownerClient.organizations.inviteMember({
+      organizationId: created.id,
       email: cancelledEmail,
       role: ORGANIZATION_ROLES.OrganizationAdmin,
     });
     await expect(
       ownerClient.organizations.cancelInvitation({
+        organizationId: created.id,
         invitationId: cancelled.invitationId,
       }),
     ).resolves.toEqual({ success: true });
@@ -482,6 +499,7 @@ describe("organizations staff invites (Better Auth underneath)", () => {
 
     const expiredEmail = uniqueEmail("expired");
     const expiredInvite = await ownerClient.organizations.inviteMember({
+      organizationId: created.id,
       email: expiredEmail,
       role: ORGANIZATION_ROLES.OrganizationAdmin,
     });
@@ -502,9 +520,9 @@ describe("organizations staff invites (Better Auth underneath)", () => {
       message: "Organization Invitation has expired.",
     });
 
-    const pendingAfter = await ownerClient.organizations.listPendingInvitations(
-      {},
-    );
+    const pendingAfter = await ownerClient.organizations.listPendingInvitations({
+      organizationId: created.id,
+    });
     expect(pendingAfter.invitations.map((entry) => entry.id)).not.toContain(
       cancelled.invitationId,
     );
@@ -630,6 +648,7 @@ describe("organizations staff invites (Better Auth underneath)", () => {
       context: async () => ({ headers: ownerHeaders }),
     });
     const adminInvite = await ownerClient.organizations.inviteMember({
+      organizationId: created.id,
       email: adminEmail,
       role: ORGANIZATION_ROLES.OrganizationAdmin,
     });
@@ -644,6 +663,7 @@ describe("organizations staff invites (Better Auth underneath)", () => {
     });
     const targetEmail = uniqueEmail("target");
     const targetInvite = await adminClient.organizations.inviteMember({
+      organizationId: created.id,
       email: targetEmail,
       role: ORGANIZATION_ROLES.OrganizationAdmin,
     });
@@ -651,10 +671,34 @@ describe("organizations staff invites (Better Auth underneath)", () => {
 
     await expect(
       adminClient.organizations.inviteMember({
+        organizationId: created.id,
         email: uniqueEmail("escalation"),
         role: ORGANIZATION_ROLES.OrganizationOwner,
       }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    const refusedEmail = uniqueEmail("wrong-organization");
+    await expect(
+      adminClient.organizations.inviteMember({
+        organizationId: randomUUID(),
+        email: refusedEmail,
+        role: ORGANIZATION_ROLES.OrganizationAdmin,
+      }),
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      data: { reason: "ORGANIZATION_CHANGED" },
+    });
+    expect(
+      await db
+        .select({ id: invitation.id })
+        .from(invitation)
+        .where(
+          and(
+            eq(invitation.organizationId, created.id),
+            eq(invitation.email, refusedEmail),
+          ),
+        ),
+    ).toEqual([]);
 
     const [stored] = await db
       .select({ role: member.role })
@@ -671,3 +715,428 @@ describe("organizations staff invites (Better Auth underneath)", () => {
     expect(stored?.role).toBe(ORGANIZATION_ROLES.OrganizationAdmin);
   });
 });
+
+describe("Organization Membership management through Better Auth", () => {
+  it("enforces active scope, staff authority, valid roles and native Owner safeguards", async () => {
+    const {
+      organizationId,
+      foreignOrganizationId,
+      owner,
+      admin,
+      target,
+      foreign,
+    } = await membershipManagementFixture();
+    const input = { organizationId, membershipId: target.id };
+    const ownerInput = { organizationId, membershipId: owner.id };
+    const foreignInput = { organizationId, membershipId: foreign.id };
+    const roleUpdate = {
+      ...input,
+      expectedRoles: [ORGANIZATION_ROLES.Participant],
+      roles: [ORGANIZATION_ROLES.OrganizationAdmin],
+    };
+
+    await expect(target.api.updateMemberRoles(roleUpdate)).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      data: { reason: "ORGANIZATION_MANAGEMENT_REQUIRED" },
+    });
+    await expect(target.api.removeMembership(input)).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(
+      owner.api.updateMemberRoles({ ...roleUpdate, ...foreignInput }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(owner.api.removeMembership(foreignInput)).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    await expect(
+      owner.api.removeMembership({ ...input, membershipId: randomUUID() }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(
+      admin.api.updateMemberRoles({
+        ...roleUpdate,
+        ...ownerInput,
+        expectedRoles: [ORGANIZATION_ROLES.OrganizationOwner],
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      admin.api.updateMemberRoles({
+        ...input,
+        expectedRoles: [ORGANIZATION_ROLES.Participant],
+        roles: [ORGANIZATION_ROLES.OrganizationOwner],
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(admin.api.removeMembership(ownerInput)).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    await expect(
+      owner.api.updateMemberRoles({
+        ...roleUpdate,
+        ...ownerInput,
+        expectedRoles: [ORGANIZATION_ROLES.OrganizationOwner],
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(owner.api.removeMembership(ownerInput)).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    for (const roles of [
+      [],
+      ["member" as typeof ORGANIZATION_ROLES.Participant],
+    ]) {
+      await expect(
+        owner.api.updateMemberRoles({ ...roleUpdate, roles }),
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    }
+
+    await auth.api.setActiveOrganization({
+      headers: owner.headers,
+      body: { organizationId: foreignOrganizationId },
+    });
+    await expect(owner.api.updateMemberRoles(roleUpdate)).rejects.toMatchObject({
+      code: "CONFLICT",
+      data: { reason: "ORGANIZATION_CHANGED" },
+    });
+    await expect(owner.api.removeMembership(input)).rejects.toMatchObject({
+      code: "CONFLICT",
+      data: { reason: "ORGANIZATION_CHANGED" },
+    });
+    expect(await admin.api.listMembers({ organizationId })).toMatchObject({
+      members: expect.arrayContaining([
+        expect.objectContaining({ id: owner.id, role: "owner" }),
+        expect.objectContaining({ id: target.id, role: "participant" }),
+      ]),
+    });
+    expect(
+      await owner.api.listMembers({ organizationId: foreignOrganizationId }),
+    ).toMatchObject({
+      members: [expect.objectContaining({ id: foreign.id, role: "owner" })],
+    });
+  }, 30_000);
+
+  it("rejects an edit based on stale roles and preserves the newer role set", async () => {
+    const { organizationId, owner, admin, target } =
+      await membershipManagementFixture();
+    const input = {
+      organizationId,
+      membershipId: target.id,
+      expectedRoles: [ORGANIZATION_ROLES.Participant],
+    };
+    await owner.api.updateMemberRoles({
+      ...input,
+      roles: [
+        ORGANIZATION_ROLES.ProjectCoordinator,
+        ORGANIZATION_ROLES.Participant,
+      ],
+    });
+    await expect(
+      admin.api.updateMemberRoles({
+        ...input,
+        roles: [ORGANIZATION_ROLES.OrganizationAdmin],
+      }),
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      data: { reason: "STATE_CONFLICT" },
+    });
+    await admin.api.updateMemberRoles({
+      ...input,
+      expectedRoles: [
+        ORGANIZATION_ROLES.Participant,
+        ORGANIZATION_ROLES.ProjectCoordinator,
+      ],
+      roles: [ORGANIZATION_ROLES.ProjectCoordinator],
+    });
+    expect(
+      (await admin.api.listMembers({ organizationId })).members.find(
+        ({ id }) => id === target.id,
+      )?.role,
+    ).toBe(ORGANIZATION_ROLES.ProjectCoordinator);
+  }, 30_000);
+
+  it("allows only one concurrent replacement from the same role baseline", async () => {
+    const { organizationId, owner, target } = await membershipManagementFixture();
+    const input = {
+      organizationId,
+      membershipId: target.id,
+      expectedRoles: [ORGANIZATION_ROLES.Participant],
+    };
+    const outcomes = await Promise.allSettled([
+      owner.api.updateMemberRoles({
+        ...input,
+        roles: [ORGANIZATION_ROLES.OrganizationAdmin],
+      }),
+      owner.api.updateMemberRoles({
+        ...input,
+        roles: [ORGANIZATION_ROLES.ProjectCoordinator],
+      }),
+    ]);
+    expect(outcomes.filter(({ status }) => status === "fulfilled")).toHaveLength(
+      1,
+    );
+    expect(outcomes).toContainEqual({
+      status: "rejected",
+      reason: expect.objectContaining({
+        code: "CONFLICT",
+        data: { reason: "STATE_CONFLICT" },
+      }),
+    });
+  }, 30_000);
+
+  it.each(["demotion", "removal"] as const)(
+    "preserves an Owner when self-demotion overlaps another Owner's %s",
+    async (operation) => {
+      const { organizationId, owner, admin } =
+        await membershipManagementFixture();
+      const [secondOwner] = await db
+        .update(member)
+        .set({ role: ORGANIZATION_ROLES.OrganizationOwner })
+        .where(
+          and(
+            eq(member.organizationId, organizationId),
+            eq(member.userId, admin.userId),
+          ),
+        )
+        .returning({ id: member.id });
+      const secondInput = { organizationId, membershipId: secondOwner!.id };
+      const demotion = {
+        expectedRoles: [ORGANIZATION_ROLES.OrganizationOwner],
+        roles: [ORGANIZATION_ROLES.OrganizationAdmin],
+      };
+      const { blocked, outcomes } = await db.transaction(async (tx) => {
+        const blocker = await tx.execute<{ pid: number }>(
+          sql`select pg_backend_pid() as pid`,
+        );
+        const pid = blocker.rows[0]!.pid;
+        await tx
+          .select({ id: organization.id })
+          .from(organization)
+          .where(eq(organization.id, organizationId))
+          .for("no key update");
+
+        const outcomes = Promise.allSettled([
+          owner.api.updateMemberRoles({
+            ...demotion,
+            organizationId,
+            membershipId: owner.id,
+          }),
+          operation === "removal"
+            ? admin.api.removeMembership(secondInput)
+            : admin.api.updateMemberRoles({ ...demotion, ...secondInput }),
+        ]);
+        // Observe both calls waiting on the fixture Organization. A waiter may
+        // be queued behind the other waiter rather than the holder itself.
+        const deadline = Date.now() + 5000;
+        let blocked = 0;
+        while (blocked < 2 && Date.now() < deadline) {
+          const result = await db.execute<{ count: number }>(sql`
+            with recursive waiters(pid) as (
+              select ${pid}::int
+              union
+              select activity.pid from pg_stat_activity activity
+              join waiters on waiters.pid = any(pg_blocking_pids(activity.pid))
+            )
+            select count(*)::int - 1 as count from waiters
+          `);
+          blocked = result.rows[0]!.count;
+        }
+        return { blocked, outcomes };
+      });
+      const settled = await outcomes;
+      expect(blocked).toBe(2);
+      expect(settled.filter(({ status }) => status === "fulfilled")).toHaveLength(
+        1,
+      );
+      expect(settled).toContainEqual({
+        status: "rejected",
+        reason: expect.objectContaining({ code: "BAD_REQUEST" }),
+      });
+      expect(
+        await db.query.member.findMany({
+          where: and(
+            eq(member.organizationId, organizationId),
+            eq(member.role, ORGANIZATION_ROLES.OrganizationOwner),
+          ),
+        }),
+      ).toHaveLength(1);
+      if (operation === "removal") {
+        expect(
+          await auth.api.getSession({ headers: admin.headers }),
+        ).toMatchObject({
+          session: {
+            activeOrganizationId:
+              settled[1]?.status === "fulfilled" ? null : organizationId,
+          },
+        });
+      }
+    },
+    30_000,
+  );
+
+  it("updates a combined role set and removes bound assignments without removing Participation", async () => {
+    const { organizationId, foreignOrganizationId, admin, target } =
+      await membershipManagementFixture();
+    const input = { organizationId, membershipId: target.id };
+    const [hostProject, otherProject] = await db
+      .insert(projectsTable)
+      .values(
+        [organizationId, foreignOrganizationId].map((id) => ({
+          organizationId: id,
+          name: "Membership fixture",
+          startDate: new Date(),
+          endDate: new Date(),
+          location: "Berlin",
+          country: "DE" as const,
+        })),
+      )
+      .returning({ id: projectsTable.id });
+    const [partnership] = await db
+      .insert(projectPartnerOrganizationsTable)
+      .values({
+        projectId: otherProject!.id,
+        organizationId,
+      })
+      .returning({ id: projectPartnerOrganizationsTable.id });
+    const assignment = {
+      userId: target.userId,
+      organizationId,
+      membershipId: target.id,
+    };
+    await db
+      .insert(hostProjectAssignmentsTable)
+      .values({ ...assignment, projectId: hostProject!.id });
+    await db
+      .insert(partnerCoordinatorAssignmentsTable)
+      .values({ ...assignment, partnershipId: partnership!.id });
+    const [participation] = await db
+      .insert(projectParticipantsTable)
+      .values({
+        projectId: hostProject!.id,
+        representedOrganizationId: organizationId,
+        displayName: "Membership fixture",
+        userId: target.userId,
+      })
+      .returning({ id: projectParticipantsTable.id });
+
+    await admin.api.updateMemberRoles({
+      ...input,
+      expectedRoles: [ORGANIZATION_ROLES.Participant],
+      roles: [
+        ORGANIZATION_ROLES.Participant,
+        ORGANIZATION_ROLES.ProjectCoordinator,
+      ],
+    });
+    expect(
+      (await admin.api.listMembers({ organizationId })).members
+        .find(({ id }) => id === target.id)
+        ?.role.split(",")
+        .sort(),
+    ).toEqual(["coordinator", "participant"]);
+    expect(
+      await db.query.hostProjectAssignmentsTable.findFirst({
+        where: eq(hostProjectAssignmentsTable.membershipId, target.id),
+      }),
+    ).toBeDefined();
+    expect(
+      await db.query.partnerCoordinatorAssignmentsTable.findFirst({
+        where: eq(partnerCoordinatorAssignmentsTable.membershipId, target.id),
+      }),
+    ).toBeDefined();
+
+    await admin.api.removeMembership(input);
+    expect(
+      (await admin.api.listMembers({ organizationId })).members.some(
+        ({ id }) => id === target.id,
+      ),
+    ).toBe(false);
+    expect(
+      await db.query.hostProjectAssignmentsTable.findFirst({
+        where: eq(hostProjectAssignmentsTable.membershipId, target.id),
+      }),
+    ).toBeUndefined();
+    expect(
+      await db.query.partnerCoordinatorAssignmentsTable.findFirst({
+        where: eq(partnerCoordinatorAssignmentsTable.membershipId, target.id),
+      }),
+    ).toBeUndefined();
+    expect(
+      await db.query.projectParticipantsTable.findFirst({
+        where: eq(projectParticipantsTable.id, participation!.id),
+      }),
+    ).toMatchObject({ userId: target.userId });
+  }, 30_000);
+});
+
+async function membershipManagementFixture() {
+  async function actor(email: string) {
+    const headers = await seedSession(email);
+    return {
+      userId: (await auth.api.getSession({ headers }))!.user.id,
+      headers,
+      api: createRouterClient(router, { context: async () => ({ headers }) })
+        .organizations,
+    };
+  }
+  const owner = await actor(SEED_CREATOR_EMAIL);
+  const admin = await actor(SEED_ADMIN_EMAIL);
+  const target = await actor(SEED_PARTICIPANT_EMAIL);
+  const [local, foreign] = await db
+    .insert(organization)
+    .values(
+      Array.from({ length: 2 }, () => ({
+        id: randomUUID(),
+        slug: randomUUID(),
+        name: "Membership fixture",
+        country: "DE" as const,
+        createdAt: new Date(),
+      })),
+    )
+    .returning({ id: organization.id });
+  const organizationId = local!.id;
+  const foreignOrganizationId = foreign!.id;
+  createdOrganizationIds.push(organizationId, foreignOrganizationId);
+  const ids = {
+    owner: randomUUID(),
+    admin: randomUUID(),
+    target: randomUUID(),
+    foreign: randomUUID(),
+  };
+  await db.insert(member).values([
+    {
+      id: ids.owner,
+      userId: owner.userId,
+      organizationId,
+      role: "owner",
+      createdAt: new Date(),
+    },
+    {
+      id: ids.admin,
+      userId: admin.userId,
+      organizationId,
+      role: "admin",
+      createdAt: new Date(),
+    },
+    {
+      id: ids.target,
+      userId: target.userId,
+      organizationId,
+      role: "participant",
+      createdAt: new Date(),
+    },
+    {
+      id: ids.foreign,
+      userId: owner.userId,
+      organizationId: foreignOrganizationId,
+      role: "owner",
+      createdAt: new Date(),
+    },
+  ]);
+  for (const { headers } of [owner, admin, target]) {
+    await auth.api.setActiveOrganization({ headers, body: { organizationId } });
+  }
+  return {
+    organizationId,
+    foreignOrganizationId,
+    owner: { ...owner, id: ids.owner },
+    admin,
+    target: { ...target, id: ids.target },
+    foreign: { id: ids.foreign },
+  };
+}

@@ -14,11 +14,23 @@
         "title": "¿Cancelar la invitación a la organización?",
         "description": "¿Cancelar la invitación a la organización para {email}? Ya no se podrá aceptar.",
         "execute": "Cancelar invitación"
+      },
+      "removeMembership": {
+        "title": "¿Eliminar la membresía?",
+        "description": "¿Retirar el acceso a la organización a {email}? También se eliminan las asignaciones de coordinación de proyectos vinculadas a esta membresía. Las participaciones en proyectos se mantienen.",
+        "execute": "Eliminar membresía"
       }
     },
     "page": {
+      "title": "Organización",
+      "overviewTitle": "Resumen",
+      "teamTitle": "Equipo",
+      "sections": "Secciones de la organización",
       "settingsDescription": "Gestiona los ajustes de la organización activa.",
-      "teamDescription": "Gestiona el personal y las invitaciones pendientes de la organización activa."
+      "overviewDescription": "Consulta los datos de la organización activa.",
+      "teamDescription": "Gestiona el personal y las invitaciones pendientes de la organización activa.",
+      "restrictedTitle": "Solo para Responsables y Administradores",
+      "restrictedDescription": "Solo las personas con rol Responsable o Administrador/a pueden gestionar los ajustes y el equipo de la organización activa. Pide acceso a una persona responsable o administradora si lo necesitas."
     },
     "loading": {
       "label": "Cargando organización",
@@ -27,7 +39,12 @@
     "team": {
       "membersTitle": "Miembros",
       "membersDescription": "Todas las personas con un rol de personal de la organización. Los roles combinados, como Participante, siguen visibles y mantienen su propio acceso.",
+      "memberSince": "Miembro desde",
+      "sentDate": "Enviada",
+      "expiryDate": "Caduca",
       "noMembers": "Todavía no hay miembros.",
+      "manageInvitation": "Gestionar",
+      "manageInvitationTitle": "Gestionar invitación",
       "inviteTitle": "Invitar personal",
       "inviteDescription": "Las personas responsables pueden invitar a otras personas responsables y administradoras. Las personas administradoras pueden invitar a otras personas administradoras. El acceso como coordinador/a se basa en asignaciones y nunca se concede aquí.",
       "unavailable": "El personal de la organización no está disponible",
@@ -39,6 +56,7 @@
       "pendingDescription": "Cancela una invitación para revocarla antes de que se acepte.",
       "noPending": "No hay invitaciones pendientes.",
       "noRole": "Sin rol",
+      "unverifiedRow": "Los detalles de esta entrada están ocultos hasta que pueda verificarse para la organización mostrada.",
       "cancel": "Cancelar",
       "columns": {
         "name": "Nombre",
@@ -56,6 +74,7 @@
       }
     },
     "settings": {
+      "edit": "Editar organización",
       "title": "Ajustes de {organization}",
       "country": "País de la organización",
       "saved": "Organización guardada.",
@@ -71,6 +90,16 @@
       "select": "Seleccionar organización",
       "aria": "Organización activa: {organization}. Cambiar de organización",
       "failed": "No se pudo cambiar de organización. Inténtalo de nuevo."
+    },
+    "membership": {
+      "manage": "Gestionar",
+      "manageLabel": "Gestionar la membresía de {email}",
+      "title": "Gestionar membresía",
+      "save": "Guardar roles",
+      "remove": "Eliminar membresía",
+      "saved": "Se guardaron los roles de la membresía.",
+      "removed": "Se eliminó la membresía.",
+      "unavailable": "Ya no se puede gestionar esta membresía."
     }
   }
 }

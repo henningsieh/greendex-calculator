@@ -14,11 +14,23 @@
         "title": "Organisatie-uitnodiging annuleren?",
         "description": "De organisatie-uitnodiging voor {email} annuleren? Daarna kan ze niet meer worden geaccepteerd.",
         "execute": "Uitnodiging annuleren"
+      },
+      "removeMembership": {
+        "title": "Lidmaatschap verwijderen?",
+        "description": "De toegang tot de organisatie voor {email} intrekken? Dit verwijdert ook de projectcoördinatietoewijzingen die aan dit lidmaatschap zijn gekoppeld. Projectdeelnames blijven behouden.",
+        "execute": "Lidmaatschap verwijderen"
       }
     },
     "page": {
+      "title": "Organisatie",
+      "overviewTitle": "Overzicht",
+      "teamTitle": "Team",
+      "sections": "Organisatiesecties",
       "settingsDescription": "Beheer de instellingen van de actieve organisatie.",
-      "teamDescription": "Beheer teamleden en openstaande uitnodigingen voor de actieve organisatie."
+      "overviewDescription": "Bekijk de gegevens van de actieve organisatie.",
+      "teamDescription": "Beheer teamleden en openstaande uitnodigingen voor de actieve organisatie.",
+      "restrictedTitle": "Alleen voor Eigenaren en Beheerders",
+      "restrictedDescription": "Alleen Eigenaren en Beheerders kunnen de instellingen en het team van de actieve organisatie beheren. Vraag een Eigenaar of Beheerder om toegang als je die nodig hebt."
     },
     "loading": {
       "label": "Organisatie laden",
@@ -27,7 +39,12 @@
     "team": {
       "membersTitle": "Leden",
       "membersDescription": "Iedereen met een rol in het organisatieteam. Gecombineerde rollen zoals Deelnemer blijven zichtbaar en behouden hun eigen toegang.",
+      "memberSince": "Lid sinds",
+      "sentDate": "Verzonden",
+      "expiryDate": "Verloopt",
       "noMembers": "Nog geen leden.",
+      "manageInvitation": "Beheren",
+      "manageInvitationTitle": "Uitnodiging beheren",
       "inviteTitle": "Teamleden uitnodigen",
       "inviteDescription": "Eigenaren kunnen eigenaren en beheerders uitnodigen. Beheerders kunnen beheerders uitnodigen. Toegang als projectcoördinator blijft toewijzingsgebaseerd en wordt hier nooit verleend.",
       "unavailable": "Het organisatieteam is niet beschikbaar",
@@ -39,6 +56,7 @@
       "pendingDescription": "Annuleer een uitnodiging om die in te trekken voordat ze is geaccepteerd.",
       "noPending": "Geen openstaande uitnodigingen.",
       "noRole": "Geen rol",
+      "unverifiedRow": "De details van dit item blijven verborgen totdat het kan worden geverifieerd voor de weergegeven organisatie.",
       "cancel": "Annuleren",
       "columns": {
         "name": "Naam",
@@ -56,6 +74,7 @@
       }
     },
     "settings": {
+      "edit": "Organisatie bewerken",
       "title": "Instellingen van {organization}",
       "country": "Land van de organisatie",
       "saved": "Organisatie opgeslagen.",
@@ -71,6 +90,16 @@
       "select": "Organisatie selecteren",
       "aria": "Actieve organisatie: {organization}. Organisatie wisselen",
       "failed": "De organisatie kon niet worden gewisseld. Probeer het opnieuw."
+    },
+    "membership": {
+      "manage": "Beheren",
+      "manageLabel": "Lidmaatschap van {email} beheren",
+      "title": "Lidmaatschap beheren",
+      "save": "Rollen opslaan",
+      "remove": "Lidmaatschap verwijderen",
+      "saved": "Rollen opgeslagen.",
+      "removed": "Lidmaatschap verwijderd.",
+      "unavailable": "Dit lidmaatschap kan niet meer worden beheerd."
     }
   }
 }

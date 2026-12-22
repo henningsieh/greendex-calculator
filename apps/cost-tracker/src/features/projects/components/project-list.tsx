@@ -3,7 +3,7 @@
 import { useTranslations } from "@greendex/i18n/client";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useQueryStates } from "nuqs";
-import { Suspense, useEffect, useRef, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useRef } from "react";
 
 import { ProjectDataErrorBoundary } from "@/components/query-data-error-boundary";
 import { SectionTabsRow } from "@/components/section-tabs";
@@ -35,6 +35,7 @@ import type {
   ProjectListState,
 } from "@/features/projects/types";
 import { useDebouncedSearchDraft } from "@/hooks/use-debounced-search-draft";
+import { useHydrated } from "@/hooks/use-hydrated";
 import type { ProjectVisibility } from "@/lib/ui-preferences/definitions";
 
 interface VisibilityPreference {
@@ -137,11 +138,7 @@ function ResolvedProjectList({
   const t = useTranslations("projects.list");
   const fallbackNotices = useRef(new Set<string>());
   const cursorNotices = useRef(new Set<string>());
-  const isHydrated = useSyncExternalStore(
-    () => () => undefined,
-    () => true,
-    () => false,
-  );
+  const isHydrated = useHydrated();
 
   useEffect(() => {
     if (!didPartnerToHostedFallback) return;

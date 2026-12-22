@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   scopes: vi.fn(),
   listHosted: vi.fn(),
   claimQueuePageAccess: vi.fn(),
-  getSession: vi.fn(),
+  hasOrganizationMembership: vi.fn(),
   canViewPartnerNetwork: vi.fn(),
 }));
 
@@ -18,7 +18,9 @@ vi.mock(import("@greendex/i18n/server"), async (original) => ({
   ...(await original()),
   getLocale: async () => "de",
 }));
-vi.mock("@/lib/session", () => ({ getSession: mocks.getSession }));
+vi.mock("@/lib/session", () => ({
+  hasOrganizationMembership: mocks.hasOrganizationMembership,
+}));
 vi.mock("@/features/organizations/access", () => ({
   canViewPartnerNetwork: mocks.canViewPartnerNetwork,
 }));
@@ -34,9 +36,7 @@ vi.mock("@/lib/orpc/orpc", async () => {
 describe("shell destination availability", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    mocks.getSession.mockResolvedValue({
-      session: { activeOrganizationId: "organization" },
-    });
+    mocks.hasOrganizationMembership.mockResolvedValue(true);
     mocks.canViewPartnerNetwork.mockResolvedValue(true);
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
@@ -75,6 +75,23 @@ describe("shell destination availability", () => {
       ).toEqual(scopes);
     },
   );
+
+  it("skips scoped destination checks without a valid active Membership", async () => {
+    mocks.hasOrganizationMembership.mockResolvedValue(false);
+
+    await expect(
+      resolveDestinationAvailability(createQueryClient()),
+    ).resolves.toEqual({
+      dashboard: false,
+      projects: false,
+      claims: false,
+      partners: false,
+      organization: false,
+    });
+    expect(mocks.scopes).not.toHaveBeenCalled();
+    expect(mocks.claimQueuePageAccess).not.toHaveBeenCalled();
+    expect(mocks.canViewPartnerNetwork).not.toHaveBeenCalled();
+  });
 
   it("redirects an expired session instead of treating it as a failed destination lookup", async () => {
     mocks.claimQueuePageAccess.mockResolvedValue({ allowed: false });

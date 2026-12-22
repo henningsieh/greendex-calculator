@@ -12,7 +12,7 @@ import {
   ClipboardCheckIcon,
 } from "lucide-react";
 import { useQueryStates } from "nuqs";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 
 import { projectPath } from "@/app/paths";
 import { Button } from "@/components/ui/button";
@@ -68,6 +68,7 @@ import {
   CLAIM_QUEUE_SORTS,
 } from "@/features/claims/validation-schemas";
 import { useDebouncedSearchDraft } from "@/hooks/use-debounced-search-draft";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { Link } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
 import { viewTransitionType } from "@/lib/view-transitions";
@@ -299,11 +300,7 @@ export function ClaimReviewQueue() {
     urlSearch: urlState.search,
     push: (search) => void setUrlState({ cursor: null, search }),
   });
-  const isHydrated = useSyncExternalStore(
-    () => () => undefined,
-    () => true,
-    () => false,
-  );
+  const isHydrated = useHydrated();
   const { data, dataUpdatedAt, isFetching, isPlaceholderData, refetch } =
     useQuery({
       ...getClaimQueueQueryOptions(state),

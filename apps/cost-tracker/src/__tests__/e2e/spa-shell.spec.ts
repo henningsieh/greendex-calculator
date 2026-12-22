@@ -62,6 +62,14 @@ test("the shell renders its surfaces around the Dashboard", async ({ page }) => 
     // compile can take longer than the default assertion window.
     { timeout: 30_000 },
   );
+  const overview = page.getByTestId("spa-tab-overview");
+  const projects = page.getByTestId("spa-tab-projects");
+  await expect(overview).toHaveAttribute("aria-selected", "true");
+  await projects.click();
+  await expect(page.getByTestId("spa-panel-projects")).toBeVisible();
+  await projects.press("ArrowLeft");
+  await expect(overview).toBeFocused();
+  await expect(page.getByTestId("spa-panel-overview")).toBeVisible();
 });
 
 test("sidebar hints follow hover and keyboard focus without moving it", async ({
@@ -717,7 +725,7 @@ for (const locale of ["en-GB", "de"]) {
 
 const nonProjectDestinations = [
   { id: "dashboard", path: "/en-GB/app", noOptionalPanes: true },
-  { id: "organization", path: "/en-GB/app/organization", noOptionalPanes: true },
+  { id: "organization", path: "/en-GB/app/organization", noOptionalPanes: false },
   { id: "claims", path: "/en-GB/app/claims", noOptionalPanes: false },
   { id: "partners", path: "/en-GB/app/partners", noOptionalPanes: false },
   { id: "settings", path: "/en-GB/app/settings", noOptionalPanes: false },
@@ -753,19 +761,36 @@ for (const { id, path, noOptionalPanes } of nonProjectDestinations) {
         await expect(context).toHaveCount(0);
       } else {
         await expect(destination).toHaveAttribute("aria-current", "page");
+        if (id === "organization") {
+          await expect(page.getByTestId("spa-organization")).toBeVisible();
+          await expect(
+            work.getByTestId("spa-organization-saved-name"),
+          ).toBeVisible();
+          await expect(work.getByTestId("spa-edit-organization")).toBeEnabled();
+          await expect(work.getByTestId("spa-organization-settings")).toHaveCount(
+            0,
+          );
+          await expect(panel).toHaveCount(1);
+          await expect(page.locator('[data-shell="workspace"]')).toHaveAttribute(
+            "data-panel",
+            "closed",
+          );
+        }
       }
       await expect(context.getByTestId("project-list-row")).toHaveCount(0);
       await expect(projectPanel).toHaveCount(0);
       await expect(work).toBeVisible();
       await expect(panel.filter({ visible: true })).toHaveCount(0);
 
-      if (noOptionalPanes) {
+      if (noOptionalPanes || id === "organization") {
         await expect(context).toHaveCount(0);
-        await expect(panel).toHaveCount(0);
         await expect(open).toHaveCount(0);
-        await expect(
-          page.getByRole("separator", { includeHidden: true }),
-        ).toHaveCount(0);
+        if (noOptionalPanes) {
+          await expect(panel).toHaveCount(0);
+          await expect(
+            page.getByRole("separator", { includeHidden: true }),
+          ).toHaveCount(0);
+        }
         await expect
           .poll(async () => {
             const bounds = await work.boundingBox();
@@ -813,6 +838,11 @@ for (const { id, path, noOptionalPanes } of nonProjectDestinations) {
     await expectDestinationPanes();
     await page.reload();
     await expectDestinationPanes();
+    if (id === "organization") {
+      await work.getByTestId("spa-edit-organization").click();
+      await expect(panel.getByTestId("spa-organization-settings")).toBeVisible();
+      await expect(work.getByTestId("spa-organization-settings")).toHaveCount(0);
+    }
   });
 }
 
@@ -1022,6 +1052,7 @@ test.describe("an Organization that hosts nothing", () => {
     const avatar = page.getByTestId("spa-account-trigger");
     const settings = page.getByTestId("spa-account-settings");
     await expectUserData(avatar, "SS");
+    await expect(avatar).toBeEnabled();
     await avatar.press("Enter");
     await expect(settings).toBeFocused();
     await expectUserData(
@@ -1155,6 +1186,7 @@ test.describe("an Organization that hosts nothing", () => {
     const cancel = dialog.getByTestId("confirm-dialog-cancel");
     const execute = dialog.getByTestId("confirm-dialog-execute");
 
+    await expect(avatar).toBeEnabled();
     await avatar.press("Enter");
     await page.keyboard.press("End");
     await expect(logout).toBeFocused();

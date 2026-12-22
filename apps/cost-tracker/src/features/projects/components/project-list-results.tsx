@@ -26,7 +26,7 @@ import {
   RefreshCwIcon,
   XIcon,
 } from "lucide-react";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState } from "react";
 
 import { projectPath } from "@/app/paths";
 import { Button } from "@/components/ui/button";
@@ -73,6 +73,7 @@ import {
 import type { ProjectListQueryState } from "@/features/projects/types";
 import type { ProjectListRow } from "@/features/projects/types";
 import type { ProjectListState } from "@/features/projects/types";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { Link } from "@/lib/i18n/routing";
 import { writePreference } from "@/lib/ui-preferences/browser";
 import {
@@ -171,11 +172,7 @@ export function ResolvedProjectListResults({
     scope === "hosted" ? "participants" : "participations",
   );
   const dateFormat = useDateFormat();
-  const isHydrated = useSyncExternalStore(
-    () => () => undefined,
-    () => true,
-    () => false,
-  );
+  const isHydrated = useHydrated();
   const [columnVisibility, setColumnVisibility] = useState<
     Record<string, boolean>
   >(preference.visibility);

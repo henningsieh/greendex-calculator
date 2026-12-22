@@ -34,7 +34,7 @@ import {
   ParticipantJoinInputSchema,
 } from "@/features/participant-onboarding/validation-schemas";
 import { lockActiveProject } from "@/features/projects/procedures/project-lock";
-import { createJoinTransactionAuth } from "@/lib/auth";
+import { createTransactionAuth } from "@/lib/auth";
 import {
   normalizeParticipantMembershipError,
   normalizeParticipantMembershipResponse,
@@ -127,7 +127,7 @@ export function buildJoin(requirePublishedAgreement: RequirePublishedAgreement) 
           .where(eq(user.id, context.user.id))
           .for("no key update");
         await recheckEntryToken(tx, errors, token);
-        const transactionAuth = createJoinTransactionAuth(tx);
+        const transactionAuth = createTransactionAuth(tx);
         const [membership] = await tx
           .select({ id: member.id, role: member.role })
           .from(member)

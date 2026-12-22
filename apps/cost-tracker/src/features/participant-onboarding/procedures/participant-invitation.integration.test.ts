@@ -700,7 +700,9 @@ describe("email-bound Participant Invitations", () => {
       partnershipId: partnership,
       email: recipientEmail,
     });
-    const pending = await client.organizations.listPendingInvitations({});
+    const pending = await client.organizations.listPendingInvitations({
+      organizationId: partner,
+    });
     expect(pending.invitations).toHaveLength(1);
     expect(pending.invitations[0]).toMatchObject({
       email: "seed-entry-colleague@example.org",

@@ -1,13 +1,19 @@
 import { orpcQuery } from "@/lib/orpc/orpc";
 
-export const staffMembersOptions =
-  orpcQuery.organizations.listMembers.queryOptions({
-    input: {},
-    meta: { costTrackerORPC: true },
+export function staffMembersOptions(organizationId: string) {
+  return orpcQuery.organizations.listMembers.queryOptions({
+    input: { organizationId },
+    meta: { costTrackerORPC: true, organizationFacts: true },
   });
+}
 
-export const staffInvitationsOptions =
-  orpcQuery.organizations.listPendingInvitations.queryOptions({
-    input: {},
-    meta: { costTrackerORPC: true },
+export function staffInvitationsOptions(organizationId: string) {
+  return orpcQuery.organizations.listPendingInvitations.queryOptions({
+    input: { organizationId },
+    meta: { costTrackerORPC: true, organizationFacts: true },
   });
+}
+
+export function staffInvitationMutationKey(organizationId: string) {
+  return ["staff-invitation-write", organizationId] as const;
+}
