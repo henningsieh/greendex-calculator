@@ -631,7 +631,7 @@ test("Group Organizers separate assignments from eligible members and refresh bo
   await page.getByTestId("add-organizer").click();
   await expect(candidates).toHaveCount(1);
   await expect(candidates.getByRole("button")).toHaveCount(1);
-  const search = page.getByTestId("partner-tools").getByRole("textbox");
+  const search = page.getByTestId("partner-tools").getByTestId("people-search");
   await search.fill("participant@example.invalid");
   await expect(candidates).toHaveCount(0);
   await search.fill("coordinator@example.invalid");

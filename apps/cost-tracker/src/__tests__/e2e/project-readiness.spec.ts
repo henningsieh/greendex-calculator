@@ -313,7 +313,9 @@ test.describe.serial("Project readiness journey 28 and N2", () => {
     await openHostedProject(page, zeroURL);
     // Text-free: empty-state hook instead of visible copy.
     await expect(
-      page.locator('[data-testid="assigned-partnerships-empty"]'),
+      page
+        .getByTestId("assigned-partner-organizations")
+        .getByTestId("assigned-partnerships-empty"),
     ).toBeVisible();
     await expect(partnerRow(page, ids.partnerA)).toHaveCount(0);
     const viewport = page.viewportSize()!;
