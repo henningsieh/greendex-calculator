@@ -4,6 +4,8 @@ Status: approved target model. The current Calculator and Cost Tracker implement
 
 This document owns the cross-application permission model. Domain names follow the [canonical glossary](../../GLOSSARY.md). Read [ADR-0002](../adr/0002-integrate-participants-with-better-auth.md), [ADR-0004](../adr/0004-scope-project-coordination-through-assignments.md), and [ADR-0005](../adr/0005-require-authenticated-participant-onboarding.md).
 
+**Shared authority:** [ADR-0034](../adr/0034-share-organization-role-authority-across-applications.md) requires the same role authority in Calculator and Cost Tracker. Differences in the implementation tables below describe current behavior to reconcile, not exceptions to the shared policy.
+
 ## Two authorization questions
 
 ```text
@@ -22,9 +24,9 @@ Neither answer replaces the other. A role never grants access to every Project, 
 | Project Coordinator | `coordinator` | Coordination capability narrowed by an explicit hosted-Project or Project-Partnership assignment. |
 | Participant | `participant` | Participant-facing capability narrowed by the User's own Project Participation. |
 
-Both apps use only the four shared role values above; unknown and omitted grants are refused. [ADR-0019](../adr/0019-require-organization-country-and-synchronize-role-values.md) replaces the former Calculator compatibility values. Calculator grants `coordinator` Project create, read, and update rights. It grants neither archive nor delete.
+Both apps use only the four shared role values above; unknown and omitted grants are refused. [ADR-0019](../adr/0019-require-organization-country-and-synchronize-role-values.md) replaces the former Calculator compatibility values.
 
-Project lifecycle permissions are application-specific under [ADR-0028](../adr/0028-scope-project-lifecycle-permissions-by-application.md). Project deletion remains reserved to Organization Owners.
+Project lifecycle workflows remain application-specific under [ADR-0028](../adr/0028-scope-project-lifecycle-permissions-by-application.md), but Organization role authority is shared under ADR-0034. Project deletion remains reserved to Organization Owners in the target model.
 
 Library table/field names and ordinary Membership wording are unaffected.
 
@@ -86,11 +88,11 @@ A recipient completes their profile and accepts the current agreement version be
 - Participant personal access requires both the `participant` role in the Hosting Organization and the User's own Project Participation.
 - Client-side checks control presentation only; server-side authorization is authoritative.
 
-## Application boundaries
+## Current implementation differences
 
 Cost Tracker applies assignment-scoped coordination and authenticated Participant entry. Calculator retains its existing administrative Project checks: the `admin` value still manages Projects, while `coordinator` grants Project create, read, and update rights, but no archive or delete. No stored-role compatibility map or data backfill is retained; development mock data is wiped and reseeded with final roles before applying the required country column.
 
-## Declared Calculator Project CRUD permissions
+### Calculator Project CRUD role grants today
 
 | Stored role | create | read | update | delete |
 | --- | --- | --- | --- | --- |
@@ -101,7 +103,7 @@ Cost Tracker applies assignment-scoped coordination and authenticated Participan
 
 The [shared auth factory](../../packages/auth/src/server-auth.ts) owns validation and selects the app's role map. Calculator uses `calculatorOrganizationRoles`. Cost Tracker uses `costTrackerOrganizationRoles` and keeps assignment-scoped coordination. Both maps live in [permissions.ts](../../packages/auth/src/permissions.ts). Pure role helpers live in [organization-roles.ts](../../packages/auth/src/organization-roles.ts).
 
-## Application-specific Project lifecycle permissions
+### Project lifecycle role grants today
 
 `calculatorProjectLifecycle` and `costTrackerProjectLifecycle` each declare `archive` and `reopen`. The generic `project` resource has no lifecycle actions or aliases.
 

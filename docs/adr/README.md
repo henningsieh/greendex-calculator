@@ -47,6 +47,7 @@ Superseding is preferred over editing. If you find an accepted ADR that is now w
 | [0031](0031-restrict-participation-workspaces-to-partners.md) | Restrict Participation workspaces to Partner Organizations | accepted | 0016, surface access and routing only |
 | [0032](0032-every-project-partnership-has-exactly-one-claim.md) | Every Project Partnership has exactly one Claim | accepted | 0006, Claim cardinality only; 0027, Claim cardinality only |
 | [0033](0033-one-row-rule-for-the-cost-tracker-spa-shell.md) | One row rule for the Cost Tracker SPA shell | proposed | |
+| [0034](0034-share-organization-role-authority-across-applications.md) | Share Organization role authority across applications | accepted | 0020 and 0028, application-dependent role authority |
 
 [ADR-0023](0023-keep-known-email-participant-entry-app-owned.md) supersedes ADR-0005's known-email delivery mechanism only, affirming ADR-0013's app-owned Participant Invitations and #263's test governance. All other ADR-0005 requirements remain accepted.
 

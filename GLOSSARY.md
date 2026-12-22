@@ -26,7 +26,7 @@ _UI label (de)_: Verwaltende.
 _Avoid_: Project Coordinator, Owner
 
 **Project Coordinator**:
-The acting person who runs a project day to day. Coordinates participants. Has no organization-wide authority. The Partner-side UI calls this actor a Group Organizer.
+The person who coordinates Participants within an assigned Project or Project Partnership, without Organization-wide authority. On the Partner side, this person is called a Group Organizer.
 _UI label (de)_: Koordinierende.
 _Avoid_: Organization Admin, Employee, Project Manager, Coordinator
 

@@ -57,7 +57,11 @@ _Avoid_: Participant Invitation, Organization Invitation, bearer token
 
 **Organization Invitation**:
 An invitation into an Organization role for colleagues, distinct from participant entry into a Project Partnership.
-_Avoid_: Participant Invitation, Participant Registration Link
+_Avoid_: Participant Invitation, Participant Registration Link, Group Organizer Invitation
+
+**Group Organizer Invitation**:
+An email-bound invitation to coordinate the Partner side of one Project Partnership, without Organization-wide authority.
+_Avoid_: Organization Invitation, Staff Invitation, Participant Invitation
 
 **Review Task**:
 A review work item scoped to one Project Partnership concerning duplicate identity within a Project.
@@ -114,5 +118,5 @@ _UI label (de)_: Kostenzuordnung (plural: Kostenzuordnungen).
 _Avoid_: Beneficiary, Claimant
 
 **Coordination** (internal, not a domain entity):
-The permission scope an actor holds inside one Project Partnership: the Hosting Organization side or the Partner side. It is an authorization concept only, so schemas and identifiers name the entity whose data they describe instead of reusing this word.
+Authority to coordinate one Hosted Project for its Hosting Organization or one Project Partnership for its Partner. Coordination describes the scope of authority, not a role or a separate entity.
 _Avoid_: CoordinationId, CoordinationIdSchema, coordination object, coordination helper module
