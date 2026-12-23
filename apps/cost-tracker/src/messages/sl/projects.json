@@ -161,7 +161,7 @@
       "archiving": "Arhiviranje…",
       "archiveConfirmTitle": "Arhivirati projekt?",
       "archiveError": "Projekta ni bilo mogoče arhivirati",
-      "archiveConfirmDescription": "Projekt bo samo za branje in ne bo več na seznamu aktivnih projektov. Ponovno ga lahko odpre le pooblaščeno osebje.",
+      "archiveConfirmDescription": "Projekt bo samo za branje in ne bo več na seznamu aktivnih projektov. Ponovno ga lahko odpre le pooblaščeno osebje. Vsa odprta povabila za organizatorje skupin bodo trajno zaprta.",
       "archiveFeedback": "Projekt je arhiviran.",
       "reopen": "Ponovno odpri projekt",
       "reopenDescription": "Pojasnite, zakaj je potrebna nadaljnja obravnava. Statusi zahtevkov se ne bodo spremenili.",

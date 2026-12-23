@@ -105,7 +105,7 @@ it.each([
 });
 
 it.each([
-  ["components/error-presentation/api-error.tsx", "apiErrors"],
+  ["lib/orpc/error-presentation.tsx", "apiErrors"],
   ["components/reason-field-error.tsx", "common"],
   ["components/error-boundary.tsx", "shell"],
   ["app/[locale]/(protected)/access-denied/page.tsx", "shell"],
@@ -175,9 +175,9 @@ it.each([
 
 it("reserves apiErrors translation for the shared presentation owner", () => {
   const source = 'const t = useTranslations("apiErrors");';
-  expect(
-    translatorViolations("components/error-presentation/api-error.tsx", source),
-  ).toEqual([]);
+  expect(translatorViolations("lib/orpc/error-presentation.tsx", source)).toEqual(
+    [],
+  );
   expect(
     translatorViolations("features/claims/components/form.tsx", source),
   ).toEqual(["features/claims/components/form.tsx: apiErrors is outside claims"]);

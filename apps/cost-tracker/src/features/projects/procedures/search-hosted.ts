@@ -1,14 +1,13 @@
-import { hasOrganizationRole } from "@greendex/auth";
 import "server-only";
-import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
-import { db } from "@greendex/database";
 import {
-  hostProjectAssignmentsTable as assignments,
-  member,
-  projectsTable as projects,
-} from "@greendex/database/schema";
+  activeProjectMembershipRole,
+  coordinationAssignmentFilter,
+  projectCoordinationScope,
+} from "@greendex/auth/project-coordination";
+import { db } from "@greendex/database";
+import { projectsTable as projects } from "@greendex/database/schema";
 import { openapi } from "@orpc/openapi";
-import { and, asc, desc, eq, exists, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -27,44 +26,26 @@ async function hostedScope(
   const activeOrganizationId = organizationId;
   if (!activeOrganizationId)
     throw createSituationErrors(errors).selectOrganization();
-  const [membership] = await db
-    .select({ role: member.role })
-    .from(member)
-    .where(
-      and(
-        eq(member.organizationId, activeOrganizationId),
-        eq(member.userId, userId),
-      ),
-    )
-    .limit(1);
-  if (!membership) throw createSituationErrors(errors).notMember();
-  const isManager =
-    hasOrganizationRole(membership.role, ORGANIZATION_ROLES.OrganizationOwner) ||
-    hasOrganizationRole(membership.role, ORGANIZATION_ROLES.OrganizationAdmin);
-  if (
-    !isManager &&
-    !hasOrganizationRole(membership.role, ORGANIZATION_ROLES.ProjectCoordinator)
-  )
+  const role = await activeProjectMembershipRole(
+    db,
+    userId,
+    activeOrganizationId,
+  );
+  if (!role) throw createSituationErrors(errors).notMember();
+  const scope = projectCoordinationScope(role);
+  if (scope === "none")
     throw createSituationErrors(errors).hostingStaffRequired();
-
   return {
     activeOrganizationId,
     filter: and(
       eq(projects.organizationId, activeOrganizationId),
       eq(projects.costTrackerArchived, false),
-      isManager
-        ? undefined
-        : exists(
-            db
-              .select({ userId: assignments.userId })
-              .from(assignments)
-              .where(
-                and(
-                  eq(assignments.projectId, projects.id),
-                  eq(assignments.userId, userId),
-                ),
-              ),
-          ),
+      scope === "assigned"
+        ? coordinationAssignmentFilter(db, userId, activeOrganizationId, {
+            side: "host",
+            id: projects.id,
+          })
+        : undefined,
     ),
   };
 }

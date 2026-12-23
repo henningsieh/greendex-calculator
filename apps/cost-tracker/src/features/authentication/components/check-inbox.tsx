@@ -4,6 +4,7 @@ import { useTranslations } from "@greendex/i18n/client";
 import { useEffect, useRef, useState } from "react";
 
 import { destinationHref } from "@/app/paths";
+import type { AppRoute } from "@/app/routes";
 import { ButtonLink } from "@/components/button-link";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -79,9 +80,13 @@ function ResendVerification({ action }: { action: ResendAction }) {
 export function CheckInbox({
   email,
   decision,
+  returnTo,
+  signedIn = false,
 }: {
   email: string;
   decision?: VerificationDecision;
+  returnTo?: AppRoute;
+  signedIn?: boolean;
 }) {
   const t = useTranslations("onboarding");
   const heading = useRef<HTMLHeadingElement>(null);
@@ -132,6 +137,24 @@ export function CheckInbox({
           <p>{t("inbox.spam")}</p>
         </AlertDescription>
       </Alert>
+      {returnTo && (
+        <>
+          <ResendVerification
+            action={{ kind: "resend-verification", email, callbackURL: returnTo }}
+          />
+          {signedIn ? (
+            <SignOutButton destination={returnTo} />
+          ) : (
+            <ButtonLink
+              className="mt-4"
+              href={`/login?next=${encodeURIComponent(returnTo)}`}
+              testId="inbox-sign-in"
+            >
+              {t("inbox.signIn")}
+            </ButtonLink>
+          )}
+        </>
+      )}
       {decision?.availableActions.map((action) =>
         action.kind === "authenticate" ? (
           <ButtonLink

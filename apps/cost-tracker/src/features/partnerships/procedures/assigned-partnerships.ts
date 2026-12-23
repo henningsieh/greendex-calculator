@@ -1,9 +1,12 @@
 import "server-only";
-import { db } from "@greendex/database";
 import {
-  partnerCoordinatorAssignmentsTable as partnerAssignments,
-  projectPartnerOrganizationsTable,
-} from "@greendex/database/schema";
+  activeProjectMembershipRole,
+  coordinationAssignmentFilter,
+  projectCoordinationScope,
+  type ProjectScopeExecutor,
+} from "@greendex/auth/project-coordination";
+import { db } from "@greendex/database";
+import { projectPartnerOrganizationsTable as partnerships } from "@greendex/database/schema";
 import { and, eq } from "drizzle-orm";
 
 /**
@@ -15,19 +18,25 @@ import { and, eq } from "drizzle-orm";
 export async function assignedPartnershipIds(
   userId: string,
   organizationId: string,
+  executor: ProjectScopeExecutor = db,
 ): Promise<string[]> {
-  const rows = await db
-    .select({ id: projectPartnerOrganizationsTable.id })
-    .from(partnerAssignments)
-    .innerJoin(
-      projectPartnerOrganizationsTable,
-      eq(projectPartnerOrganizationsTable.id, partnerAssignments.partnershipId),
-    )
+  const role = await activeProjectMembershipRole(
+    executor,
+    userId,
+    organizationId,
+  );
+  if (!role || projectCoordinationScope(role) !== "assigned") return [];
+  const rows = await executor
+    .select({ id: partnerships.id })
+    .from(partnerships)
     .where(
       and(
-        eq(partnerAssignments.userId, userId),
-        eq(projectPartnerOrganizationsTable.organizationId, organizationId),
+        eq(partnerships.organizationId, organizationId),
+        coordinationAssignmentFilter(executor, userId, organizationId, {
+          side: "partner",
+          id: partnerships.id,
+        }),
       ),
     );
-  return rows.map((row) => row.id);
+  return rows.map(({ id }) => id);
 }

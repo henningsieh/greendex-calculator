@@ -7,6 +7,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useFormStatus } from "react-dom";
 
 import { destinationHref } from "@/app/paths";
+import type { AppRoute } from "@/app/routes";
 import { ButtonLink } from "@/components/button-link";
 import { ErrorPresentation } from "@/components/error-presentation/error-presentation";
 import { Button } from "@/components/ui/button";
@@ -132,7 +133,11 @@ export function AuthForm({
     );
   if (receipt?.nextStep === "verify-email")
     return <CheckInbox email={receipt.email} decision={receipt} />;
-  if (submittedEmail) return <CheckInbox email={submittedEmail} />;
+  const organizerReturnTo = returnTo?.startsWith("/group-organizer-invitations/")
+    ? (returnTo as AppRoute)
+    : undefined;
+  if (submittedEmail)
+    return <CheckInbox email={submittedEmail} returnTo={organizerReturnTo} />;
 
   return (
     <div
@@ -142,6 +147,7 @@ export function AuthForm({
       <AuthEntryIntroduction
         decision={decision}
         entryContext={entryContext}
+        organizerInvitation={!!organizerReturnTo}
         isSignIn={isSignIn}
         heading={heading}
       />
@@ -190,14 +196,17 @@ export function AuthForm({
         </Link>
       </p>
 
-      {!isSignIn && entryContext === "direct" && !decision && (
-        <p
-          className="mt-4 text-center text-sm text-balance text-muted-foreground"
-          data-testid="direct-invitation-pointer"
-        >
-          {t("auth.invitationPointer")}
-        </p>
-      )}
+      {!isSignIn &&
+        entryContext === "direct" &&
+        !decision &&
+        !organizerReturnTo && (
+          <p
+            className="mt-4 text-center text-sm text-balance text-muted-foreground"
+            data-testid="direct-invitation-pointer"
+          >
+            {t("auth.invitationPointer")}
+          </p>
+        )}
       <ButtonLink
         className="mx-auto mt-6 flex w-fit"
         href="/"
@@ -215,11 +224,13 @@ function AuthEntryIntroduction({
   entryContext,
   isSignIn,
   heading,
+  organizerInvitation,
 }: {
   decision: AuthFormProps["decision"];
   entryContext: AuthFormProps["entryContext"];
   isSignIn: boolean;
   heading: React.RefObject<HTMLHeadingElement | null>;
+  organizerInvitation: boolean;
 }) {
   const t = useTranslations("onboarding");
   return (
@@ -230,27 +241,31 @@ function AuthEntryIntroduction({
             ? "auth.signInHeading"
             : decision
               ? "auth.invitationHeading"
-              : entryContext === "partner-setup"
-                ? "auth.partnerHeading"
-                : "auth.directHeading",
+              : organizerInvitation
+                ? "auth.createAccount"
+                : entryContext === "partner-setup"
+                  ? "auth.partnerHeading"
+                  : "auth.directHeading",
         )}
       </h1>
       {decision?.invitation && (
         <InvitationContext invitation={decision.invitation} step="verify" />
       )}
-      <p className="mt-3 leading-7 text-muted-foreground">
-        {t(
-          decision
-            ? isSignIn
-              ? "auth.invitationSignInDescription"
-              : "auth.invitationDescription"
-            : isSignIn
-              ? "auth.signInDescription"
-              : entryContext === "partner-setup"
-                ? "auth.partnerDescription"
-                : "auth.directDescription",
-        )}
-      </p>
+      {(isSignIn || !organizerInvitation) && (
+        <p className="mt-3 leading-7 text-muted-foreground">
+          {t(
+            decision
+              ? isSignIn
+                ? "auth.invitationSignInDescription"
+                : "auth.invitationDescription"
+              : isSignIn
+                ? "auth.signInDescription"
+                : entryContext === "partner-setup"
+                  ? "auth.partnerDescription"
+                  : "auth.directDescription",
+          )}
+        </p>
+      )}
     </div>
   );
 }

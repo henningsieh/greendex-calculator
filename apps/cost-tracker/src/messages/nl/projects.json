@@ -161,7 +161,7 @@
       "archiving": "Archiveren…",
       "archiveConfirmTitle": "Dit project archiveren?",
       "archiveError": "Project kon niet worden gearchiveerd",
-      "archiveConfirmDescription": "Het project wordt alleen-lezen en verdwijnt uit de standaard actieve lijst. Alleen bevoegd hostingpersoneel kan het heropenen.",
+      "archiveConfirmDescription": "Het project wordt alleen-lezen en verdwijnt uit de standaard actieve lijst. Alleen bevoegd hostingpersoneel kan het heropenen. Alle open uitnodigingen voor groepsorganisatoren worden definitief gesloten.",
       "archiveFeedback": "Project gearchiveerd.",
       "reopen": "Project heropenen",
       "reopenDescription": "Leg uit waarom verdere administratie nodig is. De declaratiestatussen veranderen niet.",

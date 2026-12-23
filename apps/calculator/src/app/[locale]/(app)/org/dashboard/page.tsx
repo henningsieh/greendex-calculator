@@ -6,6 +6,7 @@ import { ContentContainer } from "@/components/content-container";
 import { PageHeader } from "@/components/page-header";
 import { NuqsProvider } from "@/components/providers/nuqs-adapter";
 import { OrganizationDashboard } from "@/features/organizations/components/organization-dashboard";
+import { canViewOrganizationDashboardData } from "@/features/organizations/dashboard-access";
 import { ORGANIZATION_ICONS } from "@/features/organizations/organization-icons";
 import { MEMBER_ROLES } from "@/features/organizations/types";
 import { DEFAULT_PROJECT_SORT } from "@/features/projects/types";
@@ -18,15 +19,6 @@ import {
 // See apps/calculator/docs/README.md#instant-navigation-opt-outs.
 export const instant = false;
 
-/**
- * Render the organization dashboard page while prefetching required server-side data for client components.
- *
- * Prefetches current session, organizations, projects (with default project sort), members (filtered to Participant role with default pagination), and organization statistics. Chooses the active organization from the session's activeOrganizationId, or the first available organization, or an empty string if none exist.
- *
- * Prefetch failures are ignored; session and organization lookup failures propagate.
- *
- * @returns The React element that renders the organization dashboard for the resolved active organization.
- */
 export default async function DashboardPage() {
   const t = await getTranslations("organization.dashboard");
   const queryClient = getQueryClient();
@@ -42,8 +34,12 @@ export default async function DashboardPage() {
   const activeOrganizationId =
     session?.session?.activeOrganizationId || organizations[0]?.id || "";
 
-  // Prefetch all data using oRPC procedures for client components
-  await Promise.all([
+  const canViewOrganizationData = await canViewOrganizationDashboardData(
+    session,
+    activeOrganizationId,
+  );
+
+  const prefetches: Promise<unknown>[] = [
     queryClient
       .query(
         orpcQuery.projects.list.queryOptions({
@@ -59,33 +55,38 @@ export default async function DashboardPage() {
     queryClient
       .query(orpcQuery.organizations.list.queryOptions())
       .catch(swallowPrefetchError),
-    queryClient
-      .query(
-        orpcQuery.members.search.queryOptions({
-          input: {
-            organizationId: activeOrganizationId,
-            filters: {
-              roles: [MEMBER_ROLES.Participant],
-              search: undefined,
-              sortBy: undefined,
-              sortDirection: "asc",
-              limit: DEFAULT_PAGE_SIZE,
-              offset: 0,
+  ];
+  if (canViewOrganizationData) {
+    prefetches.push(
+      queryClient
+        .query(
+          orpcQuery.members.search.queryOptions({
+            input: {
+              organizationId: activeOrganizationId,
+              filters: {
+                roles: [MEMBER_ROLES.Participant],
+                search: undefined,
+                sortBy: undefined,
+                sortDirection: "asc",
+                limit: DEFAULT_PAGE_SIZE,
+                offset: 0,
+              },
             },
-          },
-        }),
-      )
-      .catch(swallowPrefetchError),
-    queryClient
-      .query(
-        orpcQuery.organizations.getStats.queryOptions({
-          input: {
-            organizationId: activeOrganizationId,
-          },
-        }),
-      )
-      .catch(swallowPrefetchError),
-  ]);
+          }),
+        )
+        .catch(swallowPrefetchError),
+      queryClient
+        .query(
+          orpcQuery.organizations.getStats.queryOptions({
+            input: {
+              organizationId: activeOrganizationId,
+            },
+          }),
+        )
+        .catch(swallowPrefetchError),
+    );
+  }
+  await Promise.all(prefetches);
 
   return (
     <div className="space-y-8">
@@ -96,7 +97,10 @@ export default async function DashboardPage() {
       />
       <ContentContainer width="lg">
         <NuqsProvider>
-          <OrganizationDashboard organizationId={activeOrganizationId} />
+          <OrganizationDashboard
+            organizationId={activeOrganizationId}
+            canViewOrganizationData={canViewOrganizationData}
+          />
         </NuqsProvider>
       </ContentContainer>
     </div>

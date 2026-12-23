@@ -5,10 +5,13 @@ import {
   type ProjectScopeDenial,
   type ProjectScopeFacts,
 } from "@greendex/auth/project-authorization";
+import {
+  coordinationAssignmentFilter,
+  type ProjectScopeExecutor,
+} from "@greendex/auth/project-coordination";
 import { db } from "@greendex/database";
 import {
   member,
-  partnerCoordinatorAssignmentsTable as assignments,
   projectPartnerOrganizationsTable as partnerships,
   projectsTable as projects,
 } from "@greendex/database/schema";
@@ -38,14 +41,19 @@ export type ParticipantEntryContext = {
 export async function isPartnerCoordinatorAssigned(
   userId: string,
   partnershipId: string,
+  partnerId: string,
+  executor: ProjectScopeExecutor = db,
 ): Promise<boolean> {
-  const [assignment] = await db
-    .select({ userId: assignments.userId })
-    .from(assignments)
+  const [assignment] = await executor
+    .select({ id: partnerships.id })
+    .from(partnerships)
     .where(
       and(
-        eq(assignments.partnershipId, partnershipId),
-        eq(assignments.userId, userId),
+        eq(partnerships.id, partnershipId),
+        coordinationAssignmentFilter(executor, userId, partnerId, {
+          side: "partner",
+          id: partnershipId,
+        }),
       ),
     )
     .limit(1);
@@ -98,7 +106,11 @@ export async function loadParticipantEntryContext(
       hostOrganizationId: scope.hostOrganizationId,
       assignedCoordinator:
         activeOrganizationId === scope.partnerOrganizationId
-          ? await isPartnerCoordinatorAssigned(actorId, partnershipId)
+          ? await isPartnerCoordinatorAssigned(
+              actorId,
+              partnershipId,
+              activeOrganizationId,
+            )
           : false,
       mayCreateParticipation: false,
     },

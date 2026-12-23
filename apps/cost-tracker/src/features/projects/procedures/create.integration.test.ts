@@ -30,7 +30,6 @@ const authMocks = vi.hoisted(() => ({
 vi.mock("@/lib/auth", () => ({ auth: { api: authMocks } }));
 vi.mock("server-only", () => ({}));
 
-import { requireCostTrackerRole } from "@/features/organizations/roles";
 import { requireHostCoordination } from "@/features/projects/procedures/coordination";
 import { router } from "@/lib/orpc/router";
 
@@ -38,8 +37,8 @@ import { router } from "@/lib/orpc/router";
 let actor = "";
 let host = "";
 let otherHost = "";
-let foreignProject = "";
 let unassignedProject = "";
+let foreignProject = "";
 let participantActor = "";
 const roleActors = new Map<string, string>();
 const input = {
@@ -119,8 +118,8 @@ describe("projects.create", () => {
     }
     host = seededHost.id;
     otherHost = seededOther.id;
-    foreignProject = seededForeign.id;
     unassignedProject = seededUnassigned.id;
+    foreignProject = seededForeign.id;
     expect(await role()).toBe(ORGANIZATION_ROLES.Participant);
     expect(await assignments()).toEqual([]);
   });
@@ -152,7 +151,7 @@ describe("projects.create", () => {
   it("refuses Participant creation without writes or role escalation", async () => {
     await expect(client.projects.create(input)).rejects.toMatchObject({
       code: "FORBIDDEN",
-      data: { reason: "HOSTING_STAFF_REQUIRED" },
+      data: { reason: "ORGANIZATION_MANAGEMENT_REQUIRED" },
     });
     expect(await client.projects.scopes()).toEqual({
       hosted: false,
@@ -168,80 +167,53 @@ describe("projects.create", () => {
     ).toEqual([]);
   });
 
-  it("preserves a Coordinator role and assigns only created Projects", async () => {
-    // ADR-0012: fallback roles are refused in memory, never seeded or upgraded.
-    for (const invalidRole of [
-      "invalid-role",
-      `invalid-role,${ORGANIZATION_ROLES.Participant}`,
-    ]) {
-      let refusal: unknown;
-      try {
-        requireCostTrackerRole(
-          invalidRole,
-          (options) => new ORPCError("BAD_REQUEST", options),
-        );
-      } catch (error) {
-        refusal = error;
-      }
-      expect(refusal).toMatchObject({
-        code: "BAD_REQUEST",
-        message: "Use a defined Organization role.",
-      });
-    }
+  it("does not grant Project creation to a Coordinator", async () => {
     actor = roleActors.get(ORGANIZATION_ROLES.ProjectCoordinator)!;
     session(host);
-    const first = await client.projects.create(input);
-    expect(first).toEqual({ id: expect.any(String) });
-    expect(await role()).toBe(ORGANIZATION_ROLES.ProjectCoordinator);
-    expect(await assignments()).toEqual([{ projectId: first.id }]);
-    await expect(
-      requireHostCoordination(first.id, actor, host, {
-        FORBIDDEN: (options) => new ORPCError("FORBIDDEN", options),
-      }),
-    ).resolves.toBeDefined();
-    expect(await client.projects.get({ projectId: first.id })).toMatchObject({
-      id: first.id,
-      relationship: "hosted",
+    await expect(client.projects.create(input)).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      data: { reason: "ORGANIZATION_MANAGEMENT_REQUIRED" },
     });
-    authMocks.hasPermission.mockResolvedValue({ success: true });
+    expect(await role()).toBe(ORGANIZATION_ROLES.ProjectCoordinator);
+    expect(await assignments()).toEqual([]);
     await expect(
       client.projects.get({ projectId: unassignedProject }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("preserves independent Host scope without allowing unassigned or foreign coordination", async () => {
+    actor = roleActors.get(ORGANIZATION_ROLES.ProjectCoordinator)!;
+    await expect(
+      requireHostCoordination(unassignedProject, actor, host, {}),
+    ).rejects.toMatchObject({
+      data: { reason: "HOST_COORDINATION_REQUIRED" },
+    });
+    await expect(
+      requireHostCoordination(unassignedProject, actor, otherHost, {}),
+    ).rejects.toMatchObject({
+      data: { reason: "ORGANIZATION_MEMBERSHIP_REQUIRED" },
+    });
+    const [owned] = await db
+      .insert(projectsTable)
+      .values({ ...input, organizationId: host })
+      .returning({ id: projectsTable.id });
+    await db
+      .insert(hostProjectAssignmentsTable)
+      .values({ projectId: owned.id, userId: actor });
+    session(host);
+    expect(await client.projects.get({ projectId: owned.id })).toMatchObject({
+      relationship: "hosted",
+    });
     await expect(
       client.projects.get({ projectId: foreignProject }),
     ).rejects.toMatchObject({
       code: "NOT_FOUND",
-      message: "Project not found in scope.",
       data: { reason: "PROJECT_NOT_FOUND" },
     });
-    authMocks.hasPermission.mockResolvedValue({ success: false });
-    await expect(
-      requireHostCoordination(foreignProject, actor, otherHost, {
-        FORBIDDEN: (options) => new ORPCError("FORBIDDEN", options),
-      }),
-    ).rejects.toThrow();
-    await expect(
-      requireHostCoordination(unassignedProject, actor, host, {
-        FORBIDDEN: (options) => new ORPCError("FORBIDDEN", options),
-      }),
-    ).rejects.toMatchObject({
+    await expect(client.projects.create(input)).rejects.toMatchObject({
       code: "FORBIDDEN",
-      message:
-        "You need Hosting Organization staff access or an assignment to this Project.",
-      data: { reason: "HOST_COORDINATION_REQUIRED" },
     });
-    const second = await client.projects.create(input);
-    expect(await role()).toBe(ORGANIZATION_ROLES.ProjectCoordinator);
-    expect(
-      (await assignments()).map(({ projectId }) => projectId).sort(),
-    ).toEqual([first.id, second.id].sort());
-    // projects.create granted the creator assignment through supported
-    // behavior. The Participant has no assignment to this new Project, so
-    // projects.get exercises refusal without removing any rows.
-    session(host, participantActor);
-    await expect(
-      client.projects.get({ projectId: first.id }),
-    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(await assignments()).toEqual([{ projectId: owned.id }]);
   });
 
   it("distinguishes missing selection, membership, and scoped Project in the shared Hosting guard", async () => {

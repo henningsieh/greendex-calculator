@@ -59,29 +59,43 @@ const footerStyles = {
   },
 } as const;
 
+export type EmailFooterContent = {
+  greeting: string;
+  subtitle: string;
+  mission: string;
+  erasmus: string;
+  quote: string;
+};
+
+const defaultContent: EmailFooterContent = {
+  greeting: "Best regards,",
+  subtitle: "Carbon Footprint & Sustainability Awareness Initiative",
+  mission:
+    "🌱 Helping communities calculate and offset carbon footprints through tree planting and education",
+  erasmus: "Erasmus+ Strategic Partnership Project",
+  quote: '"Empowering sustainable habits and greener mobility."',
+};
+
 interface EmailFooterProps {
   websiteUrl: string;
+  content?: EmailFooterContent;
 }
 
-export function EmailFooter({ websiteUrl }: EmailFooterProps) {
+export function EmailFooter({
+  websiteUrl,
+  content = defaultContent,
+}: EmailFooterProps) {
   const websiteHost = new URL(websiteUrl).host;
 
   return (
     <>
       <Hr className="email-hr" style={emailSpacing.hr} />
       <Section>
-        <Text style={footerStyles.greeting}>Best regards,</Text>
+        <Text style={footerStyles.greeting}>{content.greeting}</Text>
         <Text style={footerStyles.brand}>Greendex</Text>
-        <Text style={footerStyles.subtitle}>
-          Carbon Footprint & Sustainability Awareness Initiative
-        </Text>
-        <Text style={footerStyles.mission}>
-          🌱 Helping communities calculate and offset carbon footprints through
-          tree planting and education
-        </Text>
-        <Text style={footerStyles.erasmus}>
-          Erasmus+ Strategic Partnership Project
-        </Text>
+        <Text style={footerStyles.subtitle}>{content.subtitle}</Text>
+        <Text style={footerStyles.mission}>{content.mission}</Text>
+        <Text style={footerStyles.erasmus}>{content.erasmus}</Text>
         <Text style={footerStyles.contact}>
           <a href="mailto:info@greendex.world" style={footerStyles.contactLink}>
             info@greendex.world
@@ -91,9 +105,7 @@ export function EmailFooter({ websiteUrl }: EmailFooterProps) {
             {websiteHost}
           </a>
         </Text>
-        <Text style={footerStyles.quote}>
-          "Empowering sustainable habits and greener mobility."
-        </Text>
+        <Text style={footerStyles.quote}>{content.quote}</Text>
       </Section>
     </>
   );

@@ -14,6 +14,7 @@ import {
   type ProjectLifecyclePermission,
   type ProjectLifecycleResource,
 } from "./permissions";
+import { currentCoordinationAssignmentFilter } from "./project-coordination";
 
 export type ProjectLifecycleExecutor = Pick<typeof db, "select">;
 export type ProjectLifecycleRequest = {
@@ -152,6 +153,10 @@ export function bindProjectLifecycleAuthorization(
           and(
             inArray(hostProjectAssignmentsTable.projectId, [...ownedIds]),
             eq(hostProjectAssignmentsTable.userId, actorId),
+            currentCoordinationAssignmentFilter(
+              executor,
+              hostProjectAssignmentsTable,
+            ),
           ),
         );
       for (const assignment of assignments) assignedIds.add(assignment.projectId);

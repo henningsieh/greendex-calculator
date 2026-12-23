@@ -16,7 +16,7 @@ import {
 import { Empty, EmptyDescription } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { ProjectCard } from "@/features/projects/components/project-card";
-import type { ProjectType } from "@/features/projects/types";
+import type { ProjectWithLifecycleType } from "@/features/projects/types";
 import {
   DEFAULT_PROJECT_SORT,
   ProjectSortField,
@@ -28,7 +28,7 @@ import {
 } from "@/features/projects/utils";
 
 interface ProjectsGridProps {
-  projects: ProjectType[];
+  projects: ProjectWithLifecycleType[];
   sortBy?: ProjectSortField;
 }
 

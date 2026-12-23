@@ -4,6 +4,8 @@ import { z } from "zod";
 
 import {
   AssignProjectPartnershipInputSchema,
+  GroupOrganizerInvitationIssueInputSchema,
+  GroupOrganizerInvitationResendInputSchema,
   ProjectPartnershipIdSchema,
   SetupLinkIdSchema,
   CreateSetupLinkInputSchema,
@@ -204,4 +206,40 @@ describe("SetupLinkIdSchema", () => {
       expect(SetupLinkIdSchema.safeParse(value).success).toBe(false);
     },
   );
+});
+
+describe("Group Organizer Invitation delivery input", () => {
+  it("normalizes the email before applying the existing delivery bound", () => {
+    const domain = `${"b".repeat(63)}.${"c".repeat(63)}.${"d".repeat(58)}.de`;
+    const email = `${"A".repeat(64)}@${domain}`;
+    const input = { partnershipId: "partnership", locale: "de" };
+    expect(
+      GroupOrganizerInvitationIssueInputSchema.parse({
+        ...input,
+        email: ` ${email} `,
+      }).email,
+    ).toBe(email.toLowerCase());
+    expect(
+      GroupOrganizerInvitationIssueInputSchema.safeParse({
+        ...input,
+        email: `A${email}`,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("refuses an unsupported delivery locale for issue and resend", () => {
+    expect(
+      GroupOrganizerInvitationIssueInputSchema.safeParse({
+        partnershipId: "partnership",
+        email: "a@example.invalid",
+        locale: "en",
+      }).success,
+    ).toBe(false);
+    expect(
+      GroupOrganizerInvitationResendInputSchema.safeParse({
+        invitationId: "invitation",
+        locale: "en",
+      }).success,
+    ).toBe(false);
+  });
 });

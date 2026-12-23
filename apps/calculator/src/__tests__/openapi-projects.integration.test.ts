@@ -26,6 +26,7 @@ vi.mock("@/lib/better-auth", () => ({
       }),
       hasPermission: async () => ({ success: fixture.permitted }),
       getActiveMemberRole: async () => ({ role: "owner" }),
+      getActiveMember: async () => ({ role: "owner" }),
       getFullOrganization: async () => ({
         id: fixture.organizationId,
         name: "Seed Organization",
@@ -299,8 +300,10 @@ it.each([
 );
 
 it("rejects authenticated callers without Project permissions before exposing data", async () => {
-  fixture.permitted = false;
+  const organizationId = fixture.organizationId;
+  fixture.organizationId = "no-membership";
   const response = await request("/projects");
+  fixture.organizationId = organizationId;
   expect(response.status).toBe(403);
   expect(await response.json()).toMatchObject({
     code: "FORBIDDEN",

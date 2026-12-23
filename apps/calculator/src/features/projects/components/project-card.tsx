@@ -44,7 +44,7 @@ import {
   EditProjectForm,
   EditProjectFormSkeleton,
 } from "@/features/projects/components/edit-project-form";
-import type { ProjectType } from "@/features/projects/types";
+import type { ProjectWithLifecycleType } from "@/features/projects/types";
 import { getProjectDetailPath } from "@/features/projects/utils";
 import { useProjectPermissions } from "@/lib/better-auth/permissions-utils";
 import { Link } from "@/lib/i18n/routing";
@@ -52,7 +52,7 @@ import { orpc, orpcQuery } from "@/lib/orpc/orpc";
 import { cn } from "@/lib/utils";
 
 interface ProjectDetailCardProps {
-  project: ProjectType;
+  project: ProjectWithLifecycleType;
   isSelected?: boolean;
   onSelectChange?: (value: boolean) => void;
 }
@@ -73,7 +73,7 @@ export function ProjectCard({
     canUpdate,
     canDelete,
     isPending: permissionsPending,
-  } = useProjectPermissions();
+  } = useProjectPermissions(project);
 
   // Delete mutation
   const { mutateAsync: deleteProjectMutation, isPending: isDeleting } =

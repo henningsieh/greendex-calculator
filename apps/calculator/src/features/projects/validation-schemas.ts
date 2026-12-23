@@ -52,7 +52,11 @@ export const ProjectWithRelationsSchema = createSelectSchema(
 ).extend({
   hostAssignments: z.array(
     createSelectSchema(hostProjectAssignmentsTable)
-      .omit({ organizationId: true, membershipId: true })
+      .omit({
+        organizationId: true,
+        membershipId: true,
+        assignmentGeneration: true,
+      })
       .extend({ user: createSelectSchema(user) }),
   ),
   organization: createSelectSchema(organization),

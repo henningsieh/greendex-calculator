@@ -1,9 +1,10 @@
 import "server-only";
-import { db } from "@greendex/database";
 import {
-  hostProjectAssignmentsTable as hostAssignments,
-  projectsTable,
-} from "@greendex/database/schema";
+  coordinationAssignmentFilter,
+  type ProjectScopeExecutor,
+} from "@greendex/auth/project-coordination";
+import { db } from "@greendex/database";
+import { projectsTable } from "@greendex/database/schema";
 import { and, eq } from "drizzle-orm";
 
 /**
@@ -16,16 +17,19 @@ import { and, eq } from "drizzle-orm";
 export async function assignedHostProjectIds(
   userId: string,
   organizationId: string,
+  executor: ProjectScopeExecutor = db,
 ): Promise<string[]> {
-  const rows = await db
-    .select({ id: hostAssignments.projectId })
-    .from(hostAssignments)
-    .innerJoin(projectsTable, eq(projectsTable.id, hostAssignments.projectId))
+  const rows = await executor
+    .select({ id: projectsTable.id })
+    .from(projectsTable)
     .where(
       and(
-        eq(hostAssignments.userId, userId),
         eq(projectsTable.organizationId, organizationId),
+        coordinationAssignmentFilter(executor, userId, organizationId, {
+          side: "host",
+          id: projectsTable.id,
+        }),
       ),
     );
-  return rows.map((row) => row.id);
+  return rows.map(({ id }) => id);
 }

@@ -19,6 +19,7 @@ const PUBLIC_SEGMENTS = new Set([
   "",
   "accept-invitation",
   "design-system",
+  "group-organizer-invitations",
   "login",
   "participant",
   "participant-invitations",

@@ -161,7 +161,7 @@
       "archiving": "Archivage…",
       "archiveConfirmTitle": "Archiver ce projet ?",
       "archiveError": "Impossible d'archiver le projet",
-      "archiveConfirmDescription": "Le projet devient accessible en lecture seule et disparaît de la liste active. Seul le personnel autorisé peut le rouvrir.",
+      "archiveConfirmDescription": "Le projet devient accessible en lecture seule et disparaît de la liste active. Seul le personnel autorisé peut le rouvrir. Toutes les invitations ouvertes à organiser un groupe seront définitivement fermées.",
       "archiveFeedback": "Projet archivé.",
       "reopen": "Rouvrir le projet",
       "reopenDescription": "Expliquez pourquoi une gestion supplémentaire est nécessaire. Les statuts des demandes restent inchangés.",

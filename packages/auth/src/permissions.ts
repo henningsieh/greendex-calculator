@@ -147,12 +147,16 @@ export const organizationAdmin = accessControl.newRole({
   ),
 });
 
+const coordinatorStatements = {
+  ...memberAc.statements,
+  projectParticipation: ["create"],
+} as const;
+
 // Assignment-bound Cost Tracker procedures grant coordination. The role alone
 // grants no broad access: it may bring participants into one assigned Project
 // Partnership (ADR-0015), and nothing else without an assignment.
 export const projectCoordinatorRole = accessControl.newRole({
-  ...memberAc.statements,
-  projectParticipation: ["create"],
+  ...coordinatorStatements,
   costTrackerProjectLifecycle: projectLifecycleActions(
     "costTrackerProjectLifecycle",
     ORGANIZATION_ROLES.ProjectCoordinator,
@@ -160,8 +164,7 @@ export const projectCoordinatorRole = accessControl.newRole({
 });
 
 export const calculatorCoordinatorRole = accessControl.newRole({
-  ...adminAc.statements,
-  project: ["create", "read", "update"],
+  ...coordinatorStatements,
   calculatorProjectLifecycle: projectLifecycleActions(
     "calculatorProjectLifecycle",
     ORGANIZATION_ROLES.ProjectCoordinator,

@@ -161,7 +161,7 @@
       "archiving": "Archiving…",
       "archiveConfirmTitle": "Archive this project?",
       "archiveError": "Could not archive project",
-      "archiveConfirmDescription": "The project becomes read-only and leaves the default active list. Only authorized hosting staff can reopen it.",
+      "archiveConfirmDescription": "The project becomes read-only and leaves the default active list. Only authorized hosting staff can reopen it. All open Group Organizer Invitations will be permanently closed.",
       "archiveFeedback": "Project archived.",
       "reopen": "Reopen project",
       "reopenDescription": "Explain why further administration is needed. Claim statuses will not change.",

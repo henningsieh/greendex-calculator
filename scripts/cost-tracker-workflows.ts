@@ -5,6 +5,7 @@ import {
   settledClaimStatuses,
 } from "../apps/cost-tracker/src/features/claims/claim-lifecycle";
 import { paymentTransitions } from "../apps/cost-tracker/src/features/claims/payment-interaction";
+import { groupOrganizerInvitationTransitions } from "../apps/cost-tracker/src/features/partnerships/group-organizer-invitation-lifecycle";
 import { projectTransitions } from "../apps/cost-tracker/src/features/projects/project-lifecycle";
 import { PROJECT_STATUSES } from "../apps/cost-tracker/src/features/projects/types";
 import { settingsTransitions } from "../apps/cost-tracker/src/features/user-settings/settings-interaction";
@@ -17,6 +18,9 @@ const guards = {
   paymentConfirmationReady:
     "approved amount available or correction reason supplied",
   settled: "all Project Partnerships settled",
+  liveInvitation: "unexpired and Project active",
+  verifiedInvitationEmail:
+    "unexpired, active Project and verified recipient email",
   settingsAvailable:
     "save not pending, language ready, discard confirmed if dirty",
 };
@@ -64,6 +68,25 @@ function projectStatusProjection() {
 }
 
 const documents = {
+  "group-organizer-invitation.generated.md": diagram(
+    "Group Organizer Invitation lifecycle",
+    [
+      { from: null, to: "pending", event: "issue" },
+      ...Object.entries(groupOrganizerInvitationTransitions.pending).map(
+        ([event, to]) => ({
+          from: "pending",
+          to,
+          event,
+          guard:
+            event === "accept"
+              ? ("verifiedInvitationEmail" as const)
+              : event === "resend" || event === "cancel"
+                ? ("liveInvitation" as const)
+                : null,
+        }),
+      ),
+    ],
+  ),
   "settings-interaction.generated.md": diagram(
     "Settings interaction",
     settingsTransitions,

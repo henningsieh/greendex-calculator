@@ -81,10 +81,8 @@ const distanceKmType = customType<{ data: number; driverData: string }>({
  * Projects belong to organizations and access is controlled through
  * Better Auth's organization membership system.
  *
- * Project Participants can read projects in their organization.
- * Project Coordinators can create projects and manage only projects for which
- * they are responsible. Organization Administrators can manage every project.
- * Only Organization Administrators can delete projects.
+ * Project Coordinators manage only explicitly assigned Projects.
+ * Organization Owners and Admins can create Projects for their Organization.
  */
 export const projectsTable = pgTable(
   "project",
@@ -259,6 +257,7 @@ export const hostProjectAssignmentsTable = pgTable(
     membershipId: text("membership_id")
       .default(sql`NULL`)
       .notNull(),
+    assignmentGeneration: integer("assignment_generation").default(0).notNull(),
     assignedAt: timestamp("assigned_at").defaultNow().notNull(),
   },
   (table) => [
@@ -294,6 +293,7 @@ export const partnerCoordinatorAssignmentsTable = pgTable(
     membershipId: text("membership_id")
       .default(sql`NULL`)
       .notNull(),
+    assignmentGeneration: integer("assignment_generation").default(0).notNull(),
     assignedAt: timestamp("assigned_at").defaultNow().notNull(),
   },
   (table) => [
@@ -339,6 +339,52 @@ export const partnerOrganizationSetupLinksTable = pgTable(
     ),
   },
   (table) => [index("partner_setup_link_project_idx").on(table.projectId)],
+);
+
+export const groupOrganizerInvitationStatus = pgEnum(
+  "group_organizer_invitation_status",
+  ["pending", "accepted", "cancelled", "expired"],
+);
+
+export const groupOrganizerInvitationsTable = pgTable(
+  "group_organizer_invitation",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => createId()),
+    partnershipId: text("partnership_id")
+      .notNull()
+      .references(() => projectPartnerOrganizationsTable.id, {
+        onDelete: "cascade",
+      }),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projectsTable.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    issuedByUserId: text("issued_by_user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    acceptedByUserId: text("accepted_by_user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    status: groupOrganizerInvitationStatus("status").notNull().default("pending"),
+    issuedAt: timestamp("issued_at").notNull().defaultNow(),
+    expiresAt: timestamp("expires_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("group_organizer_invitation_pending_email_unique")
+      .on(table.partnershipId, table.email)
+      .where(sql`${table.status} = 'pending'`),
+    index("group_organizer_invitation_project_idx").on(table.projectId),
+    index("group_organizer_invitation_partnership_idx").on(table.partnershipId),
+    check(
+      "group_organizer_invitation_normalized_email",
+      sql`${table.email} = lower(btrim(${table.email}))`,
+    ),
+  ],
 );
 
 /**

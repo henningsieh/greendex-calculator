@@ -56,6 +56,48 @@
       }
     },
     "groupOrganizer": {
+      "invitation": {
+        "actionFailed": "Could not update the invitation",
+        "acceptFailed": "Could not accept the invitation",
+        "mail": {
+          "subject": "Your Group Organizer Invitation",
+          "heading": "Group Organizer Invitation",
+          "intro": "You have been invited to coordinate one Project Partnership on Greendex. Sign in or create an account with this email address to accept before the invitation expires.",
+          "action": "Open Group Organizer Invitation",
+          "ignore": "If you did not expect this invitation, you can ignore this email.",
+          "footer": {
+            "greeting": "Best regards,",
+            "subtitle": "Carbon Footprint & Sustainability Awareness Initiative",
+            "mission": "🌱 Helping communities calculate and offset carbon footprints through tree planting and education",
+            "erasmus": "Erasmus+ Strategic Partnership Project",
+            "quote": "\"Empowering sustainable habits and greener mobility.\""
+          }
+        },
+        "title": "Group Organizer Invitations",
+        "email": "Recipient email",
+        "issue": "Send invitation",
+        "empty": "No Group Organizer Invitations yet.",
+        "expires": "Expires {date}",
+        "resend": "Resend",
+        "cancel": "Cancel invitation",
+        "cancelled": "Invitation cancelled.",
+        "sent": "Invitation sent.",
+        "deliveryFailed": "Email could not be sent. The invitation is recorded; you can resend it.",
+        "intro": "Accept to coordinate the Project Partnership for its Partner. Use the email address that received this invitation.",
+        "accept": "Accept invitation",
+        "accepted": "Group Organizer Invitation accepted.",
+        "continue": "Open Project Partnership",
+        "continueFailed": "Could not open the Project Partnership. Try again.",
+        "originalLink": "Open the original invitation link from your email to continue.",
+        "signIn": "Sign in",
+        "register": "Create an account",
+        "status": {
+          "pending": "Pending",
+          "accepted": "Accepted",
+          "cancelled": "Cancelled",
+          "expired": "Expired"
+        }
+      },
       "add": "Add Group Organizer",
       "empty": "No Group Organizers assigned yet.",
       "noneAvailable": "No other eligible members are available in this Organization.",

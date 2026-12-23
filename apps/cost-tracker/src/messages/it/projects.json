@@ -161,7 +161,7 @@
       "archiving": "Archiviazione…",
       "archiveConfirmTitle": "Archiviare questo progetto?",
       "archiveError": "Impossibile archiviare il progetto",
-      "archiveConfirmDescription": "Il progetto diventa di sola lettura ed esce dall’elenco attivo predefinito. Solo il personale autorizzato dell’organizzazione ospitante può riaprirlo.",
+      "archiveConfirmDescription": "Il progetto diventa di sola lettura ed esce dall’elenco attivo predefinito. Solo il personale autorizzato dell’organizzazione ospitante può riaprirlo. Tutti gli inviti aperti per organizzatori di gruppo verranno chiusi definitivamente.",
       "archiveFeedback": "Progetto archiviato.",
       "reopen": "Riapri progetto",
       "reopenDescription": "Spiega perché serve ulteriore gestione. Gli stati delle richieste di rimborso non cambieranno.",

@@ -81,6 +81,7 @@ import {
   listPartnerships,
   removePartnership,
 } from "@/features/partnerships/procedures/core";
+import { groupOrganizerInvitations } from "@/features/partnerships/procedures/group-organizer-invitations";
 import {
   consumeSetupLink,
   createSetupLink,
@@ -163,6 +164,7 @@ export const router = {
     listPartner,
     scopes: availableScopes,
   },
+  groupOrganizerInvitations,
   projectPartnerships: {
     assign: assignPartnership,
     list: listPartnerships,

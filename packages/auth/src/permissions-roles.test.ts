@@ -5,8 +5,8 @@ import { calculatorOrganizationRoles } from "./permissions";
 
 function projectActions(
   role: (typeof calculatorOrganizationRoles)[keyof typeof calculatorOrganizationRoles],
-): readonly string[] {
-  return role.statements.project;
+): readonly string[] | undefined {
+  return "project" in role.statements ? role.statements.project : undefined;
 }
 
 describe("calculator role map", () => {
@@ -22,13 +22,11 @@ describe("calculator role map", () => {
     expect(actions).not.toContain("delete");
   });
 
-  it("mirrors Project Coordinator on Organization Administrator minus archive", () => {
+  it("does not grant organization-wide Project actions to a Project Coordinator", () => {
     const coordinator = projectActions(
       calculatorOrganizationRoles[ORGANIZATION_ROLES.ProjectCoordinator],
     );
-    expect(coordinator).toEqual(["create", "read", "update"]);
-    expect(coordinator).not.toContain("archive");
-    expect(coordinator).not.toContain("delete");
+    expect(coordinator).toBeUndefined();
   });
 
   it("keeps Participant read-only", () => {

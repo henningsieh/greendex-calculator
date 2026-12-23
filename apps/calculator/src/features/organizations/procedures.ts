@@ -1,3 +1,4 @@
+import { canReadOrganizationDirectory } from "@greendex/auth";
 import { ORGANIZATION_ROLES } from "@greendex/auth/organization-roles";
 import { db } from "@greendex/database";
 import {
@@ -10,6 +11,7 @@ import { ORPCError } from "@orpc/server";
 import { and, count, countDistinct, eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { canViewOrganizationDashboardData } from "@/features/organizations/dashboard-access";
 import {
   canonicalCalculatorRole,
   type MemberRole,
@@ -122,19 +124,9 @@ export const getOrganizationRole = authorized
     }
 
     try {
-      const organization = await auth.api.getFullOrganization({
+      const currentMember = await auth.api.getActiveMember({
         headers: context.headers,
       });
-
-      if (!organization) {
-        throw errors.NOT_FOUND({
-          message: "Organization not found",
-        });
-      }
-
-      const currentMember = organization.members.find(
-        (member) => member.userId === context.user.id,
-      );
 
       // Reduce to the Calculator's role contract; unknown values fail closed.
       const role = currentMember?.role
@@ -194,8 +186,11 @@ export const searchMembers = authorized
       total: z.number(),
     }),
   )
-  .handler(async ({ context, input }) => {
+  .handler(async ({ context, input, errors }) => {
     const { organizationId, filters } = input;
+    if (!(await canReadOrganizationDirectory(context.user.id, organizationId))) {
+      throw errors.FORBIDDEN();
+    }
 
     const allMembers: z.infer<typeof MemberWithUserSchema>[] = [];
     // Ensure filters exist and default values
@@ -291,8 +286,10 @@ export const getOrganizationStats = authorized
       totalSharedTravelLegs: z.number(),
     }),
   )
-  .handler(async ({ input }) => {
+  .handler(async ({ input, context, errors }) => {
     const { organizationId } = input;
+    if (!(await canViewOrganizationDashboardData(context, organizationId)))
+      throw errors.FORBIDDEN();
 
     // Count total projects for the organization (excluding archived)
     const projectsResult = await db

@@ -38,11 +38,24 @@ export function setupLinkReturnTo(
     : undefined;
 }
 
+export function groupOrganizerInvitationReturnTo(
+  value: string | string[] | undefined,
+): AppRoute | undefined {
+  return typeof value === "string" &&
+    /^\/group-organizer-invitations\/[A-Za-z0-9_-]{1,128}$/.test(value)
+    ? (value as AppRoute)
+    : undefined;
+}
+
 /** Any setup destination a signed-out recipient may resume after sign-in. */
 export function safeSignInReturnTo(
   value: string | string[] | undefined,
 ): AppRoute | undefined {
-  return invitationReturnTo(value) ?? setupLinkReturnTo(value);
+  return (
+    invitationReturnTo(value) ??
+    setupLinkReturnTo(value) ??
+    groupOrganizerInvitationReturnTo(value)
+  );
 }
 
 export async function requireSession(returnTo?: string) {

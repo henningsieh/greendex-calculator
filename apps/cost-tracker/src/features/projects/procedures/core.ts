@@ -1,11 +1,14 @@
 import { hasOrganizationRole } from "@greendex/auth";
 import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
+import {
+  coordinationAssignmentFilter,
+  projectCoordinationScope,
+} from "@greendex/auth/project-coordination";
 import { db } from "@greendex/database";
 import {
   claimsTable,
   member,
   organization,
-  partnerCoordinatorAssignmentsTable as partnerAssignments,
   projectPartnerOrganizationsTable,
   projectParticipantsTable,
   projectsTable,
@@ -301,17 +304,8 @@ async function requireProjectAccess({
     )
     .limit(1);
   if (!membership) throw createSituationErrors(errors).notMember();
-  const canCoordinateHosted =
-    membership &&
-    (hasOrganizationRole(membership.role, ORGANIZATION_ROLES.OrganizationOwner) ||
-      hasOrganizationRole(
-        membership.role,
-        ORGANIZATION_ROLES.OrganizationAdmin,
-      ) ||
-      hasOrganizationRole(
-        membership.role,
-        ORGANIZATION_ROLES.ProjectCoordinator,
-      ));
+  const coordination = projectCoordinationScope(membership.role);
+  const canCoordinateHosted = coordination !== "none";
   const canReadProject = canReadHosted || canReadPartner || canCoordinateHosted;
   if (!distinguishMissing && !canReadProject) {
     throw createSituationErrors(errors).projectReadRequired();
@@ -353,16 +347,24 @@ async function requireProjectAccess({
       : createSituationErrors(errors).projectNotFound();
   }
   if (!canReadPartner) {
-    const [assignment] = await db
-      .select({ userId: partnerAssignments.userId })
-      .from(partnerAssignments)
-      .where(
-        and(
-          eq(partnerAssignments.partnershipId, partnershipId),
-          eq(partnerAssignments.userId, context.user.id),
-        ),
-      )
-      .limit(1);
+    const [assignment] =
+      coordination === "assigned"
+        ? await db
+            .select({ id: projectPartnerOrganizationsTable.id })
+            .from(projectPartnerOrganizationsTable)
+            .where(
+              and(
+                eq(projectPartnerOrganizationsTable.id, partnershipId),
+                coordinationAssignmentFilter(
+                  db,
+                  context.user.id,
+                  activeOrganizationId,
+                  { side: "partner", id: partnershipId },
+                ),
+              ),
+            )
+            .limit(1)
+        : [];
     if (!assignment)
       throw createSituationErrors(errors).partnerCoordinationRequired();
   }

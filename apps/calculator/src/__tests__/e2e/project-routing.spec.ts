@@ -69,6 +69,77 @@ test.describe("project routing", () => {
     await expect(page.getByTestId("participate-start")).toBeVisible();
   });
 
+  test("opens assigned Projects for a scoped Coordinator on all dashboard URLs", async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await browser.newContext({
+      baseURL,
+      storageState: { cookies: [], origins: [] },
+    });
+    const password = randomUUID();
+    try {
+      await db.insert(account).values({
+        id: randomUUID(),
+        accountId: fixture.userId,
+        userId: fixture.userId,
+        providerId: "credential",
+        password: await hashPassword(password),
+      });
+      await db
+        .update(member)
+        .set({ role: ORGANIZATION_ROLES.ProjectCoordinator })
+        .where(eq(member.userId, fixture.userId));
+      const actor = await db.query.user.findFirst({
+        where: (users, { eq }) => eq(users.id, fixture.userId),
+      });
+      if (!actor) throw new Error("Run-owned Coordinator is missing");
+      expect(
+        (
+          await context.request.post("/api/auth/sign-in/email", {
+            data: { email: actor.email, password },
+          })
+        ).status(),
+      ).toBe(200);
+      expect(
+        (
+          await context.request.post("/api/auth/organization/set-active", {
+            headers: { Origin: baseURL! },
+            data: { organizationId: fixture.orgId },
+          })
+        ).status(),
+      ).toBe(200);
+      const page = await context.newPage();
+      for (const search of [
+        "",
+        "?tab=dashboard",
+        "?tab=participants",
+        "?tab=projects",
+      ]) {
+        const response = await page.goto(`/en-GB/org/dashboard${search}`);
+        expect(response?.status()).toBe(200);
+        const dashboard = page.getByTestId("organization-dashboard");
+        await expect(dashboard.getByRole("tab")).toHaveCount(1);
+        await expect(dashboard.getByRole("tab")).toHaveAttribute(
+          "aria-selected",
+          "true",
+        );
+        await expect(
+          dashboard.getByRole("row").filter({
+            has: page.locator(`a[href$="/projects/${fixture.projectId}"]`),
+          }),
+        ).toBeVisible();
+      }
+    } finally {
+      await context.close();
+      await db.delete(account).where(eq(account.userId, fixture.userId));
+      await db
+        .update(member)
+        .set({ role: ORGANIZATION_ROLES.OrganizationOwner })
+        .where(eq(member.userId, fixture.userId));
+    }
+  });
+
   test("archives and explicitly reopens an independent Calculator Project", async ({
     page,
   }) => {

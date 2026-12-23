@@ -153,10 +153,11 @@ describe("Calculator project authorization", () => {
       const expected = {
         owner: ["create", "read", "update", "delete"],
         admin: ["create", "read", "update"],
-        coordinator: ["create", "read", "update"],
+        coordinator: undefined,
         participant: ["read"],
       };
-      expect(calculatorOrganizationRoles[role].statements.project).toEqual(
+      const statements = calculatorOrganizationRoles[role].statements;
+      expect("project" in statements ? statements.project : undefined).toEqual(
         expected[role],
       );
     },

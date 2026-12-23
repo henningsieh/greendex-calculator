@@ -1,11 +1,10 @@
-import { hasOrganizationRole } from "@greendex/auth";
-import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
-import { db } from "@greendex/database";
 import {
-  member,
-  hostProjectAssignmentsTable as hostAssignments,
-  projectsTable as projects,
-} from "@greendex/database/schema";
+  activeProjectMembershipRole,
+  coordinationAssignmentFilter,
+  projectCoordinationScope,
+} from "@greendex/auth/project-coordination";
+import { db } from "@greendex/database";
+import { projectsTable as projects } from "@greendex/database/schema";
 import { and, eq } from "drizzle-orm";
 
 import {
@@ -35,39 +34,30 @@ export async function requireHostCoordination(
       ),
     )
     .limit(1);
-  const [membership] = activeOrganizationId
-    ? await executor
-        .select({ role: member.role })
-        .from(member)
-        .where(
-          and(
-            eq(member.organizationId, activeOrganizationId),
-            eq(member.userId, actorId),
-          ),
-        )
-        .limit(1)
-    : [];
-  if (!membership) throw situation.notMember();
+  const role = await activeProjectMembershipRole(
+    executor,
+    actorId,
+    activeOrganizationId,
+  );
+  if (!role) throw situation.notMember();
   if (!project) throw situation.projectNotFound();
-  if (
-    hasOrganizationRole(membership.role, ORGANIZATION_ROLES.OrganizationOwner) ||
-    hasOrganizationRole(membership.role, ORGANIZATION_ROLES.OrganizationAdmin)
-  )
-    return project;
-  if (
-    hasOrganizationRole(membership.role, ORGANIZATION_ROLES.ProjectCoordinator)
-  ) {
-    const [assignment] = await executor
-      .select({ userId: hostAssignments.userId })
-      .from(hostAssignments)
+  const scope = projectCoordinationScope(role);
+  if (scope === "organization") return project;
+  if (scope === "assigned") {
+    const [assigned] = await executor
+      .select({ id: projects.id })
+      .from(projects)
       .where(
         and(
-          eq(hostAssignments.projectId, projectId),
-          eq(hostAssignments.userId, actorId),
+          eq(projects.id, projectId),
+          coordinationAssignmentFilter(executor, actorId, activeOrganizationId, {
+            side: "host",
+            id: projectId,
+          }),
         ),
       )
       .limit(1);
-    if (assignment) return project;
+    if (assigned) return project;
   }
   throw situation.hostCoordinationRequired();
 }

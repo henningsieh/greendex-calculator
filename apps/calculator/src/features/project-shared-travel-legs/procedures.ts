@@ -7,7 +7,8 @@ import { openapi } from "@orpc/openapi";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { authorized, requireProjectPermissions } from "@/lib/orpc/middleware";
+import { calculatorHostedProjects } from "@/features/projects/procedures";
+import { authorized } from "@/lib/orpc/middleware";
 
 import type {
   CreateProjectSharedTravelLegInput,
@@ -23,6 +24,7 @@ import {
 } from "./validation-schemas";
 
 type ProcedureContext = {
+  user: { id: string };
   session: {
     activeOrganizationId?: string | null;
   };
@@ -51,44 +53,34 @@ function requireActiveOrganization(
   return organizationId;
 }
 
-async function verifyProjectAccess(
-  projectId: string,
-  organizationId: string,
-): Promise<boolean> {
-  const project = await db.query.projectsTable.findFirst({
-    where: and(
-      eq(projectsTable.id, projectId),
-      eq(projectsTable.organizationId, organizationId),
-    ),
-    columns: { id: true },
-  });
-
-  return project !== undefined;
-}
-
 async function assertProjectAccess(
   projectId: string,
   context: ProcedureContext,
   errors: ProcedureErrors,
+  action: "read" | "coordinate",
 ): Promise<void> {
-  const organizationId = requireActiveOrganization(context, errors);
-  if (!(await verifyProjectAccess(projectId, organizationId))) {
-    throw errors.FORBIDDEN({
-      message: "You don't have access to this project",
-    });
-  }
+  requireActiveOrganization(context, errors);
+  const filter = await calculatorHostedProjects(context, action);
+  const [project] = filter
+    ? await db
+        .select({ id: projectsTable.id })
+        .from(projectsTable)
+        .where(and(eq(projectsTable.id, projectId), filter))
+        .limit(1)
+    : [];
+  if (!project)
+    throw errors.FORBIDDEN({ message: "You don't have access to this project" });
 }
 
 async function assertTravelLegAccess(
   input: { id: string; projectId?: string },
-  operation: "update" | "delete",
   context: ProcedureContext,
   errors: ProcedureErrors,
 ): Promise<void> {
-  const organizationId = requireActiveOrganization(context, errors);
+  requireActiveOrganization(context, errors);
   const [existingTravelLeg] = await db
     .select({
-      projectOrganizationId: projectsTable.organizationId,
+      projectId: projectSharedTravelLegsTable.projectId,
     })
     .from(projectSharedTravelLegsTable)
     .innerJoin(
@@ -110,11 +102,12 @@ async function assertTravelLegAccess(
       message: "Project Shared Travel Leg not found",
     });
   }
-  if (existingTravelLeg.projectOrganizationId !== organizationId) {
-    throw errors.FORBIDDEN({
-      message: `You don't have permission to ${operation} this shared travel leg`,
-    });
-  }
+  await assertProjectAccess(
+    existingTravelLeg.projectId,
+    context,
+    errors,
+    "coordinate",
+  );
 }
 
 export async function listProjectSharedTravelLegsHandler(
@@ -122,7 +115,7 @@ export async function listProjectSharedTravelLegsHandler(
   context: ProcedureContext,
   errors: ProcedureErrors,
 ) {
-  await assertProjectAccess(input.projectId, context, errors);
+  await assertProjectAccess(input.projectId, context, errors, "read");
 
   const travelLegs = await db.query.projectSharedTravelLegsTable.findMany({
     where: eq(projectSharedTravelLegsTable.projectId, input.projectId),
@@ -138,7 +131,7 @@ export async function createProjectSharedTravelLegHandler(
   context: ProcedureContext,
   errors: ProcedureErrors,
 ) {
-  await assertProjectAccess(input.projectId, context, errors);
+  await assertProjectAccess(input.projectId, context, errors, "coordinate");
 
   const [createdTravelLeg] = await db
     .insert(projectSharedTravelLegsTable)
@@ -182,7 +175,7 @@ export async function updateProjectSharedTravelLegHandler(
   context: ProcedureContext,
   errors: ProcedureErrors,
 ) {
-  await assertTravelLegAccess(input, "update", context, errors);
+  await assertTravelLegAccess(input, context, errors);
 
   const updateData: Partial<typeof projectSharedTravelLegsTable.$inferInsert> =
     {};
@@ -231,7 +224,7 @@ export async function deleteProjectSharedTravelLegHandler(
   context: ProcedureContext,
   errors: ProcedureErrors,
 ) {
-  await assertTravelLegAccess(input, "delete", context, errors);
+  await assertTravelLegAccess(input, context, errors);
 
   await db
     .delete(projectSharedTravelLegsTable)
@@ -241,7 +234,6 @@ export async function deleteProjectSharedTravelLegHandler(
 }
 
 export const listProjectSharedTravelLegs = authorized
-  .use(requireProjectPermissions(["read"]))
   .meta(
     openapi({
       method: "GET",
@@ -262,7 +254,6 @@ const projectSharedTravelLegMutationOutputSchema = z.object({
 });
 
 export const createProjectSharedTravelLeg = authorized
-  .use(requireProjectPermissions(["update"]))
   .meta(
     openapi({
       method: "POST",
@@ -278,7 +269,6 @@ export const createProjectSharedTravelLeg = authorized
   );
 
 export const updateProjectSharedTravelLeg = authorized
-  .use(requireProjectPermissions(["update"]))
   .meta(
     openapi({
       method: "PATCH",
@@ -294,7 +284,6 @@ export const updateProjectSharedTravelLeg = authorized
   );
 
 export const deleteProjectSharedTravelLeg = authorized
-  .use(requireProjectPermissions(["update"]))
   .meta(
     openapi({
       method: "DELETE",

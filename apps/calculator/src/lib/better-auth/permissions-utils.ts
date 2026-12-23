@@ -7,9 +7,16 @@
  * Note: For server-side or dynamic role checks, use auth.api.hasPermission instead.
  */
 
-import type { ProjectPermission } from "@greendex/auth/permissions";
+import {
+  hasOrganizationRole,
+  type ProjectPermission,
+} from "@greendex/auth/permissions";
 
-import { MEMBER_ROLES, type MemberRole } from "@/features/organizations/types";
+import {
+  canonicalCalculatorRole,
+  MEMBER_ROLES,
+  type MemberRole,
+} from "@/features/organizations/types";
 import { authClient } from "@/lib/better-auth/auth-client";
 
 /**
@@ -53,33 +60,40 @@ function checkProjectPermission(
  * }
  * ```
  */
-export function useProjectPermissions() {
-  // Get session and active organization
+export function useProjectPermissions(project?: {
+  hostAssignments: readonly { userId: string }[];
+}) {
   const { data: session, isPending: sessionPending } = authClient.useSession();
-  const { data: activeOrg, isPending: orgPending } =
-    authClient.useActiveOrganization();
+  const { data: member, isPending: memberPending } = authClient.useActiveMember();
+  const storedRole =
+    member && member.userId === session?.user.id
+      ? member.role
+      : MEMBER_ROLES.Participant;
 
-  // Default to least privileged role
-  let role: MemberRole = MEMBER_ROLES.Participant;
-
-  // Find current user's role in the active organization
-  if (activeOrg && session?.user?.id) {
-    const currentMember = activeOrg.members.find(
-      (member) => member.userId === session.user.id,
-    );
-    if (currentMember?.role) {
-      role = currentMember.role;
-    }
-  }
-
-  const isPending = sessionPending || orgPending;
+  const role = canonicalCalculatorRole(storedRole) ?? MEMBER_ROLES.Participant;
+  const assigned = Boolean(
+    session?.user.id &&
+    project?.hostAssignments.some(({ userId }) => userId === session.user.id),
+  );
+  const canCoordinate =
+    session?.user.emailVerified === true &&
+    assigned &&
+    hasOrganizationRole(storedRole, MEMBER_ROLES.ProjectCoordinator);
+  const canReadAsParticipant = hasOrganizationRole(
+    storedRole,
+    MEMBER_ROLES.Participant,
+  );
+  const isPending = sessionPending || memberPending;
 
   return {
     role,
     isPending,
     canCreate: checkProjectPermission(role, ["create"]),
-    canRead: checkProjectPermission(role, ["read"]),
-    canUpdate: checkProjectPermission(role, ["update"]),
+    canRead:
+      checkProjectPermission(role, ["read"]) ||
+      canReadAsParticipant ||
+      canCoordinate,
+    canUpdate: checkProjectPermission(role, ["update"]) || canCoordinate,
     canDelete: checkProjectPermission(role, ["delete"]),
   };
 }
