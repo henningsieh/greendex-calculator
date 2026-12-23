@@ -54,7 +54,7 @@ export function SpaAccountMenu() {
   const initials = userInitials(name);
   const identity = useId();
   const trigger = useRef<HTMLButtonElement>(null);
-  const { theme, setTheme } = useThemePreference();
+  const { hydrated, theme, setTheme } = useThemePreference();
   const {
     locale,
     languages,
@@ -101,9 +101,12 @@ export function SpaAccountMenu() {
             ? t("languageSwitcher.changing")
             : ""}
       </div>
+      {/* Enabled only once hydrated, when the menu handlers are attached;
+          before that a press would be lost. Readiness comes from the theme
+          preference hook rather than its nullable theme value (#506). */}
       <MenuTrigger
         ref={trigger}
-        disabled={theme === null}
+        disabled={!hydrated}
         aria-busy={loggingOut || changingLanguage || undefined}
         aria-label={t("account.label")}
         aria-description={name.trim() || undefined}
