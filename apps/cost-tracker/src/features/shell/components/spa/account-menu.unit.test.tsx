@@ -11,11 +11,9 @@ const state = vi.hoisted(() => ({
   theme: null as string | null,
 }));
 
-vi.mock("@/hooks/use-hydrated", () => ({
-  useHydrated: () => state.hydrated,
-}));
 vi.mock("@/lib/use-theme-preference", () => ({
   useThemePreference: () => ({
+    hydrated: state.hydrated,
     theme: state.theme,
     setTheme: vi.fn(),
     systemTheme: undefined,
@@ -94,28 +92,23 @@ function renderMenu(hydrated: boolean, theme: string | null) {
 }
 
 it.each([
-  { hydrated: false, theme: null, trigger: "disabled", submenu: null },
-  { hydrated: true, theme: null, trigger: "enabled", submenu: "disabled" },
-  { hydrated: true, theme: "system", trigger: "enabled", submenu: "enabled" },
+  { hydrated: false, theme: null, trigger: "disabled" },
+  { hydrated: true, theme: null, trigger: "enabled" },
+  { hydrated: true, theme: "system", trigger: "enabled" },
 ] as const)(
-  "gates readiness separately for the trigger and theme submenu (hydrated=$hydrated, theme=$theme)",
-  async ({ hydrated, theme, trigger, submenu }) => {
+  "gates readiness on hydration alone (hydrated=$hydrated, theme=$theme)",
+  async ({ hydrated, theme, trigger }) => {
     renderMenu(hydrated, theme);
 
     const triggerButton = screen.getByTestId("spa-account-trigger");
-    if (trigger === "enabled") expect(triggerButton).toBeEnabled();
-    else expect(triggerButton).toBeDisabled();
-
-    // The menu cannot open before hydration; the submenu gate is only
-    // observable once the un-hydrated trigger guard no longer hides it.
-    if (submenu === null) return;
+    if (trigger === "disabled") {
+      expect(triggerButton).toBeDisabled();
+      return;
+    }
+    expect(triggerButton).toBeEnabled();
 
     await userEvent.setup().click(triggerButton);
     const themeSubmenu = await screen.findByTestId("spa-account-theme");
-    if (submenu === "enabled") {
-      expect(themeSubmenu).not.toHaveAttribute("aria-disabled");
-    } else {
-      expect(themeSubmenu).toHaveAttribute("aria-disabled", "true");
-    }
+    expect(themeSubmenu).not.toHaveAttribute("aria-disabled");
   },
 );

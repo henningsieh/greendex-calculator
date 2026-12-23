@@ -47,12 +47,13 @@ async function expectUserData(locator: Locator, value: string) {
  * The account trigger stays disabled until hydration attaches the menu
  * handlers, so enabled is the hydration-ready signal. A keyboard press
  * sent while it is still disabled cannot focus the trigger and the
- * keystroke is lost, so every keyboard opening of the menu awaits
- * enabled first instead of racing a cold load (issue #506).
+ * keystroke is lost; once open, focus lands on the first menu item.
+ * Every keyboard opening awaits both instead of racing a cold load (#506).
  */
 async function openAccountMenu(avatar: Locator) {
   await expect(avatar).toBeEnabled();
   await avatar.press("Enter");
+  await expect(avatar.page().getByTestId("spa-account-settings")).toBeFocused();
 }
 
 async function signIn(page: Page, email: string, password: string) {
@@ -176,7 +177,6 @@ test("changes the theme from the rail and keeps the selected palette across relo
   const root = page.locator("html");
 
   await openAccountMenu(avatar);
-  await expect(page.getByTestId("spa-account-settings")).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(theme).toBeFocused();
   await page.keyboard.press("ArrowRight");
@@ -1065,7 +1065,6 @@ test.describe("an Organization that hosts nothing", () => {
     const settings = page.getByTestId("spa-account-settings");
     await expectUserData(avatar, "SS");
     await openAccountMenu(avatar);
-    await expect(settings).toBeFocused();
     await expectUserData(
       page.getByTestId("spa-account-name"),
       "SPA Shell Partner",
