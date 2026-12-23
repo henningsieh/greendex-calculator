@@ -431,8 +431,9 @@ test("a verified Group Organizer Invitation grants one Partner assignment across
 
     await signIn(managerContext, cost, manager);
     expect(await active(managerContext, cost, partner)).toBe(200);
-    await signIn(managerContext, calculator, manager);
-    expect(await active(managerContext, calculator, partner)).toBe(200);
+    const calculatorManagerContext = await browser.newContext();
+    await signIn(calculatorManagerContext, calculator, manager);
+    expect(await active(calculatorManagerContext, calculator, partner)).toBe(200);
     for (const [origin, recipient] of [
       [cost, ctContext],
       [calculator, calculatorContext],
