@@ -240,6 +240,7 @@ test("a verified Group Organizer Invitation grants one Partner assignment across
   const ctContext = await browser.newContext();
   const calculatorContext = await browser.newContext();
   const managerContext = await browser.newContext();
+  const calculatorManagerContext = await browser.newContext();
   const wrongContext = await browser.newContext();
   try {
     const page = await ctContext.newPage();
@@ -431,17 +432,16 @@ test("a verified Group Organizer Invitation grants one Partner assignment across
 
     await signIn(managerContext, cost, manager);
     expect(await active(managerContext, cost, partner)).toBe(200);
-    const calculatorManagerContext = await browser.newContext();
     await signIn(calculatorManagerContext, calculator, manager);
     expect(await active(calculatorManagerContext, calculator, partner)).toBe(200);
-    for (const [origin, recipient] of [
-      [cost, ctContext],
-      [calculator, calculatorContext],
+    for (const [origin, recipient, managerSession] of [
+      [cost, ctContext, managerContext],
+      [calculator, calculatorContext, calculatorManagerContext],
     ] as const) {
       expect(await active(recipient, origin, partner)).toBe(200);
       for (const [context, expectedStatus, expectedIds] of [
         [recipient, 403, [invitee.id]],
-        [managerContext, 200, [invitee.id, manager.id]],
+        [managerSession, 200, [invitee.id, manager.id]],
       ] as const) {
         const read = (path: string) =>
           context.request.get(`${origin}/api/auth/organization/${path}`, {
@@ -580,6 +580,7 @@ test("a verified Group Organizer Invitation grants one Partner assignment across
     await ctContext.close();
     await calculatorContext.close();
     await managerContext.close();
+    await calculatorManagerContext.close();
     await wrongContext.close();
   }
 });
