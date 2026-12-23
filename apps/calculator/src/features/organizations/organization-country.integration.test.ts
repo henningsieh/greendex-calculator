@@ -11,6 +11,7 @@ import {
   session as sessionsTable,
   user,
 } from "@greendex/database/schema";
+import { createRouterClient } from "@orpc/server";
 import { eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -27,6 +28,12 @@ vi.mock("next/server", async (importOriginal) => ({
   after: (task: () => Promise<void>) => void task(),
 }));
 
+import {
+  getFullOrganization,
+  getOrganizationRole,
+  listOrganizations,
+  searchMembers,
+} from "@/features/organizations/procedures";
 import { auth } from "@/lib/better-auth";
 
 /**
@@ -112,6 +119,109 @@ afterEach(async () => {
       `seed User was deleted: ${email}`,
     ).not.toBeUndefined();
   }
+});
+
+describe("Organization directory through Calculator and Better Auth", () => {
+  it("keeps metadata and own role for a Coordinator and preserves independent staff access", async () => {
+    const owner = await seedSession(SEED_OWNER_EMAIL);
+    const coordinator = await seedSession(SEED_PARTICIPANT_EMAIL);
+    const admin = await seedSession(SEED_OUTSIDER_EMAIL);
+    const target = await createOwnOrganization(owner.headers);
+    const { OrganizationOwner, OrganizationAdmin, ProjectCoordinator } =
+      ORGANIZATION_ROLES;
+    await auth.api.addMember({
+      body: {
+        userId: coordinator.userId,
+        organizationId: target.id,
+        role: ProjectCoordinator,
+      },
+    });
+    await auth.api.addMember({
+      body: {
+        userId: admin.userId,
+        organizationId: target.id,
+        role: [ProjectCoordinator, OrganizationAdmin],
+      },
+    });
+
+    const { baseURL } = (await auth.$context).options;
+    for (const [actor, role] of [
+      [coordinator, ProjectCoordinator],
+      [owner, OrganizationOwner],
+      [admin, OrganizationAdmin],
+    ] as const) {
+      const client = createRouterClient(
+        {
+          getFullOrganization,
+          getOrganizationRole,
+          listOrganizations,
+          searchMembers,
+        },
+        {
+          context: { headers: actor.headers },
+        },
+      );
+      expect(await client.listOrganizations()).toContainEqual(
+        expect.objectContaining({ id: target.id }),
+      );
+      await auth.api.setActiveOrganization({
+        headers: actor.headers,
+        body: { organizationId: target.id },
+      });
+      expect(await client.getOrganizationRole()).toBe(role);
+      const expectedIds =
+        actor === coordinator
+          ? [actor.userId]
+          : [owner.userId, coordinator.userId, admin.userId];
+      const active = await client.getFullOrganization();
+      expect(active).toMatchObject({
+        id: target.id,
+        country: target.country,
+        name: target.name,
+      });
+      expect(active?.members.map(({ userId }) => userId).sort()).toEqual(
+        [...expectedIds].sort(),
+      );
+
+      const read = (path: string) =>
+        auth.handler(
+          new Request(`${baseURL}/api/auth/organization/${path}`, {
+            headers: actor.headers,
+          }),
+        );
+      const full = await read("get-full-organization");
+      expect(full.status).toBe(200);
+      const details: typeof active = await full.json();
+      expect(details?.members.map(({ userId }) => userId).sort()).toEqual(
+        [...expectedIds].sort(),
+      );
+      const own = await read("get-active-member-role");
+      expect(own.status).toBe(200);
+      expect(await own.json()).toMatchObject({
+        role:
+          actor === admin ? `${ProjectCoordinator},${OrganizationAdmin}` : role,
+      });
+
+      const directory = await read(
+        `list-members?organizationSlug=${target.slug}`,
+      );
+      const search = client.searchMembers({
+        organizationId: target.id,
+        filters: { roles: [OrganizationOwner] },
+      });
+      if (actor === coordinator) {
+        expect(directory.status).toBe(403);
+        await expect(search).rejects.toMatchObject({ code: "FORBIDDEN" });
+      } else {
+        expect(directory.status).toBe(200);
+        expect(await directory.json()).toMatchObject({ total: 3 });
+        await expect(search).resolves.toMatchObject({
+          members: [{ userId: owner.userId }],
+          total: 1,
+        });
+      }
+    }
+  });
 });
 
 describe("Organization country through Better Auth", () => {

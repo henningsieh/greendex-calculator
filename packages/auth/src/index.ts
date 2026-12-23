@@ -39,4 +39,5 @@ export {
   type ProjectPermission,
 } from "./permissions";
 
+export { canReadOrganizationDirectory } from "./organization-directory";
 export { assertRoleMapCoversRoles } from "./organization-roles";

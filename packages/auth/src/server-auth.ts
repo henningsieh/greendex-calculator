@@ -19,6 +19,7 @@ import { organization } from "better-auth/plugins";
 import type { OrganizationOptions } from "better-auth/plugins/organization";
 import { and, asc, desc, eq, gt, sql, ilike } from "drizzle-orm";
 
+import { organizationDirectory } from "./organization-directory";
 import {
   isValidOrganizationRole,
   parseOrganizationRoles,
@@ -286,6 +287,7 @@ export function createServerAuth<const P extends BetterAuthPlugin[]>(
           },
         },
       }),
+      organizationDirectory,
       {
         id: "organization-role-validation",
         hooks: {

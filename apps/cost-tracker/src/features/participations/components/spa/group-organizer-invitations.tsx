@@ -61,13 +61,14 @@ export function GroupOrganizerInvitations({
 
   function issue() {
     if (!isSupportedLocale(locale)) return;
+    const submittedEmail = email;
     action.mutate(async () => {
       const result = await orpc.groupOrganizerInvitations.issue({
         partnershipId,
-        email,
+        email: submittedEmail,
         locale,
       });
-      setEmail("");
+      setEmail((draft) => (draft === submittedEmail ? "" : draft));
       return deliveryFeedback(result.delivery);
     });
   }

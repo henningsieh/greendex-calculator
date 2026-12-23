@@ -26,6 +26,7 @@ vi.mock("@/lib/better-auth", () => ({
       }),
       hasPermission: async () => ({ success: fixture.permitted }),
       getActiveMemberRole: async () => ({ role: "owner" }),
+      getActiveMember: async () => ({ role: "owner" }),
       getFullOrganization: async () => ({
         id: fixture.organizationId,
         name: "Seed Organization",

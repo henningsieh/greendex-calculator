@@ -63,23 +63,12 @@ function checkProjectPermission(
 export function useProjectPermissions(project?: {
   hostAssignments: readonly { userId: string }[];
 }) {
-  // Get session and active organization
   const { data: session, isPending: sessionPending } = authClient.useSession();
-  const { data: activeOrg, isPending: orgPending } =
-    authClient.useActiveOrganization();
-
-  // Default to least privileged role
-  let storedRole: string = MEMBER_ROLES.Participant;
-
-  // Find current user's role in the active organization
-  if (activeOrg && session?.user?.id) {
-    const currentMember = activeOrg.members.find(
-      (member) => member.userId === session.user.id,
-    );
-    if (currentMember?.role) {
-      storedRole = currentMember.role;
-    }
-  }
+  const { data: member, isPending: memberPending } = authClient.useActiveMember();
+  const storedRole =
+    member && member.userId === session?.user.id
+      ? member.role
+      : MEMBER_ROLES.Participant;
 
   const role = canonicalCalculatorRole(storedRole) ?? MEMBER_ROLES.Participant;
   const assigned = Boolean(
@@ -87,14 +76,23 @@ export function useProjectPermissions(project?: {
     project?.hostAssignments.some(({ userId }) => userId === session.user.id),
   );
   const canCoordinate =
-    assigned && hasOrganizationRole(storedRole, MEMBER_ROLES.ProjectCoordinator);
-  const isPending = sessionPending || orgPending;
+    session?.user.emailVerified === true &&
+    assigned &&
+    hasOrganizationRole(storedRole, MEMBER_ROLES.ProjectCoordinator);
+  const canReadAsParticipant = hasOrganizationRole(
+    storedRole,
+    MEMBER_ROLES.Participant,
+  );
+  const isPending = sessionPending || memberPending;
 
   return {
     role,
     isPending,
     canCreate: checkProjectPermission(role, ["create"]),
-    canRead: checkProjectPermission(role, ["read"]) || canCoordinate,
+    canRead:
+      checkProjectPermission(role, ["read"]) ||
+      canReadAsParticipant ||
+      canCoordinate,
     canUpdate: checkProjectPermission(role, ["update"]) || canCoordinate,
     canDelete: checkProjectPermission(role, ["delete"]),
   };

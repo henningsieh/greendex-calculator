@@ -431,6 +431,35 @@ test("a verified Group Organizer Invitation grants one Partner assignment across
 
     await signIn(managerContext, cost, manager);
     expect(await active(managerContext, cost, partner)).toBe(200);
+    await signIn(managerContext, calculator, manager);
+    expect(await active(managerContext, calculator, partner)).toBe(200);
+    for (const [origin, recipient] of [
+      [cost, ctContext],
+      [calculator, calculatorContext],
+    ] as const) {
+      expect(await active(recipient, origin, partner)).toBe(200);
+      for (const [context, expectedStatus, expectedIds] of [
+        [recipient, 403, [invitee.id]],
+        [managerContext, 200, [invitee.id, manager.id]],
+      ] as const) {
+        const read = (path: string) =>
+          context.request.get(`${origin}/api/auth/organization/${path}`, {
+            headers: { origin },
+          });
+        const directory = await read("list-members");
+        expect(directory.status()).toBe(expectedStatus);
+        if (expectedStatus === 200)
+          expect((await directory.json()).total).toBe(2);
+        const full = await read("get-full-organization");
+        expect(full.status()).toBe(200);
+        const details = await full.json();
+        expect(details.id).toBe(partner);
+        expect(
+          details.members.map((entry: { userId: string }) => entry.userId).sort(),
+        ).toEqual([...expectedIds].sort());
+        expect((await read("get-active-member-role")).status()).toBe(200);
+      }
+    }
     const managerPage = await managerContext.newPage();
     await managerPage.goto(`${cost}/de/app/projects/${projectId}?panel=people`);
     await managerPage.getByTestId("manage-tab").click();
