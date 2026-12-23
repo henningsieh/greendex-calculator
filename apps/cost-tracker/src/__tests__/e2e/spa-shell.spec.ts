@@ -43,6 +43,18 @@ async function expectUserData(locator: Locator, value: string) {
     .toBe(true);
 }
 
+/**
+ * The account trigger stays disabled until hydration attaches the menu
+ * handlers, so enabled is the hydration-ready signal. A keyboard press
+ * sent while it is still disabled cannot focus the trigger and the
+ * keystroke is lost, so every keyboard opening of the menu awaits
+ * enabled first instead of racing a cold load (issue #506).
+ */
+async function openAccountMenu(avatar: Locator) {
+  await expect(avatar).toBeEnabled();
+  await avatar.press("Enter");
+}
+
 async function signIn(page: Page, email: string, password: string) {
   await page.goto("/login", { waitUntil: "domcontentloaded" });
   await page.getByTestId("email").fill(email);
@@ -163,8 +175,7 @@ test("changes the theme from the rail and keeps the selected palette across relo
   const system = page.getByTestId("spa-account-theme-system");
   const root = page.locator("html");
 
-  await expect(avatar).toBeEnabled();
-  await avatar.press("Enter");
+  await openAccountMenu(avatar);
   await expect(page.getByTestId("spa-account-settings")).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(theme).toBeFocused();
@@ -192,7 +203,7 @@ test("changes the theme from the rail and keeps the selected palette across relo
 
   await avatar.focus();
   await page.keyboard.press("d");
-  await avatar.press("Enter");
+  await openAccountMenu(avatar);
   await theme.hover();
   await expect(
     page.getByTestId("spa-account-theme-theme-erasmus-dark"),
@@ -365,7 +376,7 @@ test.describe("narrow touch screen", () => {
     await expect(shortcut).not.toBeChecked();
     await close.tap();
     await expect(appearance).toBeFocused();
-    await avatar.press("Enter");
+    await openAccountMenu(avatar);
     const themeMenu = page.getByTestId("spa-account-theme");
     await expect(themeMenu).toBeInViewport({ ratio: 1 });
     await themeMenu.tap();
@@ -452,7 +463,7 @@ test("guards a modified name before closing, switching editors or changing langu
 
   await input.fill(draft);
   async function chooseRailLanguage(code: string) {
-    await avatar.press("Enter");
+    await openAccountMenu(avatar);
     await page.getByTestId("spa-account-language").hover();
     await page.getByTestId(`spa-account-language-${code}`).click();
   }
@@ -1053,8 +1064,7 @@ test.describe("an Organization that hosts nothing", () => {
     const avatar = page.getByTestId("spa-account-trigger");
     const settings = page.getByTestId("spa-account-settings");
     await expectUserData(avatar, "SS");
-    await expect(avatar).toBeEnabled();
-    await avatar.press("Enter");
+    await openAccountMenu(avatar);
     await expect(settings).toBeFocused();
     await expectUserData(
       page.getByTestId("spa-account-name"),
@@ -1187,8 +1197,7 @@ test.describe("an Organization that hosts nothing", () => {
     const cancel = dialog.getByTestId("confirm-dialog-cancel");
     const execute = dialog.getByTestId("confirm-dialog-execute");
 
-    await expect(avatar).toBeEnabled();
-    await avatar.press("Enter");
+    await openAccountMenu(avatar);
     await page.keyboard.press("End");
     await expect(logout).toBeFocused();
     await page.keyboard.press("Enter");

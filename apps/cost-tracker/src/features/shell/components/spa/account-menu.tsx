@@ -30,6 +30,7 @@ import { useConfirmation } from "@/features/shell/components/confirmation-provid
 import { useNotifications } from "@/features/shell/components/notifications";
 import { useAccountIdentity } from "@/features/shell/components/spa/account-identity";
 import { useSpaLanguagePreference } from "@/features/shell/components/spa/language-preference";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { getPathname, Link, usePathname } from "@/lib/i18n/routing";
 import { orpc } from "@/lib/orpc/orpc";
 import { THEMES } from "@/lib/themes";
@@ -54,6 +55,7 @@ export function SpaAccountMenu() {
   const initials = userInitials(name);
   const identity = useId();
   const trigger = useRef<HTMLButtonElement>(null);
+  const hydrated = useHydrated();
   const { theme, setTheme } = useThemePreference();
   const {
     locale,
@@ -101,9 +103,12 @@ export function SpaAccountMenu() {
             ? t("languageSwitcher.changing")
             : ""}
       </div>
+      {/* Enabled only once hydrated, when the menu handlers are attached;
+          before that a press would be lost. Theme availability gates only
+          the theme submenu below, not the whole account menu. */}
       <MenuTrigger
         ref={trigger}
-        disabled={theme === null}
+        disabled={!hydrated}
         aria-busy={loggingOut || changingLanguage || undefined}
         aria-label={t("account.label")}
         aria-description={name.trim() || undefined}
@@ -152,7 +157,11 @@ export function SpaAccountMenu() {
           {t("account.settings")}
         </MenuItem>
         <MenuSub>
-          <MenuSubTrigger className={item} data-testid="spa-account-theme">
+          <MenuSubTrigger
+            className={item}
+            data-testid="spa-account-theme"
+            disabled={theme === null}
+          >
             <PaletteIcon aria-hidden />
             <span className="min-w-0 flex-1 wrap-anywhere">
               {t("themeSwitcher.label")}
