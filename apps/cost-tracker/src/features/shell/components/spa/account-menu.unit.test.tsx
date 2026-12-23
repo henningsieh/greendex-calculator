@@ -1,4 +1,6 @@
-import { expect, it, vi } from "vitest";
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeAll, expect, it, vi } from "vitest";
 
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
 import { ConfirmationProvider } from "@/features/shell/components/confirmation-provider";
@@ -59,8 +61,28 @@ vi.mock("@/lib/orpc/orpc", () => ({
 
 import { SpaAccountMenu } from "@/features/shell/components/spa/account-menu";
 
-function renderMenu() {
-  return render(
+beforeAll(() => {
+  // jsdom does not implement the Popover or Web Animations APIs or lay out focus targets.
+  HTMLElement.prototype.showPopover = function () {
+    this.style.display = "block";
+  };
+  HTMLElement.prototype.hidePopover = function () {
+    this.style.display = "none";
+  };
+  Element.prototype.getAnimations = () => [];
+  Element.prototype.scrollIntoView = () => {};
+  Element.prototype.getClientRects = () => {
+    const rects = [new DOMRect(0, 0, 100, 30)];
+    return Object.assign(rects, {
+      item: (index: number) => rects[index] ?? null,
+    });
+  };
+});
+
+function renderMenu(hydrated: boolean, theme: string | null) {
+  state.hydrated = hydrated;
+  state.theme = theme;
+  render(
     <AccountIdentityProvider
       user={{ name: "Fixture User", email: "fixture@example.invalid" }}
     >
@@ -71,31 +93,29 @@ function renderMenu() {
   );
 }
 
-it("keeps the account trigger disabled until hydration attaches the menu handlers", () => {
-  state.hydrated = false;
-  state.theme = null;
-  const view = renderMenu();
+it.each([
+  { hydrated: false, theme: null, trigger: "disabled", submenu: null },
+  { hydrated: true, theme: null, trigger: "enabled", submenu: "disabled" },
+  { hydrated: true, theme: "system", trigger: "enabled", submenu: "enabled" },
+] as const)(
+  "gates readiness separately for the trigger and theme submenu (hydrated=$hydrated, theme=$theme)",
+  async ({ hydrated, theme, trigger, submenu }) => {
+    renderMenu(hydrated, theme);
 
-  expect(view.getByTestId("spa-account-trigger")).toBeDisabled();
-  view.unmount();
-});
+    const triggerButton = screen.getByTestId("spa-account-trigger");
+    if (trigger === "enabled") expect(triggerButton).toBeEnabled();
+    else expect(triggerButton).toBeDisabled();
 
-it("enables the account trigger once hydrated even while the theme is unresolved", () => {
-  state.hydrated = true;
-  state.theme = null;
-  const view = renderMenu();
+    // The menu cannot open before hydration; the submenu gate is only
+    // observable once the un-hydrated trigger guard no longer hides it.
+    if (submenu === null) return;
 
-  // The theme preference gates only the theme submenu, not the whole menu:
-  // Settings, language and logout must not wait on theme resolution (#506).
-  expect(view.getByTestId("spa-account-trigger")).toBeEnabled();
-  view.unmount();
-});
-
-it("enables the account trigger once hydrated with a resolved theme", () => {
-  state.hydrated = true;
-  state.theme = "system";
-  const view = renderMenu();
-
-  expect(view.getByTestId("spa-account-trigger")).toBeEnabled();
-  view.unmount();
-});
+    await userEvent.setup().click(triggerButton);
+    const themeSubmenu = await screen.findByTestId("spa-account-theme");
+    if (submenu === "enabled") {
+      expect(themeSubmenu).not.toHaveAttribute("aria-disabled");
+    } else {
+      expect(themeSubmenu).toHaveAttribute("aria-disabled", "true");
+    }
+  },
+);
