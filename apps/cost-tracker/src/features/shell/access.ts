@@ -1,7 +1,7 @@
 import "server-only";
 import type { QueryClient } from "@tanstack/react-query";
 
-import { canViewPartnerNetwork } from "@/features/organizations/access";
+import { resolvePartnersOrganizationId } from "@/features/partnerships/spa-access";
 import { getProjectAvailableScopesQueryOptions } from "@/features/projects/list-query-options";
 import type { DestinationAvailability } from "@/features/shell/types";
 import { orpc } from "@/lib/orpc/orpc";
@@ -22,7 +22,7 @@ const NO_DESTINATIONS: DestinationAvailability = {
  * Reuses the authoritative procedures and gates of the current pages instead of
  * restating a permission rule: `projects.scopes` for the Project scopes the
  * caller can open, `claims.claimQueuePageAccess` for the Hosting side's Claim
- * Review, `canViewPartnerNetwork` for Partner. Fail-closed: a failing lookup
+ * Review, and the Partners SPA gate. Fail-closed: a failing lookup
  * hides the destination instead of offering one that would refuse.
  */
 export async function resolveDestinationAvailability(
@@ -36,7 +36,7 @@ export async function resolveDestinationAvailability(
       partner: false,
     }),
     guard(async () => (await orpc.claims.claimQueuePageAccess()).allowed, false),
-    guard(() => canViewPartnerNetwork(), false),
+    guard(async () => !!(await resolvePartnersOrganizationId()), false),
   ]);
 
   // Reviewing needs both: the permission to review and an Organization that
