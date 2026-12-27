@@ -1,5 +1,17 @@
 {
   "partnerships": {
+    "actionsWorkspace": {
+      "chooseProject": "Izberite projekt",
+      "noEligibleProjects": "Ni primernih projektov.",
+      "assignTitle": "Dodeli drugemu projektu",
+      "assignOrganization": "Dodeli organizacijo {organization}",
+      "assigned": "Partner je dodeljen",
+      "removeHeading": "Odstrani iz projekta",
+      "removeTitle": "Želite odstraniti partnerja?",
+      "removed": "Partner je odstranjen iz projekta",
+      "invitationDetails": "Podrobnosti povabila",
+      "invitationUnavailable": "To povabilo ni več na voljo."
+    },
     "loading": {
       "partnerOrganizations": "Nalaganje partnerjev",
       "projectPartnerships": "Nalaganje projektnih partnerstev"
@@ -127,6 +139,23 @@
       "eyebrow": "Partnerstvo",
       "title": "Podrobnosti partnerstva",
       "description": "Pregled tega projektnega partnerstva. Sledijo dodatni razdelki."
+    },
+    "workspace": {
+      "search": "Iskanje po partnerju ali projektu",
+      "clearSearch": "Počisti iskanje",
+      "resultCount": "{count, plural, one {# najden partner} two {# najdena partnerja} few {# najdeni partnerji} other {# najdenih partnerjev}}",
+      "projectCount": "{count, plural, one {# projekt} two {# projekta} few {# projekti} other {# projektov}}",
+      "networkEmpty": "Partnerjev še ni. Povabite partnerja ali ga dodelite projektu.",
+      "noResults": "Noben partner ne ustreza vašemu iskanju.",
+      "inbox": "Povabila za partnerje",
+      "noInvitations": "Povabil še ni.",
+      "noInvitationsForStatus": "Ni povabil s tem stanjem.",
+      "unavailable": "Ta partner ni več na voljo.",
+      "country": "Država",
+      "projects": "Projekti",
+      "earliestAssignment": "Najzgodnejša trenutna dodelitev",
+      "sharedProjects": "Skupni projekti",
+      "assigned": "Dodeljeno"
     }
   }
 }

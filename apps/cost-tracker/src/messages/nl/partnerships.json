@@ -1,5 +1,17 @@
 {
   "partnerships": {
+    "actionsWorkspace": {
+      "chooseProject": "Kies een project",
+      "noEligibleProjects": "Geen geschikte projecten.",
+      "assignTitle": "Toewijzen aan een ander project",
+      "assignOrganization": "{organization} toewijzen",
+      "assigned": "Partner toegewezen",
+      "removeHeading": "Verwijderen uit een project",
+      "removeTitle": "Partner verwijderen?",
+      "removed": "Partner uit het project verwijderd",
+      "invitationDetails": "Uitnodigingsdetails",
+      "invitationUnavailable": "Deze uitnodiging is niet meer beschikbaar."
+    },
     "loading": {
       "partnerOrganizations": "Partners laden",
       "projectPartnerships": "Projectpartnerschappen laden"
@@ -127,6 +139,23 @@
       "eyebrow": "Partnerschap",
       "title": "Partnerschapsdetails",
       "description": "Een overzicht van dit projectpartnerschap. Er volgen meer onderdelen."
+    },
+    "workspace": {
+      "search": "Zoek op partner of project",
+      "clearSearch": "Zoekopdracht wissen",
+      "resultCount": "{count, plural, one {# partner gevonden} other {# partners gevonden}}",
+      "projectCount": "{count, plural, one {# project} other {# projecten}}",
+      "networkEmpty": "Nog geen partners. Nodig een partner uit of wijs die toe aan een project.",
+      "noResults": "Geen partners gevonden voor je zoekopdracht.",
+      "inbox": "Partneruitnodigingen",
+      "noInvitations": "Nog geen uitnodigingen.",
+      "noInvitationsForStatus": "Geen uitnodigingen met deze status.",
+      "unavailable": "Deze partner is niet meer beschikbaar.",
+      "country": "Land",
+      "projects": "Projecten",
+      "earliestAssignment": "Vroegste huidige toewijzing",
+      "sharedProjects": "Gedeelde projecten",
+      "assigned": "Toegewezen op"
     }
   }
 }

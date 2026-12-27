@@ -1,5 +1,17 @@
 {
   "partnerships": {
+    "actionsWorkspace": {
+      "chooseProject": "Choisir un projet",
+      "noEligibleProjects": "Aucun projet admissible.",
+      "assignTitle": "Affecter à un autre projet",
+      "assignOrganization": "Affecter {organization}",
+      "assigned": "Partenaire affecté",
+      "removeHeading": "Retirer d’un projet",
+      "removeTitle": "Retirer le partenaire ?",
+      "removed": "Partenaire retiré du projet",
+      "invitationDetails": "Détails de l’invitation",
+      "invitationUnavailable": "Cette invitation n’est plus disponible."
+    },
     "loading": {
       "partnerOrganizations": "Chargement des partenaires",
       "projectPartnerships": "Chargement des partenariats de projet"
@@ -127,6 +139,23 @@
       "eyebrow": "Partenariat",
       "title": "Détails du partenariat",
       "description": "Vue d’ensemble de ce partenariat de projet. D’autres sections suivent."
+    },
+    "workspace": {
+      "search": "Rechercher par partenaire ou projet",
+      "clearSearch": "Effacer la recherche",
+      "resultCount": "{count, plural, one {# partenaire trouvé} other {# partenaires trouvés}}",
+      "projectCount": "{count, plural, one {# projet} other {# projets}}",
+      "networkEmpty": "Aucun partenaire pour le moment. Invitez un partenaire ou affectez-le à un projet.",
+      "noResults": "Aucun partenaire ne correspond à votre recherche.",
+      "inbox": "Invitations des partenaires",
+      "noInvitations": "Aucune invitation pour le moment.",
+      "noInvitationsForStatus": "Aucune invitation avec ce statut.",
+      "unavailable": "Ce partenaire n’est plus disponible.",
+      "country": "Pays",
+      "projects": "Projets",
+      "earliestAssignment": "Première affectation en cours",
+      "sharedProjects": "Projets communs",
+      "assigned": "Affecté le"
     }
   }
 }

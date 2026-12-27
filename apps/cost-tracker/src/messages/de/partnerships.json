@@ -1,5 +1,17 @@
 {
   "partnerships": {
+    "actionsWorkspace": {
+      "chooseProject": "Projekt auswählen",
+      "noEligibleProjects": "Keine verfügbaren Projekte.",
+      "assignTitle": "Weiterem Projekt zuweisen",
+      "assignOrganization": "{organization} zuweisen",
+      "assigned": "Partner zugewiesen",
+      "removeHeading": "Aus einem Projekt entfernen",
+      "removeTitle": "Partner entfernen?",
+      "removed": "Partner aus dem Projekt entfernt",
+      "invitationDetails": "Einladungsdetails",
+      "invitationUnavailable": "Diese Einladung ist nicht mehr verfügbar."
+    },
     "loading": {
       "partnerOrganizations": "Partner werden geladen",
       "projectPartnerships": "Projektpartnerschaften werden geladen"
@@ -127,6 +139,23 @@
       "eyebrow": "Partnerschaft",
       "title": "Partnerschaftsdetails",
       "description": "Eine Übersicht über diese Projektpartnerschaft. Weitere Bereiche folgen."
+    },
+    "workspace": {
+      "search": "Nach Partner oder Projekt suchen",
+      "clearSearch": "Suche leeren",
+      "resultCount": "{count, plural, one {# Partner gefunden} other {# Partner gefunden}}",
+      "projectCount": "{count, plural, one {# Projekt} other {# Projekte}}",
+      "networkEmpty": "Noch keine Partner. Lade einen Partner ein oder weise ihn einem Projekt zu.",
+      "noResults": "Keine Partner entsprechen deiner Suche.",
+      "inbox": "Einladungen für Partner",
+      "noInvitations": "Noch keine Einladungen.",
+      "noInvitationsForStatus": "Keine Einladungen mit diesem Status.",
+      "unavailable": "Dieser Partner ist nicht mehr verfügbar.",
+      "country": "Land",
+      "projects": "Projekte",
+      "earliestAssignment": "Früheste aktuelle Zuweisung",
+      "sharedProjects": "Gemeinsame Projekte",
+      "assigned": "Zugewiesen am"
     }
   }
 }
