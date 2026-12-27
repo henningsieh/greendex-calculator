@@ -271,11 +271,10 @@ it("shows the empty network even when no invitation is selected", async () => {
   expect(screen.queryByTestId("partners-no-results")).not.toBeInTheDocument();
 });
 
-it("does not mount actions for an unavailable Partner", async () => {
+it("shows no profile for an unavailable Partner", async () => {
   renderWorkspace({ organizationId: "outside-network" });
   expect(await screen.findByTestId("partner-unavailable")).toBeVisible();
   expect(screen.queryByTestId("partner-profile")).not.toBeInTheDocument();
-  expect(screen.queryByTestId("fixture-action")).not.toBeInTheDocument();
 });
 
 it("starts on open invitations and filters by the four statuses", async () => {

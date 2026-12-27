@@ -2,15 +2,19 @@
 
 import { useTranslations } from "@greendex/i18n/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
-import { useReadyOrganizationContext } from "@/features/organizations/organization-switch";
+import {
+  isOrganizationSwitchBlocked,
+  useReadyOrganizationContext,
+} from "@/features/organizations/organization-switch";
 import {
   Disclosure,
   LoadError,
   primary,
 } from "@/features/participations/components/spa/panel-controls";
 import { workspacePolicy } from "@/features/participations/components/spa/workspace-data";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "@/lib/i18n/routing";
 import { orpcQuery } from "@/lib/orpc/orpc";
@@ -25,6 +29,7 @@ import {
   useHostedProjectOptions,
 } from "./partner-action-project-picker";
 import { PartnerActionsSkeleton } from "./partner-actions-skeleton";
+import { PartnersRowsSkeleton } from "./partners-skeleton";
 import {
   CloseInvitationButton,
   InvitePartnerForm,
@@ -254,18 +259,68 @@ function PartnerRecordActions({
   const t = useTranslations("partnerships");
   const router = useRouter();
   const client = useQueryClient();
-  const list = useQuery(
-    orpcQuery.projectPartnerships.list.queryOptions(workspacePolicy),
-  );
+  const hydrated = useHydrated();
+  const listOptions = orpcQuery.projectPartnerships.list.queryOptions({
+    ...workspacePolicy,
+    enabled: hydrated,
+  });
+  const list = useQuery(listOptions);
+  const { data, isError, fetchStatus } = list;
   const action = usePartnershipAction();
+  const pendingRemoval = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
-  if (list.isLoadingError) return <LoadError query={list} />;
-  if (!list.data) return <PartnerActionsSkeleton />;
-  const assignments = list.data.filter(
-    (entry) => entry.organizationId === partnerId,
-  );
+
+  useLayoutEffect(() => {
+    if (!pendingRemoval.current || action.isPending) return;
+    if (isOrganizationSwitchBlocked(client)) {
+      pendingRemoval.current = false;
+      return;
+    }
+    if (isError || fetchStatus !== "idle" || !data) return;
+
+    const refreshed = client.getQueryState(listOptions.queryKey);
+    if (
+      refreshed?.status !== "success" ||
+      refreshed.isInvalidated ||
+      refreshed.fetchStatus !== "idle" ||
+      refreshed.data !== data
+    ) {
+      return;
+    }
+
+    if (data.some((entry) => entry.organizationId === partnerId)) {
+      if (!heading.current) return;
+      pendingRemoval.current = false;
+      heading.current.focus();
+    } else {
+      pendingRemoval.current = false;
+      router.replace("/app/partners");
+    }
+  }, [
+    action.isPending,
+    client,
+    data,
+    fetchStatus,
+    isError,
+    listOptions.queryKey,
+    partnerId,
+    router,
+  ]);
+
+  if (isError) return <LoadError query={list} />;
+  if (!data) return <PartnersRowsSkeleton />;
+  const assignments = data.filter((entry) => entry.organizationId === partnerId);
   const partner = assignments[0];
-  if (!partner) return null;
+  if (!partner) {
+    return (
+      <p
+        data-testid="partner-actions-unavailable"
+        className="text-sm text-muted-foreground"
+      >
+        {t("workspace.unavailable")}
+      </p>
+    );
+  }
   const removable = canRemove
     ? assignments.filter((entry) => !entry.costTrackerArchived)
     : [];
@@ -303,22 +358,8 @@ function PartnerRecordActions({
                   project={entry.projectName}
                   testId={`remove-partner-${entry.projectId}`}
                   workspace
-                  onRemoved={() => {
-                    // The record may unmount when the refreshed list no longer contains it.
-                    const current = client.getQueryData(
-                      orpcQuery.projectPartnerships.list.queryKey(),
-                    );
-                    if (
-                      current?.some(
-                        (other) =>
-                          other.organizationId === partnerId &&
-                          other.id !== entry.id,
-                      )
-                    ) {
-                      heading.current?.focus();
-                    } else {
-                      router.replace("/app/partners");
-                    }
+                  onRefreshed={() => {
+                    pendingRemoval.current = true;
                   }}
                 />
               </li>
@@ -326,7 +367,6 @@ function PartnerRecordActions({
           </ul>
         </section>
       )}
-      {list.isRefetchError && <LoadError query={list} />}
     </div>
   );
 }

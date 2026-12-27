@@ -1,5 +1,9 @@
 import { ORPCError } from "@orpc/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  QueryObserver,
+} from "@tanstack/react-query";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createAgent } from "@ui-sdk/react/agent";
@@ -13,6 +17,7 @@ import { orpcQuery } from "@/lib/orpc/orpc";
 import type { Outputs } from "@/lib/orpc/router";
 
 import { PartnerActions } from "./partner-actions";
+import { PartnerPanelFrame } from "./partner-panel-frame";
 
 const rpc = vi.hoisted(() => ({
   projects: {
@@ -65,7 +70,9 @@ const openInvitation: Outputs["projectPartnerships"]["listSetupLinks"][number] =
   expiresAt,
   consumedAt: null,
 };
-const assigned = {
+type Assignments = Outputs["projectPartnerships"]["list"];
+
+const assigned: Assignments[number] = {
   id: "assignment",
   projectId: "first",
   projectName: "First Project",
@@ -75,6 +82,7 @@ const assigned = {
   assignedAt: new Date("2026-03-03"),
   updatedAt: new Date("2026-03-03"),
   organizationCountry: "DE",
+  projectStatus: "ready",
 };
 
 beforeAll(() => {
@@ -103,21 +111,32 @@ beforeEach(() => {
   rpc.projectPartnerships.listSetupLinks.mockResolvedValue([openInvitation]);
 });
 
-function setup(initial: Partial<Parameters<typeof PartnerActions>[0]> = {}) {
+type Selection = Partial<Parameters<typeof PartnerActions>[0]> & {
+  activeOrganizationId?: string;
+};
+
+function setup(initial: Selection = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   const onDismiss = vi.fn();
-  const panel = (props: typeof initial) => (
+  const panel = ({ activeOrganizationId = "host", ...props }: Selection) => (
     <QueryClientProvider client={client}>
       <SpaNotifications>
         <ConfirmationProvider>
-          <PartnerActions
-            partnerId={null}
-            invitationId={null}
-            onDismiss={onDismiss}
-            {...props}
-          />
+          {props.partnerId ? (
+            <PartnerPanelFrame
+              activeOrganizationId={activeOrganizationId}
+              partnerId={props.partnerId}
+            />
+          ) : (
+            <PartnerActions
+              partnerId={null}
+              invitationId={null}
+              onDismiss={onDismiss}
+              {...props}
+            />
+          )}
         </ConfirmationProvider>
       </SpaNotifications>
     </QueryClientProvider>
@@ -137,6 +156,11 @@ async function startInvitation(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByTestId("invite-project-first"));
   await user.type(screen.getByTestId("invite-email"), recipient);
   await user.click(screen.getByTestId("invite-submit"));
+}
+
+async function confirmRemoval(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByTestId("remove-partner-first"));
+  await user.click(await screen.findByTestId("confirm-dialog-execute"));
 }
 
 it("shows only the fresh link without putting the secret in a query or mutation", async () => {
@@ -253,6 +277,144 @@ it("keeps a refused removal available and returns to the inbox on successful las
   await user.click(screen.getByTestId("remove-partner-first"));
   await user.click(await screen.findByTestId("confirm-dialog-execute"));
   await waitFor(() => expect(replace).toHaveBeenCalledWith("/app/partners"));
+});
+
+it("returns to the inbox when a sibling refresh outlasts the successful assignment refresh", async () => {
+  rpc.projectPartnerships.list.mockResolvedValueOnce([
+    assigned,
+    { ...assigned, id: "another-assignment", projectId: "second" },
+  ]);
+  const refresh = Promise.withResolvers<Assignments>();
+  const links = Promise.withResolvers<(typeof openInvitation)[]>();
+  rpc.projectPartnerships.list.mockReturnValue(refresh.promise);
+  rpc.projectPartnerships.remove.mockResolvedValue({ id: assigned.id });
+  const { client, user } = setup({ partnerId: "partner" });
+  const observer = new QueryObserver(
+    client,
+    orpcQuery.projectPartnerships.listSetupLinks.queryOptions(),
+  );
+  const unsubscribe = observer.subscribe(() => {});
+  try {
+    await waitFor(() => expect(observer.getCurrentResult().isSuccess).toBe(true));
+    rpc.projectPartnerships.listSetupLinks.mockReturnValue(links.promise);
+    await confirmRemoval(user);
+    await waitFor(() => {
+      expect(rpc.projectPartnerships.listSetupLinks).toHaveBeenCalledTimes(2);
+    });
+    expect(replace).not.toHaveBeenCalled();
+
+    await act(async () => refresh.resolve([]));
+    await waitFor(() => {
+      expect(
+        screen.queryByTestId("remove-partner-first"),
+      ).not.toBeInTheDocument();
+    });
+    expect(replace).not.toHaveBeenCalled();
+
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 60_000);
+    try {
+      await act(async () => links.resolve([openInvitation]));
+      await waitFor(() => expect(replace).toHaveBeenCalledWith("/app/partners"));
+    } finally {
+      now.mockRestore();
+    }
+  } finally {
+    links.resolve([openInvitation]);
+    unsubscribe();
+  }
+});
+
+it("focuses the record heading when refresh finds an assignment absent from the cached list", async () => {
+  const refresh = Promise.withResolvers<Assignments>();
+  rpc.projectPartnerships.list
+    .mockResolvedValueOnce([assigned])
+    .mockReturnValue(refresh.promise);
+  rpc.projectPartnerships.remove.mockResolvedValue({ id: assigned.id });
+  const { user } = setup({ partnerId: "partner" });
+  await confirmRemoval(user);
+  await waitFor(() => {
+    expect(rpc.projectPartnerships.list).toHaveBeenCalledTimes(2);
+  });
+  expect(replace).not.toHaveBeenCalled();
+
+  await act(async () =>
+    refresh.resolve([{ ...assigned, id: "new-assignment", projectId: "second" }]),
+  );
+  expect(await screen.findByTestId("remove-partner-second")).toBeVisible();
+  expect(screen.getByRole("heading", { level: 3 })).toHaveFocus();
+  expect(replace).not.toHaveBeenCalled();
+});
+
+it.each<{ outcome: string; assignments: Assignments }>([
+  { outcome: "last assignment was removed", assignments: [] },
+  {
+    outcome: "another assignment remains",
+    assignments: [{ ...assigned, id: "another-assignment", projectId: "second" }],
+  },
+])("reconciles removal on Retry when $outcome", async ({ assignments }) => {
+  rpc.projectPartnerships.list
+    .mockResolvedValueOnce([assigned])
+    .mockRejectedValueOnce(new Error("refresh failed"))
+    .mockResolvedValue(assignments);
+  rpc.projectPartnerships.remove.mockResolvedValue({ id: assigned.id });
+  const { client, user } = setup({ partnerId: "partner" });
+  await confirmRemoval(user);
+  const retry = await waitFor(() => {
+    const button = screen
+      .getAllByRole("alert")
+      .flatMap((element) => within(element).queryAllByRole("button"))[0];
+    if (!button) throw new Error("Missing assignment retry button");
+    return button;
+  });
+  expect(screen.queryByTestId("remove-partner-first")).not.toBeInTheDocument();
+  expect(replace).not.toHaveBeenCalled();
+
+  await user.click(retry);
+  if (assignments.length) {
+    expect(await screen.findByTestId("remove-partner-second")).toBeVisible();
+    expect(screen.getByRole("heading", { level: 3 })).toHaveFocus();
+    expect(replace).not.toHaveBeenCalled();
+  } else {
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/app/partners"));
+    await act(async () =>
+      client.refetchQueries({
+        queryKey: orpcQuery.projectPartnerships.list.queryKey(),
+      }),
+    );
+    expect(replace).toHaveBeenCalledTimes(1);
+  }
+});
+
+it.each<{ label: string; next: Selection }>([
+  { label: "Partner", next: { partnerId: "other" } },
+  {
+    label: "active Organization",
+    next: { partnerId: "partner", activeOrganizationId: "other-host" },
+  },
+])(
+  "does not redirect the new $label when an old removal refresh completes",
+  async ({ next }) => {
+    const refresh = Promise.withResolvers<Assignments>();
+    rpc.projectPartnerships.list
+      .mockResolvedValueOnce([assigned])
+      .mockReturnValue(refresh.promise);
+    rpc.projectPartnerships.remove.mockResolvedValue({ id: assigned.id });
+    const { select, user } = setup({ partnerId: "partner" });
+    await confirmRemoval(user);
+    await waitFor(() => {
+      expect(rpc.projectPartnerships.list).toHaveBeenCalledTimes(2);
+    });
+    select(next);
+    await act(async () => refresh.resolve([]));
+    expect(replace).not.toHaveBeenCalled();
+  },
+);
+
+it("shows the unavailable state without offering record actions", async () => {
+  setup({ partnerId: "outside-network" });
+  expect(await screen.findByTestId("partner-actions-unavailable")).toBeVisible();
+  expect(screen.queryByTestId("assign-project")).not.toBeInTheDocument();
+  expect(screen.queryByTestId("remove-partner-first")).not.toBeInTheDocument();
 });
 
 it("closes only the selected open invitation and does not dismiss a new selection on a stale response", async () => {

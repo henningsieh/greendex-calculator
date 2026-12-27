@@ -18,7 +18,7 @@ import {
 } from "@greendex/database/schema";
 import type { Page } from "@playwright/test";
 import { hashPassword } from "better-auth/crypto";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import { expect, registerPrivateValues } from "./artifact-privacy";
 import { postSignInWithRateLimitRetry } from "./rate-limit-retry";
@@ -126,6 +126,30 @@ export class PartnersWorkspaceFixture {
       createdAt: assignedAt,
       updatedAt: assignedAt,
     });
+  }
+
+  async removeAssignment(projectId: string, organizationId: string) {
+    await db
+      .delete(partnerships)
+      .where(
+        and(
+          eq(partnerships.projectId, projectId),
+          eq(partnerships.organizationId, organizationId),
+          inArray(partnerships.projectId, this.#projectIds),
+        ),
+      );
+  }
+
+  async assignedProjects(organizationId: string) {
+    return db
+      .select({ projectId: partnerships.projectId })
+      .from(partnerships)
+      .where(
+        and(
+          eq(partnerships.organizationId, organizationId),
+          inArray(partnerships.projectId, this.#projectIds),
+        ),
+      );
   }
 
   async addParticipation(projectId: string, representedOrganizationId: string) {

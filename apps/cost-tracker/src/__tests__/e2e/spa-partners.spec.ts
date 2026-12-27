@@ -474,6 +474,57 @@ workspaceTest.describe("with a disposable Hosting Organization", () => {
     },
   );
 
+  for (const change of ["adds", "removes"] as const) {
+    workspaceTest(
+      `refreshes the selected Partner when another writer ${change} an assignment during confirmation`,
+      async ({ page, workspace }) => {
+        const partner = await workspace.addOrganization("Concurrent Partner");
+        const first = await workspace.addProject("Selected Project");
+        const second = await workspace.addProject("Concurrent Project");
+        await workspace.addAssignment(first.id, partner.id, firstDate);
+        if (change === "removes") {
+          await workspace.addAssignment(second.id, partner.id, secondDate);
+        }
+        await workspace.signIn(page);
+        await page.goto(record(partner.id));
+        await expectProfile(
+          page,
+          partner.id,
+          change === "adds" ? 1 : 2,
+          firstDate,
+        );
+        await openPanel(page);
+        await page.getByTestId(`remove-partner-${first.id}`).click();
+        const confirm = page.getByTestId("confirm-dialog-execute");
+        await expect(confirm).toBeVisible();
+        if (change === "adds") {
+          await workspace.addAssignment(second.id, partner.id, secondDate);
+        } else {
+          await workspace.removeAssignment(second.id, partner.id);
+        }
+        await confirm.click();
+
+        if (change === "adds") {
+          await expectProfile(page, partner.id, 1, secondDate);
+          await expectPrivateURL(page, record(partner.id));
+          await expect(
+            page.getByTestId(`partner-project-${second.id}`),
+          ).toBeVisible();
+          await expect(
+            panel(page).getByRole("heading", { level: 3 }),
+          ).toBeFocused();
+        } else {
+          await expectPrivateURL(page, root);
+          await expect(inbox(page)).toBeVisible();
+          await expect(partnerRow(page, partner.id)).toHaveCount(0);
+        }
+        expect(await workspace.assignedProjects(partner.id)).toEqual(
+          change === "adds" ? [{ projectId: second.id }] : [],
+        );
+      },
+    );
+  }
+
   workspaceTest(
     "refuses removal when a Participation represents the Partner",
     async ({ page, workspace }) => {

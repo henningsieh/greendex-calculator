@@ -31,11 +31,13 @@ export function usePartnershipAction() {
     request,
     success,
     onSuccess,
+    onRefreshed,
     isRelevant = () => true,
   }: {
     request: () => Promise<Result>;
     success: string;
     onSuccess?: (result: Result) => void;
+    onRefreshed?: () => void;
     isRelevant?: () => boolean;
   }) {
     if (inFlight.current || !isCurrent()) return;
@@ -49,6 +51,7 @@ export function usePartnershipAction() {
       }
       if (await waitForOrganizationSwitch(client)) {
         await invalidateWorkspaceData(client);
+        if (onRefreshed && isCurrent() && isRelevant()) onRefreshed();
       }
     } catch (error) {
       if (isCurrent() && isRelevant()) {

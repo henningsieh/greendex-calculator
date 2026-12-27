@@ -37,7 +37,7 @@ export function RemovePartnerButton({
   organization,
   project,
   testId,
-  onRemoved,
+  onRefreshed,
   workspace = false,
 }: {
   action: PartnershipAction;
@@ -45,7 +45,7 @@ export function RemovePartnerButton({
   organization: string;
   project: string;
   testId: string;
-  onRemoved?: () => void;
+  onRefreshed?: () => void;
   workspace?: boolean;
 }) {
   const t = useTranslations("partnerships");
@@ -70,7 +70,7 @@ export function RemovePartnerButton({
         void action.run({
           request: () => orpc.projectPartnerships.remove({ id }),
           success: t(workspace ? "actionsWorkspace.removed" : "manager.removed"),
-          onSuccess: onRemoved,
+          onRefreshed,
         })
       }
     />
