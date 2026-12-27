@@ -23,6 +23,8 @@ import {
   RemoveProjectPartnershipResultSchema,
 } from "@/features/partnerships/validation-schemas";
 import { resolveRelationship } from "@/features/projects/procedures/core";
+import { getProjectStatusRank } from "@/features/projects/procedures/list";
+import { PROJECT_STATUSES, ProjectStatusSchema } from "@/features/projects/types";
 import { enforceListingLimit } from "@/features/quotas/procedures/counters";
 import { createSituationErrors } from "@/lib/orpc/errors";
 import {
@@ -112,14 +114,16 @@ export const listPartnerships = authorized
     const scopeFilter = assignedIds.length
       ? inArray(projectPartnerOrganizationsTable.id, assignedIds)
       : eq(projectsTable.organizationId, activeOrganizationId);
-    return db
+    const rows = await db
       .select({
         id: projectPartnerOrganizationsTable.id,
         projectId: projectsTable.id,
         projectName: projectsTable.name,
         costTrackerArchived: projectsTable.costTrackerArchived,
+        statusRank: getProjectStatusRank(),
         organizationId: organization.id,
         organizationName: organization.name,
+        organizationCountry: organization.country,
         assignedAt: projectPartnerOrganizationsTable.createdAt,
         updatedAt: projectPartnerOrganizationsTable.updatedAt,
       })
@@ -138,6 +142,10 @@ export const listPartnerships = authorized
         asc(projectsTable.name),
         asc(projectPartnerOrganizationsTable.id),
       );
+    return rows.map(({ statusRank, ...row }) => ({
+      ...row,
+      projectStatus: ProjectStatusSchema.parse(PROJECT_STATUSES[statusRank]),
+    }));
   });
 
 /**
