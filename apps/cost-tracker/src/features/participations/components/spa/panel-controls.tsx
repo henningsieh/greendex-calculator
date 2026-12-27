@@ -7,7 +7,7 @@ import {
 } from "@ui-sdk/react/collapsible";
 import { Input } from "@ui-sdk/react/input";
 import { ChevronDownIcon, CopyIcon } from "lucide-react";
-import { type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { useConfirmation } from "@/features/shell/components/confirmation-provider";
 import { useNotifications } from "@/features/shell/components/notifications";
@@ -42,16 +42,25 @@ export function Disclosure({
   meta,
   initial = false,
   testId,
+  resetOnClose = false,
+  onOpenChange,
 }: {
   children: ReactNode;
   title: ReactNode;
   meta?: ReactNode;
   initial?: boolean;
   testId?: string;
+  resetOnClose?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
+  const [open, setOpen] = useState(initial);
   return (
     <Collapsible
       defaultOpen={initial}
+      onOpenChange={(next) => {
+        if (resetOnClose) setOpen(next);
+        onOpenChange?.(next);
+      }}
       render={<section />}
       className="min-w-0 border-b border-border last:border-b-0"
     >
@@ -67,7 +76,9 @@ export function Disclosure({
         </CollapsibleTrigger>
       </h4>
       <CollapsiblePanel className={styles.panel}>
-        <div className="space-y-3 pb-4">{children}</div>
+        <div className="space-y-3 pb-4">
+          {(!resetOnClose || open) && children}
+        </div>
       </CollapsiblePanel>
     </Collapsible>
   );
@@ -77,17 +88,19 @@ export function Search({
   label,
   value,
   onChange,
+  testId = "people-search",
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
+  testId?: string;
 }) {
   const t = useTranslations("participations");
   return (
     <ListSearch
       value={value}
       onChange={onChange}
-      testId="people-search"
+      testId={testId}
       label={label}
       clearLabel={t("surface.clearSearch")}
     />
