@@ -581,14 +581,14 @@ test("Group Organizers separate assignments from eligible members and refresh bo
   await expectCount(1);
   await expect(candidates).toHaveCount(0);
   const addOrganizer = page.getByTestId("add-organizer");
-  await manage.evaluate(async (button) => {
-    await Promise.all(
-      button
-        .closest("section")!
-        .getAnimations({ subtree: true })
-        .map((animation) => animation.finished),
-    );
-  });
+  await expect
+    .poll(() =>
+      manage.evaluate(
+        (button) =>
+          button.closest("section")!.getAnimations({ subtree: true }).length,
+      ),
+    )
+    .toBe(0);
   await addOrganizer.focus();
   await expect(addOrganizer).toBeFocused();
   await manage.evaluate(async (button) => {
