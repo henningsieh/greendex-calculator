@@ -32,7 +32,7 @@ export const createSignupSchema = (t: Translator) =>
       confirmPassword: confirmPassword(t),
     })
     .refine((data) => data.password === data.confirmPassword, {
-      message: t("validation.passwordsNoMatch"),
+      error: t("validation.passwordsNoMatch"),
       path: ["confirmPassword"],
     });
 
@@ -43,6 +43,6 @@ export const createResetPasswordSchema = (t: Translator) =>
       confirmPassword: confirmPassword(t),
     })
     .refine((data) => data.password === data.confirmPassword, {
-      message: t("validation.passwordsNoMatch"),
+      error: t("validation.passwordsNoMatch"),
       path: ["confirmPassword"],
     });

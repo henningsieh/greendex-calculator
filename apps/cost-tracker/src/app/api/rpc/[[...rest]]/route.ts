@@ -22,7 +22,7 @@ function isInvitationCommand([feature, command]: string[]) {
 }
 
 const handler = new RPCHandler(router, {
-  errorStatusMap: ERROR_STATUS_MAP,
+  errorStatuses: ERROR_STATUS_MAP,
   allowMethods: (method, _procedure, path) =>
     method === "GET" ||
     RPC_DEFAULT_ALLOW_METHODS.some((allowed) => allowed === method) ||

@@ -81,7 +81,7 @@ export function createProjectCreateInputSchema(messages: ProjectCreateMessages) 
     .strict()
     .refine(({ startDate, endDate }) => endDate >= startDate, {
       path: ["endDate"],
-      message: messages.endBeforeStart,
+      error: messages.endBeforeStart,
     });
 }
 
@@ -165,7 +165,7 @@ const ProjectListInputBaseSchema = z
   .refine(
     ({ dateFrom, dateTo }) =>
       !(dateFrom && dateTo) || dateFrom.getTime() <= dateTo.getTime(),
-    { message: "The Project date range is invalid." },
+    { error: "The Project date range is invalid." },
   );
 
 export const HostedProjectListInputSchema = ProjectListInputBaseSchema.safeExtend(

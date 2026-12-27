@@ -14,7 +14,7 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "nodemailer": "^10.6.5",
+    "nodemailer": "^11.4.0",
     "react-email": "catalog:",
     "tailwindcss": "catalog:"
   },

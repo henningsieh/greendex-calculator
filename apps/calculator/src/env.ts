@@ -28,14 +28,13 @@ export const env = createEnv({
         (value) =>
           /^[0-9]{12}-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(value),
         {
-          message:
-            "Must match <12 digits>-<id>.apps.googleusercontent.com exactly",
+          error: "Must match <12 digits>-<id>.apps.googleusercontent.com exactly",
         },
       ),
     GOOGLE_CLIENT_SECRET: z
       .string()
       .refine((value) => value.startsWith("GOCSPX"), {
-        message: "Must start with GOCSPX",
+        error: "Must start with GOCSPX",
       }),
     DISCORD_CLIENT_ID: z.string().min(19),
     DISCORD_CLIENT_SECRET: z.string().length(32),
@@ -48,7 +47,7 @@ export const env = createEnv({
         .number()
         .int()
         .refine((v) => v === 465 || v === 587, {
-          message: "SMTP_PORT must be 465 or 587",
+          error: "SMTP_PORT must be 465 or 587",
         }),
     ),
     SMTP_SENDER: z.email(),
@@ -57,7 +56,7 @@ export const env = createEnv({
     SMTP_SECURE: z
       .string()
       .refine((value) => value === "true" || value === "false", {
-        message: "Must be 'true' or 'false'",
+        error: "Must be 'true' or 'false'",
       })
       .transform((value) => value === "true"),
     SOCKET_PORT: z.preprocess(

@@ -16,7 +16,7 @@ const converters = [new ZodToJsonSchemaConverter()];
 const generator = new OpenAPIGenerator({ converters });
 
 export const openapiHandler = new OpenAPIHandler(router, {
-  errorStatusMap: ERROR_STATUS_MAP,
+  errorStatuses: ERROR_STATUS_MAP,
   plugins: [
     new ResponseHeadersHandlerPlugin(),
     // REST JSON cannot carry native Dates; schema-driven coercion precedes the existing validation.
@@ -28,7 +28,7 @@ export const openapiHandler = new OpenAPIHandler(router, {
       providerScriptUrl: SCALAR_STANDALONE_PATH,
       spec: () =>
         generator.generate(router, {
-          errorStatusMap: ERROR_STATUS_MAP,
+          errorStatuses: ERROR_STATUS_MAP,
           base: {
             info: {
               title: "Cost Tracker API",

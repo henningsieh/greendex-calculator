@@ -29,7 +29,7 @@ const distanceKmSchema = z
   .min(MIN_DISTANCE_KM)
   .max(MAX_DISTANCE_KM)
   .refine(validateDistanceStep, {
-    message: "Distance must use increments of 0.1 km",
+    error: "Distance must use increments of 0.1 km",
   });
 
 /** Standard persisted contract derived from the Drizzle model. */

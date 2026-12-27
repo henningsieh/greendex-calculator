@@ -2,8 +2,8 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { SyntaxKind } from "typescript/unstable/ast";
-import { createScanner } from "typescript/unstable/ast/scanner";
+import { SyntaxKind } from "typescript/ast";
+import { createScanner } from "typescript/ast/scanner";
 
 export type CostTrackerSourceFile = {
   content: string;

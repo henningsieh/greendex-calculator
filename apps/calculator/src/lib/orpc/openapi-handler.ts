@@ -18,7 +18,7 @@ const serializer = new OpenAPISerializer();
  * - Serves the interactive API reference UI at `/api/docs` (Scalar)
  */
 export const openapiHandler = new OpenAPIHandler(router, {
-  errorStatusMap: ERROR_STATUS_MAP,
+  errorStatuses: ERROR_STATUS_MAP,
   plugins: [
     new CORSHandlerPlugin({
       origin: (origin) => origin,

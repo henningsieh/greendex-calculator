@@ -18,7 +18,7 @@ export function createQueryClient() {
     defaultOptions: {
       queries: {
         queryKeyHashFn(queryKey) {
-          const { json, meta } = serializer.serialize(queryKey);
+          const { json, meta } = serializer.serializeJson(queryKey);
           return JSON.stringify({
             json,
             meta,
@@ -30,7 +30,7 @@ export function createQueryClient() {
         shouldDehydrateQuery: (query) =>
           defaultShouldDehydrateQuery(query) || query.state.status === "pending",
         serializeData(data) {
-          const { json, meta } = serializer.serialize(data);
+          const { json, meta } = serializer.serializeJson(data);
           return {
             json,
             meta,
@@ -38,7 +38,7 @@ export function createQueryClient() {
         },
       },
       hydrate: {
-        deserializeData: (data) => serializer.deserialize(data),
+        deserializeData: (data) => serializer.deserializeJson(data),
       },
     },
   });

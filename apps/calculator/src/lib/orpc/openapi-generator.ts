@@ -15,17 +15,27 @@ export async function generateOpenAPISpec(
 
   const spec = await generator.generate(router, { version: "3.1.1", base });
   for (const action of ["archive", "reopen"]) {
-    const body = spec.paths?.[`/projects/{id}/${action}`]?.patch?.requestBody;
-    if (body && "content" in body) {
-      const [schema, optional] = converter.convert(
-        LifecycleRestBodySchema,
-        "input",
-      );
-      body.required = !optional;
-      body.content["application/json"] = {
-        schema,
-      };
-    }
+    const operation = spec.paths?.[`/projects/{id}/${action}`]?.patch;
+    if (!operation) continue;
+
+    const [schema, optional] = converter.convert(
+      LifecycleRestBodySchema,
+      "input",
+    );
+    const existingBody =
+      operation.requestBody && "content" in operation.requestBody
+        ? operation.requestBody
+        : undefined;
+    operation.requestBody = {
+      ...existingBody,
+      required: !optional,
+      content: {
+        ...existingBody?.content,
+        "application/json": {
+          schema,
+        },
+      },
+    };
   }
   return spec;
 }

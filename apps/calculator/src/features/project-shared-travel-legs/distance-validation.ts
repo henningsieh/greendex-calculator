@@ -38,17 +38,17 @@ export function createProjectSharedTravelLegDistanceSchema(
   const schema = z
     .number()
     .min(MIN_DISTANCE_KM, {
-      message: t("project.shared-travel.form.validation.distanceKm.min", {
+      error: t("project.shared-travel.form.validation.distanceKm.min", {
         min: MIN_DISTANCE_KM,
       }),
     })
     .max(MAX_DISTANCE_KM, {
-      message: t("project.shared-travel.form.validation.distanceKm.max", {
+      error: t("project.shared-travel.form.validation.distanceKm.max", {
         max: MAX_DISTANCE_KM,
       }),
     })
     .refine(validateDistanceStep, {
-      message: t("project.shared-travel.form.validation.distanceKm.step", {
+      error: t("project.shared-travel.form.validation.distanceKm.step", {
         step: DISTANCE_KM_STEP,
       }),
     });

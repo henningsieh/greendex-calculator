@@ -15,7 +15,7 @@ import { router } from "@/lib/orpc/router";
  * This matches with RPCLink on the client side for optimal performance
  */
 const handler = new RPCHandler(router, {
-  errorStatusMap: ERROR_STATUS_MAP,
+  errorStatuses: ERROR_STATUS_MAP,
   allowMethods: ["GET", ...RPC_DEFAULT_ALLOW_METHODS],
   plugins: [
     new CORSHandlerPlugin({ origin: (origin) => origin }),
