@@ -1,17 +1,22 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createAgent } from "@ui-sdk/react/agent";
+import { useLayoutEffect } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { renderWithMessages } from "@/__tests__/render-with-messages";
 import { ShellWorkArea } from "@/features/shell/components/spa/shell-work-area";
 
-const fixtures = vi.hoisted(() => ({
-  route: { destination: "partners", organizationId: "" },
-  assignments: vi.fn(),
-  invitations: vi.fn(),
-}));
+const fixtures = vi.hoisted(() => {
+  const pendingClose: (() => void)[] = [];
+  return {
+    route: { destination: "partners", organizationId: "" },
+    assignments: vi.fn(),
+    invitations: vi.fn(),
+    pendingClose,
+  };
+});
 
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
@@ -69,14 +74,19 @@ vi.mock("./partner-actions", () => ({
     partnerId: string | null;
     onDismiss: () => void;
   }) => (
-    <button
-      type="button"
-      data-testid="fixture-action"
-      aria-label="Dismiss"
-      data-invitation-id={invitationId ?? undefined}
-      data-partner-id={partnerId ?? undefined}
-      onClick={onDismiss}
-    />
+    <>
+      <button
+        type="button"
+        data-testid="fixture-action"
+        aria-label="Dismiss"
+        data-invitation-id={invitationId ?? undefined}
+        data-partner-id={partnerId ?? undefined}
+        onClick={() => fixtures.pendingClose.push(onDismiss)}
+      />
+      {!invitationId && !partnerId && (
+        <input aria-label="Draft" data-testid="fixture-draft" />
+      )}
+    </>
   ),
 }));
 
@@ -122,6 +132,7 @@ function invitation(id: string, facts = {}) {
 }
 
 beforeEach(() => {
+  fixtures.pendingClose.length = 0;
   fixtures.route.destination = "partners";
   fixtures.route.organizationId = "";
   document.cookie = "shell_panel_partners=; Max-Age=0; Path=/";
@@ -140,14 +151,27 @@ beforeEach(() => {
       invitation("expired", { expired: true }),
       invitation("closed", { enabled: false }),
       invitation("open"),
+      invitation("second"),
     ]);
 });
 
 const closed = { open: false, expanded: false, width: 420 };
 
-function renderWorkspace({ organizationId }: { organizationId?: string } = {}) {
+function OnScopeExit({ run }: { run: () => void }) {
+  useLayoutEffect(() => run, [run]);
+  return null;
+}
+
+function renderWorkspace({
+  organizationId,
+  onScopeExit,
+}: { organizationId?: string; onScopeExit?: () => void } = {}) {
   const client = new QueryClient();
-  function workspace(partnerId?: string, activeOrganizationId = "host") {
+  function workspace(
+    partnerId?: string,
+    activeOrganizationId = "host",
+    partnersAvailable = true,
+  ) {
     const scope = { partnerId: partnerId ?? null, activeOrganizationId };
     fixtures.route.organizationId = partnerId ?? "";
     const partners = fixtures.route.destination === "partners";
@@ -165,7 +189,7 @@ function renderWorkspace({ organizationId }: { organizationId?: string } = {}) {
           availability={{
             projects: true,
             claims: true,
-            partners: true,
+            partners: partnersAvailable,
             organization: true,
           }}
           panelStates={{
@@ -175,6 +199,7 @@ function renderWorkspace({ organizationId }: { organizationId?: string } = {}) {
             organization: closed,
           }}
         >
+          {onScopeExit && <OnScopeExit run={onScopeExit} />}
           {partners &&
             (partnerId ? (
               <PartnerProfile partnerId={partnerId} />
@@ -190,8 +215,11 @@ function renderWorkspace({ organizationId }: { organizationId?: string } = {}) {
   }
   const { rerender } = renderWithMessages(workspace(organizationId));
   return {
-    navigate: (partnerId?: string, activeOrganizationId?: string) =>
-      rerender(workspace(partnerId, activeOrganizationId)),
+    navigate: (
+      partnerId?: string,
+      activeOrganizationId?: string,
+      partnersAvailable?: boolean,
+    ) => rerender(workspace(partnerId, activeOrganizationId, partnersAvailable)),
   };
 }
 
@@ -291,7 +319,9 @@ it("starts on open invitations and filters by the four statuses", async () => {
       "data-status",
       status,
     );
-    expect(inbox.getAllByTestId(/^invitation-row-/)).toHaveLength(1);
+    expect(inbox.getAllByTestId(/^invitation-row-/)).toHaveLength(
+      status === "open" ? 2 : 1,
+    );
   }
 });
 
@@ -323,12 +353,26 @@ it("opens the selected invitation for assistive agents and restores focus on clo
   );
 });
 
-it("restores focus to the inbox when the invitation row is no longer visible", async () => {
+function startClosingInvitation() {
+  fireEvent.click(screen.getByTestId("fixture-action"));
+  const complete = fixtures.pendingClose.shift();
+  if (!complete) throw new Error("No invitation closure pending");
+  return complete;
+}
+
+it("restores focus to the inbox after successful invitation closure", async () => {
   renderWorkspace();
   fireEvent.click(await screen.findByTestId("invitation-row-open"));
-  fireEvent.click(screen.getByTestId("invitation-filter-used"));
-  fireEvent.click(screen.getByTestId("fixture-action"));
+  const complete = startClosingInvitation();
+  const filter = screen.getByTestId("invitation-filter-used");
+  act(() => {
+    filter.click();
+    complete();
+  });
   expect(screen.getByTestId("partners-inbox")).toHaveFocus();
+  expect(screen.getByTestId("fixture-action")).not.toHaveAttribute(
+    "data-invitation-id",
+  );
   expect(screen.queryByTestId("invitation-row-open")).not.toBeInTheDocument();
 });
 
@@ -352,3 +396,109 @@ it("discards private invitation selection after changing the Organization or rou
     "data-invitation-id",
   );
 });
+
+it("returns focus to the inbox when a manual close cannot focus the opener", async () => {
+  renderWorkspace();
+  const opener = await screen.findByTestId("invitation-row-open");
+  fireEvent.click(opener);
+  opener.setAttribute("disabled", "");
+  fireEvent.click(screen.getByTestId("shell-panel-close"));
+  expect(screen.getByTestId("partners-inbox")).toHaveFocus();
+});
+
+it("resets the generic panel draft and returns focus to its trigger", () => {
+  renderWorkspace();
+  const trigger = screen.getByTestId("shell-panel-open");
+  fireEvent.click(trigger);
+  fireEvent.change(screen.getByTestId("fixture-draft"), {
+    target: { value: "draft@example.invalid" },
+  });
+  fireEvent.click(screen.getByTestId("shell-panel-close"));
+  expect(trigger).toHaveFocus();
+  fireEvent.click(trigger);
+  expect(screen.getByTestId("fixture-draft")).toHaveValue("");
+});
+
+it.each(["second", "open"])(
+  "does not dismiss or move focus when a closure completes during selection of %s",
+  async (invitationId) => {
+    renderWorkspace();
+    const opener = await screen.findByTestId("invitation-row-open");
+    fireEvent.click(opener);
+    const complete = startClosingInvitation();
+    const panel = screen
+      .getByTestId("shell-panel-close")
+      .closest("[data-shell-panel]");
+    const workspace = opener.closest('[data-shell="workspace"]');
+    const nextOpener = screen.getByTestId(`invitation-row-${invitationId}`);
+
+    act(() => {
+      nextOpener.click();
+      complete();
+    });
+
+    expect(panel).toHaveFocus();
+    expect(workspace).toHaveAttribute("data-panel", "open");
+    expect(nextOpener).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("fixture-action")).toHaveAttribute(
+      "data-invitation-id",
+      invitationId,
+    );
+    fireEvent.click(screen.getByTestId("shell-panel-close"));
+    expect(nextOpener).toHaveFocus();
+  },
+);
+
+it("ignores a completion after manual close", async () => {
+  renderWorkspace();
+  const opener = await screen.findByTestId("invitation-row-open");
+  fireEvent.click(opener);
+  const complete = startClosingInvitation();
+  const close = screen.getByTestId("shell-panel-close");
+  act(() => {
+    close.click();
+    complete();
+  });
+  expect(opener).toHaveFocus();
+  expect(screen.getByTestId("fixture-action")).not.toHaveAttribute(
+    "data-invitation-id",
+  );
+});
+
+it.each(["route", "Organization", "access"])(
+  "fences completions as the provider unmounts on a change of %s",
+  async (boundary) => {
+    let completeDuringExit: (() => void) | undefined;
+    const { navigate } = renderWorkspace({
+      onScopeExit: () => completeDuringExit?.(),
+    });
+    const opener = await screen.findByTestId("invitation-row-open");
+    fireEvent.click(opener);
+    const complete = startClosingInvitation();
+    const workspace = opener.closest('[data-shell="workspace"]');
+    const panel = screen
+      .getByTestId("shell-panel-close")
+      .closest("[data-shell-panel]");
+    completeDuringExit = () => {
+      completeDuringExit = undefined;
+      expect(opener).toBeInTheDocument();
+      expect(panel).toHaveFocus();
+      complete();
+      expect(workspace).toHaveAttribute("data-panel", "open");
+      expect(panel).toHaveFocus();
+    };
+
+    if (boundary === "route") fixtures.route.destination = "dashboard";
+    navigate(
+      undefined,
+      boundary === "Organization" ? "another-host" : "host",
+      boundary !== "access",
+    );
+    expect(completeDuringExit).toBeUndefined();
+    fixtures.route.destination = "partners";
+    navigate();
+    expect(screen.getByTestId("fixture-action")).not.toHaveAttribute(
+      "data-invitation-id",
+    );
+  },
+);

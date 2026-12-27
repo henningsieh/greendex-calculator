@@ -5,6 +5,7 @@ import {
   settledClaimStatuses,
 } from "../apps/cost-tracker/src/features/claims/claim-lifecycle";
 import { paymentTransitions } from "../apps/cost-tracker/src/features/claims/payment-interaction";
+import { partnersInvitationTransitions } from "../apps/cost-tracker/src/features/partnerships/components/spa/partners-invitation-interaction";
 import { groupOrganizerInvitationTransitions } from "../apps/cost-tracker/src/features/partnerships/group-organizer-invitation-lifecycle";
 import { projectTransitions } from "../apps/cost-tracker/src/features/projects/project-lifecycle";
 import { PROJECT_STATUSES } from "../apps/cost-tracker/src/features/projects/types";
@@ -21,6 +22,7 @@ const guards = {
   liveInvitation: "unexpired and Project active",
   verifiedInvitationEmail:
     "unexpired, active Project and verified recipient email",
+  currentInvitationSelection: "completion belongs to the current selection",
   settingsAvailable:
     "save not pending, language ready, discard confirmed if dirty",
 };
@@ -86,6 +88,10 @@ const documents = {
         }),
       ),
     ],
+  ),
+  "partners-invitation-interaction.generated.md": diagram(
+    "Partners invitation panel interaction",
+    partnersInvitationTransitions,
   ),
   "settings-interaction.generated.md": diagram(
     "Settings interaction",

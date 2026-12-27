@@ -3,6 +3,7 @@
 import {
   createContext,
   useContext,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -13,15 +14,13 @@ import {
   openWorkPanel,
 } from "@/features/shell/components/panel-controls";
 
-type InvitationSelection = {
-  organizationId: string;
-  invitationId: string;
-  opener: HTMLElement;
-  work: HTMLElement | null;
-};
+import {
+  evaluatePartnersInvitationInteraction,
+  type PartnersInvitationInteraction,
+} from "./partners-invitation-interaction";
 
 type PartnersPanelContext = {
-  selection: InvitationSelection | null;
+  selection: Extract<PartnersInvitationInteraction, { phase: "selected" }> | null;
   revision: number;
   open: (
     organizationId: string,
@@ -29,63 +28,105 @@ type PartnersPanelContext = {
     opener: HTMLElement,
   ) => void;
   close: (trigger: HTMLElement) => void;
-  dismiss: (selection: InvitationSelection) => void;
+  dismiss: (selectionId: symbol) => void;
 };
 
 const Context = createContext<PartnersPanelContext | null>(null);
 
 export function PartnersPanelProvider({ children }: { children: ReactNode }) {
-  const [selection, setSelection] = useState<InvitationSelection | null>(null);
-  const [revision, setRevision] = useState(0);
-  const current = useRef<InvitationSelection | null>(null);
+  const [interaction, setInteraction] = useState<PartnersInvitationInteraction>({
+    phase: "idle",
+    revision: 0,
+  });
+  // Completions must see the latest transition even before React commits it.
+  const current = useRef(interaction);
+  const focusTargets = useRef<{ opener: HTMLElement; work: HTMLElement | null }>(
+    null,
+  );
+
+  useLayoutEffect(() => {
+    return () => {
+      const result = evaluatePartnersInvitationInteraction(current.current, {
+        type: "leaveScope",
+      });
+      if (result.kind === "transition") current.current = result.state;
+      focusTargets.current = null;
+    };
+  }, []);
+
+  function apply(
+    event: Parameters<typeof evaluatePartnersInvitationInteraction>[1],
+  ) {
+    const result = evaluatePartnersInvitationInteraction(current.current, event);
+    if (result.kind === "refused") return false;
+    current.current = result.state;
+    setInteraction(result.state);
+    return true;
+  }
 
   function open(
     organizationId: string,
     invitationId: string,
     opener: HTMLElement,
   ) {
-    const next = {
-      organizationId,
-      invitationId,
+    if (
+      !apply({
+        type: "selectInvitation",
+        organizationId,
+        invitationId,
+        selectionId: Symbol(),
+      })
+    )
+      return;
+    focusTargets.current = {
       opener,
       work: opener.closest<HTMLElement>('[data-shell-region="work"]'),
     };
-
-    current.current = next;
-    setSelection(next);
     openWorkPanel(opener);
   }
 
-  function close(trigger: HTMLElement, removed = false) {
-    const previous = current.current;
-    current.current = null;
-    setSelection(null);
-    setRevision((value) => value + 1);
+  function finishClose(trigger: HTMLElement | null, restoreOpener: boolean) {
+    const targets = focusTargets.current;
+    focusTargets.current = null;
+    if (!trigger?.isConnected) return;
     const root = closeWorkPanel(trigger);
-    if (previous) {
-      const target =
-        !removed && previous.opener.isConnected
-          ? previous.opener
-          : previous.work?.querySelector<HTMLElement>(
-              '[data-testid="partners-inbox"]',
-            );
-      target?.focus({ preventScroll: true });
-    } else
+    if (!targets) {
       root
         ?.querySelector<HTMLElement>(
           ":scope > [data-work] > [data-panel-trigger]",
         )
         ?.focus({ preventScroll: true });
+      return;
+    }
+    if (restoreOpener && targets.opener.isConnected) {
+      targets.opener.focus({ preventScroll: true });
+      if (targets.opener.ownerDocument.activeElement === targets.opener) return;
+    }
+    targets.work
+      ?.querySelector<HTMLElement>('[data-testid="partners-inbox"]')
+      ?.focus({ preventScroll: true });
   }
 
-  function dismiss(selection: InvitationSelection) {
-    if (current.current === selection && selection.work?.isConnected) {
-      close(selection.work, true);
+  function close(trigger: HTMLElement) {
+    if (apply({ type: "closePanel" })) finishClose(trigger, true);
+  }
+
+  function dismiss(selectionId: symbol) {
+    if (apply({ type: "invitationClosed", selectionId })) {
+      finishClose(focusTargets.current?.work ?? null, false);
     }
   }
 
   return (
-    <Context value={{ selection, revision, open, close, dismiss }}>
+    <Context
+      value={{
+        selection: interaction.phase === "selected" ? interaction : null,
+        revision: interaction.revision,
+        open,
+        close,
+        dismiss,
+      }}
+    >
       {children}
     </Context>
   );
