@@ -153,7 +153,6 @@ function workspacePanelLabel(
 }
 
 function keepsBareWorkspaceSlots(workspace: WorkspaceDestination | null) {
-  // Next must visit these slots to validate the navigation, even when denied.
   return workspace === null || workspace === "claims" || workspace === "partners";
 }
 
