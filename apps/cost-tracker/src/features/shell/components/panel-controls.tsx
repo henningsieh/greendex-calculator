@@ -74,6 +74,25 @@ export function openWorkPanel(element: Element) {
     ?.focus({ preventScroll: true });
 }
 
+export function closeWorkPanel(element: Element) {
+  const root = shellRoot(element);
+  if (!root) return;
+  applyState(root, { ...readState(root), open: false, expanded: false });
+  const expand = root.querySelector<HTMLElement>(
+    ":scope > [data-shell-panel] [data-panel-expand]",
+  );
+  expand?.setAttribute("aria-expanded", "false");
+  if (expand?.dataset.expandLabel) {
+    expand.setAttribute("aria-label", expand.dataset.expandLabel);
+  }
+  const url = new URL(window.location.href);
+  if (url.searchParams.get("panel") === "people") {
+    url.searchParams.delete("panel");
+    window.history.replaceState(null, "", url);
+  }
+  return root;
+}
+
 export type PanelLabelKeys = {
   close: string;
   expand: string;
@@ -160,18 +179,8 @@ export function PanelControls({
 
   function close(control: HTMLElement) {
     if (onClose) return onClose(control);
-    const root = shellRoot(control);
+    const root = closeWorkPanel(control);
     if (!root) return;
-    applyState(root, { ...readState(root), open: false, expanded: false });
-    const expand = root.querySelector<HTMLElement>(
-      ":scope > [data-shell-panel] [data-panel-expand]",
-    );
-    if (expand) syncExpand(expand, false);
-    const url = new URL(window.location.href);
-    if (url.searchParams.get("panel") === "people") {
-      url.searchParams.delete("panel");
-      window.history.replaceState(null, "", url);
-    }
     if (onClosed) onClosed();
     else
       root
