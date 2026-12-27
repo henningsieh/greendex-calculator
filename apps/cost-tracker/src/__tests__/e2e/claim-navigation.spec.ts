@@ -414,7 +414,7 @@ test.describe.serial("N5 Claim navigation and idempotence", () => {
   }) => {
     const h = await pageFor(browser, "H", baseURL!);
     await h.goto(reviewURL);
-    const review = h.getByTestId("claim-review");
+    const review = h.getByTestId("claim-review").filter({ visible: true });
     await expect(
       review.locator('[data-review-status="submitted"]'),
     ).toBeVisible();
@@ -489,7 +489,7 @@ test.describe.serial("N5 Claim navigation and idempotence", () => {
     ).toBeVisible();
     await queued.tap();
     await expect(h).toHaveURL(new RegExp(`${reviewURL}$`));
-    const review = h.getByTestId("claim-review");
+    const review = h.getByTestId("claim-review").filter({ visible: true });
     await expect(
       review.locator('[data-review-status="submitted"]'),
     ).toBeVisible();
