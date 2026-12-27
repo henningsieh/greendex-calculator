@@ -1256,7 +1256,9 @@ test.describe("an Organization that hosts nothing", () => {
   });
 });
 
-test("workspace placeholder panes restore independently", async ({ page }) => {
+test("workspace panes restore their own sizes and visibility", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto("/en-GB/app/projects");
   await page.getByTestId("shell-panel-open").click();
@@ -1283,14 +1285,18 @@ test("workspace placeholder panes restore independently", async ({ page }) => {
   expect(claimWidth).toBeGreaterThan(projectWidth);
   await page.getByTestId("destination-partners").click();
   await expect(page.getByTestId("shell-panel-open")).toBeVisible();
-  await expect(context.getByRole("heading")).toBeVisible();
+  await expect(page.getByTestId("partners-search")).toBeVisible();
   await page.getByTestId("shell-panel-open").click();
-  await expect(page.getByTestId("workspace-placeholder-partners")).toBeVisible();
+  await expect(page.getByTestId("partners-invite-toggle")).toBeVisible();
   expect(await panel.getAttribute("aria-label")).not.toBe(claimLabel);
   expect(
     await page.getByTestId("shell-panel-close").getAttribute("aria-label"),
   ).not.toBe(claimClose);
-  await page.getByTestId("shell-panel-close").click();
+  await edge.press("ArrowLeft");
+  await edge.press("ArrowLeft");
+  await edge.press("ArrowLeft");
+  await expect(panel).toHaveCSS("width", "480px");
+  await page.getByTestId("shell-panel-expand").click();
   await page.getByTestId("destination-claims").click();
   await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();
   await expect
@@ -1303,8 +1309,6 @@ test("workspace placeholder panes restore independently", async ({ page }) => {
   await expect
     .poll(async () => (await panel.boundingBox())!.width)
     .toBe(claimWidth);
-  await page.getByTestId("destination-partners").click();
-  await expect(page.getByTestId("shell-panel-open")).toBeVisible();
   await page.getByTestId("destination-projects").click();
   await expect(page.getByTestId("shell-panel-expand")).toHaveAttribute(
     "aria-expanded",
@@ -1314,6 +1318,16 @@ test("workspace placeholder panes restore independently", async ({ page }) => {
   await expect
     .poll(async () => (await panel.boundingBox())!.width)
     .toBe(projectWidth);
+  await page.getByTestId("destination-partners").click();
+  await expect(page.getByTestId("partners-invite-toggle")).toBeVisible();
+  const expandPartners = page.getByTestId("shell-panel-expand");
+  await expect(expandPartners).toHaveAttribute("aria-expanded", "true");
+  await expandPartners.click();
+  await expect(panel).toHaveCSS("width", "480px");
+  await page.getByTestId("shell-panel-close").click();
+  await page.reload();
+  await expect(page.getByTestId("shell-panel-open")).toBeVisible();
+  await expect(panel).toBeHidden();
   await page.goto("/de/app/claims");
   await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();
   await expect(
@@ -1442,7 +1456,7 @@ for (const destination of ["projects", "claims", "partners", "settings"]) {
   });
 }
 
-test("placeholder panels use their own width and visibility before hydration", async ({
+test("workspace panels use their own width and visibility before hydration", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1600, height: 900 });

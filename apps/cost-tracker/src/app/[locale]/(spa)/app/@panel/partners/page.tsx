@@ -1,5 +1,5 @@
-import { WorkspacePlaceholderPanel } from "@/features/shell/components/spa/workspace-placeholder";
+import { PartnersSlot } from "@/features/partnerships/components/spa/partners-slot";
 
-export default function Page() {
-  return <WorkspacePlaceholderPanel destination="partners" />;
+export default function PartnersPage() {
+  return <PartnersSlot slot="panel" />;
 }
