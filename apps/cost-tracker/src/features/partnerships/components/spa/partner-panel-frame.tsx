@@ -24,7 +24,7 @@ export function PartnerPanelFrame({ activeOrganizationId, partnerId }: Scope) {
       partnerId={partnerId}
       invitationId={selection?.invitationId ?? null}
       onDismiss={() => {
-        if (selection) panel?.dismiss(selection);
+        if (selection) panel?.dismiss(selection.selectionId);
       }}
     />
   );
