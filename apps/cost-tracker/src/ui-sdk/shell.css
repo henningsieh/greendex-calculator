@@ -77,6 +77,13 @@
   }
 }
 
+@media (width < 80rem) {
+  [data-workspace-destination="partners"][data-panel-expanded="true"]
+    > [data-shell-region="context"] {
+    display: none;
+  }
+}
+
 [data-panel-expanded="true"]
   > [data-shell-panel]
   :is([data-panel-edge], [data-panel-icon="expand"]) {
@@ -103,6 +110,12 @@
 }
 
 @media (max-width: 47.99rem) {
+  [data-workspace-destination="partners"][data-panel="open"]
+    > [data-shell-region="context"] {
+    visibility: hidden;
+    interactivity: inert;
+  }
+
   [data-shell-panel] :is([data-panel-edge], [data-panel-expand]) {
     display: none;
   }

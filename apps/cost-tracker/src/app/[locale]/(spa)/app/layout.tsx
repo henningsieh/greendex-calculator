@@ -61,7 +61,7 @@ async function ShellBoundary({
   context: React.ReactNode;
   panel: React.ReactNode;
 }>) {
-  const { user } = await requireSession();
+  const { user, session } = await requireSession();
   const queryClient = getQueryClient();
   const t = await getTranslations("shell");
   const [availability, projects, claims, partners, organization] =
@@ -83,6 +83,7 @@ async function ShellBoundary({
 
         <HydrateClient client={queryClient}>
           <ShellWorkArea
+            activeOrganizationId={session.activeOrganizationId}
             availability={availability}
             context={context}
             panel={panel}
