@@ -41,6 +41,7 @@ export function Disclosure({
   title,
   meta,
   initial = false,
+  disabled,
   testId,
   resetOnClose = false,
   onOpenChange,
@@ -49,6 +50,7 @@ export function Disclosure({
   title: ReactNode;
   meta?: ReactNode;
   initial?: boolean;
+  disabled?: boolean;
   testId?: string;
   resetOnClose?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -56,6 +58,7 @@ export function Disclosure({
   const [open, setOpen] = useState(initial);
   return (
     <Collapsible
+      disabled={disabled}
       defaultOpen={initial}
       onOpenChange={(next) => {
         if (resetOnClose) setOpen(next);

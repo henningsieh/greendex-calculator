@@ -99,6 +99,7 @@ function InboxActions({ hostingId }: { hostingId: string }) {
       <Disclosure
         title={t("setup.invite")}
         testId="partners-invite-toggle"
+        disabled={invitation.isPending}
         resetOnClose
         onOpenChange={(open) => {
           if (!open) invitation.reset();

@@ -201,7 +201,7 @@ it("shows only the fresh link without putting the secret in a query or mutation"
   expect(screen.queryByTestId("fresh-invitation")).not.toBeInTheDocument();
 });
 
-it("cannot resubmit a pending invitation after reopening and never shows the old response", async () => {
+it("keeps the invitation open during submission so the creator can copy the link", async () => {
   const pending = Promise.withResolvers<{
     id: string;
     secret: string;
@@ -214,15 +214,17 @@ it("cannot resubmit a pending invitation after reopening and never shows the old
     "aria-busy",
     "true",
   );
-  await user.click(screen.getByTestId("partners-invite-toggle"));
-  await user.click(screen.getByTestId("partners-invite-toggle"));
-  expect(await screen.findByTestId("invite-submit")).toHaveAttribute(
-    "aria-busy",
-    "true",
-  );
+  const toggle = screen.getByTestId("partners-invite-toggle");
+  await user.click(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await user.keyboard("{Enter}");
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByTestId("invite-submit")).toBeDisabled();
   await act(async () =>
-    pending.resolve({ id: "stale-link", secret: "stale-fixture", expiresAt }),
+    pending.resolve({ id: "new-link", secret: "fresh-fixture", expiresAt }),
   );
+  expect(await screen.findByTestId("fresh-invitation")).toBeVisible();
+  await user.click(toggle);
   expect(screen.queryByTestId("fresh-invitation")).not.toBeInTheDocument();
 });
 
