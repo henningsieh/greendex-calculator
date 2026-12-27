@@ -41,9 +41,9 @@ vi.mock("@/lib/i18n/routing", () => ({
     children?: React.ReactNode;
     [key: string]: unknown;
   }) => (
-    <a href={href} {...props}>
+    <span data-link-href={href} {...props}>
       {children}
-    </a>
+    </span>
   ),
   usePathname: () => "/app",
   useRouter: () => ({
