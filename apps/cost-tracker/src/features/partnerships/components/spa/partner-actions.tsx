@@ -92,20 +92,20 @@ export function PartnerActions({
 
 function InboxActions({ hostingId }: { hostingId: string }) {
   const t = useTranslations("partnerships");
-  const invitation = useCreatePartnerInvitation();
+  const createInvitationLink = useCreatePartnerInvitation();
   const assignment = usePartnershipAction();
   return (
     <>
       <Disclosure
         title={t("setup.invite")}
         testId="partners-invite-toggle"
-        disabled={invitation.isPending}
+        disabled={createInvitationLink.isPending}
         resetOnClose
         onOpenChange={(open) => {
-          if (!open) invitation.reset();
+          if (!open) createInvitationLink.reset();
         }}
       >
-        <InvitePartner invitation={invitation} />
+        <InvitePartner invitation={createInvitationLink} />
       </Disclosure>
       <Disclosure
         title={t("manager.assignExisting")}
