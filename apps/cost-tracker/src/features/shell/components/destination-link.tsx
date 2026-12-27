@@ -30,7 +30,6 @@ export function SidebarLink({
     <Tooltip type="label" delay={300} closeDelay={80}>
       <TooltipTrigger
         render={<Link href={href} />}
-        aria-label={label}
         aria-current={current ? "page" : undefined}
         data-active={current ? "true" : undefined}
         data-testid={testId}
