@@ -18,6 +18,7 @@ export function useThemePreference() {
   const hydrated = useHydrated();
   const { theme, setTheme, systemTheme } = useTheme();
   return {
+    hydrated,
     theme: hydrated ? selectedTheme(theme) : null,
     systemTheme,
     setTheme: (choice: string) => {
