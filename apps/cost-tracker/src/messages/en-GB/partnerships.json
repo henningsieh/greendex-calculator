@@ -1,5 +1,17 @@
 {
   "partnerships": {
+    "actionsWorkspace": {
+      "chooseProject": "Choose a Project",
+      "noEligibleProjects": "No eligible Projects.",
+      "assignTitle": "Assign to another Project",
+      "assignOrganization": "Assign {organization}",
+      "assigned": "Partner assigned",
+      "removeHeading": "Remove from a Project",
+      "removeTitle": "Remove Partner?",
+      "removed": "Partner removed from the Project",
+      "invitationDetails": "Invitation details",
+      "invitationUnavailable": "This invitation is no longer available."
+    },
     "loading": {
       "partnerOrganizations": "Loading Partners",
       "projectPartnerships": "Loading Project Partnerships"
@@ -127,6 +139,23 @@
       "eyebrow": "Partnership",
       "title": "Partnership details",
       "description": "An overview of this Project Partnership. More sections follow."
+    },
+    "workspace": {
+      "search": "Search by Partner or Project",
+      "clearSearch": "Clear search",
+      "resultCount": "{count, plural, one {# Partner found} other {# Partners found}}",
+      "projectCount": "{count, plural, one {# Project} other {# Projects}}",
+      "networkEmpty": "No Partners yet. Invite or assign a Partner to get started.",
+      "noResults": "No Partners match your search.",
+      "inbox": "Partner invitations",
+      "noInvitations": "No invitations yet.",
+      "noInvitationsForStatus": "No invitations with this status.",
+      "unavailable": "This Partner is no longer available.",
+      "country": "Country",
+      "projects": "Projects",
+      "earliestAssignment": "Earliest current assignment",
+      "sharedProjects": "Shared Projects",
+      "assigned": "Assigned"
     }
   }
 }

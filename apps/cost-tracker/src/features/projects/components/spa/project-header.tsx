@@ -1,10 +1,10 @@
 "use client";
 import { useTranslations } from "@greendex/i18n/client";
 import { spanInDays } from "@greendex/i18n/datetime";
-import { ArrowLeftIcon, ArrowRightIcon, PanelRightOpenIcon } from "lucide-react";
+import { ArrowRightIcon, PanelRightOpenIcon } from "lucide-react";
 
 import type { Project } from "@/features/participations/components/spa/workspace-data";
-import { Link } from "@/lib/i18n/routing";
+import { WorkspaceBackLink } from "@/features/shell/components/spa/workspace-back-link";
 import { CountryValue } from "@/ui-sdk/country-value";
 import { DateValue, Count } from "@/ui-sdk/data-value";
 import { ListButton } from "@/ui-sdk/list-controls";
@@ -18,13 +18,9 @@ export function ProjectHeader({ project }: { project: Project }) {
   return (
     <header className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 pe-7">
-        <Link
-          href="/app/projects"
-          className="inline-flex min-h-9 items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-primary"
-        >
-          <ArrowLeftIcon aria-hidden className="size-4" />
+        <WorkspaceBackLink href="/app/projects">
           {t("page.title")}
-        </Link>
+        </WorkspaceBackLink>
         <ProjectStatusPill status={project.status} />
       </div>
       <div className="relative flex items-center justify-between gap-3">

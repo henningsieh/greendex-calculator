@@ -1,5 +1,10 @@
 "use client";
-import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
+import {
+  useQuery,
+  useQueryClient,
+  useMutation,
+  type QueryClient,
+} from "@tanstack/react-query";
 
 import { ProjectStatusSchema } from "@/features/projects/types";
 import {
@@ -69,18 +74,21 @@ export function useWorkspaceAction(pendingLabel?: string) {
         queryKey: orpcQuery.duplicateReviews.list.key(),
       });
     },
-    onSuccess: async () => {
-      for (const queryKey of [
-        orpcQuery.projects.get.key(),
-        orpcQuery.participations.key(),
-        orpcQuery.duplicateReviews.list.key(),
-        orpcQuery.projectPartnerships.key(),
-        orpcQuery.projects.listPartner.key(),
-        orpcQuery.projects.listHosted.key(),
-        orpcQuery.projects.scopes.key(),
-      ]) {
-        await client.invalidateQueries({ queryKey });
-      }
-    },
+    onSuccess: () => invalidateWorkspaceData(client),
   });
+}
+
+export async function invalidateWorkspaceData(client: QueryClient) {
+  const keys = [
+    orpcQuery.projects.get.key(),
+    orpcQuery.participations.key(),
+    orpcQuery.duplicateReviews.list.key(),
+    orpcQuery.projectPartnerships.key(),
+    orpcQuery.projects.listPartner.key(),
+    orpcQuery.projects.listHosted.key(),
+    orpcQuery.projects.scopes.key(),
+  ];
+  await Promise.all(
+    keys.map((queryKey) => client.invalidateQueries({ queryKey })),
+  );
 }

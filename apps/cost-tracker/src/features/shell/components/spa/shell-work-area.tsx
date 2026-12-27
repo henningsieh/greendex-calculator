@@ -16,6 +16,10 @@ import {
 } from "@/features/organizations/components/spa/organization-panel-context";
 import { useProject } from "@/features/participations/components/spa/workspace-data";
 import {
+  PartnersPanelProvider,
+  usePartnersPanel,
+} from "@/features/partnerships/components/spa/partners-panel-context";
+import {
   PanelControls,
   PanelOpenTrigger,
   type PanelLabelKeys,
@@ -42,6 +46,7 @@ type WorkAreaProps = {
   context: ReactNode;
   panel: ReactNode;
   workspaceTitle: string;
+  activeOrganizationId?: string | null;
   panelStates: Record<WorkspaceDestination, ShellPanelState>;
   availability: {
     projects: boolean;
@@ -72,11 +77,17 @@ export function ShellWorkArea(props: WorkAreaProps) {
       />
     </WorkspacePlaceholderAvailability>
   );
-  return destination === "organization" ? (
-    <OrganizationPanelProvider>{contents}</OrganizationPanelProvider>
-  ) : (
-    contents
-  );
+  if (destination === "organization") {
+    return <OrganizationPanelProvider>{contents}</OrganizationPanelProvider>;
+  }
+  if (destination === "partners" && props.availability.partners) {
+    const scope = JSON.stringify([
+      props.activeOrganizationId,
+      params.organizationId,
+    ]);
+    return <PartnersPanelProvider key={scope}>{contents}</PartnersPanelProvider>;
+  }
+  return contents;
 }
 
 function ProjectName({
@@ -142,8 +153,6 @@ function workspacePanelLabel(
 }
 
 function keepsBareWorkspaceSlots(workspace: WorkspaceDestination | null) {
-  // The placeholders render nothing when unavailable, but Next must still
-  // visit their route segments to validate the navigation.
   return workspace === null || workspace === "claims" || workspace === "partners";
 }
 
@@ -159,6 +168,7 @@ function WorkArea({
   const destination = useSelectedLayoutSegment();
   const t = useTranslations("shell");
   const organizationPanel = useOrganizationPanel();
+  const partnersPanel = usePartnersPanel();
   const isOrganization = destination === "organization";
   const hasOrganizationAction = Boolean(organizationPanel?.selection);
   const settings = destination === "settings";
@@ -188,6 +198,7 @@ function WorkArea({
       key={workspace}
       state={effectiveInitial}
       context={label}
+      onClose={partnersPanel?.close}
       onClosed={isOrganization ? organizationPanel?.close : undefined}
     />
   );
@@ -208,7 +219,7 @@ function WorkArea({
         hasWorkspacePanel && effectiveInitial.expanded ? "true" : "false"
       }
       style={{ "--panel-width": `${initial.width}px` } as React.CSSProperties}
-      className="relative flex min-w-0 flex-1 overflow-clip"
+      className={`relative flex min-w-0 flex-1 overflow-clip ${workspace === "partners" ? "max-md:flex-col" : ""}`}
     >
       {hasWorkspacePanel || keepBareSlots ? context : null}
       <main

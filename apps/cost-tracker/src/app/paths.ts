@@ -23,6 +23,10 @@ export function spaProjectPath(projectId: string): AppHref {
   return `/app/projects/${encodeURIComponent(projectId)}`;
 }
 
+export function spaPartnerPath(organizationId: string): AppHref {
+  return `/app/partners/${encodeURIComponent(organizationId)}`;
+}
+
 export function spaProjectPeoplePath(projectId: string): AppHref {
   return `${spaProjectPath(projectId)}?panel=people` as AppHref;
 }

@@ -1,5 +1,5 @@
-import { WorkspacePlaceholderContext } from "@/features/shell/components/spa/workspace-placeholder";
+import { PartnersSlot } from "@/features/partnerships/components/spa/partners-slot";
 
-export default function Page() {
-  return <WorkspacePlaceholderContext destination="partners" />;
+export default function PartnersPage() {
+  return <PartnersSlot slot="context" />;
 }

@@ -43,7 +43,11 @@ Persisted form schemas start from the owning Drizzle table with `drizzle-zod`, t
 
 `/projects/[id]` accepts only Project identity. `features/projects/procedures/core.ts` derives Hosted, Partner, or inaccessible access from the active Organization, and the detail procedure projects relationship-specific safe data. URL scope is never authorization input.
 
-`/partners` owns Hosting-side Project Partnership management. Procedures validate Better Auth actions, prove Hosting ownership, and preserve represented-Organization invariants. Existing Organization discovery remains deliberately limited to exact known IDs until a directory disclosure policy is approved.
+The Partners SPA at `/app/partners` manages Partners and setup invitations across the active Organization's Hosted Projects. The sidebar, destination, and parallel routes use one server gate for current Organization Owners and Admins. Project Coordinators keep their assigned Project access and can still create setup links on their assigned Hosted Projects.
+
+The assignment picker uses `organizations.listOptions` to return the names and IDs of all Organizations to Users with Project Partnership creation authority. The picker requires neither a known ID nor an existing assignment. It does not grant authority over any Project. Assignment and removal procedures still check authority, Hosting ownership, archive state, and Project Partnership invariants.
+
+Only visible assignments on Hosted Projects produce Partners in the SPA. The scoped list includes the Partner's country and the Project's Cost Tracker status. Picker options and invitation recipients do not add records to the network. The picker behavior differs from the exact-ID premise in [#335](https://github.com/henningsieh/greendex-calculator/issues/335). Organization visibility in production terms remains future work.
 
 The pre-release `/dashboard` route is intentionally absent. Authentication, brand, and Organization-recovery destinations use `/projects`.
 

@@ -39,6 +39,7 @@ type CostTrackerPermissions = {
 export async function hasCostTrackerPermissions(
   headers: Headers,
   permissions: CostTrackerPermissions,
+  organizationId?: string,
 ) {
   // Same request-time constraint as `authorized`: `hasPermission` validates the
   // session (and the clock) before answering, and callers include
@@ -47,7 +48,7 @@ export async function hasCostTrackerPermissions(
   try {
     const result = await auth.api.hasPermission({
       headers,
-      body: { permissions },
+      body: organizationId ? { organizationId, permissions } : { permissions },
     });
 
     return result.success;

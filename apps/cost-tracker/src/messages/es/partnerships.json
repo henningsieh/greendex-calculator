@@ -1,5 +1,17 @@
 {
   "partnerships": {
+    "actionsWorkspace": {
+      "chooseProject": "Elige un proyecto",
+      "noEligibleProjects": "No hay proyectos disponibles.",
+      "assignTitle": "Asignar a otro proyecto",
+      "assignOrganization": "Asignar a {organization}",
+      "assigned": "Entidad socia asignada",
+      "removeHeading": "Quitar de un proyecto",
+      "removeTitle": "¿Quitar a la entidad socia?",
+      "removed": "Se ha quitado a la entidad socia del proyecto",
+      "invitationDetails": "Detalles de la invitación",
+      "invitationUnavailable": "Esta invitación ya no está disponible."
+    },
     "loading": {
       "partnerOrganizations": "Cargando socios",
       "projectPartnerships": "Cargando colaboraciones de proyecto"
@@ -127,6 +139,23 @@
       "eyebrow": "Colaboración",
       "title": "Detalles de la colaboración",
       "description": "Resumen de esta colaboración de proyecto. Hay más secciones a continuación."
+    },
+    "workspace": {
+      "search": "Buscar por socio o proyecto",
+      "clearSearch": "Borrar búsqueda",
+      "resultCount": "{count, plural, one {# socio encontrado} other {# socios encontrados}}",
+      "projectCount": "{count, plural, one {# proyecto} other {# proyectos}}",
+      "networkEmpty": "Aún no hay socios. Invita a un socio o asígnalo a un proyecto.",
+      "noResults": "Ningún socio coincide con tu búsqueda.",
+      "inbox": "Invitaciones a socios",
+      "noInvitations": "Aún no hay invitaciones.",
+      "noInvitationsForStatus": "No hay invitaciones con este estado.",
+      "unavailable": "Este socio ya no está disponible.",
+      "country": "País",
+      "projects": "Proyectos",
+      "earliestAssignment": "Primera asignación vigente",
+      "sharedProjects": "Proyectos compartidos",
+      "assigned": "Asignado el"
     }
   }
 }

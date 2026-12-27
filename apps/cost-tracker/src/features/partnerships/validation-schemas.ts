@@ -9,7 +9,11 @@ import {
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 
-import { OrganizationIdSchema } from "@/features/organizations/validation-schemas";
+import {
+  OrganizationIdSchema,
+  OrganizationSettingsSchema,
+} from "@/features/organizations/validation-schemas";
+import { ProjectStatusSchema } from "@/features/projects/types";
 import { ProjectIdSchema } from "@/features/projects/validation-schemas";
 import { UserIdSchema } from "@/features/user-settings/validation-schemas";
 
@@ -44,6 +48,8 @@ export const ProjectPartnershipSchema = z.object({
 
 export const ListedProjectPartnershipSchema = ProjectPartnershipSchema.extend({
   costTrackerArchived: z.boolean(),
+  organizationCountry: OrganizationSettingsSchema.shape.country,
+  projectStatus: ProjectStatusSchema,
 });
 
 export const AssignProjectPartnershipInputSchema =

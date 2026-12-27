@@ -139,6 +139,9 @@ describe("Project Partnership procedures", () => {
       projectName: "Managed Project",
       organizationId: assignedOrganizationId,
       organizationName: "Assigned Organization",
+      organizationCountry: "DE",
+      projectStatus: "open",
+      assignedAt: expect.any(Date),
     });
     expect(quotaMocks.enforceListingLimit).toHaveBeenCalledWith(
       { userId: userId, organizationId: hostId },
@@ -147,7 +150,15 @@ describe("Project Partnership procedures", () => {
     expect(await quotaRows()).toEqual(quotaBefore);
   });
 
-  it("assigns an existing Organization once to a hosted Project", async () => {
+  it("offers and assigns an Organization not yet in the network", async () => {
+    expect(await client.organizations.listOptions()).toContainEqual({
+      id: candidateOrganizationId,
+      name: "Candidate Organization",
+    });
+    expect(
+      (await client.projectPartnerships.list()).map((row) => row.organizationId),
+    ).not.toContain(candidateOrganizationId);
+
     const partnership = await client.projectPartnerships.assign({
       projectId,
       organizationId: candidateOrganizationId,
@@ -164,13 +175,24 @@ describe("Project Partnership procedures", () => {
         projectId,
         organizationId: candidateOrganizationId,
       }),
-    ).rejects.toMatchObject({ code: "CONFLICT" });
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      data: { reason: "PARTNERSHIP_ALREADY_ASSIGNED" },
+    });
+    expect(
+      (await client.projectPartnerships.list())
+        .filter((row) => row.organizationId === candidateOrganizationId)
+        .map((row) => row.id),
+    ).toEqual([partnership.id]);
   });
 
   it("rejects self-Partnership and foreign hosted Projects", async () => {
     await expect(
       client.projectPartnerships.assign({ projectId, organizationId: hostId }),
-    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      data: { reason: "SELF_PARTNERSHIP" },
+    });
     await expect(
       client.projectPartnerships.assign({
         projectId: foreignProjectId,
@@ -186,12 +208,39 @@ describe("Project Partnership procedures", () => {
     await expect(
       client.projectPartnerships.remove({ id: removablePartnershipId }),
     ).resolves.toEqual({ id: removablePartnershipId, removed: true });
+    expect(
+      (await client.projectPartnerships.list()).map((row) => row.id),
+    ).toEqual([assignedPartnershipId]);
+    expect(await client.organizations.listOptions()).toContainEqual({
+      id: SEED_IDS.organization.partnershipsOrg3,
+      name: "Removable Organization",
+    });
   });
 
   it("translates the represented-Organization removal block safely", async () => {
     await expect(
       client.projectPartnerships.remove({ id: assignedPartnershipId }),
-    ).rejects.toMatchObject({ code: "CONFLICT" });
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      data: { reason: "PARTNERSHIP_REFERENCED" },
+    });
+    expect(
+      (await client.projectPartnerships.list()).map((row) => row.id),
+    ).toContain(assignedPartnershipId);
+  });
+
+  it("refuses removal by a different Hosting Organization", async () => {
+    useActiveOrganization(foreignHostId);
+    await expect(
+      client.projectPartnerships.remove({ id: removablePartnershipId }),
+    ).rejects.toMatchObject({
+      code: "NOT_FOUND",
+      data: { reason: "PROJECT_PARTNERSHIP_NOT_FOUND" },
+    });
+    useActiveOrganization(hostId);
+    expect(
+      (await client.projectPartnerships.list()).map((row) => row.id),
+    ).toContain(removablePartnershipId);
   });
 
   it("does not assign after Hosting ownership changes between relationship resolution and mutation", async () => {
@@ -270,6 +319,13 @@ describe("Project Partnership procedures", () => {
         organizationId: candidateOrganizationId,
       }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      client.projectPartnerships.remove({ id: removablePartnershipId }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    authMocks.hasPermission.mockResolvedValue({ success: true });
+    expect(
+      (await client.projectPartnerships.list()).map((row) => row.id),
+    ).toEqual([assignedPartnershipId, removablePartnershipId]);
   });
 
   describe("assigned coordinator partnership visibility", () => {
@@ -302,7 +358,15 @@ describe("Project Partnership procedures", () => {
 
     it("lists exactly the assigned Partnership", async () => {
       const rows = await client.projectPartnerships.list();
-      expect(rows.map((row) => row.id)).toEqual([ownPartnership]);
+      expect(rows).toEqual([
+        expect.objectContaining({
+          id: ownPartnership,
+          projectId: SEED_IDS.project.partnershipsOwnProject,
+          organizationId: partner,
+          organizationCountry: "DE",
+          projectStatus: "open",
+        }),
+      ]);
     });
 
     it("denies coordinators without assignment", async () => {

@@ -32,9 +32,11 @@ Each Project Partnership has exactly one Claim ([ADR-0032](../../../../docs/adr/
 
 - `/projects` is the bounded, server-authoritative list. It has explicit Hosted and Partner scopes, truthful Project-backed filters and sorts, opaque cursor pagination, whole-scope/current-filter metrics, and links to the canonical workspace.
 - `/projects/[id]` is the relationship-derived workspace. Hosted staff see Project context and assigned Partners. Partner staff see Project context, Hosting Organization identity and their assignment metadata. Under the approved target, archived workspaces remain readable and display archive as the reason for unavailable actions.
-- `/partners` manages Project Partnerships for Projects hosted by the active Organization. Assign/remove procedures remain authoritative and refuse foreign Projects, self-Partnerships, duplicates, and removal that would invalidate represented Project Participations.
+- `/app/partners` is the Partners SPA for current Owners and Admins of the active Organization. It lists Partners assigned to that Organization's Hosted Projects, including archived Projects, and shows setup invitation metadata separately. A Project assignment does not grant access to this destination. It still grants the existing Project coordination rights, including setup-link creation on an assigned Hosted Project.
 
 The Project detail's Partner projection does not expose financial data, Proof Documents, allocations, Participant identity, or other Partners. Dedicated Claim and Participant procedures authorize their own reads and writes; these workflows and their persistence are implemented.
+
+In the Partners SPA and the Project assignment flow, the picker offers all Organizations to Users with Project Partnership creation authority. A picker option does not imply a Project assignment or permission to write to a Project. Assignment and removal procedures check Hosting ownership and archive state. They reject self-assignment, duplicate assignments, and removal that would leave a Project Participation representing an unassigned Organization.
 
 ## Approved list behavior
 
@@ -60,7 +62,7 @@ The former Cost Submission Window was a read-only legacy flag, not a Claim gate.
 
 ## Other work
 
-Existing-Organization discovery requires a directory disclosure policy; the management surface currently accepts an exact known Organization ID. Cost-derived financial Project-list metrics and latest operational activity are not introduced by the archive/filter changes. Open work remains on GitHub.
+Cost-derived financial Project-list metrics and latest operational activity are not introduced by the archive/filter changes. Open work remains on GitHub.
 
 ## Related documentation
 

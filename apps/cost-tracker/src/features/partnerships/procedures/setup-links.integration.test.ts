@@ -139,6 +139,109 @@ afterEach(async () => {
 });
 
 describe("Partner Organization setup links", () => {
+  it("lists only the active Hosting Organization's invitation metadata", async () => {
+    const issuedAfter = Date.now();
+    const link = await client.projectPartnerships.createSetupLink({
+      projectId,
+      recipientEmail,
+    });
+    const issuedBefore = Date.now();
+    const sevenDays = 7 * 24 * 60 * 60 * 1000;
+    expect(link.expiresAt.getTime()).toBeGreaterThanOrEqual(
+      issuedAfter + sevenDays,
+    );
+    expect(link.expiresAt.getTime()).toBeLessThanOrEqual(
+      issuedBefore + sevenDays,
+    );
+    const ownRow = (await client.projectPartnerships.listSetupLinks()).find(
+      (row) => row.id === link.id,
+    );
+    expect(Object.keys(ownRow ?? {}).sort()).toEqual([
+      "consumedAt",
+      "costTrackerArchived",
+      "enabled",
+      "expired",
+      "expiresAt",
+      "id",
+      "projectId",
+      "projectName",
+      "recipientEmail",
+    ]);
+    expect(ownRow).toMatchObject({
+      projectId,
+      projectName: (await client.projects.get({ projectId })).name,
+      recipientEmail,
+      enabled: true,
+      expired: false,
+      consumedAt: null,
+      expiresAt: link.expiresAt,
+    });
+
+    asUser(recipientEmail, partnerId);
+    expect(
+      (await client.projectPartnerships.listSetupLinks()).map((row) => row.id),
+    ).not.toContain(link.id);
+
+    asUser();
+    authMocks.hasPermission.mockResolvedValue({ success: false });
+    await expect(
+      client.projectPartnerships.listSetupLinks(),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("closes only the selected invitation for an authorized host", async () => {
+    const selected = await client.projectPartnerships.createSetupLink({
+      projectId,
+      recipientEmail,
+    });
+    const sibling = await client.projectPartnerships.createSetupLink({
+      projectId,
+      recipientEmail,
+    });
+    authMocks.hasPermission.mockResolvedValue({ success: false });
+    await expect(
+      client.projectPartnerships.disableSetupLink({ id: selected.id }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    authMocks.hasPermission.mockResolvedValue({ success: true });
+    asUser(recipientEmail, partnerId);
+    await expect(
+      client.projectPartnerships.disableSetupLink({ id: selected.id }),
+    ).rejects.toMatchObject({
+      code: "NOT_FOUND",
+      data: { reason: "SETUP_LINK_NOT_FOUND" },
+    });
+
+    asUser();
+    await expect(
+      client.projectPartnerships.getSetupLinkEligibility({
+        id: selected.id,
+        secret: selected.secret,
+      }),
+    ).resolves.toEqual({ status: "eligible", projectId });
+    await expect(
+      client.projectPartnerships.disableSetupLink({ id: selected.id }),
+    ).resolves.toEqual({ disabled: true });
+    await expect(
+      client.projectPartnerships.getSetupLinkEligibility({
+        id: selected.id,
+        secret: selected.secret,
+      }),
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      data: { reason: "SETUP_LINK_DISABLED" },
+    });
+    await expect(
+      client.projectPartnerships.getSetupLinkEligibility({
+        id: sibling.id,
+        secret: sibling.secret,
+      }),
+    ).resolves.toEqual({ status: "eligible", projectId });
+    const listed = await client.projectPartnerships.listSetupLinks();
+    expect(listed.find((row) => row.id === selected.id)?.enabled).toBe(false);
+    expect(listed.find((row) => row.id === sibling.id)?.enabled).toBe(true);
+  });
+
   it("closes links on archive, refuses issuance while archived and keeps them closed after reopening", async () => {
     const first = await client.projectPartnerships.createSetupLink({
       projectId,
@@ -193,7 +296,7 @@ describe("Partner Organization setup links", () => {
       )?.enabled,
     ).toBe(true);
   });
-  it("lists Cost Tracker archive state independently of Calculator archive", async () => {
+  it("keeps an archived assignment read-only when removing another assignment for the same Partner", async () => {
     const first = await client.projectPartnerships.createSetupLink({
       projectId,
       recipientEmail,
@@ -234,6 +337,32 @@ describe("Partner Organization setup links", () => {
       listedPartnerships.find((row) => row.id === secondPartnership[0]?.id)
         ?.costTrackerArchived,
     ).toBe(true);
+
+    await expect(
+      client.projectPartnerships.assign({
+        projectId: otherProjectId,
+        organizationId: SEED_IDS.organization.setupLinksOrg4,
+      }),
+    ).rejects.toMatchObject({
+      code: "NOT_FOUND",
+      data: { reason: "PROJECT_NOT_FOUND" },
+    });
+    const [active] = firstPartnership;
+    const [archived] = secondPartnership;
+    if (!active || !archived) throw new Error("Missing Project Partnerships");
+    await expect(
+      client.projectPartnerships.remove({ id: archived.id }),
+    ).rejects.toMatchObject({
+      code: "NOT_FOUND",
+      data: { reason: "PROJECT_PARTNERSHIP_NOT_FOUND" },
+    });
+    expect(await client.projectPartnerships.list()).toEqual(listedPartnerships);
+    await expect(
+      client.projectPartnerships.remove({ id: active.id }),
+    ).resolves.toEqual({ id: active.id, removed: true });
+    expect(await client.projectPartnerships.list()).toEqual(
+      listedPartnerships.filter((row) => row.id !== active.id),
+    );
   });
   it("archives an empty Project and retains reasoned reopen history without changing Calculator archive", async () => {
     await db
@@ -513,12 +642,25 @@ describe("Partner Organization setup links", () => {
       secret: link.secret,
       organizationId: partnerId,
     });
+    const readListedPartnership = async () =>
+      (await client.projectPartnerships.list()).find(
+        (row) => row.id === partnershipId,
+      );
+    expect(await readListedPartnership()).toMatchObject({
+      projectStatus: "open",
+    });
     await db.insert(claims).values({
       partnershipId,
       status: "rejected",
       reimbursementAmountEur: "100.00",
     });
+    expect(await readListedPartnership()).toMatchObject({
+      projectStatus: "ready",
+    });
     await lifecycle.archiveProject({ projectId });
+    expect(await readListedPartnership()).toMatchObject({
+      projectStatus: "archived",
+    });
     expect(await client.projects.get({ projectId })).toMatchObject({
       relationship: "hosted",
       archived: true,
@@ -1125,6 +1267,11 @@ describe("Partner Organization setup links", () => {
   it("denies a coordinator on another hosted Project without its own assignment", async () => {
     userId = SEED_IDS.user.setupLinksUser1;
     asUser();
+    authMocks.hasPermission.mockResolvedValue({ success: false });
+    await expect(client.projects.get({ projectId })).resolves.toMatchObject({
+      id: projectId,
+      relationship: "hosted",
+    });
     await expect(
       client.projectPartnerships.createSetupLink({
         projectId: otherProjectId,
