@@ -464,8 +464,12 @@ test.describe.serial("N5 Claim navigation and idempotence", () => {
   }) => {
     const h = await pageFor(browser, "H", baseURL!, true);
     await h.goto(`/projects/${ids.project}`);
-    await expect(h.getByTestId("project-workspace")).toBeVisible();
-    const readiness = h.locator(`[data-partnership-id="${ids.partnership}"]`);
+    await expect(
+      h.getByTestId("project-workspace").filter({ visible: true }),
+    ).toBeVisible();
+    const readiness = h
+      .locator(`[data-partnership-id="${ids.partnership}"]`)
+      .filter({ visible: true });
     await expect(
       readiness.locator('[data-claim-status="submitted"]'),
     ).toBeVisible();
@@ -473,19 +477,27 @@ test.describe.serial("N5 Claim navigation and idempotence", () => {
     // entered directly; the queue-to-review hop below stays under test.
     await h.goto("/claims");
     await expect(
-      h.locator('[data-testid="review-queue"][data-hydrated="true"]'),
+      h
+        .locator('[data-testid="review-queue"][data-hydrated="true"]')
+        .filter({ visible: true }),
     ).toBeVisible();
     await expect(h).toHaveURL(/\/claims$/);
     await h.setViewportSize({ width: 390, height: 844 });
-    const title = h.getByTestId(`claim-project-${ids.partnership}-card`);
-    const queued = h.getByTestId(`review-claim-${ids.partnership}-card`);
+    const title = h
+      .getByTestId(`claim-project-${ids.partnership}-card`)
+      .filter({ visible: true });
+    const queued = h
+      .getByTestId(`review-claim-${ids.partnership}-card`)
+      .filter({ visible: true });
     await expect(title).toHaveAttribute("href", `/en-GB/projects/${ids.project}`);
     await expect(queued).toHaveAttribute("href", `/en-GB${reviewURL}`);
     await title.tap();
     await expect(h).toHaveURL(new RegExp(`/projects/${ids.project}$`));
     await h.goto("/claims");
     await expect(
-      h.locator('[data-testid="review-queue"][data-hydrated="true"]'),
+      h
+        .locator('[data-testid="review-queue"][data-hydrated="true"]')
+        .filter({ visible: true }),
     ).toBeVisible();
     await queued.tap();
     await expect(h).toHaveURL(new RegExp(`${reviewURL}$`));
@@ -519,16 +531,22 @@ test.describe.serial("N5 Claim navigation and idempotence", () => {
     await approved();
     await h.goBack();
     await expect(h).toHaveURL(/\/claims$/);
-    await expect(h.locator('[data-testid="review-queue-empty"]')).toBeVisible();
+    await expect(
+      h.locator('[data-testid="review-queue-empty"]').filter({ visible: true }),
+    ).toBeVisible();
     await h.goBack();
     await expect(h).toHaveURL(`/en-GB/projects/${ids.project}`);
-    await expect(h.getByTestId("project-workspace")).toBeVisible();
+    await expect(
+      h.getByTestId("project-workspace").filter({ visible: true }),
+    ).toBeVisible();
     await expect(
       readiness.locator('[data-claim-status="approved"]'),
     ).toBeVisible();
     await h.goForward();
     await expect(h).toHaveURL(/\/claims$/);
-    await expect(h.locator('[data-testid="review-queue-empty"]')).toBeVisible();
+    await expect(
+      h.locator('[data-testid="review-queue-empty"]').filter({ visible: true }),
+    ).toBeVisible();
     await h.goForward();
     await approved();
     await h.reload();
