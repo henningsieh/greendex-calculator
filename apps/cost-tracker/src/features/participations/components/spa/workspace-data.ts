@@ -79,7 +79,7 @@ export function useWorkspaceAction(pendingLabel?: string) {
 }
 
 export async function invalidateWorkspaceData(client: QueryClient) {
-  for (const queryKey of [
+  const keys = [
     orpcQuery.projects.get.key(),
     orpcQuery.participations.key(),
     orpcQuery.duplicateReviews.list.key(),
@@ -87,7 +87,8 @@ export async function invalidateWorkspaceData(client: QueryClient) {
     orpcQuery.projects.listPartner.key(),
     orpcQuery.projects.listHosted.key(),
     orpcQuery.projects.scopes.key(),
-  ]) {
-    await client.invalidateQueries({ queryKey });
-  }
+  ];
+  await Promise.all(
+    keys.map((queryKey) => client.invalidateQueries({ queryKey })),
+  );
 }
