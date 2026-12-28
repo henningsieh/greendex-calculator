@@ -15,7 +15,7 @@ function StatCard({
     <div
       data-testid={testId}
       data-value={value}
-      className="h-30.5 rounded-2xl border border-border bg-card p-5 shadow-sm"
+      className="min-h-30.5 rounded-2xl border border-border bg-card p-5 shadow-sm"
     >
       <p className="text-3xl font-bold text-card-foreground tabular-nums">
         {value}
@@ -30,9 +30,7 @@ function StatCard({
  * the Partner side and the Claim queue below. Unread scopes are omitted rather
  * than rendered as a zero.
  *
- * Every label comes from the lists' own vocabulary: `list.status.*` is the one
- * place where "Abrechnung offen", "Bereit zum Archivieren" and "Archiviert" are
- * worded, and "Bereit zum Archivieren" is the settled rule, not a Claim state.
+ * The status labels reuse list vocabulary and qualify the counts as loaded rows.
  */
 export function Stats({
   hostedTotal,
@@ -63,14 +61,14 @@ export function Stats({
       : {
           testId: "spa-stat-hosted-open",
           value: String(hostedOpen),
-          label: t("list.status.open"),
+          label: t("dashboard.loadedCount", { status: t("list.status.open") }),
         },
     hostedReady === null
       ? null
       : {
           testId: "spa-stat-hosted-ready",
           value: String(hostedReady),
-          label: t("list.status.ready"),
+          label: t("dashboard.loadedCount", { status: t("list.status.ready") }),
         },
     partnerTotal === null
       ? null
@@ -84,7 +82,9 @@ export function Stats({
       : {
           testId: "spa-stat-partner-open",
           value: String(partnerOpen),
-          label: t("dashboard.partnerOpen"),
+          label: t("dashboard.loadedCount", {
+            status: t("dashboard.partnerOpen"),
+          }),
         },
     claimsToReview === null
       ? null

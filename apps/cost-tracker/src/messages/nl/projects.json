@@ -56,8 +56,9 @@
       "footer": "{shown} van {total} eigen projecten worden getoond.",
       "errorTitle": "Eigen projecten konden niet worden geladen.",
       "retry": "Opnieuw proberen",
-      "donutTitle": "Projecten per status",
-      "donutSummary": "{open} open, {ready} klaar, {archived} gearchiveerd.",
+      "loadedCount": "{status} (eerste pagina)",
+      "donutTitle": "Getoonde projecten per status",
+      "donutSummary": "Getoonde projecten: {open} open, {ready} klaar, {archived} gearchiveerd.",
       "partnerProjects": "Partnerprojecten",
       "partnerOpen": "Openstaande partnerafrekeningen",
       "claimsToReview": "Declaraties te controleren"

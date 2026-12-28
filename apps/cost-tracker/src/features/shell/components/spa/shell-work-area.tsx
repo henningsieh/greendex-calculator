@@ -85,11 +85,13 @@ export function ShellWorkArea(props: WorkAreaProps) {
       {id && <ProjectName id={id} onName={setSelection} />}
       <WorkArea
         {...props}
-        canCreateProject={
+        creationOrganizationId={
           props.canCreateProject &&
           props.availability.projects &&
           destination === "projects" &&
           !id
+            ? (props.activeOrganizationId ?? null)
+            : null
         }
         projectName={selection?.id === id ? selection.name : undefined}
       />
@@ -198,13 +200,14 @@ function initialWorkspacePanelState(
 }
 
 function useProjectCreation(
-  enabled: boolean,
+  organizationId: string | null,
   area: RefObject<HTMLDivElement | null>,
 ) {
   const committedPanel = useSearchParams().get("panel");
   const [, queuePanel] = useQueryState("panel", { shallow: true });
   const opener = useRef<ProjectCreationSource>(null);
   const [closeBlocked, setCloseBlocked] = useState(false);
+  const enabled = organizationId !== null;
   const active = enabled && committedPanel === "new";
 
   function open(source: ProjectCreationSource) {
@@ -242,7 +245,10 @@ function useProjectCreation(
   }, [area, enabled]);
 
   return {
-    context: enabled ? { active, open, close, setCloseBlocked } : null,
+    context:
+      organizationId === null
+        ? null
+        : { active, organizationId, open, close, setCloseBlocked },
     active,
     restoreFocus,
     close: active ? close : undefined,
@@ -258,8 +264,11 @@ function WorkArea({
   panelStates,
   availability,
   projectName,
-  canCreateProject,
-}: WorkAreaProps & { projectName?: string }) {
+  creationOrganizationId,
+}: WorkAreaProps & {
+  projectName?: string;
+  creationOrganizationId: string | null;
+}) {
   const destination = useSelectedLayoutSegment();
   const t = useTranslations("shell");
   const organizationPanel = useOrganizationPanel();
@@ -271,7 +280,7 @@ function WorkArea({
   const hasWorkspacePanel = workspace !== null && availability[workspace];
   const keepBareSlots = keepsBareWorkspaceSlots(workspace);
   const areaRef = useRef<HTMLDivElement>(null);
-  const creation = useProjectCreation(Boolean(canCreateProject), areaRef);
+  const creation = useProjectCreation(creationOrganizationId, areaRef);
   const { active: creatingProject, restoreFocus } = creation;
   const wasCreating = useRef(false);
   const isProject = workspace === "projects";

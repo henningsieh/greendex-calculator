@@ -4,6 +4,7 @@ import { beforeAll, expect, it } from "vitest";
 import { renderWithMessages } from "@/__tests__/render-with-messages";
 import { DataView } from "@/features/dashboard/components/data-view";
 import type { DashboardData } from "@/features/dashboard/types";
+import type { ProjectListRow } from "@/features/projects/types";
 
 beforeAll(() => {
   Element.prototype.getAnimations = () => [];
@@ -119,4 +120,58 @@ it("omits Partner figures when Partner scope is unreadable", () => {
   expect(screen.queryByTestId("spa-stat-partner-total")).not.toBeInTheDocument();
   expect(screen.queryByTestId("spa-stat-partner-open")).not.toBeInTheDocument();
   expect(screen.getByTestId("spa-tabs")).toBeVisible();
+});
+
+it("shows loaded-row counts alongside distinct whole-scope figures", () => {
+  function row(id: string, status: ProjectListRow["status"]): ProjectListRow {
+    return {
+      id,
+      status,
+      name: id,
+      location: "Berlin",
+      country: "DE",
+      startDate: new Date("2027-04-04"),
+      endDate: new Date("2027-04-09"),
+    };
+  }
+  renderWithMessages(
+    <DataView
+      data={data({
+        hosted: {
+          ...emptyHosted,
+          rows: [
+            row("hosted-open", "open"),
+            row("hosted-ready-1", "ready"),
+            row("hosted-ready-2", "ready"),
+          ],
+          metrics: {
+            ...emptyHosted.metrics,
+            whole: { projectCount: 37, partnerOrganizationCount: 5 },
+          },
+        },
+        partner: {
+          ...emptyPartner,
+          rows: ["partner-1", "partner-2", "partner-3"].map((id) => ({
+            ...row(id, "open"),
+            partnershipId: id,
+          })),
+          metrics: { ...emptyPartner.metrics, whole: { projectCount: 42 } },
+        },
+        claimsToReview: 13,
+      })}
+    />,
+  );
+
+  for (const [testId, count] of [
+    ["spa-stat-hosted-total", 37],
+    ["spa-stat-hosted-open", 1],
+    ["spa-stat-hosted-ready", 2],
+    ["spa-stat-partner-total", 42],
+    ["spa-stat-partner-open", 3],
+    ["spa-stat-claims-to-review", 13],
+  ] as const)
+    expect(screen.getByTestId(testId)).toHaveAttribute(
+      "data-value",
+      String(count),
+    );
 });

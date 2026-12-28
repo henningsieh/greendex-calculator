@@ -12,6 +12,7 @@ export type ProjectCreationSource = "header" | "empty";
 
 export const ProjectCreation = createContext<{
   active: boolean;
+  organizationId: string;
   open: (source: ProjectCreationSource) => void;
   close: () => void;
   setCloseBlocked: (blocked: boolean) => void;

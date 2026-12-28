@@ -56,8 +56,9 @@
       "footer": "Visualizzati {shown} di {total} progetti propri.",
       "errorTitle": "Impossibile caricare i progetti propri.",
       "retry": "Riprova",
-      "donutTitle": "Progetti per stato",
-      "donutSummary": "{open} aperti, {ready} pronti, {archived} archiviati.",
+      "loadedCount": "{status} (prima pagina)",
+      "donutTitle": "Progetti mostrati per stato",
+      "donutSummary": "Progetti mostrati: {open} aperti, {ready} pronti, {archived} archiviati.",
       "partnerProjects": "Progetti dei partner",
       "partnerOpen": "Conteggi dei partner aperti",
       "claimsToReview": "Richieste in attesa di verifica"

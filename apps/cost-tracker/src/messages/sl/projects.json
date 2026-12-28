@@ -56,8 +56,9 @@
       "footer": "Prikazujem {shown} od {total} lastnih projektov.",
       "errorTitle": "Lastnih projektov ni bilo mogoče naložiti.",
       "retry": "Poskusi znova",
-      "donutTitle": "Projekti po stanju",
-      "donutSummary": "{open} odprtih, {ready} pripravljenih, {archived} arhiviranih.",
+      "loadedCount": "{status} (prva stran)",
+      "donutTitle": "Prikazani projekti po stanju",
+      "donutSummary": "Prikazani projekti: {open} odprtih, {ready} pripravljenih, {archived} arhiviranih.",
       "partnerProjects": "Partnerski projekti",
       "partnerOpen": "Odprti partnerski obračuni",
       "claimsToReview": "Zahtevki za pregled"

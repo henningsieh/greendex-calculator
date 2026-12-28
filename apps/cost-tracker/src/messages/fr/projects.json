@@ -56,8 +56,9 @@
       "footer": "Affichage de {shown} projets organisés sur {total}.",
       "errorTitle": "Impossible de charger les projets organisés.",
       "retry": "Réessayer",
-      "donutTitle": "Projets par statut",
-      "donutSummary": "{open} ouverts, {ready} prêts, {archived} archivés.",
+      "loadedCount": "{status} (première page)",
+      "donutTitle": "Projets affichés par statut",
+      "donutSummary": "Projets affichés : {open} ouverts, {ready} prêts, {archived} archivés.",
       "partnerProjects": "Projets partenaires",
       "partnerOpen": "Décomptes partenaires ouverts",
       "claimsToReview": "Demandes en attente de vérification"

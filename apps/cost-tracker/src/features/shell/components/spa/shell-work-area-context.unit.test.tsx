@@ -203,6 +203,7 @@ function renderProjectRegister() {
         <ShellWorkArea
           workspaceTitle="fixture"
           canCreateProject
+          activeOrganizationId="fixture-organization"
           availability={{
             projects: true,
             "claim-reviews": false,

@@ -56,8 +56,9 @@
       "footer": "Showing {shown} of {total} hosted projects.",
       "errorTitle": "Could not load hosted projects.",
       "retry": "Try again",
-      "donutTitle": "Projects by status",
-      "donutSummary": "{open} open, {ready} ready, {archived} archived.",
+      "loadedCount": "{status} (first page)",
+      "donutTitle": "Shown projects by status",
+      "donutSummary": "Shown projects: {open} open, {ready} ready, {archived} archived.",
       "partnerProjects": "Partner projects",
       "partnerOpen": "Open partner settlements",
       "claimsToReview": "Claim Reviews"

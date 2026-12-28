@@ -93,10 +93,55 @@ it("keeps a measured zero Claim Reviews count when hosted scope is readable", as
   expect(mocks.review).toHaveBeenCalledTimes(1);
 });
 
-it("propagates unexpected Claim Review queue failures", async () => {
-  const failure = createSituationErrors().internalFailure();
+it.each(["accessDenied", "internalFailure"] as const)(
+  "keeps both Project scopes when the Claim Review queue returns %s",
+  async (reason) => {
+    using report = vi.spyOn(console, "error").mockImplementation(() => {});
+    const hosted = { metrics: { whole: { projectCount: 37 } } };
+    const partner = { metrics: { whole: { projectCount: 42 } } };
+    mocks.hosted.mockResolvedValue(hosted);
+    mocks.partner.mockResolvedValue(partner);
+    mocks.review.mockRejectedValue(createSituationErrors()[reason]());
+
+    await expect(readDashboard()).resolves.toEqual({
+      hosted,
+      partner,
+      claimsToReview: null,
+    });
+    if (reason === "internalFailure") {
+      expect(report.mock.calls).toEqual([
+        [
+          expect.any(String),
+          {
+            code: "INTERNAL_SERVER_ERROR",
+            reason: "INTERNAL_FAILURE",
+          },
+        ],
+      ]);
+    } else {
+      expect(report).not.toHaveBeenCalled();
+    }
+  },
+);
+
+it("preserves an aborted Claim Review queue read", async () => {
+  const failure = new DOMException("Request aborted", "AbortError");
   mocks.review.mockRejectedValue(failure);
   await expect(readDashboard()).rejects.toBe(failure);
+});
+
+it("maps distinct whole-scope totals from all three reads", async () => {
+  const hosted = { metrics: { whole: { projectCount: 37 } } };
+  const partner = { metrics: { whole: { projectCount: 42 } } };
+  mocks.hosted.mockResolvedValue(hosted);
+  mocks.partner.mockResolvedValue(partner);
+  mocks.review.mockResolvedValue({ metrics: { whole: { claimCount: 13 } } });
+
+  await expect(readDashboard()).resolves.toEqual({
+    hosted,
+    partner,
+    claimsToReview: 13,
+  });
 });
 
 it.each([

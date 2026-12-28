@@ -65,7 +65,11 @@ afterEach(() => {
   }
 });
 
-function workspace(client: QueryClient, canCreateProject = true) {
+function workspace(
+  client: QueryClient,
+  canCreateProject = true,
+  activeOrganizationId = "form-organization",
+) {
   return (
     <QueryClientProvider client={client}>
       <NuqsTestingAdapter>
@@ -73,6 +77,7 @@ function workspace(client: QueryClient, canCreateProject = true) {
           <ShellWorkArea
             workspaceTitle="Fixture"
             canCreateProject={canCreateProject}
+            activeOrganizationId={activeOrganizationId}
             panelStates={{
               projects: closed,
               "claim-reviews": closed,
@@ -109,8 +114,10 @@ async function fillProjectDetails() {
   await user.click(screen.getByRole("combobox"));
   await user.click(await screen.findByTestId("spa-country-option-DE"));
   return {
+    client,
     user,
-    renderHistoryEntry: () => rerender(workspace(client)),
+    renderHistoryEntry: (organizationId?: string) =>
+      rerender(workspace(client, true, organizationId)),
     start: screen.getByTestId<HTMLInputElement>("spa-project-create-start"),
     end: screen.getByTestId<HTMLInputElement>("spa-project-create-end"),
     submit: screen.getByTestId("spa-create-project"),
@@ -277,6 +284,23 @@ it("clears the date-order error when a corrected start date is committed, withou
   expect(mocks.create).not.toHaveBeenCalled();
 });
 
+it("keeps the form's original Organization when the shell receives a different one", async () => {
+  const { user, start, end, submit, renderHistoryEntry } =
+    await fillProjectDetails();
+  await typeDate(user, start, "04/04/2027");
+  await typeDate(user, end, "09/04/2027");
+
+  renderHistoryEntry("other-organization");
+  await user.click(submit);
+
+  await waitFor(() =>
+    expect(mocks.create).toHaveBeenCalledWith(
+      expect.objectContaining({ expectedOrganizationId: "form-organization" }),
+      expect.anything(),
+    ),
+  );
+});
+
 it("does not flag an untouched end date when a start date is committed", async () => {
   const { user, start, end } = await fillProjectDetails();
 
@@ -344,6 +368,29 @@ it("keeps a successfully created Project locked while navigation is pending", as
   const form = screen.getByTestId<HTMLFormElement>("spa-create-project-form");
   await act(async () => form.requestSubmit());
   expect(mocks.create).toHaveBeenCalledOnce();
+});
+
+it("opens the confirmed Project while list refetch is still pending", async () => {
+  const refetch = Promise.withResolvers<void>();
+  const { user, start, end, submit, client } = await fillProjectDetails();
+  const invalidate = vi.spyOn(client, "invalidateQueries");
+  invalidate.mockReturnValue(refetch.promise);
+  await typeDate(user, start, "04/04/2027");
+  await typeDate(user, end, "09/04/2027");
+
+  try {
+    await user.click(submit);
+    await waitFor(() =>
+      expect(mocks.replace).toHaveBeenCalledWith("/app/projects/created-project"),
+    );
+    expect(mocks.refresh).toHaveBeenCalledOnce();
+    expect(invalidate.mock.calls).toEqual([
+      [{ queryKey: ["list-hosted"] }],
+      [{ queryKey: ["scopes"] }],
+    ]);
+  } finally {
+    await act(async () => refetch.resolve());
+  }
 });
 
 it("does not present a refresh failure as a failed Project write", async () => {

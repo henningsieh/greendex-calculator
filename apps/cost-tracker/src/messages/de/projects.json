@@ -56,8 +56,9 @@
       "footer": "{shown} von {total} eigenen Projekten werden angezeigt.",
       "errorTitle": "Eigene Projekte konnten nicht geladen werden.",
       "retry": "Erneut versuchen",
-      "donutTitle": "Projekte nach Status",
-      "donutSummary": "{open} offene, {ready} bereite, {archived} archivierte.",
+      "loadedCount": "{status} (erste Seite)",
+      "donutTitle": "Angezeigte Projekte nach Status",
+      "donutSummary": "Angezeigte Projekte: {open} offene, {ready} bereite, {archived} archivierte.",
       "partnerProjects": "Partnerprojekte",
       "partnerOpen": "Offene Partnerabrechnungen",
       "claimsToReview": "Antragsprüfungen"

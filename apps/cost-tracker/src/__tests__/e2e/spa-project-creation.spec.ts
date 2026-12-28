@@ -197,6 +197,68 @@ test.describe("SPA Project creation", () => {
     }
   });
 
+  test("does not create a Project after another tab switches the active Organization", async ({
+    page,
+    context,
+  }) => {
+    const fixture = new PartnersWorkspaceFixture();
+    const name = `Stale Organization Project ${fixture.suffix}`;
+    const switcher = await context.newPage();
+    try {
+      await fixture.setup();
+      const other = await fixture.addOrganization("Second Organization");
+      await fixture.addMembership(other.id, ORGANIZATION_ROLES.OrganizationOwner);
+      await fixture.signIn(page);
+      await page.goto("/en-GB/app/projects?panel=new");
+      const form = page.getByTestId("spa-create-project-form");
+      const submit = form.getByTestId("spa-create-project");
+      await expect(submit).toBeEnabled();
+      await form.getByTestId("spa-project-create-name").fill(name);
+      await form.getByTestId("spa-project-create-location").fill("Berlin");
+      await selectSpaCountry(
+        form.getByTestId("spa-project-create-country"),
+        "DE",
+      );
+      await fillSpaDate(
+        form.getByTestId("spa-project-create-start"),
+        "01/04/2027",
+      );
+      await fillSpaDate(form.getByTestId("spa-project-create-end"), "03/04/2027");
+
+      await switcher.goto("/en-GB/app/organization");
+      await switcher.getByTestId("spa-organization-switcher").click();
+      await switcher.getByTestId(`spa-switch-organization-${other.id}`).click();
+      await expect(
+        switcher.getByTestId("spa-organization-saved-name"),
+      ).toHaveAttribute("data-value", other.name);
+      await expect(form.getByTestId("spa-project-create-name")).toHaveValue(name);
+
+      const response = page.waitForResponse(
+        (reply) => new URL(reply.url()).pathname === "/api/rpc/projects/create",
+      );
+      await submit.click();
+      const write = await response;
+      const created = await db
+        .select({ organizationId: projectsTable.organizationId })
+        .from(projectsTable)
+        .where(eq(projectsTable.name, name));
+      expect(
+        created.map(({ organizationId }) => organizationId === other.id),
+      ).toEqual([]);
+      expect(write.status()).toBe(409);
+      await expect(page.getByTestId("spa-notification")).toHaveAttribute(
+        "data-notification-type",
+        "error",
+      );
+      await expect(form.getByTestId("spa-project-create-name")).toHaveValue(name);
+      await expect(submit).toBeEnabled();
+    } finally {
+      await switcher.close();
+      await db.delete(projectsTable).where(eq(projectsTable.name, name));
+      await fixture.teardown();
+    }
+  });
+
   test("cancel focuses the restored Project pane when it hides the register", async ({
     page,
     context,

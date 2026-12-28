@@ -103,6 +103,7 @@ function CreateProjectForm({ creation }: { creation: Creation }) {
   const hydrated = useHydrated();
   const switchBlocked = useOrganizationSwitchBlocked();
   const form = useRef<HTMLFormElement>(null);
+  const [expectedOrganizationId] = useState(creation.organizationId);
   const phaseRef = useRef<ProjectCreationPhase>(initialProjectCreationPhase);
   const [phase, setPhase] = useState<ProjectCreationPhase>(
     initialProjectCreationPhase,
@@ -189,25 +190,26 @@ function CreateProjectForm({ creation }: { creation: Creation }) {
       if (!isCurrent() || !canStartWrite()) return;
       let id: string;
       try {
-        ({ id } = await create.mutateAsync(values));
+        ({ id } = await create.mutateAsync({
+          ...values,
+          expectedOrganizationId,
+        }));
       } catch (error) {
         if (isCurrent()) show({ type: "error", title: errorText(error) });
         return;
       }
 
       advance({ type: "created" });
-      try {
-        await Promise.all(
-          [
-            orpcQuery.projects.listHosted.key(),
-            orpcQuery.projects.scopes.key(),
-          ].map((queryKey) => client.invalidateQueries({ queryKey })),
-        );
-      } catch (error) {
+      void Promise.all(
+        [
+          orpcQuery.projects.listHosted.key(),
+          orpcQuery.projects.scopes.key(),
+        ].map(async (queryKey) => client.invalidateQueries({ queryKey })),
+      ).catch((error: unknown) => {
         console.error("Could not invalidate Project lists after creation", {
           error,
         });
-      }
+      });
       if (!(await waitForOrganizationSwitch(client)) || !isCurrent()) return;
       writePreference(projectPane, {
         ...readBrowserPreference(projectPane),
