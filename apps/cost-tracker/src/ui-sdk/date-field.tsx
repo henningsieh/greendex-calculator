@@ -23,7 +23,7 @@ import {
   ChevronRightIcon,
   XIcon,
 } from "lucide-react";
-import { useId, type ComponentProps } from "react";
+import { useId, useLayoutEffect, type ComponentProps } from "react";
 
 import styles from "./date-field.module.css";
 import motion from "./motion.module.css";
@@ -38,12 +38,14 @@ export function DateField({
   testId,
   disabled,
   inputProps,
+  onParseErrorChange,
 }: {
   label?: string;
   value: Date | null;
   onChange: (value: Date | null) => void;
   testId: string;
   disabled?: boolean;
+  onParseErrorChange?: (invalid: boolean) => void;
   inputProps?: Pick<
     ComponentProps<typeof DatePickerInput>,
     | "id"
@@ -72,6 +74,16 @@ export function DateField({
             onChange(next ? new Date(next) : null);
         }}
         className={styles.picker}
+        render={
+          onParseErrorChange &&
+          ((props, { invalid }) => (
+            <DatePickerRoot
+              {...props}
+              invalid={invalid}
+              onParseErrorChange={onParseErrorChange}
+            />
+          ))
+        }
       >
         <div className={styles.field}>
           <div className="relative min-w-0 flex-1">
@@ -124,4 +136,19 @@ export function DateField({
       </DatePicker>
     </div>
   );
+}
+
+function DatePickerRoot({
+  invalid,
+  onParseErrorChange,
+  ...props
+}: ComponentProps<"div"> & {
+  invalid: boolean;
+  onParseErrorChange: (invalid: boolean) => void;
+}) {
+  useLayoutEffect(
+    () => onParseErrorChange(invalid),
+    [invalid, onParseErrorChange],
+  );
+  return <div {...props} />;
 }

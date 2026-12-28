@@ -4,7 +4,7 @@ import { AsyncRegion } from "@/ui-sdk/async-region";
 
 export default function ProjectsIndexPage() {
   return (
-    <AsyncRegion fallback={<ProjectsIndexSkeleton />}>
+    <AsyncRegion recovery="server" fallback={<ProjectsIndexSkeleton />}>
       <ProjectsIndex />
     </AsyncRegion>
   );

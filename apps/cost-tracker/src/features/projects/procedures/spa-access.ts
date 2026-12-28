@@ -7,15 +7,16 @@ import { db } from "@greendex/database";
 import { projectsTable } from "@greendex/database/schema";
 import { ORPCError } from "@orpc/server";
 import { and } from "drizzle-orm";
+import { cache } from "react";
 
 import { assignedPartnershipIds } from "@/features/partnerships/procedures/assigned-partnerships";
 import { assignedHostProjectIds } from "@/features/projects/procedures/assigned-host-projects";
 import { getHostedProjectScopeFilters } from "@/features/projects/procedures/list";
 import { getSafeErrorSituation } from "@/lib/orpc/error-contract";
+import { getErrorStatus } from "@/lib/orpc/error-status";
 import { authorized, hasCostTrackerPermissions } from "@/lib/orpc/middleware";
 
 export const noSpaProjectAccess = {
-  staff: false,
   hosted: false,
   partner: false,
   canCreate: false,
@@ -25,16 +26,25 @@ type AccessContext = Parameters<
   Parameters<typeof authorized.use>[0]
 >[0]["context"];
 
-async function getStaffProjectScope(context: AccessContext) {
-  const { headers, session, user } = context;
+const readStaffProjectScope = cache(
+  async (userId: string, organizationId: string) => {
+    const role = await activeProjectMembershipRole(db, userId, organizationId);
+    return role ? projectCoordinationScope(role) : "none";
+  },
+);
+
+async function getStaffProjectScope({ headers, session, user }: AccessContext) {
   const organizationId = session.activeOrganizationId;
   if (!organizationId) return;
-
-  const role = await activeProjectMembershipRole(db, user.id, organizationId);
-  const scope = role ? projectCoordinationScope(role) : "none";
-  if (scope === "none") return;
-  return { scope, organizationId, userId: user.id, headers };
+  const scope = await readStaffProjectScope(user.id, organizationId);
+  if (scope !== "none")
+    return { scope, organizationId, userId: user.id, headers };
 }
+
+export const spaStaffScope = authorized.handler(async ({ context }) => {
+  const staff = await getStaffProjectScope(context);
+  return staff?.scope ?? "none";
+});
 
 type StaffProjectScope = NonNullable<
   Awaited<ReturnType<typeof getStaffProjectScope>>
@@ -45,6 +55,24 @@ async function hasHostedAccess(staff: StaffProjectScope) {
   if (scope === "organization")
     return hasProjectPermission(headers, { project: ["read"] }, organizationId);
   return (await assignedHostProjectIds(userId, organizationId)).length > 0;
+}
+
+async function canOfferProjectCreation(headers: Headers, organizationId: string) {
+  try {
+    return await hasProjectPermission(
+      headers,
+      { project: ["create"] },
+      organizationId,
+    );
+  } catch (error) {
+    if (
+      !(error instanceof ORPCError) ||
+      (getErrorStatus(error.code) < 500 && error.code !== "TOO_MANY_REQUESTS")
+    )
+      throw error;
+    console.error("SPA access lookup failed", { gate: "project-create", error });
+    return false;
+  }
 }
 
 export const spaProjectAccess = authorized.handler(async ({ context }) => {
@@ -60,16 +88,16 @@ export const spaProjectAccess = authorized.handler(async ({ context }) => {
         { project: ["read"], projectPartnership: ["read"] },
         organizationId,
       ),
-      hasProjectPermission(headers, { project: ["create"] }, organizationId),
+      canOfferProjectCreation(headers, organizationId),
     ]);
-    return { staff: true, hosted, partner, canCreate };
+    return { hosted, partner, canCreate };
   }
 
   const [hosted, partner] = await Promise.all([
     hasHostedAccess(staff),
     assignedPartnershipIds(userId, organizationId).then((ids) => ids.length > 0),
   ]);
-  return { staff: true, hosted, partner, canCreate: false };
+  return { hosted, partner, canCreate: false };
 });
 
 export const hostedProjectExists = authorized.handler(async ({ context }) => {

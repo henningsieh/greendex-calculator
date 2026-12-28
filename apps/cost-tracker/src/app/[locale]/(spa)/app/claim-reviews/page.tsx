@@ -1,7 +1,7 @@
 import { getTranslations } from "@greendex/i18n/server";
 
 import {
-  resolveSpaProjectAccess,
+  resolveSpaStaffScope,
   visibleHostedProjectExists,
 } from "@/features/projects/spa-access";
 import { DestinationPlaceholder } from "@/features/shell/components/spa/destination-placeholder";
@@ -12,16 +12,15 @@ import { EntityIcon } from "@/ui-sdk/entity-icon";
 
 export default function ClaimReviewsPage() {
   return (
-    <AsyncRegion fallback={<DestinationPlaceholderSkeleton />}>
+    <AsyncRegion recovery="server" fallback={<DestinationPlaceholderSkeleton />}>
       <ClaimReviews />
     </AsyncRegion>
   );
 }
 async function ClaimReviews() {
-  const { staff, hosted } = await resolveSpaProjectAccess();
-  if (!staff) return null;
+  if ((await resolveSpaStaffScope()) === "none") return null;
 
-  if (hosted && (await visibleHostedProjectExists()))
+  if (await visibleHostedProjectExists())
     return (
       <div className="h-full" data-testid="claim-reviews-placeholder">
         <DestinationPlaceholder labelKey="nav.claimReviews" />

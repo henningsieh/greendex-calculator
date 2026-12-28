@@ -5,7 +5,10 @@ import { AsyncRegion } from "@/ui-sdk/async-region";
 /** Synchronous shell; the active Organization streams inside its own boundary. */
 export default function OrganizationPage() {
   return (
-    <AsyncRegion fallback={<OrganizationDestinationShapeSkeleton />}>
+    <AsyncRegion
+      recovery="server"
+      fallback={<OrganizationDestinationShapeSkeleton />}
+    >
       <OrganizationDestination />
     </AsyncRegion>
   );

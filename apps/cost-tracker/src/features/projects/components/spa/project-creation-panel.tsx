@@ -107,6 +107,8 @@ function CreateProjectForm({ creation }: { creation: Creation }) {
   const [phase, setPhase] = useState<ProjectCreationPhase>(
     initialProjectCreationPhase,
   );
+  const [startInvalid, setStartInvalid] = useState(false);
+  const [endInvalid, setEndInvalid] = useState(false);
   const { setCloseBlocked } = creation;
   const pendingWrite = useIsMutating(creationMutation) > 0;
   const create = useMutation(
@@ -115,6 +117,8 @@ function CreateProjectForm({ creation }: { creation: Creation }) {
   const {
     register,
     control,
+    getValues,
+    trigger,
     handleSubmit,
     formState: { errors },
   } = useForm<ProjectCreateValues>({
@@ -132,6 +136,10 @@ function CreateProjectForm({ creation }: { creation: Creation }) {
       }),
     ),
   });
+  const endDateError =
+    startInvalid && errors.endDate?.type === "custom"
+      ? undefined
+      : errors.endDate?.message;
   const welcome = useWatch({ control, name: "welcomeMessage" }) ?? "";
   const locked = !canEditProjectCreation(phase);
   const fieldsDisabled = !hydrated || locked;
@@ -164,16 +172,21 @@ function CreateProjectForm({ creation }: { creation: Creation }) {
     const canStartWrite = () =>
       !isOrganizationSwitchBlocked(client) &&
       !client.isMutating(creationMutation);
-    if (
-      !isCurrent() ||
-      !advance({ type: "submit", ready: hydrated && canStartWrite() })
-    )
-      return;
+    if (!isCurrent() || !canEditProjectCreation(phaseRef.current)) return;
 
     // The date picker keeps the last committed date when typed text is invalid.
-    const validControls = event.currentTarget.reportValidity();
+    const invalidInput = event.currentTarget.querySelector<HTMLInputElement>(
+      'input[data-slot="date-picker-input"]:invalid',
+    );
+    if (invalidInput) {
+      invalidInput.focus();
+      return;
+    }
+
+    if (!advance({ type: "submit", ready: hydrated && canStartWrite() })) return;
+
     void handleSubmit(async (values) => {
-      if (!validControls || !isCurrent() || !canStartWrite()) return;
+      if (!isCurrent() || !canStartWrite()) return;
       let id: string;
       try {
         ({ id } = await create.mutateAsync(values));
@@ -321,34 +334,49 @@ function CreateProjectForm({ creation }: { creation: Creation }) {
       </ProjectField>
       <div className="@container grid gap-3">
         <div className="grid gap-3 @xs:grid-cols-2">
-          {(["startDate", "endDate"] as const).map((fieldName) => (
-            <ProjectField
-              key={fieldName}
-              id={fieldName === "startDate" ? "start" : "end"}
-              label={t(fieldName)}
-              error={errors[fieldName]?.message}
-            >
-              {(props) => (
-                <Controller
-                  control={control}
-                  name={fieldName}
-                  render={({ field }) => (
-                    <DateField
-                      inputProps={{
-                        ...props,
-                        ref: field.ref,
-                        onBlur: field.onBlur,
-                      }}
-                      testId={props["data-testid"]}
-                      disabled={fieldsDisabled}
-                      value={field.value ?? null}
-                      onChange={field.onChange}
-                    />
-                  )}
-                />
-              )}
-            </ProjectField>
-          ))}
+          {(["startDate", "endDate"] as const).map((name) => {
+            const isStart = name === "startDate";
+            const invalid = isStart ? startInvalid : endInvalid;
+            const schemaError = isStart
+              ? errors.startDate?.message
+              : endDateError;
+            return (
+              <ProjectField
+                key={name}
+                id={isStart ? "start" : "end"}
+                label={t(name)}
+                errorKind={invalid ? "date-parse" : undefined}
+                error={invalid ? t("errors.invalidDate") : schemaError}
+              >
+                {(props) => (
+                  <Controller
+                    control={control}
+                    name={name}
+                    render={({ field }) => (
+                      <DateField
+                        inputProps={{
+                          ...props,
+                          ref: field.ref,
+                          onBlur: field.onBlur,
+                        }}
+                        testId={props["data-testid"]}
+                        disabled={fieldsDisabled}
+                        value={field.value ?? null}
+                        onChange={(value) => {
+                          field.onChange(value);
+                          if (isStart && getValues("endDate"))
+                            void trigger("endDate");
+                        }}
+                        onParseErrorChange={
+                          isStart ? setStartInvalid : setEndInvalid
+                        }
+                      />
+                    )}
+                  />
+                )}
+              </ProjectField>
+            );
+          })}
         </div>
         <p className="text-xs text-muted-foreground">{t("scheduleHint")}</p>
       </div>
@@ -419,6 +447,7 @@ function ProjectField({
   id,
   label,
   error,
+  errorKind,
   required = true,
   hint,
   children,
@@ -426,6 +455,7 @@ function ProjectField({
   id: string;
   label: string;
   error?: string;
+  errorKind?: "date-parse";
   required?: boolean;
   hint?: string;
   children: (props: FieldControlProps) => ReactNode;
@@ -457,7 +487,12 @@ function ProjectField({
         </FieldDescription>
       )}
       {error && (
-        <FieldError match id={errorId} className="text-xs text-destructive">
+        <FieldError
+          match
+          id={errorId}
+          data-error-kind={errorKind}
+          className="text-xs text-destructive"
+        >
           {error}
         </FieldError>
       )}

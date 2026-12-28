@@ -7,6 +7,7 @@ import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { renderWithMessages } from "@/__tests__/render-with-messages";
+import { NewProjectButton } from "@/features/projects/components/spa/project-creation";
 import { ProjectCreationPanel } from "@/features/projects/components/spa/project-creation-panel";
 import { SpaNotifications } from "@/features/shell/components/notifications";
 import { ShellWorkArea } from "@/features/shell/components/spa/shell-work-area";
@@ -64,14 +65,14 @@ afterEach(() => {
   }
 });
 
-function workspace(client: QueryClient) {
+function workspace(client: QueryClient, canCreateProject = true) {
   return (
     <QueryClientProvider client={client}>
       <NuqsTestingAdapter>
         <SpaNotifications>
           <ShellWorkArea
             workspaceTitle="Fixture"
-            canCreateProject
+            canCreateProject={canCreateProject}
             panelStates={{
               projects: closed,
               "claim-reviews": closed,
@@ -87,7 +88,7 @@ function workspace(client: QueryClient) {
             panel={<ProjectCreationPanel>{null}</ProjectCreationPanel>}
             context={null}
           >
-            {null}
+            <NewProjectButton source="header" />
           </ShellWorkArea>
         </SpaNotifications>
       </NuqsTestingAdapter>
@@ -150,6 +151,13 @@ it("serves a non-submittable creation deep link before hydration", () => {
   expect(form).toHaveAttribute("method", "post");
 });
 
+it("does not offer or force creation from a deep link without create access", () => {
+  renderWithMessages(workspace(new QueryClient(), false));
+
+  expect(screen.queryByTestId("spa-new-project")).not.toBeInTheDocument();
+  expect(screen.queryByTestId("spa-create-project-form")).not.toBeInTheDocument();
+});
+
 async function typeDate(
   user: ReturnType<typeof userEvent.setup>,
   input: HTMLInputElement,
@@ -198,16 +206,103 @@ it.each(["end first", "start first", "previously valid end"] as const)(
   },
 );
 
-it("does not submit a stale end date when its replacement is not a date", async () => {
+it.each(["start", "end"] as const)(
+  "replaces the date-order error with one inline parse error for the malformed %s",
+  async (malformed) => {
+    const { user, start, end, submit } = await fillProjectDetails();
+    await typeDate(user, start, "04/04/2027");
+    await typeDate(user, end, "03/04/2027");
+    await user.click(submit);
+    await waitFor(() => expect(submit).toBeEnabled());
+    const orderError = document.getElementById(`${end.id}-error`);
+    expect(orderError).toBeVisible();
+    expect(orderError).not.toHaveAttribute("data-error-kind", "date-parse");
+
+    const input = malformed === "start" ? start : end;
+    const other = malformed === "start" ? end : start;
+    await typeDate(user, input, "not a date");
+    const parseError = () => document.getElementById(`${input.id}-error`);
+    expect.soft(parseError()).toHaveAttribute("data-error-kind", "date-parse");
+    const invalid = vi.fn();
+    input.addEventListener("invalid", invalid);
+    await user.click(submit);
+    await waitFor(() => expect(submit).toBeEnabled());
+
+    expect.soft(invalid).not.toHaveBeenCalled();
+    expect.soft(input).toHaveFocus();
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAttribute(
+      "aria-describedby",
+      expect.stringContaining(`${input.id}-error`),
+    );
+    expect(parseError()).toBeVisible();
+    expect(parseError()).toHaveAttribute("data-error-kind", "date-parse");
+    expect(document.getElementById(`${other.id}-error`)).toBeNull();
+    expect(mocks.create).not.toHaveBeenCalled();
+
+    await typeDate(
+      user,
+      input,
+      malformed === "start" ? "02/04/2027" : "05/04/2027",
+    );
+    expect(document.getElementById(`${start.id}-error`)).toBeNull();
+    expect(document.getElementById(`${end.id}-error`)).toBeNull();
+    expect(end).not.toHaveAttribute("aria-invalid", "true");
+    await user.click(submit);
+    await waitFor(() =>
+      expect(mocks.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          startDate: new Date(
+            malformed === "start" ? "2027-04-02" : "2027-04-04",
+          ),
+          endDate: new Date(malformed === "start" ? "2027-04-03" : "2027-04-05"),
+        }),
+        expect.anything(),
+      ),
+    );
+  },
+);
+
+it("clears the date-order error when a corrected start date is committed, without resubmitting", async () => {
+  const { user, start, end, submit } = await fillProjectDetails();
+  await typeDate(user, start, "04/04/2027");
+  await typeDate(user, end, "03/04/2027");
+  await user.click(submit);
+  expect(end).toHaveAttribute("aria-invalid", "true");
+
+  await typeDate(user, start, "02/04/2027");
+
+  expect(end).not.toHaveAttribute("aria-invalid", "true");
+  expect(document.getElementById(`${end.id}-error`)).toBeNull();
+  expect(mocks.create).not.toHaveBeenCalled();
+});
+
+it("does not flag an untouched end date when a start date is committed", async () => {
+  const { user, start, end } = await fillProjectDetails();
+
+  await typeDate(user, start, "04/04/2027");
+
+  expect(end).not.toHaveAttribute("aria-invalid", "true");
+  expect(document.getElementById(`${end.id}-error`)).toBeNull();
+});
+
+it("does not submit a previously valid date while its draft is malformed", async () => {
   const { user, start, end, submit } = await fillProjectDetails();
   await typeDate(user, start, "04/04/2027");
   await typeDate(user, end, "09/04/2027");
-  await typeDate(user, end, "not a date");
+  await user.clear(end);
+  await user.type(end, "not a date");
+  await user.keyboard("{Enter}");
   expect(end.validity.valid).toBe(false);
+  expect(mocks.create).not.toHaveBeenCalled();
 
   await user.click(submit);
-  await waitFor(() => expect(submit).toBeEnabled());
   expect(mocks.create).not.toHaveBeenCalled();
+
+  await typeDate(user, end, "09/04/2027");
+  expect(document.getElementById(`${end.id}-error`)).toBeNull();
+  await user.click(submit);
+  await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
 });
 
 it("opens the normal Project pane on success without replacing its saved layout or tab", async () => {

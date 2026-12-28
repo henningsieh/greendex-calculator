@@ -1,7 +1,10 @@
 import "server-only";
 import { resolvePartnersOrganizationId } from "@/features/partnerships/spa-access";
 import { noSpaProjectAccess } from "@/features/projects/procedures/spa-access";
-import { readSpaProjectAccess } from "@/features/projects/spa-access";
+import {
+  readSpaProjectAccess,
+  readSpaStaffScope,
+} from "@/features/projects/spa-access";
 import type { DestinationAvailability } from "@/features/shell/types";
 import { rethrowRenderControlFlow } from "@/lib/orpc/render-errors";
 import { hasOrganizationMembership } from "@/lib/session";
@@ -17,8 +20,9 @@ const NO_DESTINATIONS: DestinationAvailability = {
 export async function resolveDestinationAvailability(): Promise<DestinationAvailability> {
   if (!(await hasOrganizationMembership())) return NO_DESTINATIONS;
 
-  const [access, partners] = await Promise.all([
+  const [access, staff, partners] = await Promise.all([
     resolveShellProjectAccess(),
+    readSpaStaffScope(),
     canAccessPartners(),
   ]);
 
@@ -26,7 +30,7 @@ export async function resolveDestinationAvailability(): Promise<DestinationAvail
   return {
     dashboard: hasProjects,
     projects: hasProjects,
-    "claim-reviews": access.staff,
+    "claim-reviews": staff.kind === "resolved" && staff.access !== "none",
     partners,
     organization: true,
   };

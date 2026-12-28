@@ -1,9 +1,12 @@
+import { formatWithOptions } from "node:util";
+
 import {
   costTrackerOrganizationRoles,
   ORGANIZATION_ROLES,
   type OrganizationRole,
 } from "@greendex/auth/permissions";
 import { APIError } from "better-auth/api";
+import { redirect } from "next/navigation";
 import { createElement } from "react";
 import { renderToReadableStream } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,15 +15,19 @@ import ClaimReviewsPage from "@/app/[locale]/(spa)/app/claim-reviews/page";
 import { readDashboard } from "@/features/dashboard/dashboard-data.server";
 import { requirePartnersAccess } from "@/features/partnerships/spa-access";
 import { resolveSpaProjectAccess } from "@/features/projects/spa-access";
-import { resolveDestinationAvailability } from "@/features/shell/access";
+import {
+  resolveDestinationAvailability,
+  resolveShellProjectAccess,
+} from "@/features/shell/access";
 import { createSituationErrors } from "@/lib/orpc/errors";
-import type { hasCostTrackerPermissions } from "@/lib/orpc/middleware";
+import { hasCostTrackerPermissions } from "@/lib/orpc/middleware";
 
 const mocks = vi.hoisted(() => ({
   io: vi.fn<() => Promise<void>>(),
   scopes: vi.fn(),
   listHosted: vi.fn(),
   listPartner: vi.fn(),
+  listReviewQueue: vi.fn(),
   hostedRows: vi.fn(),
   claimQueuePageAccess: vi.fn(),
   hasOrganizationMembership: vi.fn(),
@@ -85,7 +92,10 @@ vi.mock("@/lib/orpc/orpc", async () => {
       listHosted: mocks.listHosted,
       listPartner: mocks.listPartner,
     },
-    claims: { claimQueuePageAccess: mocks.claimQueuePageAccess },
+    claims: {
+      claimQueuePageAccess: mocks.claimQueuePageAccess,
+      listReviewQueue: mocks.listReviewQueue,
+    },
   };
   return { orpc, orpcQuery: createTanstackQueryUtils(orpc) };
 });
@@ -148,7 +158,6 @@ describe("shell destination availability", () => {
         organization: true,
       });
       await expect(resolveSpaProjectAccess()).resolves.toEqual({
-        staff: claims,
         hosted: projects,
         partner: projects,
         canCreate: projects,
@@ -217,7 +226,6 @@ describe("shell destination availability", () => {
       );
 
       await expect(resolveSpaProjectAccess()).resolves.toEqual({
-        staff: true,
         hosted,
         partner: false,
         canCreate: true,
@@ -265,7 +273,7 @@ describe("shell destination availability", () => {
   });
 
   it.each(["assignment", "permission"] as const)(
-    "exposes an unexpected %s failure to both pages and fails closed in navigation",
+    "exposes Hosted %s failure on direct pages without hiding staff Claim Reviews",
     async (lookup) => {
       const failure = createSituationErrors().internalFailure();
       mocks.listPartner.mockResolvedValue({ rows: [] });
@@ -300,11 +308,117 @@ describe("shell destination availability", () => {
       await expect(resolveDestinationAvailability()).resolves.toMatchObject({
         dashboard: false,
         projects: false,
-        "claim-reviews": false,
+        "claim-reviews": true,
         organization: true,
       });
     },
   );
+
+  it.each([
+    ["Partner assignment", ORGANIZATION_ROLES.ProjectCoordinator],
+    ["Partner read", ORGANIZATION_ROLES.OrganizationOwner],
+    ["Project create", ORGANIZATION_ROLES.OrganizationOwner],
+  ] as const)(
+    "keeps Claim Reviews usable after an unrelated %s failure",
+    async (lookup, role) => {
+      memberships.set(organizationId, role);
+      const failure = createSituationErrors().internalFailure();
+      if (lookup === "Partner assignment") {
+        mocks.assignedPartner.mockRejectedValue(failure);
+      } else {
+        mocks.hostedRows.mockResolvedValue([{ id: "hosted-project" }]);
+        mocks.hasPermission.mockImplementation(
+          ({ body }: { body: { permissions: PermissionRequest } }) => {
+            if (
+              (lookup === "Project create" &&
+                body.permissions.project?.includes("create")) ||
+              (lookup === "Partner read" &&
+                body.permissions.projectPartnership?.includes("read"))
+            )
+              throw failure;
+            return { success: true };
+          },
+        );
+      }
+
+      await expect
+        .soft(resolveDestinationAvailability())
+        .resolves.toMatchObject({ "claim-reviews": true });
+      const content =
+        role === ORGANIZATION_ROLES.ProjectCoordinator ? "empty" : "placeholder";
+      const onError = vi.fn();
+      expect(await renderClaimReviews(onError)).toContain(
+        `data-testid="claim-reviews-${content}"`,
+      );
+      expect(onError).not.toHaveBeenCalled();
+    },
+  );
+
+  it("does not mistake a failed Hosted existence lookup for an empty list", async () => {
+    mocks.hostedRows.mockRejectedValue(createSituationErrors().internalFailure());
+    const onError = vi.fn();
+
+    expect(await renderClaimReviews(onError)).not.toContain(
+      'data-testid="claim-reviews-empty"',
+    );
+    expect(onError).toHaveBeenCalledWith(
+      expect.objectContaining({ code: "INTERNAL_SERVER_ERROR" }),
+      expect.anything(),
+    );
+  });
+
+  it("keeps Dashboard counts and Project reads available when the Owner's create permission lookup fails", async () => {
+    mocks.hasPermission.mockImplementation(
+      ({ body }: { body: { permissions: PermissionRequest } }) => {
+        if (body.permissions.project?.includes("create"))
+          throw Object.assign(
+            new TypeError(
+              "private-provider-message\n    at /fixture/private-message.ts:1:2",
+              {
+                cause: new Error("private-cause-message"),
+              },
+            ),
+            { headers: new Headers({ cookie: "private-cookie-value" }) },
+          );
+        return { success: true };
+      },
+    );
+    const hosted = { metrics: { whole: { projectCount: 4 } } };
+    const partner = { metrics: { whole: { projectCount: 2 } } };
+    mocks.listHosted.mockResolvedValue(hosted);
+    mocks.listPartner.mockResolvedValue(partner);
+    mocks.listReviewQueue.mockResolvedValue({
+      metrics: { whole: { claimCount: 3 } },
+    });
+
+    await expect
+      .soft(resolveDestinationAvailability())
+      .resolves.toMatchObject({ dashboard: true, projects: true });
+    const access = { hosted: true, partner: true, canCreate: false };
+    vi.mocked(console.error).mockClear();
+    await expect(resolveSpaProjectAccess()).resolves.toEqual(access);
+    expect(console.error).toHaveBeenCalledTimes(1);
+    const log = formatWithOptions(
+      { colors: false },
+      ...vi.mocked(console.error).mock.calls[0],
+    );
+    expect(log).toContain("project-create");
+    expect(log).toContain("TypeError");
+    expect(log).not.toContain("private-");
+
+    const failure = await hasCostTrackerPermissions(new Headers(), {
+      project: ["create"],
+    }).catch((error: unknown) => error);
+    expect(JSON.parse(JSON.stringify(failure))).toEqual(
+      createSituationErrors().internalFailure().toJSON(),
+    );
+    await expect.soft(resolveShellProjectAccess()).resolves.toEqual(access);
+    await expect(readDashboard()).resolves.toEqual({
+      hosted,
+      partner,
+      claimsToReview: 3,
+    });
+  });
 
   it.each(["assignedHosted", "assignedPartner"] as const)(
     "offers Project destinations for a coordinator with %s",
@@ -319,7 +433,6 @@ describe("shell destination availability", () => {
         organization: true,
       });
       await expect(resolveSpaProjectAccess()).resolves.toEqual({
-        staff: true,
         hosted: assignment === "assignedHosted",
         partner: assignment === "assignedPartner",
         canCreate: false,
@@ -352,18 +465,22 @@ describe("shell destination availability", () => {
     expect(console.error).not.toHaveBeenCalled();
   });
 
-  it("redirects when the session expires during a Project permission check", async () => {
-    mocks.hasPermission.mockImplementation(
-      ({ body }: { body: { permissions: PermissionRequest } }) => {
-        if (body.permissions.project?.includes("read"))
-          throw createSituationErrors().unauthenticated();
-        return { success: true };
-      },
-    );
-    await expect(resolveSpaProjectAccess()).rejects.toMatchObject({
-      digest: expect.stringContaining(";/de/login;"),
-    });
-  });
+  it.each(["read", "create"] as const)(
+    "redirects when the session expires during a Project %s permission check",
+    async (permission) => {
+      mocks.hasPermission.mockImplementation(
+        ({ body }: { body: { permissions: PermissionRequest } }) => {
+          if (body.permissions.project?.includes(permission))
+            throw createSituationErrors().unauthenticated();
+          return { success: true };
+        },
+      );
+      await expect(resolveSpaProjectAccess()).rejects.toMatchObject({
+        digest: expect.stringContaining(";/de/login;"),
+      });
+      expect(console.error).not.toHaveBeenCalled();
+    },
+  );
 
   it("propagates a Project access validation abort without logging it", async () => {
     const abort = new DOMException("This operation was aborted", "AbortError");
@@ -372,6 +489,33 @@ describe("shell destination availability", () => {
     await expect(resolveSpaProjectAccess()).rejects.toBe(abort);
     mocks.io.mockRejectedValueOnce(abort);
     await expect(resolveDestinationAvailability()).rejects.toBe(abort);
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("propagates an abort from the create permission service without logging it", async () => {
+    const abort = new DOMException("This operation was aborted", "AbortError");
+    mocks.hasPermission.mockImplementation(
+      ({ body }: { body: { permissions: PermissionRequest } }) => {
+        if (body.permissions.project?.includes("create")) throw abort;
+        return { success: true };
+      },
+    );
+
+    await expect(resolveShellProjectAccess()).rejects.toBe(abort);
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("preserves navigation signaled during a Project create permission check", async () => {
+    mocks.hasPermission.mockImplementation(
+      ({ body }: { body: { permissions: PermissionRequest } }) => {
+        if (body.permissions.project?.includes("create")) redirect("/de/login");
+        return { success: true };
+      },
+    );
+
+    await expect(resolveShellProjectAccess()).rejects.toMatchObject({
+      digest: expect.stringContaining(";/de/login;"),
+    });
     expect(console.error).not.toHaveBeenCalled();
   });
 

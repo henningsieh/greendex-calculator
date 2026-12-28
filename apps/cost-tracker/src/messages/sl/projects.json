@@ -31,6 +31,7 @@
         "countryRequired": "Izberite državo.",
         "startDateRequired": "Izberite datum začetka.",
         "endDateRequired": "Izberite datum konca.",
+        "invalidDate": "Vnesite veljaven datum.",
         "endBeforeStart": "Datum konca mora biti enak ali poznejši od datuma začetka.",
         "tooLong": "Uporabite največ {count} znakov."
       },

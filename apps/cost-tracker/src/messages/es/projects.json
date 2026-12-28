@@ -31,6 +31,7 @@
         "countryRequired": "Elige un país.",
         "startDateRequired": "Elige una fecha de inicio.",
         "endDateRequired": "Elige una fecha de fin.",
+        "invalidDate": "Introduce una fecha válida.",
         "endBeforeStart": "La fecha de fin debe ser igual o posterior a la fecha de inicio.",
         "tooLong": "Usa {count} caracteres como máximo."
       },

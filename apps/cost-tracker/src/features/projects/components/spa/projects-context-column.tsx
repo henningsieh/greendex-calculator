@@ -2,6 +2,7 @@ import { getTranslations } from "@greendex/i18n/server";
 
 import { ProjectContextList } from "@/features/projects/components/spa/project-context-list";
 import { resolveSpaProjectAccess } from "@/features/projects/spa-access";
+import { AsyncRegion } from "@/ui-sdk/async-region";
 
 /**
  * Below `xl` the shortcut list has no room: it is convenience, and the middle
@@ -23,8 +24,10 @@ export async function ProjectsContextColumn() {
   const t = await getTranslations("projects");
 
   return (
-    <div data-shell-region="context" className={COLUMN_CLASS}>
-      <ProjectContextList scopes={access} title={t("list.label")} />
-    </div>
+    <AsyncRegion>
+      <div data-shell-region="context" className={COLUMN_CLASS}>
+        <ProjectContextList scopes={access} title={t("list.label")} />
+      </div>
+    </AsyncRegion>
   );
 }
