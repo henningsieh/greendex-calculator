@@ -26,11 +26,13 @@ async function loadDashboard(): Promise<DashboardData | null> {
   const access = await resolveSpaProjectAccess();
   if (!access.hosted && !access.partner) return null;
 
-  const [hosted, partner, claimsToReview] = await Promise.all([
+  // Admit the required Project reads before spending shared listing quota on
+  // the optional Claim Review count.
+  const [hosted, partner] = await Promise.all([
     access.hosted ? orpc.projects.listHosted({ pageSize: 25 }) : null,
     access.partner ? orpc.projects.listPartner({ pageSize: 25 }) : null,
-    access.hosted ? readClaimReviewCount() : null,
   ]);
+  const claimsToReview = access.hosted ? await readClaimReviewCount() : null;
 
   return { hosted, partner, claimsToReview };
 }
