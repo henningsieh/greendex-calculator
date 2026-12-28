@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { projectListParsers } from "@/features/projects/list-query-options";
 import type {
   HostedProjectOptionSchema,
+  ProjectCreateInputSchema,
   ProjectIdSchema,
   ProjectPartnershipSummarySchema,
 } from "@/features/projects/validation-schemas";
@@ -30,6 +31,7 @@ export type PartnerProjectList = z.output<typeof PartnerProjectListSchema>;
 export type ProjectListData = HostedProjectList | PartnerProjectList;
 export type ProjectListRow = ProjectListData["rows"][number];
 export type ProjectId = z.infer<typeof ProjectIdSchema>;
+export type ProjectCreateValues = z.input<typeof ProjectCreateInputSchema>;
 
 export type HostedProjectOption = z.infer<typeof HostedProjectOptionSchema>;
 

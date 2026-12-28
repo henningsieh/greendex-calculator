@@ -29,6 +29,7 @@ Open only when the task touches them; not required reading.
 - [Garage S3 infrastructure](infrastructure/garage.md)
 - [Manual pair-testing (journey script, run logs, session protocol)](manual-testing/)
 - [Partners invitation panel interaction](partners-invitation-interaction.generated.md) — selection, dismissal, and scope exit in the Partners inbox.
+- [Project creation panel interaction](project-creation-interaction.generated.md) — submission, retry, and navigation to the new Project.
 - [Group Organizer Invitation lifecycle](group-organizer-invitation.generated.md) — issue, accept and permanently close Partner invitations.
 
 ## Open work

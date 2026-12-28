@@ -23,7 +23,7 @@ import {
   ChevronRightIcon,
   XIcon,
 } from "lucide-react";
-import { useId } from "react";
+import { useId, type ComponentProps } from "react";
 
 import styles from "./date-field.module.css";
 import motion from "./motion.module.css";
@@ -36,21 +36,36 @@ export function DateField({
   value,
   onChange,
   testId,
+  disabled,
+  inputProps,
 }: {
-  label: string;
+  label?: string;
   value: Date | null;
   onChange: (value: Date | null) => void;
   testId: string;
+  disabled?: boolean;
+  inputProps?: Pick<
+    ComponentProps<typeof DatePickerInput>,
+    | "id"
+    | "ref"
+    | "onBlur"
+    | "aria-invalid"
+    | "aria-required"
+    | "aria-describedby"
+  >;
 }) {
   const locale = useLocale();
   const id = useId();
   return (
     <div className="grid min-w-0 gap-1.5">
-      <Label className="text-xs font-medium" htmlFor={id}>
-        {label}
-      </Label>
+      {label && (
+        <Label className="text-xs font-medium" htmlFor={inputProps?.id ?? id}>
+          {label}
+        </Label>
+      )}
       <DatePicker
         locale={locale}
+        disabled={disabled}
         value={value?.toISOString().slice(0, 10) ?? null}
         onValueChange={(next) => {
           if (typeof next === "string" || next === null)
@@ -64,6 +79,7 @@ export function DateField({
               placeholder=" "
               id={id}
               aria-label={label}
+              {...inputProps}
               data-testid={testId}
               className={styles.input}
             />
@@ -71,7 +87,7 @@ export function DateField({
               {(state) => state.placeholder}
             </DatePickerHint>
           </div>
-          <DatePickerClear className={iconButton + "data-empty:hidden"}>
+          <DatePickerClear className={`${iconButton} data-empty:hidden`}>
             <XIcon aria-hidden className="size-4" />
           </DatePickerClear>
           <DatePickerTrigger

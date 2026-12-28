@@ -1,16 +1,16 @@
 "use client";
 import { useLocale, useTranslations } from "@greendex/i18n/client";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 
 import { spaProjectPath } from "@/app/paths";
 import { ProjectListRowsSkeleton } from "@/features/projects/components/spa/project-context-list-skeleton";
-import { getProjectAvailableScopesQueryOptions } from "@/features/projects/list-query-options";
 import {
   PROJECT_STATUSES,
   type ProjectListRow,
   type ProjectListInput,
   type ProjectListData,
+  type ProjectListScopeAvailability,
 } from "@/features/projects/types";
 import { useDebouncedSearchDraft } from "@/hooks/use-debounced-search-draft";
 import { Link, usePathname } from "@/lib/i18n/routing";
@@ -27,7 +27,7 @@ import motion from "@/ui-sdk/motion.module.css";
 
 const SORT_KEYS = ["name", "status"] as const;
 
-function useShortcuts() {
+function useShortcuts(scopes: ProjectListScopeAvailability) {
   const locale = useLocale();
 
   const [search, setSearch] = useQueryState("q", parseAsString.withDefault(""));
@@ -43,10 +43,6 @@ function useShortcuts() {
     "sort",
     parseAsStringLiteral(SORT_KEYS).withDefault("name"),
   );
-  const scopes = useQuery({
-    ...getProjectAvailableScopesQueryOptions(),
-    throwOnError: true,
-  });
   const options = {
     initialPageParam: undefined,
     input: (cursor: string | undefined): ProjectListInput => ({
@@ -69,19 +65,19 @@ function useShortcuts() {
   const hosted = useInfiniteQuery(
     orpcQuery.projects.listHosted.infiniteOptions({
       ...options,
-      enabled: Boolean(scopes.data?.hosted),
+      enabled: scopes.hosted,
     }),
   );
   const partner = useInfiniteQuery(
     orpcQuery.projects.listPartner.infiniteOptions({
       ...options,
-      enabled: Boolean(scopes.data?.partner),
+      enabled: scopes.partner,
     }),
   );
-  const loading = scopes.isPending || hosted.isLoading || partner.isLoading;
+  const loading = hosted.isLoading || partner.isLoading;
   const pages = [
-    ...(scopes.data?.hosted ? (hosted.data?.pages ?? []) : []),
-    ...(scopes.data?.partner ? (partner.data?.pages ?? []) : []),
+    ...(scopes.hosted ? (hosted.data?.pages ?? []) : []),
+    ...(scopes.partner ? (partner.data?.pages ?? []) : []),
   ];
   const rows = pages.flatMap((page) =>
     page.rows.map((row) => ({ row, scope: page.scope })),
@@ -95,8 +91,12 @@ function useShortcuts() {
     return collator.compare(a.name, b.name);
   });
   const total =
-    (hosted.data?.pages[0]?.metrics.filtered.projectCount ?? 0) +
-    (partner.data?.pages[0]?.metrics.filtered.projectCount ?? 0);
+    (scopes.hosted
+      ? (hosted.data?.pages[0]?.metrics.filtered.projectCount ?? 0)
+      : 0) +
+    (scopes.partner
+      ? (partner.data?.pages[0]?.metrics.filtered.projectCount ?? 0)
+      : 0);
   return {
     rows,
     loading,
@@ -111,7 +111,13 @@ function useShortcuts() {
     search,
   };
 }
-export function ProjectContextList({ title }: { title: string }) {
+export function ProjectContextList({
+  scopes,
+  title,
+}: {
+  scopes: ProjectListScopeAvailability;
+  title: string;
+}) {
   const t = useTranslations("projects.list");
   const pathname = usePathname();
   const {
@@ -126,7 +132,7 @@ export function ProjectContextList({ title }: { title: string }) {
     setSort,
     draft,
     search,
-  } = useShortcuts();
+  } = useShortcuts(scopes);
   return (
     <div {...motionInput} className="flex h-full min-h-0 flex-col">
       <header className="flex h-14 shrink-0 items-center gap-2 px-4">

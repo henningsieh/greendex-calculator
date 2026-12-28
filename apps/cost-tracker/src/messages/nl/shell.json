@@ -35,6 +35,9 @@
       "dashboard": "Dashboard",
       "claimReviews": "Declaraties te controleren"
     },
+    "claimReviews": {
+      "emptyTitle": "Geen gehoste projecten beschikbaar"
+    },
     "account": {
       "openMenu": "Accountmenu voor {name} openen",
       "settings": "Accountinstellingen",
@@ -279,6 +282,7 @@
       "project": "Project",
       "projectNamed": "Project: {name}",
       "contextualAction": "{action} — {context}",
+      "projectCreate": "Nieuw project",
       "projectOpen": "Project openen",
       "projectClose": "Project sluiten",
       "projectExpand": "Project vergroten",

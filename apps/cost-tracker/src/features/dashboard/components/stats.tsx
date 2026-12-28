@@ -14,6 +14,7 @@ function StatCard({
   return (
     <div
       data-testid={testId}
+      data-value={value}
       className="h-30.5 rounded-2xl border border-border bg-card p-5 shadow-sm"
     >
       <p className="text-3xl font-bold text-card-foreground tabular-nums">
@@ -45,8 +46,7 @@ export function Stats({
   hostedReady: number;
   partnerTotal: number;
   partnerOpen: number;
-  /** `null` when the caller has no Claim Review scope; then the card says so. */
-  claimsToReview: number | null;
+  claimsToReview: number;
 }) {
   const t = useTranslations("projects");
 
@@ -82,7 +82,7 @@ export function Stats({
       />
       <StatCard
         testId="spa-stat-claims-to-review"
-        value={claimsToReview === null ? "–" : String(claimsToReview)}
+        value={String(claimsToReview)}
         label={t("dashboard.claimsToReview")}
       />
     </section>

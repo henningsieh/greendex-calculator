@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createAgent } from "@ui-sdk/react/agent";
+import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { useLayoutEffect } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
@@ -21,6 +22,7 @@ const fixtures = vi.hoisted(() => {
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
   useSelectedLayoutSegment: () => fixtures.route.destination,
+  useSearchParams: () => new URLSearchParams(),
   useParams: () => ({
     organizationId: fixtures.route.organizationId || undefined,
   }),
@@ -188,13 +190,13 @@ function renderWorkspace({
           panel={partners ? <PartnerPanelFrame {...scope} /> : null}
           availability={{
             projects: true,
-            claims: true,
+            "claim-reviews": true,
             partners: partnersAvailable,
             organization: true,
           }}
           panelStates={{
             projects: closed,
-            claims: closed,
+            "claim-reviews": closed,
             partners: closed,
             organization: closed,
           }}
@@ -213,13 +215,20 @@ function renderWorkspace({
       </QueryClientProvider>
     );
   }
-  const { rerender } = renderWithMessages(workspace(organizationId));
+  const { rerender } = renderWithMessages(
+    <NuqsTestingAdapter>{workspace(organizationId)}</NuqsTestingAdapter>,
+  );
   return {
     navigate: (
       partnerId?: string,
       activeOrganizationId?: string,
       partnersAvailable?: boolean,
-    ) => rerender(workspace(partnerId, activeOrganizationId, partnersAvailable)),
+    ) =>
+      rerender(
+        <NuqsTestingAdapter>
+          {workspace(partnerId, activeOrganizationId, partnersAvailable)}
+        </NuqsTestingAdapter>,
+      ),
   };
 }
 

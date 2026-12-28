@@ -20,18 +20,21 @@ concept is introduced.
 
 - The icon column holds destinations only: Dashboard, Projekte, Antragsprüfungen, Partner,
   Organisation, and separately Konto and Suche. `/app` opens the Dashboard. A destination appears
-  only when its existing gate allows it (`hasCostTrackerPermissions`, `canViewPartnerNetwork`,
-  `assignedPartnershipIds`). Hidden means absent, not present-but-explained.
-- Claim Reviews (German: Antragsprüfungen) is a destination for the Hosting Organization only.
-  The menu, breadcrumb, overview and table use that name. The middle lists submitted Claims, and the
-  right panel shows the Claim Review of the selected Claim. A Partner has no such destination,
-  because its own Claim is a relation of its Project.
+  when its permission, role, or assignment gate allows it. Dashboard and Projects require authority
+  for at least one Project scope, not a row in that scope. The Projects register offers each
+  permitted scope even when it is empty. Row counts affect content, not navigation.
+- Claim Reviews (German: Antragsprüfungen) lives at `/app/claim-reviews`. All Organization staff
+  can open it, including coordinators with no Hosted Project assignment. A Participant-only
+  Membership does not see it. The page shows an empty state without accessible Hosted Projects
+  and a placeholder otherwise. The existing queue and its authorization are unchanged. A Partner
+  still works on its own Claim in the Project panel.
 - The right panel is the User's surface. The User decides whether it is open, how wide it is, and
   which of the current scope's panels it shows; the scope offers its panels under the rule that a
   panel is a detail or relation of the middle's selection. For a Project those panels are its
   Erstattungsantrag, Teilnahmen and Auszahlungskonten; for a selected submitted Claim its Claim
   Review; for the Dashboard none. Open state, chosen panels and width are saved preferences, not
-  properties of a link.
+  properties of a link. The Project create form is an exception: `panel=new` opens the form for
+  authorized staff on the Projects register. Closing the form restores the normal workspace.
 - The Claim therefore has one place for both roles: the right panel of its Project, expanded for
   work. The Partner edits its Claim there, the Hosting side reviews each Partner's Claim there.
 - Project Partnership stays a modelling concept. It binds a Partner to a Project and owns the Claim

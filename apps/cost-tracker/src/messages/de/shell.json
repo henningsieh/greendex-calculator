@@ -35,6 +35,9 @@
       "dashboard": "Dashboard",
       "claimReviews": "Antragsprüfungen"
     },
+    "claimReviews": {
+      "emptyTitle": "Keine Gastgeberprojekte verfügbar"
+    },
     "account": {
       "openMenu": "Kontomenü für {name} öffnen",
       "settings": "Kontoeinstellungen",
@@ -279,6 +282,7 @@
       "project": "Projekt",
       "projectNamed": "Projekt: {name}",
       "contextualAction": "{action} — {context}",
+      "projectCreate": "Neues Projekt",
       "projectOpen": "Projekt öffnen",
       "projectClose": "Projekt schließen",
       "projectExpand": "Projekt vergrößern",

@@ -7,6 +7,7 @@ import {
 import { paymentTransitions } from "../apps/cost-tracker/src/features/claims/payment-interaction";
 import { partnersInvitationTransitions } from "../apps/cost-tracker/src/features/partnerships/components/spa/partners-invitation-interaction";
 import { groupOrganizerInvitationTransitions } from "../apps/cost-tracker/src/features/partnerships/group-organizer-invitation-lifecycle";
+import { projectCreationTransitions } from "../apps/cost-tracker/src/features/projects/components/spa/project-creation-interaction";
 import { projectTransitions } from "../apps/cost-tracker/src/features/projects/project-lifecycle";
 import { PROJECT_STATUSES } from "../apps/cost-tracker/src/features/projects/types";
 import { settingsTransitions } from "../apps/cost-tracker/src/features/user-settings/settings-interaction";
@@ -25,6 +26,8 @@ const guards = {
   currentInvitationSelection: "completion belongs to the current selection",
   settingsAvailable:
     "save not pending, language ready, discard confirmed if dirty",
+  projectCreationReady:
+    "form ready, Organization not switching, no Project creation pending",
 };
 
 function diagram(
@@ -92,6 +95,10 @@ const documents = {
   "partners-invitation-interaction.generated.md": diagram(
     "Partners invitation panel interaction",
     partnersInvitationTransitions,
+  ),
+  "project-creation-interaction.generated.md": diagram(
+    "Project creation panel interaction",
+    projectCreationTransitions,
   ),
   "settings-interaction.generated.md": diagram(
     "Settings interaction",

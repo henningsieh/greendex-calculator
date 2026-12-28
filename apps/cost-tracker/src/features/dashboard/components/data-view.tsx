@@ -21,8 +21,8 @@ import {
 export function DataView({ data }: { data: DashboardData }) {
   const t = useTranslations("projects.dashboard");
 
-  const rows = data.hosted.rows;
-  const total = data.hosted.metrics.whole.projectCount;
+  const rows = data.hosted?.rows ?? [];
+  const total = data.hosted?.metrics.whole.projectCount ?? 0;
   const openCount = rows.filter(function (row) {
     return row.status === "open";
   }).length;
@@ -32,7 +32,7 @@ export function DataView({ data }: { data: DashboardData }) {
   const archivedCount = rows.filter(function (row) {
     return row.status === "archived";
   }).length;
-  const partnerOpenCount = data.partner.rows.filter(function (row) {
+  const partnerOpenCount = (data.partner?.rows ?? []).filter(function (row) {
     return row.status === "open";
   }).length;
 
@@ -42,7 +42,7 @@ export function DataView({ data }: { data: DashboardData }) {
         hostedTotal={total}
         hostedOpen={openCount}
         hostedReady={readyCount}
-        partnerTotal={data.partner.metrics.whole.projectCount}
+        partnerTotal={data.partner?.metrics.whole.projectCount ?? 0}
         partnerOpen={partnerOpenCount}
         claimsToReview={data.claimsToReview}
       />

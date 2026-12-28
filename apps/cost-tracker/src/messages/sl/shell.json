@@ -35,6 +35,9 @@
       "dashboard": "Nadzorna plošča",
       "claimReviews": "Zahtevki za pregled"
     },
+    "claimReviews": {
+      "emptyTitle": "Ni razpoložljivih gostiteljskih projektov"
+    },
     "account": {
       "openMenu": "Odpri meni računa za {name}",
       "settings": "Nastavitve računa",
@@ -279,6 +282,7 @@
       "project": "Projekt",
       "projectNamed": "Projekt: {name}",
       "contextualAction": "{action} — {context}",
+      "projectCreate": "Nov projekt",
       "projectOpen": "Odpri projekt",
       "projectClose": "Zapri projekt",
       "projectExpand": "Razširi projekt",

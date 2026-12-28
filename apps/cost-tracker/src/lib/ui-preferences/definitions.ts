@@ -95,7 +95,7 @@ function clampPanelWidth(value: number): number {
 
 export type WorkspaceDestination =
   | "projects"
-  | "claims"
+  | "claim-reviews"
   | "partners"
   | "organization";
 
@@ -104,7 +104,7 @@ export function isWorkspaceDestination(
 ): value is WorkspaceDestination {
   return (
     value === "projects" ||
-    value === "claims" ||
+    value === "claim-reviews" ||
     value === "partners" ||
     value === "organization"
   );

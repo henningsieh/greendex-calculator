@@ -35,6 +35,9 @@
       "dashboard": "Dashboard",
       "claimReviews": "Richieste da verificare"
     },
+    "claimReviews": {
+      "emptyTitle": "Nessun progetto ospitato disponibile"
+    },
     "account": {
       "openMenu": "Apri il menu dell’account di {name}",
       "settings": "Impostazioni account",
@@ -279,6 +282,7 @@
       "project": "Progetto",
       "projectNamed": "Progetto: {name}",
       "contextualAction": "{action} — {context}",
+      "projectCreate": "Nuovo progetto",
       "projectOpen": "Apri progetto",
       "projectClose": "Chiudi progetto",
       "projectExpand": "Espandi progetto",

@@ -35,3 +35,8 @@ export async function selectCountry(control: Locator, code: EUCountryCode) {
     .getByRole("option", { name: countryName(code), exact: true })
     .click();
 }
+
+export async function selectSpaCountry(control: Locator, code: EUCountryCode) {
+  await control.click();
+  await control.page().getByTestId(`spa-country-option-${code}`).click();
+}

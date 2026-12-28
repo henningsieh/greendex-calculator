@@ -35,6 +35,9 @@
       "dashboard": "Tableau de bord",
       "claimReviews": "Demandes à vérifier"
     },
+    "claimReviews": {
+      "emptyTitle": "Aucun projet hébergé disponible"
+    },
     "account": {
       "openMenu": "Ouvrir le menu du compte de {name}",
       "settings": "Paramètres du compte",
@@ -279,6 +282,7 @@
       "project": "Projet",
       "projectNamed": "Projet : {name}",
       "contextualAction": "{action} — {context}",
+      "projectCreate": "Nouveau projet",
       "projectOpen": "Ouvrir le projet",
       "projectClose": "Fermer le projet",
       "projectExpand": "Agrandir le projet",

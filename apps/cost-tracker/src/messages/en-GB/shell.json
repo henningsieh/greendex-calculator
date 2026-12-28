@@ -35,6 +35,9 @@
       "dashboard": "Dashboard",
       "claimReviews": "Claim Reviews"
     },
+    "claimReviews": {
+      "emptyTitle": "No Hosted Projects available"
+    },
     "account": {
       "openMenu": "Open account menu for {name}",
       "settings": "Account settings",
@@ -279,6 +282,7 @@
       "project": "Project",
       "projectNamed": "Project: {name}",
       "contextualAction": "{action} — {context}",
+      "projectCreate": "New project",
       "projectOpen": "Open project",
       "projectClose": "Close project",
       "projectExpand": "Expand project",
