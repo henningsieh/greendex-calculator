@@ -21,7 +21,8 @@
 .picker[data-open] [data-slot="date-picker-trigger"] {
   color: var(--primary);
 }
-.picker[data-invalid] .field {
+.picker[data-invalid] .field,
+.field:has(.input[aria-invalid="true"]) {
   border-color: var(--destructive);
 }
 .input,

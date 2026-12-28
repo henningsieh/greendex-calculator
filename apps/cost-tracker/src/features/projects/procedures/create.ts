@@ -6,12 +6,12 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { requireCostTrackerRole } from "@/features/organizations/roles";
-import { ProjectCreateInputSchema } from "@/features/projects/validation-schemas";
+import { CreateProjectRequestSchema } from "@/features/projects/validation-schemas";
 import { createSituationErrors } from "@/lib/orpc/errors";
 import { authorized } from "@/lib/orpc/middleware";
 
 export const create = authorized
-  .input(ProjectCreateInputSchema)
+  .input(CreateProjectRequestSchema)
   .output(z.object({ id: z.string() }))
   .meta(
     openapi({
@@ -23,6 +23,13 @@ export const create = authorized
     const organizationId = context.session.activeOrganizationId;
     if (!organizationId) {
       throw createSituationErrors(errors).selectOrganization();
+    }
+    const { expectedOrganizationId, ...details } = input;
+    if (
+      expectedOrganizationId !== undefined &&
+      expectedOrganizationId !== organizationId
+    ) {
+      throw createSituationErrors(errors).organizationChanged();
     }
 
     return db.transaction(async (tx) => {
@@ -49,7 +56,7 @@ export const create = authorized
       }
       const [project] = await tx
         .insert(projectsTable)
-        .values({ ...input, organizationId })
+        .values({ ...details, organizationId })
         .returning({ id: projectsTable.id });
       if (!project) throw createSituationErrors(errors).internalFailure();
 

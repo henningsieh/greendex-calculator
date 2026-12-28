@@ -32,7 +32,7 @@ export function PartnersSlot({ slot, params }: SlotProps) {
     );
 
   return (
-    <AsyncRegion fallback={fallback}>
+    <AsyncRegion recovery="server" fallback={fallback}>
       <AuthorizedSlot slot={slot} params={params} />
     </AsyncRegion>
   );

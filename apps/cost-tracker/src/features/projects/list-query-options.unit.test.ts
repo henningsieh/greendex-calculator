@@ -7,6 +7,7 @@ import {
   normalizeProjectListState,
   resolveProjectListState,
 } from "@/features/projects/list-query-options";
+import { orpcQuery } from "@/lib/orpc/orpc";
 
 const encodeCursor = (payload: unknown) =>
   Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
@@ -170,11 +171,13 @@ describe("Project list URL state", () => {
   });
 
   it("includes scope-specific procedure inputs in generated query keys", () => {
+    const dateFrom = new Date("2026-01-01T00:00:00.000Z");
+    const dateTo = new Date("2026-12-31T00:00:00.000Z");
     const state = {
       scope: "hosted" as const,
       search: "climate",
-      dateFrom: new Date("2026-01-01T00:00:00.000Z"),
-      dateTo: new Date("2026-12-31T00:00:00.000Z"),
+      dateFrom,
+      dateTo,
       status: ["ready", "archived"] as ("open" | "ready" | "archived")[],
       partnerOrganizationIds: ["partner-1"],
       sort: [{ field: "startDate" as const, direction: "desc" as const }],
@@ -182,22 +185,20 @@ describe("Project list URL state", () => {
       pageSize: 50 as const,
     };
 
-    expect(getProjectListQueryOptions("hosted", state).queryKey).toEqual([
-      ["projects", "listHosted"],
-      {
-        type: "query",
+    expect(getProjectListQueryOptions("hosted", state).queryKey).toEqual(
+      orpcQuery.projects.listHosted.queryKey({
         input: {
           search: "climate",
-          dateFrom: state.dateFrom,
-          dateTo: state.dateTo,
+          dateFrom,
+          dateTo,
           status: ["ready", "archived"],
           partnerOrganizationIds: ["partner-1"],
           sort: [{ field: "startDate", direction: "desc" }],
           cursor: "opaque",
           pageSize: 50,
         },
-      },
-    ]);
+      }),
+    );
     expect(getProjectPartnerFilterQueryOptions(state).queryKey).toEqual(
       getProjectListQueryOptions("hosted", {
         ...state,
@@ -205,21 +206,19 @@ describe("Project list URL state", () => {
         cursor: undefined,
       }).queryKey,
     );
-    expect(getProjectListQueryOptions("partner", state).queryKey).toEqual([
-      ["projects", "listPartner"],
-      {
-        type: "query",
+    expect(getProjectListQueryOptions("partner", state).queryKey).toEqual(
+      orpcQuery.projects.listPartner.queryKey({
         input: {
           search: "climate",
-          dateFrom: state.dateFrom,
-          dateTo: state.dateTo,
+          dateFrom,
+          dateTo,
           status: ["ready", "archived"],
           sort: [{ field: "startDate", direction: "desc" }],
           cursor: "opaque",
           pageSize: 50,
         },
-      },
-    ]);
+      }),
+    );
   });
 
   it("retains one- and two-character search terms and resets on whitespace", () => {

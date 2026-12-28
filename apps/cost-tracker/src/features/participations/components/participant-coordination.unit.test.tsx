@@ -239,6 +239,15 @@ async function selectRegisteredUser(
   await user.click(await screen.findByTestId(`entity-option-${id}`));
 }
 
+async function selectGroupOrganizer(user: ReturnType<typeof userEvent.setup>) {
+  const trigger = await screen.findByTestId("group-organizer-select");
+  await user.click(trigger);
+  await waitFor(() => expect(trigger).toHaveAttribute("aria-expanded", "true"));
+  await user.click(
+    await screen.findByTestId("group-organizer-option-organizer-1"),
+  );
+}
+
 describe("ParticipantCoordination", () => {
   beforeEach(() => {
     vi.stubGlobal(
@@ -700,10 +709,7 @@ describe("ParticipantCoordination", () => {
     const tab = screen.getByTestId("participation-tab-organizers");
     expect(tab.querySelector("[data-count]")).toHaveAttribute("data-count", "1");
     await user.click(tab);
-    await user.click(await screen.findByTestId("group-organizer-select"));
-    await user.click(
-      await screen.findByTestId("group-organizer-option-organizer-1"),
-    );
+    await selectGroupOrganizer(user);
     await user.click(screen.getByTestId("assign-group-organizer"));
     await waitFor(() =>
       expect(tab.querySelector("[data-count]")).toHaveAttribute(
@@ -728,10 +734,7 @@ describe("ParticipantCoordination", () => {
     const user = userEvent.setup();
     await renderCoordination();
     await user.click(screen.getByTestId("participation-tab-organizers"));
-    await user.click(await screen.findByTestId("group-organizer-select"));
-    await user.click(
-      await screen.findByTestId("group-organizer-option-organizer-1"),
-    );
+    await selectGroupOrganizer(user);
     const trigger = screen.getByTestId("revoke-group-organizer");
     await user.click(trigger);
     await user.keyboard("{Escape}");
@@ -752,10 +755,7 @@ describe("ParticipantCoordination", () => {
     const user = userEvent.setup();
     const client = await renderCoordination();
     await user.click(screen.getByTestId("participation-tab-organizers"));
-    await user.click(await screen.findByTestId("group-organizer-select"));
-    await user.click(
-      await screen.findByTestId("group-organizer-option-organizer-1"),
-    );
+    await selectGroupOrganizer(user);
     await user.click(screen.getByTestId("revoke-group-organizer"));
     expect(screen.getByRole("dialog")).toBeVisible();
     const data = await mocks.list();

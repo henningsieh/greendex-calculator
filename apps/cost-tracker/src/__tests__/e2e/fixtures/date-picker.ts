@@ -1,4 +1,9 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+
+export async function fillSpaDate(input: Locator, localizedDate: string) {
+  await input.fill(localizedDate);
+  await input.press("Tab");
+}
 
 /**
  * Open a DatePicker trigger and choose one ISO day. Scope to this picker's

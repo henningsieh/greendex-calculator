@@ -1,7 +1,10 @@
 import { getTranslations } from "@greendex/i18n/server";
 import { Suspense } from "react";
 
-import { resolveDestinationAvailability } from "@/features/shell/access";
+import {
+  resolveDestinationAvailability,
+  resolveShellProjectAccess,
+} from "@/features/shell/access";
 import { ConfirmationProvider } from "@/features/shell/components/confirmation-provider";
 import { DestinationColumn } from "@/features/shell/components/destination-column";
 import { SpaNotifications } from "@/features/shell/components/notifications";
@@ -11,10 +14,6 @@ import { SpaLanguagePreferenceProvider } from "@/features/shell/components/spa/l
 import { ShellWorkArea } from "@/features/shell/components/spa/shell-work-area";
 import { resolveDestinations } from "@/features/shell/destinations";
 import { requireSession } from "@/lib/session";
-import {
-  getQueryClient,
-  HydrateClient,
-} from "@/lib/tanstack-react-query/hydration";
 import { readShellPanelPreference } from "@/lib/ui-preferences/server";
 
 import "@/ui-sdk/shell.css";
@@ -62,13 +61,13 @@ async function ShellBoundary({
   panel: React.ReactNode;
 }>) {
   const { user, session } = await requireSession();
-  const queryClient = getQueryClient();
   const t = await getTranslations("shell");
-  const [availability, projects, claims, partners, organization] =
+  const [availability, access, projects, claims, partners, organization] =
     await Promise.all([
-      resolveDestinationAvailability(queryClient),
+      resolveDestinationAvailability(),
+      resolveShellProjectAccess(),
       readShellPanelPreference("projects"),
-      readShellPanelPreference("claims"),
+      readShellPanelPreference("claim-reviews"),
       readShellPanelPreference("partners"),
       readShellPanelPreference("organization"),
     ]);
@@ -81,18 +80,22 @@ async function ShellBoundary({
       >
         <DestinationColumn entries={resolveDestinations(availability)} />
 
-        <HydrateClient client={queryClient}>
-          <ShellWorkArea
-            activeOrganizationId={session.activeOrganizationId}
-            availability={availability}
-            context={context}
-            panel={panel}
-            workspaceTitle={t("panel.title")}
-            panelStates={{ projects, claims, partners, organization }}
-          >
-            {children}
-          </ShellWorkArea>
-        </HydrateClient>
+        <ShellWorkArea
+          activeOrganizationId={session.activeOrganizationId}
+          canCreateProject={access.canCreate}
+          availability={availability}
+          context={context}
+          panel={panel}
+          workspaceTitle={t("panel.title")}
+          panelStates={{
+            projects,
+            "claim-reviews": claims,
+            partners,
+            organization,
+          }}
+        >
+          {children}
+        </ShellWorkArea>
       </div>
     </AccountIdentityProvider>
   );

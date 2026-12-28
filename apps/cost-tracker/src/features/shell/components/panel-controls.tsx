@@ -49,6 +49,7 @@ function readState(root: HTMLElement): ShellPanelState {
 }
 
 function persistWorkspaceState(root: HTMLElement, state: ShellPanelState) {
+  if (root.dataset.panelMode === "creation") return;
   const destination = root.dataset.workspaceDestination;
   if (root.dataset.shell !== "settings" && isWorkspaceDestination(destination))
     writePreference(shellPanelPreference(destination), state);

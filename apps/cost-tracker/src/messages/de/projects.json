@@ -31,6 +31,7 @@
         "countryRequired": "Wähle ein Land.",
         "startDateRequired": "Wähle ein Startdatum.",
         "endDateRequired": "Wähle ein Enddatum.",
+        "invalidDate": "Gib ein gültiges Datum ein.",
         "endBeforeStart": "Das Enddatum muss am oder nach dem Startdatum liegen.",
         "tooLong": "Verwende höchstens {count} Zeichen."
       },
@@ -55,8 +56,9 @@
       "footer": "{shown} von {total} eigenen Projekten werden angezeigt.",
       "errorTitle": "Eigene Projekte konnten nicht geladen werden.",
       "retry": "Erneut versuchen",
-      "donutTitle": "Projekte nach Status",
-      "donutSummary": "{open} offene, {ready} bereite, {archived} archivierte.",
+      "loadedCount": "{status} (erste Seite)",
+      "donutTitle": "Angezeigte Projekte nach Status",
+      "donutSummary": "Angezeigte Projekte: {open} offene, {ready} bereite, {archived} archivierte.",
       "partnerProjects": "Partnerprojekte",
       "partnerOpen": "Offene Partnerabrechnungen",
       "claimsToReview": "Antragsprüfungen"

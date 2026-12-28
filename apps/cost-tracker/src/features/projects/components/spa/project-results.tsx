@@ -4,6 +4,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 import { spaProjectPath, spaProjectPeoplePath } from "@/app/paths";
 import { useParticipationLabel } from "@/features/breadcrumbs/use-participation-label";
+import { NewProjectButton } from "@/features/projects/components/spa/project-creation";
 import { ProjectStatusPill } from "@/features/projects/components/spa/project-status-pill";
 import { ProjectResultsSkeleton } from "@/features/projects/components/spa/projects-index-skeleton";
 import { SortIndicator } from "@/features/projects/components/spa/sort-indicator";
@@ -242,6 +243,8 @@ function ProjectCounts({ data }: { data: ProjectListData }) {
     <div
       className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted-foreground"
       aria-live="polite"
+      data-testid="register-counts"
+      data-project-count={whole.projectCount}
     >
       <span>
         {t("showingCount", {
@@ -291,8 +294,22 @@ export function ProjectResults({
       ) : (
         <div aria-hidden className="h-4 w-48 rounded-sm bg-muted" />
       )}
-      {data?.rows.length === 0 ? (
-        <EmptyState icon={<EntityIcon entity="project" />} title={t("noMatch")} />
+      {data?.metrics.whole.projectCount === 0 ? (
+        <div data-testid="projects-empty">
+          <EmptyState
+            icon={<EntityIcon entity="project" />}
+            title={t("emptyTitle")}
+          >
+            {scope === "hosted" && <NewProjectButton source="empty" />}
+          </EmptyState>
+        </div>
+      ) : data?.rows.length === 0 ? (
+        <div data-testid="projects-no-match">
+          <EmptyState
+            icon={<EntityIcon entity="project" />}
+            title={t("noMatch")}
+          />
+        </div>
       ) : (
         <>
           <div className="hidden overflow-hidden rounded-xl border border-border bg-card @4xl/content:block">

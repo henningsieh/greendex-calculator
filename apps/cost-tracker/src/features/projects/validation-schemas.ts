@@ -9,6 +9,7 @@ import {
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 
+import { OrganizationIdSchema } from "@/features/organizations/validation-schemas";
 import {
   PROJECT_PAGE_SIZES,
   PROJECT_STATUSES,
@@ -93,6 +94,10 @@ export const ProjectCreateInputSchema = createProjectCreateInputSchema({
   endDateRequired: "Choose an end date.",
   endBeforeStart: "End date must not precede start date.",
   tooLong: (maxLength) => `Use ${maxLength} characters or fewer.`,
+});
+
+export const CreateProjectRequestSchema = ProjectCreateInputSchema.safeExtend({
+  expectedOrganizationId: OrganizationIdSchema.optional(),
 });
 
 /** Canonical, order-insensitive form shared by URL state, procedures and cursors. The URL default selection lives with the list query options. */

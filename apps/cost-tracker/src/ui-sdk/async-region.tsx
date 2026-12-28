@@ -3,6 +3,7 @@
 import { useTranslations } from "@greendex/i18n/client";
 import { QueryErrorResetBoundary } from "@tanstack/react-query";
 import { Button } from "@ui-sdk/react/button";
+import { catchError, type ErrorInfo } from "next/error";
 import { Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 
@@ -18,10 +19,21 @@ import { cn } from "@/lib/utils";
 export function AsyncRegion({
   fallback,
   children,
+  recovery = "query",
 }: {
-  fallback: React.ReactNode;
+  fallback?: React.ReactNode;
   children: React.ReactNode;
+  recovery?: "query" | "server";
 }) {
+  const content =
+    fallback === undefined ? (
+      children
+    ) : (
+      <Suspense fallback={fallback}>{children}</Suspense>
+    );
+  if (recovery === "server")
+    return <ServerErrorBoundary>{content}</ServerErrorBoundary>;
+
   return (
     <QueryErrorResetBoundary>
       {function (controls) {
@@ -37,13 +49,20 @@ export function AsyncRegion({
               );
             }}
           >
-            <Suspense fallback={fallback}>{children}</Suspense>
+            {content}
           </ErrorBoundary>
         );
       }}
     </QueryErrorResetBoundary>
   );
 }
+
+const ServerErrorBoundary = catchError(function ServerFallback(
+  _: Record<never, never>,
+  { error, retry }: ErrorInfo,
+) {
+  return <AsyncRegionError error={error} onRetry={retry} />;
+});
 
 function AsyncRegionError({
   error,

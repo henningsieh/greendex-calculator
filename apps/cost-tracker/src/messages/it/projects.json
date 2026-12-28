@@ -31,6 +31,7 @@
         "countryRequired": "Scegli un paese.",
         "startDateRequired": "Scegli una data di inizio.",
         "endDateRequired": "Scegli una data di fine.",
+        "invalidDate": "Inserisci una data valida.",
         "endBeforeStart": "La data di fine deve essere uguale o successiva alla data di inizio.",
         "tooLong": "Usa al massimo {count} caratteri."
       },
@@ -55,8 +56,9 @@
       "footer": "Visualizzati {shown} di {total} progetti propri.",
       "errorTitle": "Impossibile caricare i progetti propri.",
       "retry": "Riprova",
-      "donutTitle": "Progetti per stato",
-      "donutSummary": "{open} aperti, {ready} pronti, {archived} archiviati.",
+      "loadedCount": "{status} (prima pagina)",
+      "donutTitle": "Progetti mostrati per stato",
+      "donutSummary": "Progetti mostrati: {open} aperti, {ready} pronti, {archived} archiviati.",
       "partnerProjects": "Progetti dei partner",
       "partnerOpen": "Conteggi dei partner aperti",
       "claimsToReview": "Richieste in attesa di verifica"

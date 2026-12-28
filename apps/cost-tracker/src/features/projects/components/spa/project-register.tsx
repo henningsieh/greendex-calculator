@@ -1,7 +1,7 @@
 "use client";
 import { useTranslations } from "@greendex/i18n/client";
 import { useDateFormat } from "@greendex/i18n/datetime/client";
-import { useQuery, useQueries } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
 import {
   ArrowDownWideNarrowIcon,
   Columns3Icon,
@@ -11,8 +11,7 @@ import {
 import { useQueryStates } from "nuqs";
 import { useEffect, useState } from "react";
 
-import { useReadyOrganizationContext } from "@/features/organizations/organization-switch";
-import { isStaffOrganizationRole } from "@/features/organizations/staff-eligibility";
+import { NewProjectButton } from "@/features/projects/components/spa/project-creation";
 import {
   ProjectFilters,
   type UpdateRegister,
@@ -21,13 +20,11 @@ import {
   OrderSummary,
   ProjectOrder,
 } from "@/features/projects/components/spa/project-order";
-import { ProjectRegisterSkeleton } from "@/features/projects/components/spa/project-register-skeleton";
 import {
   ProjectResults,
   useProjectFields,
 } from "@/features/projects/components/spa/project-results";
 import {
-  getProjectAvailableScopesQueryOptions,
   getProjectListQueryOptions,
   isDefaultProjectStatusSelection,
   normalizeProjectListState,
@@ -55,22 +52,22 @@ import { ListButton, ListChoice, ListSearch } from "@/ui-sdk/list-controls";
 import { useSwitchingPanel } from "@/ui-sdk/use-switching-panel";
 
 type Preference = { accountKey: string; visibility: ProjectVisibility };
-export function ProjectRegister({ preference }: { preference: Preference }) {
-  const scopes = useQuery({
-    ...getProjectAvailableScopesQueryOptions(),
-    throwOnError: true,
-  });
-  if (!scopes.data) return <ProjectRegisterSkeleton />;
-  if (!scopes.data.hosted && !scopes.data.partner) return <EmptyRegister />;
-  return <AvailableRegister scopes={scopes.data} preference={preference} />;
+export function ProjectRegister({
+  preference,
+  scopes,
+}: {
+  preference: Preference;
+  scopes: ProjectListScopeAvailability;
+}) {
+  if (scopes.hosted || scopes.partner)
+    return <AvailableRegister scopes={scopes} preference={preference} />;
+  return <UnavailableRegister />;
 }
 
-function EmptyRegister() {
+function UnavailableRegister() {
   const t = useTranslations("projects.list");
-  const context = useReadyOrganizationContext({ allowBackgroundRefetch: true });
-  const staff = isStaffOrganizationRole(context?.role);
   return (
-    <div data-testid={staff ? "projects-empty" : "projects-unavailable"}>
+    <div data-testid="projects-unavailable">
       <EmptyState
         icon={<EntityIcon entity="project" />}
         title={t("emptyTitle")}
@@ -239,29 +236,23 @@ function AvailableRegister({
             }
           />
         </ListButton>
+        <NewProjectButton source="header" />
       </header>
       <div className="mb-5 rounded-xl border border-border bg-card p-3 @xl/content:p-4">
         <div aria-label={t("relationship")} className="flex flex-wrap gap-1">
-          {PROJECT_LIST_SCOPES.map((value) => (
-            <ListButton
-              key={value}
-              data-testid={`register-${value}`}
-              aria-pressed={scope === value}
-              disabled={!scopes[value]}
-              title={
-                !scopes[value]
-                  ? t(
-                      value === "hosted"
-                        ? "noHostedProjects"
-                        : "noPartnerProjects",
-                    )
-                  : undefined
-              }
-              onClick={() => update({ scope: value })}
-            >
-              {t(value)}
-            </ListButton>
-          ))}
+          {PROJECT_LIST_SCOPES.map(
+            (value) =>
+              scopes[value] && (
+                <ListButton
+                  key={value}
+                  data-testid={`register-${value}`}
+                  aria-pressed={scope === value}
+                  onClick={() => update({ scope: value })}
+                >
+                  {t(value)}
+                </ListButton>
+              ),
+          )}
         </div>
         <div className="my-3 flex flex-col gap-2 @2xl/content:flex-row @2xl/content:flex-wrap">
           <ListSearch

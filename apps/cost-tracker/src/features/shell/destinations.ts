@@ -15,7 +15,7 @@ import type {
 export const DESTINATION_IDS = [
   "dashboard",
   "projects",
-  "claims",
+  "claim-reviews",
   "partners",
   "organization",
 ] as const satisfies readonly DestinationId[];
@@ -36,10 +36,10 @@ export const destinations: readonly Destination[] = [
     match: "children",
   },
   {
-    id: "claims",
+    id: "claim-reviews",
     labelKey: "nav.claimReviews",
     icon: "claim",
-    href: "/app/claims",
+    href: "/app/claim-reviews",
     match: "children",
   },
   {
@@ -58,10 +58,6 @@ export const destinations: readonly Destination[] = [
   },
 ];
 
-/**
- * Pure projection from availability to the rendered entries. The Partner case is
- * why this exists: a caller without hosting rights gets no Claim Review entry.
- */
 export function resolveDestinations(
   availability: DestinationAvailability,
 ): Destination[] {
@@ -75,7 +71,8 @@ export function activeDestination(
 ): Destination | undefined {
   return entries.reduce<Destination | undefined>((match, entry) => {
     const matches =
-      pathname === entry.href || pathname.startsWith(`${entry.href}/`);
+      pathname === entry.href ||
+      (entry.match === "children" && pathname.startsWith(`${entry.href}/`));
     if (!matches) return match;
     return !match || entry.href.length > match.href.length ? entry : match;
   }, undefined);

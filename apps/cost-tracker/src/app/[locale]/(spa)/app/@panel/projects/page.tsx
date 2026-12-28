@@ -1,5 +1,6 @@
 import { NoProjectSelected } from "@/features/projects/components/spa/no-project-selected";
 import { NoProjectSelectedSkeleton } from "@/features/projects/components/spa/no-project-selected-skeleton";
+import { ProjectCreationPanel } from "@/features/projects/components/spa/project-creation-panel";
 import { AsyncRegion } from "@/ui-sdk/async-region";
 
 /**
@@ -10,7 +11,9 @@ import { AsyncRegion } from "@/ui-sdk/async-region";
 export default function ProjectsPanelIndexPage() {
   return (
     <AsyncRegion fallback={<NoProjectSelectedSkeleton />}>
-      <NoProjectSelected />
+      <ProjectCreationPanel>
+        <NoProjectSelected />
+      </ProjectCreationPanel>
     </AsyncRegion>
   );
 }

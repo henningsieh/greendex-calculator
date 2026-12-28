@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Dashboard" };
  */
 export default function DashboardPage() {
   return (
-    <AsyncRegion fallback={<DashboardSkeleton />}>
+    <AsyncRegion recovery="server" fallback={<DashboardSkeleton />}>
       <Dashboard />
     </AsyncRegion>
   );

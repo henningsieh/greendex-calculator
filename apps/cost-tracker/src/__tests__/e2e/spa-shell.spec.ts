@@ -3,7 +3,14 @@ import { randomUUID } from "node:crypto";
 import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
 import { LANGUAGE_CODES } from "@greendex/config/languages";
 import { db } from "@greendex/database";
-import { account, member, organization, user } from "@greendex/database/schema";
+import {
+  account,
+  member,
+  organization,
+  partnerCoordinatorAssignmentsTable,
+  projectPartnerOrganizationsTable,
+  user,
+} from "@greendex/database/schema";
 import type { Locator, Page } from "@playwright/test";
 import { hashPassword } from "better-auth/crypto";
 import { eq, inArray } from "drizzle-orm";
@@ -12,6 +19,7 @@ import { THEMES } from "@/lib/themes";
 
 import { expect, registerPrivateValues, test } from "./fixtures/artifact-privacy";
 import { trackNextDevValidation } from "./fixtures/next-dev-validation";
+import { PartnersWorkspaceFixture } from "./fixtures/partners-workspace";
 
 /**
  * The shell above every `/app` page.
@@ -738,7 +746,11 @@ for (const locale of ["en-GB", "de"]) {
 const nonProjectDestinations = [
   { id: "dashboard", path: "/en-GB/app", noOptionalPanes: true },
   { id: "organization", path: "/en-GB/app/organization", noOptionalPanes: false },
-  { id: "claims", path: "/en-GB/app/claims", noOptionalPanes: false },
+  {
+    id: "claim-reviews",
+    path: "/en-GB/app/claim-reviews",
+    noOptionalPanes: false,
+  },
   { id: "partners", path: "/en-GB/app/partners", noOptionalPanes: false },
   { id: "settings", path: "/en-GB/app/settings", noOptionalPanes: false },
 ] as const;
@@ -1238,21 +1250,123 @@ test.describe("an Organization that hosts nothing", () => {
     await expect(page).toHaveURL(/\/login(?:\?|$)/);
   });
 
-  test("sees no Claim Reviews destination", async ({ page }) => {
+  test("keeps the Dashboard, Projects, and Claim Reviews for an empty Organization", async ({
+    page,
+  }) => {
     await signIn(page, partnerOnly.email, partnerOnly.password);
-    await page.goto("/app");
+    await page.goto("/en-GB/app");
 
-    await expect(
-      page.locator('[data-shell-region="destinations"]'),
-    ).toBeVisible();
-    await expect(page.getByTestId("destination-claims")).toHaveCount(0);
-    const claims = new URL("/en-GB/app/claims", page.url());
-    const verifyDevValidation = await trackNextDevValidation(claims);
-    await page.goto(claims.href);
-    await expect(page.locator('[data-shell-region="context"]')).toHaveCount(0);
-    await expect(page.getByTestId("workspace-placeholder-claims")).toHaveCount(0);
-    await expect(page.getByTestId("shell-panel-open")).toHaveCount(0);
+    await expect(page.getByTestId("destination-dashboard")).toBeVisible();
+    await expect(page.getByTestId("destination-projects")).toBeVisible();
+    for (const stat of [
+      "hosted-total",
+      "hosted-open",
+      "hosted-ready",
+      "partner-total",
+      "partner-open",
+      "claims-to-review",
+    ])
+      await expect(page.getByTestId(`spa-stat-${stat}`)).toHaveAttribute(
+        "data-value",
+        "0",
+      );
+
+    const verifyDevValidation = await trackNextDevValidation(
+      new URL("/en-GB/app/claim-reviews", page.url()),
+    );
+    await page.getByTestId("destination-claim-reviews").click();
+    await expect(page).toHaveURL(/\/en-GB\/app\/claim-reviews$/);
+    await expect(page.getByTestId("claim-reviews-placeholder")).toBeVisible();
     await verifyDevValidation?.();
+
+    await page.goto("/en-GB/app/claim-reviews");
+    await expect(page.getByTestId("claim-reviews-placeholder")).toBeVisible();
+
+    const oldRoute = await page.goto("/en-GB/app/claims");
+    expect(oldRoute?.status()).toBe(404);
+    await expect(page).toHaveURL(/\/en-GB\/app\/claims$/);
+  });
+});
+
+test.describe("Claim Reviews queue access", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("coordinators need a Hosted assignment for Claim Reviews", async ({
+    page,
+  }) => {
+    const fixture = new PartnersWorkspaceFixture();
+    try {
+      await fixture.setup(ORGANIZATION_ROLES.ProjectCoordinator);
+      const project = await fixture.addProject("Hosted Project");
+      await fixture.signIn(page);
+      await page.goto("/en-GB/app");
+      await expect(page.getByTestId("dashboard-denied")).toBeVisible();
+      await expect(page.getByTestId("spa-dashboard")).toHaveCount(0);
+      await expect(page.getByTestId("destination-claim-reviews")).toHaveCount(0);
+      await page.goto("/en-GB/app/claim-reviews");
+      await expect(page.getByTestId("destination-organization")).toBeVisible();
+      await expect(page.getByTestId("destination-claim-reviews")).toHaveCount(0);
+      await expect(page.getByTestId("claim-reviews-placeholder")).toHaveCount(0);
+      await expect(page.getByTestId("shell-panel-open")).toHaveCount(0);
+
+      const externalHost = await fixture.addOrganization("External Host");
+      const partnerProject = await fixture.addProject("Partner Project", {
+        organizationId: externalHost.id,
+      });
+      const partnershipId = randomUUID();
+      await db.insert(projectPartnerOrganizationsTable).values({
+        id: partnershipId,
+        projectId: partnerProject.id,
+        organizationId: fixture.hostId,
+      });
+      await db.insert(partnerCoordinatorAssignmentsTable).values({
+        partnershipId,
+        userId: fixture.userId,
+      });
+
+      await page.goto("/en-GB/app");
+      await expect(page.getByTestId("spa-stat-partner-total")).toHaveAttribute(
+        "data-value",
+        "1",
+      );
+      await expect(page.getByTestId("spa-stat-hosted-total")).toHaveCount(0);
+      await expect(page.getByTestId("spa-stat-claims-to-review")).toHaveCount(0);
+      await expect(page.getByTestId("spa-tabs")).toHaveCount(0);
+      await expect(page.getByTestId("destination-claim-reviews")).toHaveCount(0);
+      await page.goto("/en-GB/app/claim-reviews");
+      await expect(page.getByTestId("destination-projects")).toBeVisible();
+      await expect(page.getByTestId("destination-claim-reviews")).toHaveCount(0);
+      await expect(page.getByTestId("claim-reviews-placeholder")).toHaveCount(0);
+
+      await fixture.assignCoordinator(project.id);
+      await page.reload();
+      await expect(page.getByTestId("destination-projects")).toBeVisible();
+      await expect(page.getByTestId("destination-claim-reviews")).toBeVisible();
+      await expect(page.getByTestId("claim-reviews-placeholder")).toBeVisible();
+    } finally {
+      await fixture.teardown();
+    }
+  });
+
+  test("Participant-only Memberships have no Claim Reviews destination", async ({
+    page,
+  }) => {
+    const fixture = new PartnersWorkspaceFixture();
+    try {
+      await fixture.setup(ORGANIZATION_ROLES.Participant);
+      await fixture.addProject("Restricted Hosted Project");
+      await fixture.signIn(page);
+      await page.goto("/en-GB/app");
+      await expect(page.getByTestId("dashboard-denied")).toBeVisible();
+      await expect(page.getByTestId("spa-dashboard")).toHaveCount(0);
+      await page.goto("/en-GB/app/claim-reviews");
+      await expect(page.getByTestId("destination-organization")).toBeVisible();
+      await expect(page.getByTestId("destination-claim-reviews")).toHaveCount(0);
+      await expect(page.getByTestId("claim-reviews-placeholder")).toHaveCount(0);
+      await expect(page.getByTestId("shell-panel-open")).toHaveCount(0);
+    } finally {
+      await fixture.teardown();
+    }
   });
 });
 
@@ -1267,13 +1381,15 @@ test("workspace panes restore their own sizes and visibility", async ({
   await edge.press("ArrowLeft");
   const projectWidth = (await panel.boundingBox())!.width;
   await page.getByTestId("shell-panel-expand").click();
-  await page.getByTestId("destination-claims").click();
+  await page.getByTestId("destination-claim-reviews").click();
   const context = page.locator('[data-shell-region="context"]:visible');
   await expect(context).toBeVisible();
   await expect(context.getByRole("heading")).toBeVisible();
   await expect(page.getByTestId("shell-panel-open")).toBeVisible();
   await page.getByTestId("shell-panel-open").click();
-  await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();
+  await expect(
+    page.getByTestId("workspace-placeholder-claim-reviews"),
+  ).toBeVisible();
   const claimLabel = await panel.getAttribute("aria-label");
   const claimClose = await page
     .getByTestId("shell-panel-close")
@@ -1297,14 +1413,18 @@ test("workspace panes restore their own sizes and visibility", async ({
   await edge.press("ArrowLeft");
   await expect(panel).toHaveCSS("width", "480px");
   await page.getByTestId("shell-panel-expand").click();
-  await page.getByTestId("destination-claims").click();
-  await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();
+  await page.getByTestId("destination-claim-reviews").click();
+  await expect(
+    page.getByTestId("workspace-placeholder-claim-reviews"),
+  ).toBeVisible();
   await expect
     .poll(async () => (await panel.boundingBox())!.width)
     .toBe(claimWidth);
   await page.setViewportSize({ width: 800, height: 900 });
   await page.reload();
-  await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();
+  await expect(
+    page.getByTestId("workspace-placeholder-claim-reviews"),
+  ).toBeVisible();
   await page.setViewportSize({ width: 1600, height: 900 });
   await expect
     .poll(async () => (await panel.boundingBox())!.width)
@@ -1328,8 +1448,10 @@ test("workspace panes restore their own sizes and visibility", async ({
   await page.reload();
   await expect(page.getByTestId("shell-panel-open")).toBeVisible();
   await expect(panel).toBeHidden();
-  await page.goto("/de/app/claims");
-  await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();
+  await page.goto("/de/app/claim-reviews");
+  await expect(
+    page.getByTestId("workspace-placeholder-claim-reviews"),
+  ).toBeVisible();
   await expect(
     page.locator('[data-shell-region="context"]:visible').getByRole("heading"),
   ).toBeVisible();
@@ -1372,7 +1494,7 @@ async function panelFrame(trigger: Locator) {
   });
 }
 
-for (const destination of ["projects", "claims", "partners", "settings"]) {
+for (const destination of ["projects", "claim-reviews", "partners", "settings"]) {
   test(`${destination} panel moves within the remaining work area and reverses`, async ({
     page,
   }) => {
@@ -1463,14 +1585,16 @@ test("workspace panels use their own width and visibility before hydration", asy
   await page.goto("/en-GB/app/projects");
   await page.getByTestId("shell-panel-open").click();
   await page.getByTestId("shell-panel-expand").click();
-  await page.getByTestId("destination-claims").click();
+  await page.getByTestId("destination-claim-reviews").click();
   await page.getByTestId("shell-panel-open").click();
   await page.getByRole("separator").press("ArrowLeft");
   // Leave the streamed HTML and its reveal scripts intact, but hold React back.
   await page.route("**/_next/static/**/*.js*", (route) => route.abort());
   await page.reload();
   const panel = page.locator('[data-shell-region="panel"]');
-  await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();
+  await expect(
+    page.getByTestId("workspace-placeholder-claim-reviews"),
+  ).toBeVisible();
   expect((await panel.boundingBox())!.width).toBe(440);
   await page.goto("/en-GB/app/partners");
   await expect(page.getByTestId("shell-panel-open")).toBeVisible();
@@ -1490,13 +1614,13 @@ test("workspace panel preferences render on direct loads without JavaScript", as
   try {
     await context.addCookies([
       { name: "shell_panel", value: "1:680:1:1", url: baseURL! },
-      { name: "shell_panel_claims", value: "0:420:0:1", url: baseURL! },
+      { name: "shell_panel_claim-reviews", value: "0:420:0:1", url: baseURL! },
       { name: "shell_panel_partners", value: "1:500:0:1", url: baseURL! },
     ]);
     const direct = await context.newPage();
     for (const [destination, open, expanded, width] of [
       ["projects", "open", "true", "680px"],
-      ["claims", "closed", "false", "420px"],
+      ["claim-reviews", "closed", "false", "420px"],
       ["partners", "open", "false", "500px"],
     ]) {
       await direct.goto(`/en-GB/app/${destination}`);
@@ -1517,7 +1641,7 @@ test("a resize gesture cannot change a successor workspace", async ({
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.context().addCookies([
     { name: "shell_panel", value: "1:460:0:1", url: baseURL! },
-    { name: "shell_panel_claims", value: "1:520:0:1", url: baseURL! },
+    { name: "shell_panel_claim-reviews", value: "1:520:0:1", url: baseURL! },
   ]);
   await page.goto("/en-GB/app/projects");
   const panel = page.locator('[data-shell-region="panel"]');
@@ -1529,20 +1653,24 @@ test("a resize gesture cannot change a successor workspace", async ({
   await page.mouse.move(box.x + box.width / 2 - 30, box.y + box.height / 2);
   await expect(edge).toHaveAttribute("aria-valuenow", "490");
   await page
-    .getByTestId("destination-claims")
+    .getByTestId("destination-claim-reviews")
     .evaluate((link: HTMLElement) => link.click());
-  await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();
+  await expect(
+    page.getByTestId("workspace-placeholder-claim-reviews"),
+  ).toBeVisible();
   await expect(panel).toHaveCSS("width", "520px");
   await page.mouse.move(box.x - 90, box.y + box.height / 2);
   await page.mouse.up();
   await expect(panel).toHaveCSS("width", "520px");
   expect(
     (await page.context().cookies()).find(
-      (cookie) => cookie.name === "shell_panel_claims",
+      (cookie) => cookie.name === "shell_panel_claim-reviews",
     )?.value,
   ).toBe("1:520:0:1");
   await page.reload();
-  await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();
+  await expect(
+    page.getByTestId("workspace-placeholder-claim-reviews"),
+  ).toBeVisible();
   await expect(panel).toHaveCSS("width", "520px");
   const successorEdge = panel.getByRole("separator");
   const successorBox = (await successorEdge.boundingBox())!;
@@ -1556,11 +1684,13 @@ test("a resize gesture cannot change a successor workspace", async ({
     .poll(
       async () =>
         (await page.context().cookies()).find(
-          (cookie) => cookie.name === "shell_panel_claims",
+          (cookie) => cookie.name === "shell_panel_claim-reviews",
         )?.value,
     )
     .toBe("1%3A540%3A0%3A1");
   await page.reload();
-  await expect(page.getByTestId("workspace-placeholder-claims")).toBeVisible();
+  await expect(
+    page.getByTestId("workspace-placeholder-claim-reviews"),
+  ).toBeVisible();
   await expect(panel).toHaveCSS("width", "540px");
 });

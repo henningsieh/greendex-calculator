@@ -23,7 +23,7 @@ import {
   ChevronRightIcon,
   XIcon,
 } from "lucide-react";
-import { useId } from "react";
+import { useId, useLayoutEffect, type ComponentProps } from "react";
 
 import styles from "./date-field.module.css";
 import motion from "./motion.module.css";
@@ -36,27 +36,54 @@ export function DateField({
   value,
   onChange,
   testId,
+  disabled,
+  inputProps,
+  onParseErrorChange,
 }: {
-  label: string;
+  label?: string;
   value: Date | null;
   onChange: (value: Date | null) => void;
   testId: string;
+  disabled?: boolean;
+  onParseErrorChange?: (invalid: boolean) => void;
+  inputProps?: Pick<
+    ComponentProps<typeof DatePickerInput>,
+    | "id"
+    | "ref"
+    | "onBlur"
+    | "aria-invalid"
+    | "aria-required"
+    | "aria-describedby"
+  >;
 }) {
   const locale = useLocale();
   const id = useId();
   return (
     <div className="grid min-w-0 gap-1.5">
-      <Label className="text-xs font-medium" htmlFor={id}>
-        {label}
-      </Label>
+      {label && (
+        <Label className="text-xs font-medium" htmlFor={inputProps?.id ?? id}>
+          {label}
+        </Label>
+      )}
       <DatePicker
         locale={locale}
+        disabled={disabled}
         value={value?.toISOString().slice(0, 10) ?? null}
         onValueChange={(next) => {
           if (typeof next === "string" || next === null)
             onChange(next ? new Date(next) : null);
         }}
         className={styles.picker}
+        render={
+          onParseErrorChange &&
+          ((props, { invalid }) => (
+            <DatePickerRoot
+              {...props}
+              invalid={invalid}
+              onParseErrorChange={onParseErrorChange}
+            />
+          ))
+        }
       >
         <div className={styles.field}>
           <div className="relative min-w-0 flex-1">
@@ -64,6 +91,7 @@ export function DateField({
               placeholder=" "
               id={id}
               aria-label={label}
+              {...inputProps}
               data-testid={testId}
               className={styles.input}
             />
@@ -71,7 +99,7 @@ export function DateField({
               {(state) => state.placeholder}
             </DatePickerHint>
           </div>
-          <DatePickerClear className={iconButton + "data-empty:hidden"}>
+          <DatePickerClear className={`${iconButton} data-empty:hidden`}>
             <XIcon aria-hidden className="size-4" />
           </DatePickerClear>
           <DatePickerTrigger
@@ -108,4 +136,19 @@ export function DateField({
       </DatePicker>
     </div>
   );
+}
+
+function DatePickerRoot({
+  invalid,
+  onParseErrorChange,
+  ...props
+}: ComponentProps<"div"> & {
+  invalid: boolean;
+  onParseErrorChange: (invalid: boolean) => void;
+}) {
+  useLayoutEffect(
+    () => onParseErrorChange(invalid),
+    [invalid, onParseErrorChange],
+  );
+  return <div {...props} />;
 }

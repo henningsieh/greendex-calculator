@@ -26,7 +26,7 @@ describe("UI preference cookie definitions", () => {
 
   it("keeps workspace panel preferences distinct and preserves the Project cookie", () => {
     const projects = shellPanelPreference("projects");
-    const claims = shellPanelPreference("claims");
+    const claims = shellPanelPreference("claim-reviews");
     const partners = shellPanelPreference("partners");
     expect(projects.name).toBe("shell_panel");
     expect(new Set([projects.name, claims.name, partners.name]).size).toBe(3);

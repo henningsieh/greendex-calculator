@@ -7,10 +7,10 @@ import {
 } from "@/features/shell/destinations";
 import type { DestinationAvailability } from "@/features/shell/types";
 
-const PARTNER_ONLY: DestinationAvailability = {
-  dashboard: true,
-  projects: true,
-  claims: false,
+const PARTICIPANT: DestinationAvailability = {
+  dashboard: false,
+  projects: false,
+  "claim-reviews": false,
   partners: false,
   organization: true,
 };
@@ -18,23 +18,21 @@ const PARTNER_ONLY: DestinationAvailability = {
 const HOSTING: DestinationAvailability = {
   dashboard: true,
   projects: true,
-  claims: true,
+  "claim-reviews": true,
   partners: true,
   organization: true,
 };
 
 describe("shell destinations", () => {
-  it("offers a Partner no Claim Review destination", () => {
-    expect(resolveDestinations(PARTNER_ONLY).map((entry) => entry.id)).toEqual([
-      "dashboard",
-      "projects",
+  it("offers a Participant only the Organization destination", () => {
+    expect(resolveDestinations(PARTICIPANT).map((entry) => entry.id)).toEqual([
       "organization",
     ]);
   });
 
-  it("offers the Hosting side its Claim Review destination", () => {
+  it("offers staff the Claim Reviews destination", () => {
     expect(resolveDestinations(HOSTING).map((entry) => entry.id)).toContain(
-      "claims",
+      "claim-reviews",
     );
   });
 
@@ -50,5 +48,9 @@ describe("shell destinations", () => {
       "projects",
     );
     expect(activeDestination("/app", destinations)?.id).toBe("dashboard");
+    expect(activeDestination("/app/claim-reviews", destinations)?.id).toBe(
+      "claim-reviews",
+    );
+    expect(activeDestination("/app/claims", destinations)).toBeUndefined();
   });
 });

@@ -3,16 +3,18 @@
 import { useTranslations } from "@greendex/i18n/client";
 import { createContext, use } from "react";
 
-type Destination = "claims" | "partners";
+type Destination = "claim-reviews" | "partners";
 
 export const WorkspacePlaceholderAvailability = createContext<
   Record<Destination, boolean>
->({ claims: false, partners: false });
+>({ "claim-reviews": false, partners: false });
 
 function useDestinationLabel(destination: Destination) {
   const t = useTranslations("shell");
   return t(
-    destination === "claims" ? "nav.claimReviews" : "nav.partnerOrganizations",
+    destination === "claim-reviews"
+      ? "nav.claimReviews"
+      : "nav.partnerOrganizations",
   );
 }
 

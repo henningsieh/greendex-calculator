@@ -1,13 +1,20 @@
 "use client";
 
 import { useTranslations } from "@greendex/i18n/client";
-import { useParams, useSelectedLayoutSegment } from "next/navigation";
 import {
+  useParams,
+  useSearchParams,
+  useSelectedLayoutSegment,
+} from "next/navigation";
+import { useQueryState } from "nuqs";
+import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from "react";
 
 import {
@@ -19,6 +26,10 @@ import {
   PartnersPanelProvider,
   usePartnersPanel,
 } from "@/features/partnerships/components/spa/partners-panel-context";
+import {
+  ProjectCreation,
+  type ProjectCreationSource,
+} from "@/features/projects/components/spa/project-creation";
 import {
   PanelControls,
   PanelOpenTrigger,
@@ -47,10 +58,11 @@ type WorkAreaProps = {
   panel: ReactNode;
   workspaceTitle: string;
   activeOrganizationId?: string | null;
+  canCreateProject?: boolean;
   panelStates: Record<WorkspaceDestination, ShellPanelState>;
   availability: {
     projects: boolean;
-    claims: boolean;
+    "claim-reviews": boolean;
     partners: boolean;
     organization: boolean;
   };
@@ -73,6 +85,14 @@ export function ShellWorkArea(props: WorkAreaProps) {
       {id && <ProjectName id={id} onName={setSelection} />}
       <WorkArea
         {...props}
+        creationOrganizationId={
+          props.canCreateProject &&
+          props.availability.projects &&
+          destination === "projects" &&
+          !id
+            ? (props.activeOrganizationId ?? null)
+            : null
+        }
         projectName={selection?.id === id ? selection.name : undefined}
       />
     </WorkspacePlaceholderAvailability>
@@ -108,14 +128,19 @@ function restoreWorkspacePanel(
   root: HTMLDivElement,
   workspace: WorkspaceDestination | null,
   organizationSelected: boolean,
+  creatingProject: boolean,
 ) {
   delete root.dataset.panelMotion;
   if (!workspace) return;
   const state = readBrowserPreference(shellPanelPreference(workspace));
   const isOrganization = workspace === "organization";
   // Organization selection is authoritative because preference writes can fail.
-  const open = isOrganization ? organizationSelected : state.open;
-  const expanded = (!isOrganization || organizationSelected) && state.expanded;
+  const open =
+    creatingProject || (isOrganization ? organizationSelected : state.open);
+  const expanded =
+    !creatingProject &&
+    (!isOrganization || organizationSelected) &&
+    state.expanded;
   root.dataset.panel = open ? "open" : "closed";
   root.dataset.panelExpanded = String(expanded);
   root.style.setProperty("--panel-width", `${state.width}px`);
@@ -137,13 +162,15 @@ function workspacePanelLabel(
   workspace: WorkspaceDestination | null,
   workspaceTitle: string,
   projectName: string | undefined,
+  creatingProject: boolean,
 ) {
   switch (workspace) {
     case "projects":
+      if (creatingProject) return t("panel.projectCreate");
       return projectName
         ? t("panel.projectNamed", { name: projectName })
         : t("panel.project");
-    case "claims":
+    case "claim-reviews":
       return t("nav.claimReviews");
     case "partners":
       return t("nav.partnerOrganizations");
@@ -153,7 +180,80 @@ function workspacePanelLabel(
 }
 
 function keepsBareWorkspaceSlots(workspace: WorkspaceDestination | null) {
-  return workspace === null || workspace === "claims" || workspace === "partners";
+  return (
+    workspace === null ||
+    workspace === "claim-reviews" ||
+    workspace === "partners"
+  );
+}
+
+function initialWorkspacePanelState(
+  saved: ShellPanelState,
+  available: boolean,
+  organization: boolean,
+  creatingProject: boolean,
+): ShellPanelState {
+  if (!available || organization)
+    return { ...saved, open: false, expanded: false };
+  if (creatingProject) return { ...saved, open: true, expanded: false };
+  return saved;
+}
+
+function useProjectCreation(
+  organizationId: string | null,
+  area: RefObject<HTMLDivElement | null>,
+) {
+  const committedPanel = useSearchParams().get("panel");
+  const [, queuePanel] = useQueryState("panel", { shallow: true });
+  const opener = useRef<ProjectCreationSource>(null);
+  const [closeBlocked, setCloseBlocked] = useState(false);
+  const enabled = organizationId !== null;
+  const active = enabled && committedPanel === "new";
+
+  function open(source: ProjectCreationSource) {
+    if (active) {
+      area.current
+        ?.querySelector<HTMLElement>(":scope > [data-shell-panel]")
+        ?.focus();
+      return;
+    }
+    opener.current = source;
+    void queuePanel("new", { history: "push" });
+  }
+
+  function close() {
+    if (!closeBlocked) void queuePanel(null, { history: "replace" });
+  }
+
+  const restoreFocus = useCallback(() => {
+    const source = opener.current ?? "header";
+    opener.current = null;
+    if (!enabled) return;
+    const root = area.current;
+    const work = root?.querySelector(":scope > [data-work]");
+    const target =
+      work?.querySelector<HTMLElement>(
+        `[data-project-create-trigger="${source}"]`,
+      ) ??
+      work?.querySelector<HTMLElement>('[data-project-create-trigger="header"]');
+    target?.focus({ preventScroll: true });
+    if (target && target.ownerDocument.activeElement === target) return;
+    if (root?.dataset.panel === "open")
+      root
+        .querySelector<HTMLElement>(":scope > [data-shell-panel]")
+        ?.focus({ preventScroll: true });
+  }, [area, enabled]);
+
+  return {
+    context:
+      organizationId === null
+        ? null
+        : { active, organizationId, open, close, setCloseBlocked },
+    active,
+    restoreFocus,
+    close: active ? close : undefined,
+    closeDisabled: active && closeBlocked,
+  };
 }
 
 function WorkArea({
@@ -164,7 +264,11 @@ function WorkArea({
   panelStates,
   availability,
   projectName,
-}: WorkAreaProps & { projectName?: string }) {
+  creationOrganizationId,
+}: WorkAreaProps & {
+  projectName?: string;
+  creationOrganizationId: string | null;
+}) {
   const destination = useSelectedLayoutSegment();
   const t = useTranslations("shell");
   const organizationPanel = useOrganizationPanel();
@@ -176,29 +280,36 @@ function WorkArea({
   const hasWorkspacePanel = workspace !== null && availability[workspace];
   const keepBareSlots = keepsBareWorkspaceSlots(workspace);
   const areaRef = useRef<HTMLDivElement>(null);
+  const creation = useProjectCreation(creationOrganizationId, areaRef);
+  const { active: creatingProject, restoreFocus } = creation;
+  const wasCreating = useRef(false);
   const isProject = workspace === "projects";
-  const label = workspacePanelLabel(t, workspace, workspaceTitle, projectName);
+  const label = workspacePanelLabel(
+    t,
+    workspace,
+    workspaceTitle,
+    projectName,
+    creatingProject,
+  );
   const openerLabel = t("panel.contextualAction", {
     action: t(isProject ? "panel.projectOpen" : "panel.open"),
     context: label,
   });
-  const initial = panelStates[workspace ?? "projects"];
-  const effectiveInitial = isOrganization
-    ? { ...initial, open: false, expanded: false }
-    : initial;
-  const controls = isProject ? (
+  const initial = initialWorkspacePanelState(
+    panelStates[workspace ?? "projects"],
+    hasWorkspacePanel,
+    isOrganization,
+    creatingProject,
+  );
+
+  const controls = (
     <PanelControls
-      key={workspace}
+      key={creatingProject ? "project-creation" : workspace}
       state={initial}
-      labels={projectLabels}
+      labels={isProject ? projectLabels : undefined}
       context={label}
-    />
-  ) : (
-    <PanelControls
-      key={workspace}
-      state={effectiveInitial}
-      context={label}
-      onClose={partnersPanel?.close}
+      onClose={creation.close ?? partnersPanel?.close}
+      closeDisabled={creation.closeDisabled}
       onClosed={isOrganization ? organizationPanel?.close : undefined}
     />
   );
@@ -206,41 +317,55 @@ function WorkArea({
   useLayoutEffect(() => {
     const root = areaRef.current;
     if (!root) return;
-    restoreWorkspacePanel(root, workspace, hasOrganizationAction);
-  }, [workspace, t, hasOrganizationAction]);
+    restoreWorkspacePanel(
+      root,
+      workspace,
+      hasOrganizationAction,
+      creatingProject,
+    );
+    if (creatingProject) {
+      root
+        .querySelector<HTMLElement>(":scope > [data-shell-panel]")
+        ?.focus({ preventScroll: true });
+    } else if (wasCreating.current) {
+      restoreFocus();
+    }
+    wasCreating.current = creatingProject;
+  }, [workspace, t, hasOrganizationAction, creatingProject, restoreFocus]);
 
   return (
-    <div
-      ref={areaRef}
-      data-shell="workspace"
-      data-workspace-destination={workspace ?? undefined}
-      data-panel={hasWorkspacePanel && effectiveInitial.open ? "open" : "closed"}
-      data-panel-expanded={
-        hasWorkspacePanel && effectiveInitial.expanded ? "true" : "false"
-      }
-      style={{ "--panel-width": `${initial.width}px` } as React.CSSProperties}
-      className={`relative flex min-w-0 flex-1 overflow-clip ${workspace === "partners" ? "max-md:flex-col" : ""}`}
-    >
-      {hasWorkspacePanel || keepBareSlots ? context : null}
-      <main
-        data-shell-region="work"
-        tabIndex={-1}
-        data-work={hasWorkspacePanel ? "region" : undefined}
-        className={`relative min-w-0 flex-1 ${settings ? "overflow-hidden" : "overflow-y-auto"}`}
+    <ProjectCreation value={creation.context}>
+      <div
+        ref={areaRef}
+        data-shell="workspace"
+        data-workspace-destination={workspace ?? undefined}
+        data-panel={initial.open ? "open" : "closed"}
+        data-panel-expanded={String(initial.expanded)}
+        data-panel-mode={creatingProject ? "creation" : undefined}
+        style={{ "--panel-width": `${initial.width}px` } as React.CSSProperties}
+        className={`relative flex min-w-0 flex-1 overflow-clip ${workspace === "partners" ? "max-md:flex-col" : ""}`}
       >
-        {children}
-        {hasWorkspacePanel && !isOrganization && (
-          <PanelOpenTrigger label={openerLabel} />
-        )}
-      </main>
-      {/* Keep empty reset slots in the tree on destinations without a workspace. */}
-      {hasWorkspacePanel ? (
-        <SidePanel scope="workspace" label={label} controls={controls}>
-          {panel}
-        </SidePanel>
-      ) : keepBareSlots ? (
-        panel
-      ) : null}
-    </div>
+        {hasWorkspacePanel || keepBareSlots ? context : null}
+        <main
+          data-shell-region="work"
+          tabIndex={-1}
+          data-work={hasWorkspacePanel ? "region" : undefined}
+          className={`relative min-w-0 flex-1 ${settings ? "overflow-hidden" : "overflow-y-auto"}`}
+        >
+          {children}
+          {hasWorkspacePanel && !isOrganization && (
+            <PanelOpenTrigger label={openerLabel} />
+          )}
+        </main>
+        {/* Keep empty reset slots in the tree on destinations without a workspace. */}
+        {hasWorkspacePanel ? (
+          <SidePanel scope="workspace" label={label} controls={controls}>
+            {panel}
+          </SidePanel>
+        ) : keepBareSlots ? (
+          panel
+        ) : null}
+      </div>
+    </ProjectCreation>
   );
 }

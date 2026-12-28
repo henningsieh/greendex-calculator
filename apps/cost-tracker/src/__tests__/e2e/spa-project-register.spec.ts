@@ -352,9 +352,6 @@ test("partner shortcuts share the list and participation links stay in the SPA",
   page,
 }) => {
   await page.setViewportSize({ width: 1550, height: 940 });
-  await page.route("**/api/rpc/projects/scopes", (route) =>
-    route.fulfill({ json: { json: { hosted: true, partner: true } } }),
-  );
   const metrics = { projectCount: 1 };
   await page.route("**/api/rpc/projects/listPartner", (route) =>
     route.fulfill({
@@ -387,10 +384,6 @@ test("partner shortcuts share the list and participation links stay in the SPA",
   await expect(
     shortcuts.and(page.locator('[data-scope="hosted"]')).first(),
   ).toBeVisible();
-  // The initial scopes are server-hydrated. Revalidate the stale query to
-  // exercise the mocked dual-scope response without changing shared seed data.
-  await page.clock.setFixedTime(new Date(Date.now() + 61_000));
-  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
   await expect(
     shortcuts
       .and(page.locator('[data-scope="partner"]'))

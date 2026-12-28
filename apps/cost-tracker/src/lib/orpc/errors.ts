@@ -80,11 +80,11 @@ function defaultSituationErrorConstructors(): SituationErrorConstructors {
 /** Builds one refusal from its catalog declaration; the copy is never retyped. */
 function createRefusal(
   name: SituationName,
-  constructors: SituationErrorConstructors,
+  construct: SituationErrorConstructors[Situation["code"]],
 ) {
   const situation = situationCatalog[name];
   return ({ blockers = [], issues }: RefusalInput = {}) =>
-    constructors[situation.code]({
+    construct({
       message: hasComposedCopy(situation)
         ? `${situation.message} ${blockers
             .map(({ name, status }) => `${name} (${status ?? "no Claim"})`)
@@ -139,7 +139,7 @@ export function createSituationErrors(
   const names = Object.keys(situationCatalog) as SituationName[];
   const refusals: { [P in SituationName]?: SituationErrors[P] } = {};
   for (const name of names) {
-    const build = createRefusal(name, constructors);
+    const build = createRefusal(name, constructors[situationCatalog[name].code]);
     if (name === "projectCompletionBlocked") {
       setRefusal(refusals, name, (blockers) =>
         build(refusalWithInput.projectCompletionBlocked(blockers)),
@@ -158,8 +158,16 @@ export function createSituationErrors(
   return {
     ...refusals,
     invalidInputWithIssues: (issues) =>
-      createRefusal("badInput", constructors)({ issues }),
+      createRefusal("badInput", constructors.BAD_REQUEST)({ issues }),
   };
+}
+
+export function createInternalFailureWithCause(cause: string) {
+  const { code } = situationCatalog.internalFailure;
+  return createRefusal(
+    "internalFailure",
+    (options) => new ORPCError(code, { ...options, cause }),
+  )();
 }
 
 export type ScopeErrorConstructors = Partial<

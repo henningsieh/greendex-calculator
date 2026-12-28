@@ -4,7 +4,7 @@ import type { AppHref } from "@/app/routes";
 export type DestinationId =
   | "dashboard"
   | "projects"
-  | "claims"
+  | "claim-reviews"
   | "partners"
   | "organization";
 

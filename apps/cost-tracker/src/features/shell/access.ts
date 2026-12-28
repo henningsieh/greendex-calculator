@@ -1,66 +1,50 @@
 import "server-only";
-import type { QueryClient } from "@tanstack/react-query";
-
+import { resolveClaimQueuePageAccess } from "@/features/claims/queue-page-access.server";
 import { resolvePartnersOrganizationId } from "@/features/partnerships/spa-access";
-import { getProjectAvailableScopesQueryOptions } from "@/features/projects/list-query-options";
+import { noSpaProjectAccess } from "@/features/projects/procedures/spa-access";
+import { readSpaProjectAccess } from "@/features/projects/spa-access";
 import type { DestinationAvailability } from "@/features/shell/types";
-import { orpc } from "@/lib/orpc/orpc";
 import { rethrowRenderControlFlow } from "@/lib/orpc/render-errors";
 import { hasOrganizationMembership } from "@/lib/session";
 
 const NO_DESTINATIONS: DestinationAvailability = {
   dashboard: false,
   projects: false,
-  claims: false,
+  "claim-reviews": false,
   partners: false,
   organization: false,
 };
 
-/**
- * The one place that decides which destinations exist for the caller.
- *
- * Reuses the authoritative procedures and gates of the current pages instead of
- * restating a permission rule: `projects.scopes` for the Project scopes the
- * caller can open, `claims.claimQueuePageAccess` for the Hosting side's Claim
- * Review, and the Partners SPA gate. Fail-closed: a failing lookup
- * hides the destination instead of offering one that would refuse.
- */
-export async function resolveDestinationAvailability(
-  queryClient: QueryClient,
-): Promise<DestinationAvailability> {
+export async function resolveDestinationAvailability(): Promise<DestinationAvailability> {
   if (!(await hasOrganizationMembership())) return NO_DESTINATIONS;
 
-  const [scopes, reviewAccess, partners] = await Promise.all([
-    guard(() => queryClient.query(getProjectAvailableScopesQueryOptions()), {
-      hosted: false,
-      partner: false,
-    }),
-    guard(async () => (await orpc.claims.claimQueuePageAccess()).allowed, false),
-    guard(async () => !!(await resolvePartnersOrganizationId()), false),
+  const [access, claimReviews, partners] = await Promise.all([
+    resolveShellProjectAccess(),
+    offerDestination(resolveClaimQueuePageAccess),
+    offerDestination(async () => Boolean(await resolvePartnersOrganizationId())),
   ]);
 
-  // Reviewing needs both: the permission to review and an Organization that
-  // actually hosts a Project. A Partner-only Organization has no queue, even
-  // when its Owner holds the Organization-wide read permission.
-  const claims = reviewAccess && scopes.hosted;
-  const hasProjects = scopes.hosted || scopes.partner;
-
-  // The Dashboard only summarises Projects the caller may already read.
+  const hasProjects = access.hosted || access.partner;
   return {
     dashboard: hasProjects,
     projects: hasProjects,
-    claims,
+    "claim-reviews": claimReviews,
     partners,
     organization: true,
   };
 }
 
-async function guard<T>(check: () => Promise<T>, fallback: T): Promise<T> {
+export async function resolveShellProjectAccess() {
+  const result = await readSpaProjectAccess();
+  return result.kind === "resolved" ? result.access : noSpaProjectAccess;
+}
+
+async function offerDestination(check: () => Promise<boolean>) {
   try {
     return await check();
   } catch (error) {
     await rethrowRenderControlFlow(error);
     console.error("Destination gate lookup failed", { error });
-    return fallback;
+    return false;
   }
 }

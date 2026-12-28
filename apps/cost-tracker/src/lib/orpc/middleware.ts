@@ -8,7 +8,11 @@ import { io } from "next/cache";
 import { auth } from "@/lib/auth";
 import { normalizeBetterAuthError } from "@/lib/orpc/better-auth-errors";
 import { base } from "@/lib/orpc/context";
-import { createSituationErrors } from "@/lib/orpc/errors";
+import {
+  createInternalFailureWithCause,
+  createSituationErrors,
+} from "@/lib/orpc/errors";
+import { rethrowRequestControlFlow } from "@/lib/orpc/request-control-flow";
 
 export const authorized = base.use(async ({ context, errors, next }) => {
   // Authorization is request-time work: Better Auth reads the current time
@@ -36,6 +40,13 @@ type CostTrackerPermissions = {
   projectParticipation?: ProjectParticipationPermission[];
 };
 
+function permissionFailureCause(error: unknown) {
+  if (error instanceof TypeError) return "TypeError";
+  if (error instanceof SyntaxError) return "SyntaxError";
+  if (error instanceof RangeError) return "RangeError";
+  return error instanceof Error ? "Error" : typeof error;
+}
+
 export async function hasCostTrackerPermissions(
   headers: Headers,
   permissions: CostTrackerPermissions,
@@ -53,7 +64,12 @@ export async function hasCostTrackerPermissions(
 
     return result.success;
   } catch (error) {
-    throw normalizeBetterAuthError(error, createSituationErrors());
+    rethrowRequestControlFlow(error);
+    throw normalizeBetterAuthError(error, {
+      ...createSituationErrors(),
+      internalFailure: () =>
+        createInternalFailureWithCause(permissionFailureCause(error)),
+    });
   }
 }
 

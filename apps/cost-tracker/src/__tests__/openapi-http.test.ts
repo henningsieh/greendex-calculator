@@ -223,6 +223,14 @@ describe("Cost Tracker OpenAPI over real HTTP", () => {
     const spec = await response.json();
     expect(typeof spec.openapi).toBe("string");
     expect(new URL(spec.servers[0].url).origin).toBe(new URL(baseURL).origin);
+    const createProjectInput =
+      spec.paths["/projects/create"]?.post?.requestBody?.content?.[
+        "application/json"
+      ]?.schema;
+    expect(createProjectInput?.properties?.expectedOrganizationId).toMatchObject({
+      type: "string",
+    });
+    expect(createProjectInput?.required).not.toContain("expectedOrganizationId");
     for (const procedure of [
       "getSettings",
       "updateSettings",
@@ -303,6 +311,16 @@ describe("Cost Tracker OpenAPI over real HTTP", () => {
   });
 
   it("coerces ISO dates on create and list but retains domain validation and tenant isolation", async () => {
+    await expectError(
+      await post(
+        "projects/create",
+        { ...projectInput, expectedOrganizationId: other },
+        cookies[0],
+      ),
+      409,
+      "CONFLICT",
+      "ORGANIZATION_CHANGED",
+    );
     const created = await post("projects/create", projectInput, cookies[0]);
     expect(created.status).toBe(200);
     const { id } = await created.json();

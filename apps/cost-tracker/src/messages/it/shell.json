@@ -279,6 +279,7 @@
       "project": "Progetto",
       "projectNamed": "Progetto: {name}",
       "contextualAction": "{action} — {context}",
+      "projectCreate": "Nuovo progetto",
       "projectOpen": "Apri progetto",
       "projectClose": "Chiudi progetto",
       "projectExpand": "Espandi progetto",
