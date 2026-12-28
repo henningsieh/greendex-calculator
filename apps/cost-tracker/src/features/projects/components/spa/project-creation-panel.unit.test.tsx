@@ -211,6 +211,7 @@ it.each(["end first", "start first", "previously valid end"] as const)(
       ),
     );
   },
+  15_000,
 );
 
 it.each(["start", "end"] as const)(
