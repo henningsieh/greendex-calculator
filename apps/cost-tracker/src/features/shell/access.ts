@@ -1,10 +1,8 @@
 import "server-only";
+import { resolveClaimQueuePageAccess } from "@/features/claims/queue-page-access.server";
 import { resolvePartnersOrganizationId } from "@/features/partnerships/spa-access";
 import { noSpaProjectAccess } from "@/features/projects/procedures/spa-access";
-import {
-  readSpaProjectAccess,
-  readSpaStaffScope,
-} from "@/features/projects/spa-access";
+import { readSpaProjectAccess } from "@/features/projects/spa-access";
 import type { DestinationAvailability } from "@/features/shell/types";
 import { rethrowRenderControlFlow } from "@/lib/orpc/render-errors";
 import { hasOrganizationMembership } from "@/lib/session";
@@ -20,17 +18,17 @@ const NO_DESTINATIONS: DestinationAvailability = {
 export async function resolveDestinationAvailability(): Promise<DestinationAvailability> {
   if (!(await hasOrganizationMembership())) return NO_DESTINATIONS;
 
-  const [access, staff, partners] = await Promise.all([
+  const [access, claimReviews, partners] = await Promise.all([
     resolveShellProjectAccess(),
-    readSpaStaffScope(),
-    canAccessPartners(),
+    offerDestination(resolveClaimQueuePageAccess),
+    offerDestination(async () => Boolean(await resolvePartnersOrganizationId())),
   ]);
 
   const hasProjects = access.hosted || access.partner;
   return {
     dashboard: hasProjects,
     projects: hasProjects,
-    "claim-reviews": staff.kind === "resolved" && staff.access !== "none",
+    "claim-reviews": claimReviews,
     partners,
     organization: true,
   };
@@ -41,9 +39,9 @@ export async function resolveShellProjectAccess() {
   return result.kind === "resolved" ? result.access : noSpaProjectAccess;
 }
 
-async function canAccessPartners() {
+async function offerDestination(check: () => Promise<boolean>) {
   try {
-    return Boolean(await resolvePartnersOrganizationId());
+    return await check();
   } catch (error) {
     await rethrowRenderControlFlow(error);
     console.error("Destination gate lookup failed", { error });

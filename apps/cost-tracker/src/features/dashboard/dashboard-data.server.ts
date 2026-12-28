@@ -33,6 +33,6 @@ async function loadDashboard(): Promise<DashboardData | null> {
   return {
     hosted,
     partner,
-    claimsToReview: reviewQueue ? reviewQueue.metrics.whole.claimCount : 0,
+    claimsToReview: reviewQueue ? reviewQueue.metrics.whole.claimCount : null,
   };
 }

@@ -35,9 +35,6 @@
       "dashboard": "Dashboard",
       "claimReviews": "Antragsprüfungen"
     },
-    "claimReviews": {
-      "emptyTitle": "Keine Gastgeberprojekte verfügbar"
-    },
     "account": {
       "openMenu": "Kontomenü für {name} öffnen",
       "settings": "Kontoeinstellungen",

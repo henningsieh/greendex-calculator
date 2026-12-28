@@ -7,11 +7,7 @@ import {
   partnershipPageAccess,
 } from "@/features/partnerships/procedures/core";
 import { projectPageAccess } from "@/features/projects/procedures/core";
-import {
-  hostedProjectExists,
-  spaProjectAccess,
-  spaStaffScope,
-} from "@/features/projects/procedures/spa-access";
+import { spaProjectAccess } from "@/features/projects/procedures/spa-access";
 import { router } from "@/lib/orpc/router";
 
 export const pageAccessRouter = {
@@ -22,7 +18,5 @@ export const pageAccessRouter = {
   partnershipListPageAccess,
   projectPageAccess,
   spaProjectAccess,
-  spaStaffScope,
-  hostedProjectExists,
   partnershipPageAccess,
 };

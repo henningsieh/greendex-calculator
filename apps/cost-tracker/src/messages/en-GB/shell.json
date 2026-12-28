@@ -35,9 +35,6 @@
       "dashboard": "Dashboard",
       "claimReviews": "Claim Reviews"
     },
-    "claimReviews": {
-      "emptyTitle": "No Hosted Projects available"
-    },
     "account": {
       "openMenu": "Open account menu for {name}",
       "settings": "Account settings",

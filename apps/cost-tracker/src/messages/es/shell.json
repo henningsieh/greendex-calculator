@@ -35,9 +35,6 @@
       "dashboard": "Panel de control",
       "claimReviews": "Solicitudes a revisar"
     },
-    "claimReviews": {
-      "emptyTitle": "No hay proyectos alojados disponibles"
-    },
     "account": {
       "openMenu": "Abrir el menú de la cuenta de {name}",
       "settings": "Ajustes de la cuenta",

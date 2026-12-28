@@ -29,7 +29,7 @@ const mocks = vi.hoisted(() => ({
   listPartner: vi.fn(),
   listReviewQueue: vi.fn(),
   hostedRows: vi.fn(),
-  claimQueuePageAccess: vi.fn(),
+  queueMembership: vi.fn(),
   hasOrganizationMembership: vi.fn(),
   getSession: vi.fn(),
   requireSession: vi.fn(),
@@ -60,8 +60,12 @@ vi.mock("@greendex/i18n/server", async (original) => {
 });
 vi.mock("@greendex/database", () => ({
   db: {
-    select: () => ({
-      from: () => ({ where: () => ({ limit: mocks.hostedRows }) }),
+    select: (fields: Record<string, unknown>) => ({
+      from: () => ({
+        where: () => ({
+          limit: "role" in fields ? mocks.queueMembership : mocks.hostedRows,
+        }),
+      }),
     }),
   },
 }));
@@ -85,7 +89,11 @@ vi.mock("@/features/partnerships/procedures/assigned-partnerships", () => ({
   assignedPartnershipIds: mocks.assignedPartner,
 }));
 vi.mock("@/lib/orpc/orpc", async () => {
+  const { call } = await import("@orpc/server");
   const { createTanstackQueryUtils } = await import("@orpc/tanstack-query");
+  const { headers } = await import("next/headers");
+  const { claimQueuePageAccess } =
+    await import("@/features/claims/procedures/queue");
   const orpc = {
     projects: {
       scopes: mocks.scopes,
@@ -93,7 +101,10 @@ vi.mock("@/lib/orpc/orpc", async () => {
       listPartner: mocks.listPartner,
     },
     claims: {
-      claimQueuePageAccess: mocks.claimQueuePageAccess,
+      claimQueuePageAccess: async () =>
+        call(claimQueuePageAccess, undefined, {
+          context: { headers: await headers() },
+        }),
       listReviewQueue: mocks.listReviewQueue,
     },
   };
@@ -116,16 +127,19 @@ describe("shell destination availability", () => {
     );
     mocks.scopes.mockResolvedValue({ hosted: false, partner: false });
     mocks.hostedRows.mockResolvedValue([]);
-    mocks.claimQueuePageAccess.mockResolvedValue({ allowed: false });
+    mocks.queueMembership.mockImplementation(() => {
+      const role = memberships.get(organizationId);
+      return role ? [{ role }] : [];
+    });
     mocks.assignedHosted.mockResolvedValue([]);
     mocks.assignedPartner.mockResolvedValue([]);
     mocks.hasPermission.mockImplementation(
       ({
         body,
       }: {
-        body: { organizationId: string; permissions: PermissionRequest };
+        body: { organizationId?: string; permissions: PermissionRequest };
       }) => {
-        const role = memberships.get(body.organizationId);
+        const role = memberships.get(body.organizationId ?? organizationId);
         if (!role)
           throw APIError.from("UNAUTHORIZED", {
             code: "USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION",
@@ -143,7 +157,7 @@ describe("shell destination availability", () => {
   it.each([
     [ORGANIZATION_ROLES.OrganizationOwner, true, true, true],
     [ORGANIZATION_ROLES.OrganizationAdmin, true, true, true],
-    [ORGANIZATION_ROLES.ProjectCoordinator, false, true, false],
+    [ORGANIZATION_ROLES.ProjectCoordinator, false, false, false],
     [ORGANIZATION_ROLES.Participant, false, false, false],
   ] as const)(
     "uses the active %s Membership when no Projects exist",
@@ -176,9 +190,11 @@ describe("shell destination availability", () => {
     );
 
     await expect(readDashboard()).resolves.toBeNull();
-    expect(await renderClaimReviews()).toContain(
-      'data-testid="claim-reviews-empty"',
+    const onError = vi.fn();
+    expect(await renderClaimReviews(onError)).not.toContain(
+      'data-testid="claim-reviews-placeholder"',
     );
+    expect(onError).not.toHaveBeenCalled();
   });
 
   it("uses the current active Membership for direct Partners access", async () => {
@@ -233,47 +249,45 @@ describe("shell destination availability", () => {
     },
   );
 
-  it("shows Claim Reviews' placeholder when the caller can see a hosted Project", async () => {
-    mocks.hostedRows.mockResolvedValue([{ id: "hosted-project" }]);
-
+  it("shows an Owner the Claim Reviews placeholder without looking for Hosted Projects", async () => {
+    mocks.hostedRows.mockRejectedValue(createSituationErrors().internalFailure());
     const html = await renderClaimReviews();
     expect(html).toContain('data-testid="claim-reviews-placeholder"');
-    expect(html).not.toContain('data-testid="claim-reviews-empty"');
-    expect(mocks.scopes).not.toHaveBeenCalled();
-  });
-
-  it("shows Claim Reviews' Empty state when an organization-wide reader has no hosted Projects", async () => {
-    const html = await renderClaimReviews();
-    expect(html).toContain('data-testid="claim-reviews-empty"');
-    expect(html).not.toContain('data-testid="claim-reviews-placeholder"');
-    expect(mocks.scopes).not.toHaveBeenCalled();
-  });
-
-  it("shows Claim Reviews' Empty state for staff with only Partner assignments", async () => {
-    memberships.set(organizationId, ORGANIZATION_ROLES.ProjectCoordinator);
-    mocks.assignedPartner.mockResolvedValue(["assignment"]);
-
-    const html = await renderClaimReviews();
-    expect(html).toContain('data-testid="claim-reviews-empty"');
-    expect(html).not.toContain('data-testid="claim-reviews-placeholder"');
     expect(mocks.hostedRows).not.toHaveBeenCalled();
     expect(mocks.scopes).not.toHaveBeenCalled();
   });
 
-  it("shows Claim Reviews' Empty state for unassigned staff but not for Participants", async () => {
+  it("shows a Hosted coordinator the Claim Reviews placeholder", async () => {
     memberships.set(organizationId, ORGANIZATION_ROLES.ProjectCoordinator);
-    expect(await renderClaimReviews()).toContain(
-      'data-testid="claim-reviews-empty"',
-    );
+    mocks.assignedHosted.mockResolvedValue(["assignment"]);
 
-    memberships.set(organizationId, ORGANIZATION_ROLES.Participant);
-    expect(await renderClaimReviews()).not.toContain(
-      'data-testid="claim-reviews-empty"',
+    expect(await renderClaimReviews()).toContain(
+      'data-testid="claim-reviews-placeholder"',
     );
+    expect(mocks.hostedRows).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["Partner-only coordinator", ORGANIZATION_ROLES.ProjectCoordinator, true],
+    ["unassigned coordinator", ORGANIZATION_ROLES.ProjectCoordinator, false],
+    ["Participant", ORGANIZATION_ROLES.Participant, false],
+  ] as const)(
+    "does not render Claim Reviews for a %s on a direct visit",
+    async (_scenario, role, partner) => {
+      memberships.set(organizationId, role);
+      if (partner) mocks.assignedPartner.mockResolvedValue(["assignment"]);
+
+      const onError = vi.fn();
+      const html = await renderClaimReviews(onError);
+      expect(html).not.toContain('data-testid="claim-reviews-placeholder"');
+      expect(html).not.toContain('data-testid="claim-reviews-empty"');
+      expect(onError).not.toHaveBeenCalled();
+      expect(mocks.hostedRows).not.toHaveBeenCalled();
+    },
+  );
+
   it.each(["assignment", "permission"] as const)(
-    "exposes Hosted %s failure on direct pages without hiding staff Claim Reviews",
+    "surfaces a Hosted %s failure on direct visits and hides the destination",
     async (lookup) => {
       const failure = createSituationErrors().internalFailure();
       mocks.listPartner.mockResolvedValue({ rows: [] });
@@ -300,7 +314,7 @@ describe("shell destination availability", () => {
       const onError = vi.fn();
       expect
         .soft(await renderClaimReviews(onError))
-        .not.toContain('data-testid="claim-reviews-empty"');
+        .not.toContain('data-testid="claim-reviews-placeholder"');
       expect(onError).toHaveBeenCalledWith(
         expect.objectContaining({ code: "INTERNAL_SERVER_ERROR" }),
         expect.anything(),
@@ -308,7 +322,7 @@ describe("shell destination availability", () => {
       await expect(resolveDestinationAvailability()).resolves.toMatchObject({
         dashboard: false,
         projects: false,
-        "claim-reviews": true,
+        "claim-reviews": false,
         organization: true,
       });
     },
@@ -324,9 +338,9 @@ describe("shell destination availability", () => {
       memberships.set(organizationId, role);
       const failure = createSituationErrors().internalFailure();
       if (lookup === "Partner assignment") {
+        mocks.assignedHosted.mockResolvedValue(["assignment"]);
         mocks.assignedPartner.mockRejectedValue(failure);
       } else {
-        mocks.hostedRows.mockResolvedValue([{ id: "hosted-project" }]);
         mocks.hasPermission.mockImplementation(
           ({ body }: { body: { permissions: PermissionRequest } }) => {
             if (
@@ -344,28 +358,13 @@ describe("shell destination availability", () => {
       await expect
         .soft(resolveDestinationAvailability())
         .resolves.toMatchObject({ "claim-reviews": true });
-      const content =
-        role === ORGANIZATION_ROLES.ProjectCoordinator ? "empty" : "placeholder";
       const onError = vi.fn();
       expect(await renderClaimReviews(onError)).toContain(
-        `data-testid="claim-reviews-${content}"`,
+        'data-testid="claim-reviews-placeholder"',
       );
       expect(onError).not.toHaveBeenCalled();
     },
   );
-
-  it("does not mistake a failed Hosted existence lookup for an empty list", async () => {
-    mocks.hostedRows.mockRejectedValue(createSituationErrors().internalFailure());
-    const onError = vi.fn();
-
-    expect(await renderClaimReviews(onError)).not.toContain(
-      'data-testid="claim-reviews-empty"',
-    );
-    expect(onError).toHaveBeenCalledWith(
-      expect.objectContaining({ code: "INTERNAL_SERVER_ERROR" }),
-      expect.anything(),
-    );
-  });
 
   it("keeps Dashboard counts and Project reads available when the Owner's create permission lookup fails", async () => {
     mocks.hasPermission.mockImplementation(
@@ -428,7 +427,7 @@ describe("shell destination availability", () => {
       await expect(resolveDestinationAvailability()).resolves.toEqual({
         dashboard: true,
         projects: true,
-        "claim-reviews": true,
+        "claim-reviews": assignment === "assignedHosted",
         partners: false,
         organization: true,
       });
@@ -438,7 +437,6 @@ describe("shell destination availability", () => {
         canCreate: false,
       });
       expect(mocks.scopes).not.toHaveBeenCalled();
-      expect(mocks.claimQueuePageAccess).not.toHaveBeenCalled();
       expect(mocks.listHosted).not.toHaveBeenCalled();
     },
   );
@@ -454,7 +452,7 @@ describe("shell destination availability", () => {
       organization: false,
     });
     expect(mocks.scopes).not.toHaveBeenCalled();
-    expect(mocks.claimQueuePageAccess).not.toHaveBeenCalled();
+    expect(mocks.queueMembership).not.toHaveBeenCalled();
   });
 
   it("redirects an expired session instead of treating it as a failed destination lookup", async () => {
@@ -520,10 +518,9 @@ describe("shell destination availability", () => {
   });
 
   it("fails closed when the active Membership role cannot be resolved", async () => {
-    mocks.membershipRole.mockRejectedValue(
-      new Error("Membership role unavailable"),
-    );
-    mocks.claimQueuePageAccess.mockResolvedValue({ allowed: true });
+    const failure = new Error("Membership role unavailable");
+    mocks.membershipRole.mockRejectedValue(failure);
+    mocks.queueMembership.mockRejectedValue(failure);
     await expect(resolveDestinationAvailability()).resolves.toMatchObject({
       projects: false,
       "claim-reviews": false,

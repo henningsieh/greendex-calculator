@@ -76,6 +76,21 @@ it("uses the authorized queue count without an access preflight", async () => {
     claimsToReview: 3,
   });
   expect(mocks.preflight).not.toHaveBeenCalled();
+  expect(mocks.partner).not.toHaveBeenCalled();
+});
+
+it("keeps a measured zero Claim Reviews count when hosted scope is readable", async () => {
+  const hosted = { rows: [] };
+  mocks.access.mockResolvedValue({ hosted: true, partner: false });
+  mocks.hosted.mockResolvedValue(hosted);
+  mocks.review.mockResolvedValue({ metrics: { whole: { claimCount: 0 } } });
+
+  await expect(readDashboard()).resolves.toEqual({
+    hosted,
+    partner: null,
+    claimsToReview: 0,
+  });
+  expect(mocks.review).toHaveBeenCalledTimes(1);
 });
 
 it("propagates unexpected Claim Review queue failures", async () => {
@@ -96,14 +111,14 @@ it.each([
   expect(mocks.review).not.toHaveBeenCalled();
 });
 
-it("returns zero Claim Reviews without reading the queue for partner-only staff", async () => {
+it("leaves Claim Reviews unread for partner-only staff", async () => {
   mocks.access.mockResolvedValue({ hosted: false, partner: true });
   const partner = { rows: [], metrics: { whole: { projectCount: 0 } } };
   mocks.partner.mockResolvedValue(partner);
   await expect(readDashboard()).resolves.toEqual({
     hosted: null,
     partner,
-    claimsToReview: 0,
+    claimsToReview: null,
   });
   expect(mocks.hosted).not.toHaveBeenCalled();
   expect(mocks.review).not.toHaveBeenCalled();

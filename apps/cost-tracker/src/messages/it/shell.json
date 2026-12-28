@@ -35,9 +35,6 @@
       "dashboard": "Dashboard",
       "claimReviews": "Richieste da verificare"
     },
-    "claimReviews": {
-      "emptyTitle": "Nessun progetto ospitato disponibile"
-    },
     "account": {
       "openMenu": "Apri il menu dell’account di {name}",
       "settings": "Impostazioni account",

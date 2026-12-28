@@ -23,10 +23,11 @@ concept is introduced.
   when its permission, role, or assignment gate allows it. Dashboard and Projects require authority
   for at least one Project scope, not a row in that scope. The Projects register offers each
   permitted scope even when it is empty. Row counts affect content, not navigation.
-- Claim Reviews (German: Antragsprüfungen) lives at `/app/claim-reviews`. All Organization staff
-  can open it, including coordinators with no Hosted Project assignment. A Participant-only
-  Membership does not see it. The page shows an empty state without accessible Hosted Projects
-  and a placeholder otherwise. The existing queue and its authorization are unchanged. A Partner
+- Claim Reviews (German: Antragsprüfungen) lives at `/app/claim-reviews`. The navigation and
+  direct page use the existing Claim Review queue gate: Organization Owners and Admins with
+  Hosted Project read permission, or Project Coordinators assigned to a Hosted Project.
+  Partner-only coordinators, unassigned coordinators, and Participants cannot open it. An
+  eligible User sees a placeholder even when there are no Hosted Project rows. A Partner
   still works on its own Claim in the Project panel.
 - The right panel is the User's surface. The User decides whether it is open, how wide it is, and
   which of the current scope's panels it shows; the scope offers its panels under the rule that a

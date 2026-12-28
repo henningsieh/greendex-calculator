@@ -35,9 +35,6 @@
       "dashboard": "Nadzorna plošča",
       "claimReviews": "Zahtevki za pregled"
     },
-    "claimReviews": {
-      "emptyTitle": "Ni razpoložljivih gostiteljskih projektov"
-    },
     "account": {
       "openMenu": "Odpri meni računa za {name}",
       "settings": "Nastavitve računa",

@@ -35,9 +35,6 @@
       "dashboard": "Dashboard",
       "claimReviews": "Declaraties te controleren"
     },
-    "claimReviews": {
-      "emptyTitle": "Geen gehoste projecten beschikbaar"
-    },
     "account": {
       "openMenu": "Accountmenu voor {name} openen",
       "settings": "Accountinstellingen",

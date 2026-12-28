@@ -4,14 +4,11 @@ import {
   projectCoordinationScope,
 } from "@greendex/auth/project-coordination";
 import { db } from "@greendex/database";
-import { projectsTable } from "@greendex/database/schema";
 import { ORPCError } from "@orpc/server";
-import { and } from "drizzle-orm";
 import { cache } from "react";
 
 import { assignedPartnershipIds } from "@/features/partnerships/procedures/assigned-partnerships";
 import { assignedHostProjectIds } from "@/features/projects/procedures/assigned-host-projects";
-import { getHostedProjectScopeFilters } from "@/features/projects/procedures/list";
 import { getSafeErrorSituation } from "@/lib/orpc/error-contract";
 import { getErrorStatus } from "@/lib/orpc/error-status";
 import { authorized, hasCostTrackerPermissions } from "@/lib/orpc/middleware";
@@ -40,11 +37,6 @@ async function getStaffProjectScope({ headers, session, user }: AccessContext) {
   if (scope !== "none")
     return { scope, organizationId, userId: user.id, headers };
 }
-
-export const spaStaffScope = authorized.handler(async ({ context }) => {
-  const staff = await getStaffProjectScope(context);
-  return staff?.scope ?? "none";
-});
 
 type StaffProjectScope = NonNullable<
   Awaited<ReturnType<typeof getStaffProjectScope>>
@@ -98,19 +90,6 @@ export const spaProjectAccess = authorized.handler(async ({ context }) => {
     assignedPartnershipIds(userId, organizationId).then((ids) => ids.length > 0),
   ]);
   return { hosted, partner, canCreate: false };
-});
-
-export const hostedProjectExists = authorized.handler(async ({ context }) => {
-  const staff = await getStaffProjectScope(context);
-  if (!staff || !(await hasHostedAccess(staff))) return false;
-  if (staff.scope === "assigned") return true;
-
-  const rows = await db
-    .select({ id: projectsTable.id })
-    .from(projectsTable)
-    .where(and(...getHostedProjectScopeFilters(staff.organizationId)))
-    .limit(1);
-  return rows.length > 0;
 });
 
 async function hasProjectPermission(

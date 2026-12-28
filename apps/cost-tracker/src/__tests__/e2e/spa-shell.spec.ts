@@ -3,7 +3,14 @@ import { randomUUID } from "node:crypto";
 import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
 import { LANGUAGE_CODES } from "@greendex/config/languages";
 import { db } from "@greendex/database";
-import { account, member, organization, user } from "@greendex/database/schema";
+import {
+  account,
+  member,
+  organization,
+  partnerCoordinatorAssignmentsTable,
+  projectPartnerOrganizationsTable,
+  user,
+} from "@greendex/database/schema";
 import type { Locator, Page } from "@playwright/test";
 import { hashPassword } from "better-auth/crypto";
 import { eq, inArray } from "drizzle-orm";
@@ -1269,9 +1276,11 @@ test.describe("an Organization that hosts nothing", () => {
     );
     await page.getByTestId("destination-claim-reviews").click();
     await expect(page).toHaveURL(/\/en-GB\/app\/claim-reviews$/);
-    await expect(page.getByTestId("claim-reviews-empty")).toBeVisible();
-    await expect(page.getByTestId("claim-reviews-placeholder")).toHaveCount(0);
+    await expect(page.getByTestId("claim-reviews-placeholder")).toBeVisible();
     await verifyDevValidation?.();
+
+    await page.goto("/en-GB/app/claim-reviews");
+    await expect(page.getByTestId("claim-reviews-placeholder")).toBeVisible();
 
     const oldRoute = await page.goto("/en-GB/app/claims");
     expect(oldRoute?.status()).toBe(404);
@@ -1279,10 +1288,10 @@ test.describe("an Organization that hosts nothing", () => {
   });
 });
 
-test.describe("Claim Reviews staff access", () => {
+test.describe("Claim Reviews queue access", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("unassigned staff see Claim Reviews without seeing another user's Hosted Project", async ({
+  test("coordinators need a Hosted assignment for Claim Reviews", async ({
     page,
   }) => {
     const fixture = new PartnersWorkspaceFixture();
@@ -1293,14 +1302,46 @@ test.describe("Claim Reviews staff access", () => {
       await page.goto("/en-GB/app");
       await expect(page.getByTestId("dashboard-denied")).toBeVisible();
       await expect(page.getByTestId("spa-dashboard")).toHaveCount(0);
+      await expect(page.getByTestId("destination-claim-reviews")).toHaveCount(0);
       await page.goto("/en-GB/app/claim-reviews");
-      await expect(page.getByTestId("destination-claim-reviews")).toBeVisible();
-      await expect(page.getByTestId("destination-projects")).toHaveCount(0);
-      await expect(page.getByTestId("claim-reviews-empty")).toBeVisible();
+      await expect(page.getByTestId("destination-organization")).toBeVisible();
+      await expect(page.getByTestId("destination-claim-reviews")).toHaveCount(0);
+      await expect(page.getByTestId("claim-reviews-placeholder")).toHaveCount(0);
+      await expect(page.getByTestId("shell-panel-open")).toHaveCount(0);
+
+      const externalHost = await fixture.addOrganization("External Host");
+      const partnerProject = await fixture.addProject("Partner Project", {
+        organizationId: externalHost.id,
+      });
+      const partnershipId = randomUUID();
+      await db.insert(projectPartnerOrganizationsTable).values({
+        id: partnershipId,
+        projectId: partnerProject.id,
+        organizationId: fixture.hostId,
+      });
+      await db.insert(partnerCoordinatorAssignmentsTable).values({
+        partnershipId,
+        userId: fixture.userId,
+      });
+
+      await page.goto("/en-GB/app");
+      await expect(page.getByTestId("spa-stat-partner-total")).toHaveAttribute(
+        "data-value",
+        "1",
+      );
+      await expect(page.getByTestId("spa-stat-hosted-total")).toHaveCount(0);
+      await expect(page.getByTestId("spa-stat-claims-to-review")).toHaveCount(0);
+      await expect(page.getByTestId("spa-tabs")).toHaveCount(0);
+      await expect(page.getByTestId("destination-claim-reviews")).toHaveCount(0);
+      await page.goto("/en-GB/app/claim-reviews");
+      await expect(page.getByTestId("destination-projects")).toBeVisible();
+      await expect(page.getByTestId("destination-claim-reviews")).toHaveCount(0);
+      await expect(page.getByTestId("claim-reviews-placeholder")).toHaveCount(0);
 
       await fixture.assignCoordinator(project.id);
       await page.reload();
       await expect(page.getByTestId("destination-projects")).toBeVisible();
+      await expect(page.getByTestId("destination-claim-reviews")).toBeVisible();
       await expect(page.getByTestId("claim-reviews-placeholder")).toBeVisible();
     } finally {
       await fixture.teardown();
@@ -1321,7 +1362,6 @@ test.describe("Claim Reviews staff access", () => {
       await page.goto("/en-GB/app/claim-reviews");
       await expect(page.getByTestId("destination-organization")).toBeVisible();
       await expect(page.getByTestId("destination-claim-reviews")).toHaveCount(0);
-      await expect(page.getByTestId("claim-reviews-empty")).toHaveCount(0);
       await expect(page.getByTestId("claim-reviews-placeholder")).toHaveCount(0);
       await expect(page.getByTestId("shell-panel-open")).toHaveCount(0);
     } finally {

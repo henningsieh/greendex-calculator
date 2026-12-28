@@ -4,5 +4,5 @@ import type { Outputs } from "@/lib/orpc/router";
 export interface DashboardData {
   hosted: Outputs["projects"]["listHosted"] | null;
   partner: Outputs["projects"]["listPartner"] | null;
-  claimsToReview: number;
+  claimsToReview: number | null;
 }
