@@ -93,9 +93,16 @@ it("keeps a measured zero Claim Reviews count when hosted scope is readable", as
   expect(mocks.review).toHaveBeenCalledTimes(1);
 });
 
-it.each(["accessDenied", "internalFailure"] as const)(
+it.each([
+  ["accessDenied", undefined],
+  [
+    "internalFailure",
+    { code: "INTERNAL_SERVER_ERROR", reason: "INTERNAL_FAILURE" },
+  ],
+  ["rateLimited", { code: "TOO_MANY_REQUESTS", reason: "RATE_LIMITED" }],
+] as const)(
   "keeps both Project scopes when the Claim Review queue returns %s",
-  async (reason) => {
+  async (reason, expectedLog) => {
     using report = vi.spyOn(console, "error").mockImplementation(() => {});
     const hosted = { metrics: { whole: { projectCount: 37 } } };
     const partner = { metrics: { whole: { projectCount: 42 } } };
@@ -108,21 +115,50 @@ it.each(["accessDenied", "internalFailure"] as const)(
       partner,
       claimsToReview: null,
     });
-    if (reason === "internalFailure") {
-      expect(report.mock.calls).toEqual([
-        [
-          expect.any(String),
-          {
-            code: "INTERNAL_SERVER_ERROR",
-            reason: "INTERNAL_FAILURE",
-          },
-        ],
-      ]);
+    if (expectedLog) {
+      expect(report.mock.calls).toEqual([[expect.any(String), expectedLog]]);
     } else {
       expect(report).not.toHaveBeenCalled();
     }
   },
 );
+
+it("starts the Claim Review read only after both Project reads resolve", async () => {
+  const hostedRead = Promise.withResolvers<{ rows: [] }>();
+  const partnerRead = Promise.withResolvers<{ rows: [] }>();
+  const hosted: { rows: [] } = { rows: [] };
+  const partner: { rows: [] } = { rows: [] };
+  mocks.hosted.mockReturnValue(hostedRead.promise);
+  mocks.partner.mockReturnValue(partnerRead.promise);
+
+  const dashboard = readDashboard();
+  await vi.waitFor(() => {
+    expect(mocks.hosted).toHaveBeenCalledTimes(1);
+    expect(mocks.partner).toHaveBeenCalledTimes(1);
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  expect(mocks.review).not.toHaveBeenCalled();
+
+  hostedRead.resolve(hosted);
+  await new Promise((resolve) => setImmediate(resolve));
+  expect(mocks.review).not.toHaveBeenCalled();
+
+  partnerRead.resolve(partner);
+  await expect(dashboard).resolves.toEqual({
+    hosted,
+    partner,
+    claimsToReview: 0,
+  });
+  expect(mocks.review).toHaveBeenCalledTimes(1);
+});
+
+it("does not start the Claim Review count when a required Project read fails", async () => {
+  const failure = createSituationErrors().internalFailure();
+  mocks.hosted.mockResolvedValue({ rows: [] });
+  mocks.partner.mockRejectedValue(failure);
+  await expect(readDashboard()).rejects.toBe(failure);
+  expect(mocks.review).not.toHaveBeenCalled();
+});
 
 it("preserves an aborted Claim Review queue read", async () => {
   const failure = new DOMException("Request aborted", "AbortError");
