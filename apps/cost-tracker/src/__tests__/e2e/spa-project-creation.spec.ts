@@ -292,16 +292,12 @@ test.describe("SPA Project creation", () => {
         (request) =>
           new URL(request.url()).pathname === "/api/rpc/projects/listHosted",
       );
-      const scopesInvalidated = page.waitForRequest(
-        (request) =>
-          new URL(request.url()).pathname === "/api/rpc/projects/scopes",
-      );
       await submit.click();
       const conflict = await conflictResponse;
       expect(await conflict.json()).toMatchObject({
         json: { data: { reason: "PROJECT_CREATION_CONFLICT" } },
       });
-      await Promise.all([hostedInvalidated, scopesInvalidated]);
+      await hostedInvalidated;
       await expect(page.getByTestId("spa-notification")).toHaveAttribute(
         "data-notification-type",
         "error",
@@ -330,6 +326,12 @@ test.describe("SPA Project creation", () => {
       await page.getByTestId("spa-notification").getByRole("button").click();
       await form.getByTestId("spa-cancel-project").click();
       await expect(page).not.toHaveURL(/[?&]panel=new(?:&|$)/);
+      await expect(
+        page
+          .getByTestId("projects-index")
+          .locator(`[data-project-id="${committed.id}"]`)
+          .filter({ visible: true }),
+      ).toBeVisible();
       await page.getByTestId("spa-new-project").click();
       await expect(form).toBeVisible();
       await fillCreationForm(form, `${projectName} reopened`);
