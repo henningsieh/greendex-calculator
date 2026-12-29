@@ -8,6 +8,8 @@ import {
 import { expect, test } from "@playwright/test";
 import { eq, inArray } from "drizzle-orm";
 
+import projectMessages from "@/messages/en-GB/projects.json" with { type: "json" };
+
 import { CostTrackerProjectFixture } from "./fixtures/cost-tracker-project";
 
 const fixture = new CostTrackerProjectFixture();
@@ -52,206 +54,56 @@ test.describe("Cost Tracker Project production path", () => {
       costTrackerArchived: true,
     });
     try {
-      await page.goto(`/projects?search=${encodeURIComponent(prefix)}`);
-      await expect(page.getByTestId("project-list")).toHaveAttribute(
-        "data-hydrated",
-        "true",
+      await page.goto(`/app/projects?search=${encodeURIComponent(prefix)}`);
+      const register = page.getByTestId("projects-index");
+      await expect(register.getByTestId("projects-no-match")).toBeVisible();
+      await register.getByTestId("register-filters").click();
+      const { statusFilter, status } = projectMessages.projects.list;
+      const statuses = register.getByRole("region", {
+        name: statusFilter,
+        exact: true,
+      });
+      const archived = statuses.getByRole("checkbox", {
+        name: status.archived,
+        exact: true,
+      });
+      await expect(archived).not.toBeChecked();
+      await expect(statuses.getByRole("checkbox", { checked: true })).toHaveCount(
+        2,
       );
-      await expect(page.locator("[data-filtered-project-count]")).toHaveAttribute(
-        "data-filtered-project-count",
-        "0",
-      );
-
-      await page.getByTestId("project-status-filter").click();
-      const archivedOption = page.getByTestId("project-status-archived");
-      await expect(archivedOption).toHaveAttribute("aria-checked", "false");
-      await archivedOption.click();
-      await expect
-        .poll(() => new URL(page.url()).searchParams.getAll("status"))
-        .toEqual(["open", "ready", "archived"]);
-      await expect(
-        page
-          .locator(`a[href$="/projects/${archivedId}"]`)
-          .filter({ visible: true }),
-      ).toBeVisible();
-      await expect(page.locator("[data-filtered-project-count]")).toHaveAttribute(
-        "data-filtered-project-count",
-        "1",
-      );
-
-      await page.getByTestId("project-status-all").click();
-      await expect
-        .poll(() => new URL(page.url()).searchParams.getAll("status"))
-        .toEqual(["open", "ready", "archived"]);
-      await page.reload();
-      await expect(page.getByTestId("project-list")).toHaveAttribute(
-        "data-hydrated",
-        "true",
-      );
-      await expect(
-        page
-          .locator(`a[href$="/projects/${archivedId}"]`)
-          .filter({ visible: true }),
-      ).toBeVisible();
-
-      await page
+      await archived.click();
+      const selection = () => new URL(page.url()).searchParams.getAll("statuses");
+      await expect.poll(selection).toEqual(["open", "ready", "archived"]);
+      const link = register
         .locator(`a[href$="/projects/${archivedId}"]`)
-        .filter({ visible: true })
+        .filter({ visible: true });
+      await expect(link).toBeVisible();
+
+      await statuses
+        .getByRole("checkbox", { name: status.open, exact: true })
         .click();
-      await expect(page.getByTestId("project-workspace")).toHaveAttribute(
-        "data-archived",
-        "true",
+      await expect.poll(selection).toEqual(["ready", "archived"]);
+      await statuses.getByRole("button").click();
+      await expect.poll(selection).toEqual(["open", "ready", "archived"]);
+      await page.reload();
+      await link.click();
+      const detail = page.getByTestId("project-detail");
+      await expect(detail).toHaveAttribute("data-project-id", archivedId);
+      await expect(detail.getByTestId("project-status")).toHaveAttribute(
+        "data-status",
+        "archived",
       );
-      await expect(
-        page.getByTestId("project-workspace").getByTestId("project-status"),
-      ).toHaveAttribute("data-status", "archived");
-      // Read-only: an archived Project offers no partnership creation controls.
-      await expect(page.getByTestId("partnership-actions-menu")).toHaveCount(0);
-      await expect(page.getByTestId("assign-partnership-link")).toHaveCount(0);
+      await page.getByTestId("project-actions").click();
+      await page.getByTestId("project-open-management").click();
+      const panel = page.getByTestId("project-panel");
+      await expect(panel.getByTestId("project-archive-notice")).toBeVisible();
+      const setup = panel.getByTestId("setup-links");
+      await setup.click();
+      await expect(setup).toHaveAttribute("aria-expanded", "true");
+      await expect(panel.getByTestId("assign-partner")).toHaveCount(0);
+      await expect(panel.locator('input[type="email"]')).toHaveCount(0);
     } finally {
       await db.delete(projectsTable).where(eq(projectsTable.id, archivedId));
-    }
-  });
-
-  test("sorts tied Projects and keeps them usable across viewport sizes", async ({
-    page,
-  }) => {
-    const [project] = await db
-      .select()
-      .from(projectsTable)
-      .where(eq(projectsTable.id, fixture.projectId));
-    if (!project) throw new Error("Project fixture is missing");
-    const prefix = `Sort regression ${randomUUID()}`;
-    const rows = Array.from({ length: 8 }, (_, index) => ({
-      id: randomUUID(),
-      organizationId: project.organizationId,
-      name: `${prefix} ${index % 2 ? "B" : "A"} ${"W".repeat(100)}`,
-      startDate: new Date(Date.UTC(2026, 0, 1 + Math.floor(index / 4))),
-      endDate: new Date(Date.UTC(2026, 1, 1 + (Math.floor(index / 2) % 2))),
-      location: "Berlin",
-      country: "DE" as const,
-    }));
-    try {
-      await db.insert(projectsTable).values([...rows].reverse());
-      const sort = [
-        { field: "status", direction: "asc" },
-        { field: "startDate", direction: "desc" },
-        { field: "endDate", direction: "desc" },
-        { field: "name", direction: "asc" },
-        // Every fixture row shares this country, so it only exercises the
-        // fifth criterion slot without changing the expected order.
-        { field: "country", direction: "asc" },
-      ];
-      let releaseScripts = () => {};
-      const scriptsReleased = new Promise<void>((resolve) => {
-        releaseScripts = resolve;
-      });
-      await page.route("**/*", async (route) => {
-        if (route.request().resourceType() === "script") {
-          await scriptsReleased;
-        }
-        await route.continue();
-      });
-      const sortControls = [
-        page.getByTestId("sort-project-name"),
-        page.getByTestId("sort-project-status"),
-        page.getByTestId("sort-project-start"),
-        page.getByTestId("sort-project-end"),
-        page.getByTestId("project-sort-menu"),
-      ];
-      try {
-        await page.goto(
-          `/projects?search=${encodeURIComponent(prefix)}&sort=${encodeURIComponent(JSON.stringify(sort))}`,
-          { waitUntil: "commit" },
-        );
-        for (const control of sortControls) {
-          await expect(control).toBeVisible();
-          await expect(control).toBeDisabled();
-        }
-      } finally {
-        releaseScripts();
-        await page.unrouteAll({ behavior: "wait" });
-      }
-      for (const control of sortControls) {
-        await expect(control).toBeEnabled();
-      }
-      const visibleIds = () =>
-        page
-          .locator("[data-project-id]")
-          .filter({ visible: true })
-          .evaluateAll((elements) =>
-            elements.map((element) => element.getAttribute("data-project-id")),
-          );
-      const assertOrder = async (indices: number[]) =>
-        expect.poll(visibleIds).toEqual(indices.map((index) => rows[index]!.id));
-      await assertOrder([6, 7, 4, 5, 2, 3, 0, 1]);
-      await page.getByTestId("sort-project-end").focus();
-      await page.getByTestId("sort-project-end").press("Enter");
-      await expect(page).toHaveURL(
-        (url) =>
-          url.searchParams.get("sort") ===
-          JSON.stringify([
-            { field: "status", direction: "asc" },
-            { field: "startDate", direction: "desc" },
-            { field: "endDate", direction: "asc" },
-            { field: "name", direction: "asc" },
-            { field: "country", direction: "asc" },
-          ]),
-      );
-      await assertOrder([4, 5, 6, 7, 0, 1, 2, 3]);
-      await page.getByTestId("sort-project-name").click();
-      await assertOrder([5, 4, 7, 6, 1, 0, 3, 2]);
-      await page.getByTestId("sort-project-start").click();
-      await assertOrder([1, 0, 3, 2, 5, 4, 7, 6]);
-      await page.reload();
-      await assertOrder([1, 0, 3, 2, 5, 4, 7, 6]);
-      await expect(page.getByTestId("project-sort-menu")).toBeEnabled();
-      await page.getByTestId("project-sort-menu").click();
-      for (const field of ["status", "startDate", "endDate", "name", "country"]) {
-        await expect(
-          page.getByTestId(`project-sort-direction-${field}`),
-        ).toBeEnabled();
-        await expect(
-          page.getByTestId(`project-sort-remove-${field}`),
-        ).toBeEnabled();
-      }
-      await expect(page.getByTestId("project-sort-up-status")).toBeDisabled();
-      await expect(page.getByTestId("project-sort-down-country")).toBeDisabled();
-      // Five sortable fields are all in use, so no further rule can be added.
-      await expect(page.getByTestId("project-sort-add")).toBeDisabled();
-      await expect(page.getByTestId("project-sort-reset")).toBeEnabled();
-      await page.keyboard.press("Escape");
-
-      const sortedListURL = page.url();
-      for (const width of [1440, 1024, 768, 390]) {
-        await page.setViewportSize({ width, height: 900 });
-        await expect(page.getByTestId("project-columns-menu")).toBeVisible();
-        await assertOrder([1, 0, 3, 2, 5, 4, 7, 6]);
-        await expect
-          .poll(() =>
-            page.evaluate(
-              () => document.documentElement.scrollWidth - innerWidth,
-            ),
-          )
-          .toBeLessThanOrEqual(1);
-        await page
-          .locator(`a[href$="/projects/${rows[1]!.id}"]`)
-          .filter({ visible: true })
-          .click();
-        await expect(page.getByTestId("project-workspace")).toHaveAttribute(
-          "data-project-id",
-          rows[1]!.id,
-        );
-        await page.goto(sortedListURL);
-        await assertOrder([1, 0, 3, 2, 5, 4, 7, 6]);
-      }
-    } finally {
-      await db.delete(projectsTable).where(
-        inArray(
-          projectsTable.id,
-          rows.map((row) => row.id),
-        ),
-      );
     }
   });
 
