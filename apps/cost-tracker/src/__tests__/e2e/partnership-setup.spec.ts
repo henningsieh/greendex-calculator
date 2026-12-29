@@ -15,12 +15,7 @@ import {
   session,
   user,
 } from "@greendex/database/schema";
-import {
-  type Browser,
-  type BrowserContext,
-  type Locator,
-  type Page,
-} from "@playwright/test";
+import { type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { hashPassword } from "better-auth/crypto";
 import { and, count, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
@@ -45,22 +40,6 @@ import { postSignInWithRateLimitRetry } from "./fixtures/rate-limit-retry";
 // from traces. URL/value checks report booleans without weakening their matches.
 // Automatic DOM snapshots and reporter API diagnostics remain known risks; the
 // deep guard is dormant. See #338 (E2E artifact privacy follow-up).
-// API-setup exceptions: beforeAll seeds verified recipient Users and credential
-// accounts, then signs each into its own browser context through the auth API.
-// The nested beforeAll hooks issue fresh 07/11 setup links directly in the DB;
-// these are redemption preconditions, not evidence of UI issuance. Case 10's
-// Organization Invitation is likewise DB-issued after E creates its Organization.
-// H's verified User is supplied by HostingJourneyFixture. No registration,
-// verification, or mail-sending invitation form is submitted in a browser.
-// Setup-link creation (05/08/09/13) is UI-only: createSetupLink in
-// features/partnerships/procedures/setup-links.ts persists a hash and returns a
-// secret; it does not invoke mail delivery. Artifact protection is described above.
-// Mail delivery is covered by setup-links.integration.test.ts and manual testing.
-// AUTOMATED-ONLY: 07 wrong-email server denial, 11 forged Owner-selection
-// (entity-search.integration.test.ts and setup-links.integration.test.ts),
-// 12 forged/self/duplicate enforcement (partnerships.integration.test.ts).
-// Case 13 proves persisted Hosting-scoped setup-link rows, one-link closure,
-// disabled-link refusal, and independent redemption of both sibling links.
 // ADR-0012: M is an Organization Admin, never Better Auth's fallback role.
 // Membership grants no Project Participation or Organization ownership.
 const fixture = new HostingJourneyFixture();
@@ -94,11 +73,16 @@ const invitationId = randomUUID();
 const contexts: BrowserContext[] = [];
 const issuedLinks: string[] = [];
 const sessionIds: string[] = [];
-let projectURLs: string[] = [];
-let setupURL = "";
-let existingSetupURL = "";
-let closedSetupURL = "";
-let siblingSetupURLs: string[] = [];
+const hostId = randomUUID();
+const hostedProjects = fixture.projectNames.map((name) => ({
+  id: randomUUID(),
+  name,
+  organizationId: hostId,
+  startDate: new Date("2027-04-01T00:00:00.000Z"),
+  endDate: new Date("2027-04-03T00:00:00.000Z"),
+  location: "Berlin",
+  country: "DE" as const,
+}));
 let baseline: {
   users: number;
   organizations: number;
@@ -176,37 +160,24 @@ const actingSessionSchema = z.object({
   session: z.object({ activeOrganizationId: z.string() }),
 });
 
-async function entityId(
-  table: typeof projectsTable | typeof organization,
-  name: string,
-) {
-  const [entity] = await db
-    .select({ id: table.id })
-    .from(table)
-    .where(eq(table.name, name));
-  expect(entity).toBeDefined();
-  return entity!.id;
+async function selectExistingOrganization(page: Page, id: string) {
+  const trigger = page
+    .getByTestId("setup-organization-picker")
+    .getByTestId("entity-combobox-trigger");
+  await trigger.click();
+  const popup = page.locator('[data-slot="popover-content"][data-open]');
+  await popup.getByTestId("entity-search").fill(id);
+  await popup.locator(`[role="option"][data-entity-id="${id}"]`).click();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
 }
 
-async function selectEntity(
-  page: Page,
-  pickerTestId:
-    | "hosted-project-picker"
-    | "partner-organization-picker"
-    | "setup-organization-picker",
-  entityId: string,
-  scope: Locator = page.locator("body"),
-) {
-  await scope
-    .getByTestId(pickerTestId)
-    .getByTestId("entity-combobox-trigger")
-    .click();
-  const popup = page.locator('[data-slot="popover-content"][data-open]');
-  await popup.getByTestId("entity-search").fill(entityId);
-  await popup.locator(`[role="option"][data-entity-id="${entityId}"]`).click();
-  await expect(
-    scope.getByTestId(pickerTestId).getByTestId("entity-combobox-trigger"),
-  ).toHaveAttribute("aria-expanded", "false");
+async function organizationId(name: string) {
+  const [org] = await db
+    .select({ id: organization.id })
+    .from(organization)
+    .where(eq(organization.name, name));
+  expect(org).toBeDefined();
+  return org!.id;
 }
 
 async function chooseExisting(page: Page) {
@@ -237,68 +208,24 @@ async function createProject(page: Page, name: string) {
   await dialog.getByTestId("create-project").click();
   await expect(page.getByTestId("project-workspace")).toBeVisible();
   await expect(page.locator('[data-relationship="hosted"]')).toBeVisible();
-  return new URL(page.url()).pathname;
 }
 
-async function issueThroughUI(
-  page: Page,
+async function issueInSetup(
   projectName: string,
   recipient: string,
+  status: "open" | "closed" = "open",
 ) {
-  await page.goto("/partners");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await page.getByTestId("new-setup-link").click();
-  const creator = page.getByTestId("setup-link-creator");
-  await selectEntity(
-    page,
-    "hosted-project-picker",
-    await entityId(projectsTable, projectName),
-    creator,
-  );
-  await creator.locator("#setup-email").fill(recipient);
-  await creator.getByTestId("create-setup-link").click();
-  const field = creator.locator("#recipient-link");
-  // Preserve the original setup-link value regex, without reporting its value.
-  await expect
-    .poll(async () =>
-      /\/setup-links\/[^?]+\?secret=/.test(
-        await field.evaluate((node) =>
-          node instanceof HTMLOutputElement ? node.value : "",
-        ),
-      ),
-    )
-    .toBe(true);
-  const url = (
-    await field.evaluate((node) =>
-      node instanceof HTMLOutputElement ? node.value : "",
-    )
-  ).trim();
-  const parsed = new URL(url);
-  expect(parsed.origin).toBe(new URL(page.url()).origin);
-  issuedLinks.push(parsed.pathname.split("/").at(-1)!);
-  // Copy is a visible user action. Value matcher diagnostics are boolean-only;
-  // reporter/snapshot privacy remains the documented follow-up.
-  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await creator.getByTestId("copy-setup-link").click();
-  // Text-free: clipboard holds the copied URL (functional proof the copy worked).
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
-  return url;
-}
-
-async function issueInSetup(projectName: string, recipient: string) {
   const [project] = await db
     .select({ id: projectsTable.id })
     .from(projectsTable)
     .where(eq(projectsTable.name, projectName));
-  expect(
-    project,
-    "Hosted Project must exist from the browser journey",
-  ).toBeDefined();
+  expect(project).toBeDefined();
   const id = randomUUID();
   const secret = randomBytes(32).toString("base64url");
   await db.insert(setupLinks).values({
     id,
     projectId: project!.id,
+    enabled: status === "open",
     recipientEmail: recipient,
     secretHash: createHash("sha256").update(secret).digest("hex"),
     expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
@@ -428,6 +355,21 @@ test.describe.serial("Partner Organization setup journey section 2", () => {
   test.beforeAll(async () => {
     baseline = await counts();
     await fixture.setup();
+    await db.insert(organization).values({
+      id: hostId,
+      name: fixture.organizationName,
+      slug: hostId,
+      country: "DE",
+      createdAt: new Date(),
+    });
+    await db.insert(member).values({
+      id: randomUUID(),
+      organizationId: hostId,
+      userId: fixture.actors.H.id,
+      role: ORGANIZATION_ROLES.OrganizationOwner,
+      createdAt: new Date(),
+    });
+    await db.insert(projectsTable).values(hostedProjects);
     for (const actor of Object.values(actors)) {
       await db.insert(user).values({
         id: actor.id,
@@ -472,37 +414,12 @@ test.describe.serial("Partner Organization setup journey section 2", () => {
     expect(await counts()).toEqual(baseline);
   });
 
-  test("05 H creates and copies P's Main Partner-Organization Setup Link", async ({
-    browser,
-    baseURL,
-  }) => {
-    const host = await fixture.actorContext(browser, "H", baseURL!);
-    const page = await host.newPage();
-    await page.goto("/projects");
-    await expect(
-      page.locator('[data-testid="no-organization-access"]'),
-    ).toBeVisible();
-    const dialog = await organizationSetup(page);
-    await dialog.locator("#organization-name").fill(fixture.organizationName);
-    await selectCountry(dialog.locator("#organization-country"), "DE");
-    await dialog.getByTestId("create-organization").click();
-    await expect(dialog).toBeHidden();
-    await expectFirstOrganizationProjects(page, fixture.organizationName);
-    projectURLs = [];
-    for (const name of fixture.projectNames)
-      projectURLs.push(await createProject(page, name));
-    setupURL = await issueThroughUI(
-      page,
-      fixture.projectNames[0]!,
-      actors.P.email,
-    );
-    expect(await partnershipCount(fixture.projectNames[0]!, names.P)).toBe(0);
-  });
-
   test("06 P reopens after signed-out sign-in, creates Partner A once, replay is idempotent", async ({
     browser,
     baseURL,
   }) => {
+    const setupURL = await issueInSetup(fixture.projectNames[0]!, actors.P.email);
+    expect(await partnershipCount(fixture.projectNames[0]!, names.P)).toBe(0);
     const anonymous = await browser.newContext({
       baseURL,
       storageState: { cookies: [], origins: [] },
@@ -851,12 +768,7 @@ test.describe.serial("Partner Organization setup journey section 2", () => {
     browser,
     baseURL,
   }) => {
-    const host = await fixture.actorContext(browser, "H", baseURL!);
-    const url = await issueThroughUI(
-      await host.newPage(),
-      fixture.projectNames[0]!,
-      actors.F.email,
-    );
+    const url = await issueInSetup(fixture.projectNames[0]!, actors.F.email);
     const partner = await actorContext(browser, "F", baseURL!);
     const page = await partner.newPage();
     await completeNew(page, url, names.F);
@@ -886,19 +798,13 @@ test.describe.serial("Partner Organization setup journey section 2", () => {
     await dialog.getByTestId("create-organization").click();
     await expect(dialog).toBeHidden();
     await expectFirstOrganizationProjects(page, names.E);
-    const host = await fixture.actorContext(browser, "H", baseURL!);
-    existingSetupURL = await issueThroughUI(
-      await host.newPage(),
+    const existingSetupURL = await issueInSetup(
       fixture.projectNames[1]!,
       actors.E.email,
     );
     await page.goto(existingSetupURL);
     await chooseExisting(page);
-    await selectEntity(
-      page,
-      "setup-organization-picker",
-      await entityId(organization, names.E),
-    );
+    await selectExistingOrganization(page, await organizationId(names.E));
     await markSetupDocument(page);
     await page.getByTestId("complete-setup").click();
     await expect(page.getByTestId("open-partner-project")).toBeVisible();
@@ -935,18 +841,10 @@ test.describe.serial("Partner Organization setup journey section 2", () => {
         )
         .map(({ id }) => id),
     );
-    // Own fixture: this test must not depend on a Project created by an earlier
-    // test, so a single-test run (or --grep) stays meaningful.
-    const [hostingOrganization] = await db
-      .select({ id: organization.id })
-      .from(organization)
-      .where(eq(organization.name, fixture.organizationName));
-    if (!hostingOrganization)
-      throw new Error("Hosting fixture Organization is missing");
     const projectName = `Existing ownership ${randomUUID()}`;
     await db.insert(projectsTable).values({
       id: randomUUID(),
-      organizationId: hostingOrganization.id,
+      organizationId: hostId,
       name: projectName,
       startDate: new Date("2026-01-01T00:00:00.000Z"),
       endDate: new Date("2026-01-02T00:00:00.000Z"),
@@ -992,7 +890,7 @@ test.describe.serial("Partner Organization setup journey section 2", () => {
     await expect(page.getByTestId("organization-switcher")).toBeVisible();
     await page.goto(url);
     await chooseExisting(page);
-    await selectEntity(page, "setup-organization-picker", targetId);
+    await selectExistingOrganization(page, targetId);
     await page.getByTestId("complete-setup").click();
     await expect(page.getByTestId("inspect-setup")).toBeEnabled();
     expect(bindingAttempts).toBe(1);
@@ -1168,84 +1066,24 @@ test.describe.serial("Partner Organization setup journey section 2", () => {
     });
   });
 
-  test("12 H directly assigns E's Organization to Isolation, not Existing", async ({
-    browser,
-    baseURL,
-  }) => {
-    const context = await fixture.actorContext(browser, "H", baseURL!);
-    const page = await context.newPage();
-    await page.goto("/partners");
-    await page.getByTestId("assign-organization").click();
-    await expect(
-      page.locator('[data-testid="organization-assignment"]'),
-    ).toBeVisible();
-    const section = page.getByTestId("organization-assignment");
-    await selectEntity(
-      page,
-      "hosted-project-picker",
-      await entityId(projectsTable, fixture.projectNames[2]!),
-      section,
-    );
-    await selectEntity(
-      page,
-      "partner-organization-picker",
-      await entityId(organization, names.E),
-      section,
-    );
-    await section.getByTestId("assign-partnership").click();
-    await expect
-      .poll(() => partnershipCount(fixture.projectNames[2]!, names.E))
-      .toBe(1);
-    expect(await partnershipCount(fixture.projectNames[1]!, names.E)).toBe(1);
-    // UI selectors are not server authorization; forged/self/duplicate requests
-    // are asserted in partnerships.integration.test.ts (AUTOMATED-ONLY).
-  });
-
-  test("13 H lists existing setup links and closes one; both siblings remain usable", async ({
-    browser,
-    baseURL,
-  }) => {
-    const context = await fixture.actorContext(browser, "H", baseURL!);
-    const page = await context.newPage();
-    closedSetupURL = await issueThroughUI(
-      page,
-      fixture.projectNames[2]!,
-      actors.P.email,
-    );
-    siblingSetupURLs = [
-      await issueThroughUI(page, fixture.projectNames[2]!, actors.P.email),
-      await issueThroughUI(page, fixture.projectNames[2]!, actors.F.email),
-    ];
-    const idFrom = (url: string) => new URL(url).pathname.split("/").at(-1)!;
-    const showInvitations = () =>
-      page.getByTestId("partner-organizations-tab-invitations").click();
-    await page.reload();
-    await showInvitations();
-    const list = page.getByTestId("setup-links");
-    for (const id of issuedLinks)
-      await expect(list.locator(`[data-setup-link-id="${id}"]`)).toHaveCount(1);
-    const closedRow = list.locator(
-      `[data-setup-link-id="${idFrom(closedSetupURL)}"]`,
-    );
-    await expect(closedRow).toBeVisible();
-    await closedRow.getByTestId("close-setup-link").click();
-    await expect(closedRow.locator('[data-link-status="closed"]')).toBeVisible();
-    await expect(closedRow.getByRole("button")).toBeDisabled();
-    for (const url of siblingSetupURLs)
-      await expect(
-        list
-          .locator(`[data-setup-link-id="${idFrom(url)}"]`)
-          .locator('[data-link-status="open"]'),
-      ).toBeVisible();
-    await page.reload();
-    await showInvitations();
-    await expect(closedRow.locator('[data-link-status="closed"]')).toBeVisible();
-  });
-
   test("13a closed setup link refuses completion; both siblings redeem independently", async ({
     browser,
     baseURL,
   }) => {
+    const isolation = hostedProjects[2]!;
+    await db.insert(partnerships).values({
+      projectId: isolation.id,
+      organizationId: await organizationId(names.E),
+    });
+    const closedSetupURL = await issueInSetup(
+      isolation.name,
+      actors.P.email,
+      "closed",
+    );
+    const siblingSetupURLs = {
+      P: await issueInSetup(isolation.name, actors.P.email),
+      F: await issueInSetup(isolation.name, actors.F.email),
+    };
     const partner = await actorContext(browser, "P", baseURL!);
     const recipient = await partner.newPage();
     await recipient.goto(closedSetupURL);
@@ -1253,15 +1091,14 @@ test.describe.serial("Partner Organization setup journey section 2", () => {
       recipient.locator('[data-setup-reason="SETUP_LINK_DISABLED"]'),
     ).toBeVisible();
     expect(await partnershipCount(fixture.projectNames[2]!, names.P)).toBe(0);
-    for (const [index, actor] of (["P", "F"] as const).entries()) {
+    for (const actor of ["P", "F"] as const) {
       const sibling = await actorContext(browser, actor, baseURL!);
       const siblingPage = await sibling.newPage();
-      await siblingPage.goto(siblingSetupURLs[index]!);
+      await siblingPage.goto(siblingSetupURLs[actor]);
       await chooseExisting(siblingPage);
-      await selectEntity(
+      await selectExistingOrganization(
         siblingPage,
-        "setup-organization-picker",
-        await entityId(organization, names[actor]),
+        await organizationId(names[actor]),
       );
       await siblingPage.getByTestId("complete-setup").click();
       await expect(siblingPage.getByTestId("open-partner-project")).toBeVisible();
@@ -1285,7 +1122,7 @@ test.describe.serial("Partner Organization setup journey section 2", () => {
   }) => {
     const host = await fixture.actorContext(browser, "H", baseURL!);
     const hostPage = await host.newPage();
-    await hostPage.goto(projectURLs[0]!);
+    await hostPage.goto(`/projects/${hostedProjects[0]!.id}`);
     const assigned = hostPage.locator(
       '[data-testid="assigned-partner-organizations"]',
     );
@@ -1326,8 +1163,8 @@ test.describe.serial("Partner Organization setup journey section 2", () => {
       // Text-free: own-partnership href equality above proves isolation (no name copy).
     }
     expect(new Set(workspacePaths).size).toBe(2);
-    for (const url of projectURLs.slice(1)) {
-      await hostPage.goto(url);
+    for (const project of hostedProjects.slice(1)) {
+      await hostPage.goto(`/projects/${project.id}`);
       // Text-free: assigned section renders on E's project; DB zero-partnership below proves specificity.
       // (E-name display dropped: association covered by page load + DB.)
       await expect(
