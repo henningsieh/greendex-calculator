@@ -31,7 +31,8 @@ const actor = {
   email: `${randomUUID()}@example.invalid`,
   password: randomUUID(),
 };
-const dateMetadata: ["date", string][] = [
+type DateMetadata = ["date", ...string[]];
+const dateMetadata: DateMetadata[] = [
   ["date", "startDate"],
   ["date", "endDate"],
 ];
@@ -79,7 +80,7 @@ function rpc(
   origin: string,
   path: string,
   json: unknown,
-  meta: ["date", string][] = dateMetadata,
+  meta: DateMetadata[] = dateMetadata,
 ): Promise<APIResponse> {
   return context.request.post(`${origin}/api/rpc/${path}`, {
     headers: { origin },
