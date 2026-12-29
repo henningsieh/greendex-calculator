@@ -418,7 +418,44 @@ test.describe.serial("Partner Organization setup journey section 2", () => {
     browser,
     baseURL,
   }) => {
-    const setupURL = await issueInSetup(fixture.projectNames[0]!, actors.P.email);
+    const host = await fixture.actorContext(browser, "H", baseURL!);
+    await host.grantPermissions(["clipboard-read", "clipboard-write"]);
+    const workspace = await host.newPage();
+    await workspace.goto("/app/partners");
+    const opener = workspace
+      .getByTestId("shell-panel-open")
+      .filter({ visible: true });
+    const panel = workspace
+      .locator('[data-shell-region="panel"]')
+      .filter({ visible: true });
+    await expect(opener.or(panel).first()).toBeVisible();
+    if (await opener.isVisible()) await opener.click();
+    const toggle = workspace.getByTestId("partners-invite-toggle");
+    if ((await toggle.getAttribute("aria-expanded")) === "false")
+      await toggle.click();
+    await workspace.getByTestId("invite-project").click();
+    await workspace
+      .getByTestId(`invite-project-${hostedProjects[0]!.id}`)
+      .click();
+    await workspace.getByTestId("invite-email").fill(actors.P.email);
+    await workspace.getByTestId("invite-submit").click();
+    const fresh = workspace.getByTestId("fresh-invitation");
+    await fresh.getByRole("button").click();
+    const field = fresh.locator("input");
+    await expect
+      .poll(() =>
+        field.evaluate(
+          async (input: HTMLInputElement) =>
+            !!input.value &&
+            (await navigator.clipboard.readText()) === input.value,
+        ),
+      )
+      .toBe(true);
+    const setupURL = await workspace.evaluate(() =>
+      navigator.clipboard.readText(),
+    );
+    expect(new URL(setupURL).origin === new URL(baseURL!).origin).toBe(true);
+    issuedLinks.push(new URL(setupURL).pathname.split("/").at(-1)!);
     expect(await partnershipCount(fixture.projectNames[0]!, names.P)).toBe(0);
     const anonymous = await browser.newContext({
       baseURL,

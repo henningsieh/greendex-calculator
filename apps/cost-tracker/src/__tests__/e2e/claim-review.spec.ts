@@ -33,7 +33,11 @@ import {
   travelCostEntryDocumentsTable as entryDocuments,
   user,
 } from "@greendex/database/schema";
-import { type Browser, type BrowserContext } from "@playwright/test";
+import type {
+  APIRequestContext,
+  Browser,
+  BrowserContext,
+} from "@playwright/test";
 import { hashPassword } from "better-auth/crypto";
 import { and, count, eq, inArray } from "drizzle-orm";
 
@@ -216,13 +220,17 @@ async function pageFor(
     storageState: { cookies: [], origins: [] },
   });
   contexts.push(context);
+  await signIn(context.request, actor);
+  return context.newPage();
+}
+
+async function signIn(request: APIRequestContext, actor: keyof typeof actors) {
   const response = await postSignInWithRateLimitRetry(
-    context.request,
+    request,
     actors[actor].email,
     actors[actor].password,
   );
   expect(response.ok(), `${actor} setup sign-in`).toBe(true);
-  return context.newPage();
 }
 
 async function claimState(index: number) {
@@ -811,54 +819,65 @@ test.describe.serial("Claim review journey 25–26", () => {
   });
 
   test("25a Proof Document transport preserves Partner isolation and Hosting assignment scope", async ({
-    browser,
+    playwright,
     baseURL,
   }) => {
-    const url = `/api/proof-documents?${new URLSearchParams({ partnershipId: ids.partnerships[0]!, documentId: ids.documents[0]! })}`;
-    const partner = await pageFor(browser, "P", baseURL!);
-    const own = await partner.request.get(url);
-    expect(own.status()).toBe(200);
-    expect((await own.body()).equals(proofBytes)).toBe(true);
-    const foreign = await pageFor(browser, "F", baseURL!);
-    expect((await foreign.request.get(url)).status()).toBe(404);
-    const host = await pageFor(browser, "H", baseURL!);
-    const mismatch = `/api/proof-documents?${new URLSearchParams({ partnershipId: ids.partnerships[1]!, documentId: ids.documents[0]! })}`;
-    expect((await host.request.get(mismatch)).status()).toBe(404);
-    // Setup-only scope changes exercise the existing oversight guard, not UI role assignment.
-    const membership = and(
-      eq(member.userId, actors.H.id),
-      eq(member.organizationId, ids.host),
-    );
+    const requests: APIRequestContext[] = [];
+    async function requestFor(actor: keyof typeof actors) {
+      const request = await playwright.request.newContext({ baseURL });
+      requests.push(request);
+      await signIn(request, actor);
+      return request;
+    }
     try {
-      await db
-        .update(member)
-        .set({ role: ORGANIZATION_ROLES.Participant })
-        .where(membership);
-      expect((await host.request.get(url)).status()).toBe(403);
-      await db
-        .update(member)
-        .set({ role: ORGANIZATION_ROLES.ProjectCoordinator })
-        .where(membership);
-      expect((await host.request.get(url)).status()).toBe(403);
-      await db
-        .insert(hostAssignments)
-        .values({ projectId: ids.project, userId: actors.H.id });
-      const assigned = await host.request.get(url);
-      expect(assigned.status()).toBe(200);
-      expect((await assigned.body()).equals(proofBytes)).toBe(true);
+      const url = `/api/proof-documents?${new URLSearchParams({ partnershipId: ids.partnerships[0]!, documentId: ids.documents[0]! })}`;
+      const partner = await requestFor("P");
+      const own = await partner.get(url);
+      expect(own.status()).toBe(200);
+      expect((await own.body()).equals(proofBytes)).toBe(true);
+      const foreign = await requestFor("F");
+      expect((await foreign.get(url)).status()).toBe(404);
+      const host = await requestFor("H");
+      const mismatch = `/api/proof-documents?${new URLSearchParams({ partnershipId: ids.partnerships[1]!, documentId: ids.documents[0]! })}`;
+      expect((await host.get(mismatch)).status()).toBe(404);
+      // Setup-only scope changes exercise the existing oversight guard, not UI role assignment.
+      const membership = and(
+        eq(member.userId, actors.H.id),
+        eq(member.organizationId, ids.host),
+      );
+      try {
+        await db
+          .update(member)
+          .set({ role: ORGANIZATION_ROLES.Participant })
+          .where(membership);
+        expect((await host.get(url)).status()).toBe(403);
+        await db
+          .update(member)
+          .set({ role: ORGANIZATION_ROLES.ProjectCoordinator })
+          .where(membership);
+        expect((await host.get(url)).status()).toBe(403);
+        await db
+          .insert(hostAssignments)
+          .values({ projectId: ids.project, userId: actors.H.id });
+        const assigned = await host.get(url);
+        expect(assigned.status()).toBe(200);
+        expect((await assigned.body()).equals(proofBytes)).toBe(true);
+      } finally {
+        await db
+          .delete(hostAssignments)
+          .where(
+            and(
+              eq(hostAssignments.projectId, ids.project),
+              eq(hostAssignments.userId, actors.H.id),
+            ),
+          );
+        await db
+          .update(member)
+          .set({ role: ORGANIZATION_ROLES.OrganizationOwner })
+          .where(membership);
+      }
     } finally {
-      await db
-        .delete(hostAssignments)
-        .where(
-          and(
-            eq(hostAssignments.projectId, ids.project),
-            eq(hostAssignments.userId, actors.H.id),
-          ),
-        );
-      await db
-        .update(member)
-        .set({ role: ORGANIZATION_ROLES.OrganizationOwner })
-        .where(membership);
+      await Promise.all(requests.map((request) => request.dispose()));
     }
   });
 
