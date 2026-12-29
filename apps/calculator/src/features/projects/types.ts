@@ -53,8 +53,11 @@ export const DEFAULT_PROJECT_DURATION_DAYS = 5;
 // PROJECT TYPES
 // ============================================================================
 
-// Type inferred from DB schema
-export type ProjectType = InferSelectModel<typeof projectsTable>;
+// Public Project data omits Cost Tracker's internal creation receipt.
+export type ProjectType = Omit<
+  InferSelectModel<typeof projectsTable>,
+  "creationOperationId" | "creationOperationFingerprint"
+>;
 
 // Type inferred from schema with relations (user, organization)
 export type ProjectWithRelationsType = z.infer<typeof ProjectWithRelationsSchema>;

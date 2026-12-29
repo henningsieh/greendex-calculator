@@ -1,0 +1,4 @@
+ALTER TABLE "project" ADD COLUMN "creation_operation_id" text;--> statement-breakpoint
+ALTER TABLE "project" ADD COLUMN "creation_operation_fingerprint" text;--> statement-breakpoint
+CREATE UNIQUE INDEX "project_creation_operation_unique" ON "project" USING btree ("organization_id","creation_operation_id");--> statement-breakpoint
+ALTER TABLE "project" ADD CONSTRAINT "project_creation_operation_pair_check" CHECK (("project"."creation_operation_id" is null and "project"."creation_operation_fingerprint" is null) or ("project"."creation_operation_id" is not null and "project"."creation_operation_fingerprint" is not null));

@@ -98,7 +98,23 @@ export const ProjectCreateInputSchema = createProjectCreateInputSchema({
 
 export const CreateProjectRequestSchema = ProjectCreateInputSchema.safeExtend({
   expectedOrganizationId: OrganizationIdSchema.optional(),
-});
+  operationId: z
+    .uuid()
+    .optional()
+    .pipe(
+      projectColumns.shape.creationOperationId
+        .unwrap()
+        .meta({ format: "uuid" })
+        .optional(),
+    ),
+}).refine(
+  ({ operationId, expectedOrganizationId }) =>
+    operationId === undefined || expectedOrganizationId !== undefined,
+  {
+    path: ["operationId"],
+    error: "operationId requires expectedOrganizationId",
+  },
+);
 
 /** Canonical, order-insensitive form shared by URL state, procedures and cursors. The URL default selection lives with the list query options. */
 export function normalizeProjectStatuses(

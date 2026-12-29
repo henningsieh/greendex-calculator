@@ -230,7 +230,12 @@ describe("Cost Tracker OpenAPI over real HTTP", () => {
     expect(createProjectInput?.properties?.expectedOrganizationId).toMatchObject({
       type: "string",
     });
+    expect(createProjectInput?.properties?.operationId).toMatchObject({
+      type: "string",
+      format: "uuid",
+    });
     expect(createProjectInput?.required).not.toContain("expectedOrganizationId");
+    expect(createProjectInput?.required).not.toContain("operationId");
     for (const procedure of [
       "getSettings",
       "updateSettings",
@@ -323,7 +328,9 @@ describe("Cost Tracker OpenAPI over real HTTP", () => {
     );
     const created = await post("projects/create", projectInput, cookies[0]);
     expect(created.status).toBe(200);
-    const { id } = await created.json();
+    const createdBody = await created.json();
+    expect(createdBody).toEqual({ id: expect.any(String) });
+    const { id } = createdBody;
     projectIds.push(id);
     expect(
       Boolean(
@@ -389,6 +396,55 @@ describe("Cost Tracker OpenAPI over real HTTP", () => {
       400,
       "BAD_REQUEST",
     );
+  });
+
+  it("validates and replays the optional Project creation operation", async () => {
+    const operationId = randomUUID();
+    const request = {
+      ...projectInput,
+      name: `HTTP Idempotent Project ${suffix}`,
+      expectedOrganizationId: host,
+      operationId,
+    };
+    await expectError(
+      await post("projects/create", { ...projectInput, operationId }, cookies[0]),
+      400,
+      "BAD_REQUEST",
+    );
+    await expectError(
+      await post(
+        "projects/create",
+        { ...request, operationId: "not-a-uuid" },
+        cookies[0],
+      ),
+      400,
+      "BAD_REQUEST",
+    );
+
+    const created = await post("projects/create", request, cookies[0]);
+    expect(created.status).toBe(200);
+    const createdBody = await created.json();
+    expect(createdBody).toEqual({ id: expect.any(String) });
+    projectIds.push(createdBody.id);
+    const replay = await post("projects/create", request, cookies[0]);
+    expect(replay.status).toBe(200);
+    expect(await replay.json()).toEqual(createdBody);
+    await expectError(
+      await post(
+        "projects/create",
+        { ...request, location: "Hamburg" },
+        cookies[0],
+      ),
+      409,
+      "CONFLICT",
+      "PROJECT_CREATION_CONFLICT",
+    );
+    expect(
+      await db
+        .select({ id: projectsTable.id })
+        .from(projectsTable)
+        .where(eq(projectsTable.creationOperationId, operationId)),
+    ).toEqual([createdBody]);
   });
 
   it("keeps the RPC wire transport's session, permissions and error contract unchanged", async () => {

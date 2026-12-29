@@ -46,7 +46,10 @@ export const ProjectSharedTravelLegSchema = z.object({
 
 export const ProjectSharedTravelLegWithRelationsSchema =
   ProjectSharedTravelLegSchema.extend({
-    project: createSelectSchema(projectsTable),
+    project: createSelectSchema(projectsTable).omit({
+      creationOperationId: true,
+      creationOperationFingerprint: true,
+    }),
   });
 
 export const ListProjectSharedTravelLegsInputSchema = z.object({

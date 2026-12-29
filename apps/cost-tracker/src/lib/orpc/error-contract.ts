@@ -41,6 +41,12 @@ export const situationCatalog = {
     reason: "ORGANIZATION_CHANGED",
     message: "The active Organization changed. Reload the page and try again.",
   },
+  projectCreationConflict: {
+    code: "CONFLICT",
+    reason: "PROJECT_CREATION_CONFLICT",
+    message:
+      "These Project details differ from an earlier submission for this form. Check the Project list, then close this form before creating another Project.",
+  },
   notMember: {
     code: "FORBIDDEN",
     reason: "ORGANIZATION_MEMBERSHIP_REQUIRED",

@@ -7,6 +7,7 @@
     "INVALID_CREDENTIALS": "Email o password non corrette.",
     "ACTIVE_ORGANIZATION_REQUIRED": "Seleziona un’organizzazione attiva prima di accedere ai dati di Cost Tracker.",
     "ORGANIZATION_CHANGED": "L’organizzazione attiva è cambiata. Ricarica la pagina e riprova.",
+    "PROJECT_CREATION_CONFLICT": "I dettagli di questo progetto differiscono da un invio precedente di questo modulo. Controlla l’elenco dei progetti, quindi chiudi questo modulo prima di creare un altro progetto.",
     "ORGANIZATION_MEMBERSHIP_REQUIRED": "Serve un’appartenenza all’organizzazione attiva.",
     "PARTICIPANT_PROFILE_REQUIRED": "Completa il tuo profilo di partecipante prima di accedere ai progetti.",
     "PARTICIPANT_AGREEMENT_REQUIRED": "Accetta l’accordo di partecipazione vigente prima di accedere ai progetti.",

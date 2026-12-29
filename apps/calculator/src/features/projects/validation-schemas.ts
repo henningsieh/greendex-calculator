@@ -47,21 +47,24 @@ export const ProjectCreateFormSchema = createInsertSchema(projectsTable)
   .pick(projectFormFields)
   .extend(projectFormExtensions);
 
-export const ProjectWithRelationsSchema = createSelectSchema(
-  projectsTable,
-).extend({
-  hostAssignments: z.array(
-    createSelectSchema(hostProjectAssignmentsTable)
-      .omit({
-        organizationId: true,
-        membershipId: true,
-        assignmentGeneration: true,
-      })
-      .extend({ user: createSelectSchema(user) }),
-  ),
-  organization: createSelectSchema(organization),
-  country: z.enum(EU_COUNTRY_CODES),
-});
+export const ProjectWithRelationsSchema = createSelectSchema(projectsTable)
+  .omit({
+    creationOperationId: true,
+    creationOperationFingerprint: true,
+  })
+  .extend({
+    hostAssignments: z.array(
+      createSelectSchema(hostProjectAssignmentsTable)
+        .omit({
+          organizationId: true,
+          membershipId: true,
+          assignmentGeneration: true,
+        })
+        .extend({ user: createSelectSchema(user) }),
+    ),
+    organization: createSelectSchema(organization),
+    country: z.enum(EU_COUNTRY_CODES),
+  });
 
 export const ProjectWithLifecycleSchema = ProjectWithRelationsSchema.extend({
   canArchive: z.boolean(),
@@ -146,11 +149,14 @@ export type CreateProjectWithSharedTravelLegs = z.infer<
 /**
  * Public participation contract with seeded Project Shared Travel Legs.
  */
-export const ProjectForParticipationSchema = createSelectSchema(
-  projectsTable,
-).extend({
-  hostCoordinatorNames: z.array(z.string()),
-  organization: createSelectSchema(organization),
-  country: z.enum(EU_COUNTRY_CODES),
-  sharedTravelLegs: z.array(ProjectSharedTravelLegWithRelationsSchema),
-});
+export const ProjectForParticipationSchema = createSelectSchema(projectsTable)
+  .omit({
+    creationOperationId: true,
+    creationOperationFingerprint: true,
+  })
+  .extend({
+    hostCoordinatorNames: z.array(z.string()),
+    organization: createSelectSchema(organization),
+    country: z.enum(EU_COUNTRY_CODES),
+    sharedTravelLegs: z.array(ProjectSharedTravelLegWithRelationsSchema),
+  });

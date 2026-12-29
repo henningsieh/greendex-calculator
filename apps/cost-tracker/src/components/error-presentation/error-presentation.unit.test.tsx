@@ -69,6 +69,10 @@ describe("shared localized error presentation", () => {
       "Die aktive Organisation hat sich geändert. Lade die Seite neu und versuche es erneut.",
     ],
     [
+      errors.projectCreationConflict(),
+      "Diese Projektdetails unterscheiden sich von einer früheren Übermittlung dieses Formulars. Prüfe die Projektliste und schließe anschließend dieses Formular, bevor du ein weiteres Projekt erstellst.",
+    ],
+    [
       errors.unauthenticated(),
       "Deine Sitzung fehlt oder ist abgelaufen. Melde dich an, um fortzufahren.",
     ],
