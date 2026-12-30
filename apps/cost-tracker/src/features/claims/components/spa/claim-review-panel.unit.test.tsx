@@ -1,15 +1,36 @@
 import { ORPCError } from "@orpc/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactElement } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { renderWithMessages } from "@/__tests__/render-with-messages";
 import type { ClaimStatus } from "@/features/claims/types";
-import { renderPartnershipTest } from "@/features/partnerships/components/spa/render-partnership-test";
+import { ConfirmationProvider } from "@/features/shell/components/confirmation-provider";
+import { SpaNotifications } from "@/features/shell/components/notifications";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import type { Outputs } from "@/lib/orpc/router";
 
 import { ClaimReviewPanel } from "./claim-review-panel";
+
+function renderPartnershipTest(ui: ReactElement) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const withProviders = (child: ReactElement) => (
+    <QueryClientProvider client={client}>
+      <SpaNotifications>
+        <ConfirmationProvider>{child}</ConfirmationProvider>
+      </SpaNotifications>
+    </QueryClientProvider>
+  );
+  const { rerender } = renderWithMessages(withProviders(ui));
+  return {
+    client,
+    rerender: (child: ReactElement) => rerender(withProviders(child)),
+  };
+}
 
 beforeAll(() => {
   // jsdom lacks Popover and Web Animations APIs for confirmation dialogs.
