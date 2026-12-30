@@ -1,5 +1,5 @@
-import { WorkspacePlaceholderContext } from "@/features/shell/components/spa/workspace-placeholder";
+import { ClaimReviewsSlot } from "@/features/claims/components/spa/claim-reviews-slot";
 
-export default function Page() {
-  return <WorkspacePlaceholderContext destination="claim-reviews" />;
+export default function ClaimReviewsContextPage() {
+  return <ClaimReviewsSlot slot="context" />;
 }

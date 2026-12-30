@@ -1278,11 +1278,11 @@ test.describe("an Organization that hosts nothing", () => {
     );
     await page.getByTestId("destination-claim-reviews").click();
     await expect(page).toHaveURL(/\/en-GB\/app\/claim-reviews$/);
-    await expect(page.getByTestId("claim-reviews-placeholder")).toBeVisible();
+    await expect(page.getByTestId("claim-reviews-index")).toBeVisible();
     await verifyDevValidation?.();
 
     await page.goto("/en-GB/app/claim-reviews");
-    await expect(page.getByTestId("claim-reviews-placeholder")).toBeVisible();
+    await expect(page.getByTestId("claim-reviews-index")).toBeVisible();
 
     const oldRoute = await page.goto("/en-GB/app/claims");
     expect(oldRoute?.status()).toBe(404);
@@ -1308,7 +1308,8 @@ test.describe("Claim Reviews queue access", () => {
       await page.goto("/en-GB/app/claim-reviews");
       await expect(page.getByTestId("destination-organization")).toBeVisible();
       await expect(page.getByTestId("destination-claim-reviews")).toHaveCount(0);
-      await expect(page.getByTestId("claim-reviews-placeholder")).toHaveCount(0);
+      await expect(page.getByTestId("claim-reviews-index")).toHaveCount(0);
+      await expect(page.getByTestId("claim-reviews-denied")).toBeVisible();
       await expect(page.getByTestId("shell-panel-open")).toHaveCount(0);
 
       const externalHost = await fixture.addOrganization("External Host");
@@ -1338,13 +1339,14 @@ test.describe("Claim Reviews queue access", () => {
       await page.goto("/en-GB/app/claim-reviews");
       await expect(page.getByTestId("destination-projects")).toBeVisible();
       await expect(page.getByTestId("destination-claim-reviews")).toHaveCount(0);
-      await expect(page.getByTestId("claim-reviews-placeholder")).toHaveCount(0);
+      await expect(page.getByTestId("claim-reviews-index")).toHaveCount(0);
+      await expect(page.getByTestId("claim-reviews-denied")).toBeVisible();
 
       await fixture.assignCoordinator(project.id);
       await page.reload();
       await expect(page.getByTestId("destination-projects")).toBeVisible();
       await expect(page.getByTestId("destination-claim-reviews")).toBeVisible();
-      await expect(page.getByTestId("claim-reviews-placeholder")).toBeVisible();
+      await expect(page.getByTestId("claim-reviews-index")).toBeVisible();
     } finally {
       await fixture.teardown();
     }
@@ -1364,7 +1366,8 @@ test.describe("Claim Reviews queue access", () => {
       await page.goto("/en-GB/app/claim-reviews");
       await expect(page.getByTestId("destination-organization")).toBeVisible();
       await expect(page.getByTestId("destination-claim-reviews")).toHaveCount(0);
-      await expect(page.getByTestId("claim-reviews-placeholder")).toHaveCount(0);
+      await expect(page.getByTestId("claim-reviews-index")).toHaveCount(0);
+      await expect(page.getByTestId("claim-reviews-denied")).toBeVisible();
       await expect(page.getByTestId("shell-panel-open")).toHaveCount(0);
     } finally {
       await fixture.teardown();
@@ -1389,9 +1392,7 @@ test("workspace panes restore their own sizes and visibility", async ({
   await expect(context.getByRole("heading")).toBeVisible();
   await expect(page.getByTestId("shell-panel-open")).toBeVisible();
   await page.getByTestId("shell-panel-open").click();
-  await expect(
-    page.getByTestId("workspace-placeholder-claim-reviews"),
-  ).toBeVisible();
+  await expect(page.getByTestId("claim-reviews-panel-empty")).toBeVisible();
   const claimLabel = await panel.getAttribute("aria-label");
   const claimClose = await page
     .getByTestId("shell-panel-close")
@@ -1416,17 +1417,13 @@ test("workspace panes restore their own sizes and visibility", async ({
   await expect(panel).toHaveCSS("width", "480px");
   await page.getByTestId("shell-panel-expand").click();
   await page.getByTestId("destination-claim-reviews").click();
-  await expect(
-    page.getByTestId("workspace-placeholder-claim-reviews"),
-  ).toBeVisible();
+  await expect(page.getByTestId("claim-reviews-panel-empty")).toBeVisible();
   await expect
     .poll(async () => (await panel.boundingBox())!.width)
     .toBe(claimWidth);
   await page.setViewportSize({ width: 800, height: 900 });
   await page.reload();
-  await expect(
-    page.getByTestId("workspace-placeholder-claim-reviews"),
-  ).toBeVisible();
+  await expect(page.getByTestId("claim-reviews-panel-empty")).toBeVisible();
   await page.setViewportSize({ width: 1600, height: 900 });
   await expect
     .poll(async () => (await panel.boundingBox())!.width)
@@ -1451,9 +1448,7 @@ test("workspace panes restore their own sizes and visibility", async ({
   await expect(page.getByTestId("shell-panel-open")).toBeVisible();
   await expect(panel).toBeHidden();
   await page.goto("/de/app/claim-reviews");
-  await expect(
-    page.getByTestId("workspace-placeholder-claim-reviews"),
-  ).toBeVisible();
+  await expect(page.getByTestId("claim-reviews-panel-empty")).toBeVisible();
   await expect(
     page.locator('[data-shell-region="context"]:visible').getByRole("heading"),
   ).toBeVisible();
@@ -1594,9 +1589,7 @@ test("workspace panels use their own width and visibility before hydration", asy
   await page.route("**/_next/static/**/*.js*", (route) => route.abort());
   await page.reload();
   const panel = page.locator('[data-shell-region="panel"]');
-  await expect(
-    page.getByTestId("workspace-placeholder-claim-reviews"),
-  ).toBeVisible();
+  await expect(page.getByTestId("claim-reviews-panel-empty")).toBeVisible();
   expect((await panel.boundingBox())!.width).toBe(440);
   await page.goto("/en-GB/app/partners");
   await expect(page.getByTestId("shell-panel-open")).toBeVisible();
@@ -1657,9 +1650,7 @@ test("a resize gesture cannot change a successor workspace", async ({
   await page
     .getByTestId("destination-claim-reviews")
     .evaluate((link: HTMLElement) => link.click());
-  await expect(
-    page.getByTestId("workspace-placeholder-claim-reviews"),
-  ).toBeVisible();
+  await expect(page.getByTestId("claim-reviews-panel-empty")).toBeVisible();
   await expect(panel).toHaveCSS("width", "520px");
   await page.mouse.move(box.x - 90, box.y + box.height / 2);
   await page.mouse.up();
@@ -1670,9 +1661,7 @@ test("a resize gesture cannot change a successor workspace", async ({
     )?.value,
   ).toBe("1:520:0:1");
   await page.reload();
-  await expect(
-    page.getByTestId("workspace-placeholder-claim-reviews"),
-  ).toBeVisible();
+  await expect(page.getByTestId("claim-reviews-panel-empty")).toBeVisible();
   await expect(panel).toHaveCSS("width", "520px");
   const successorEdge = panel.getByRole("separator");
   const successorBox = (await successorEdge.boundingBox())!;
@@ -1691,8 +1680,6 @@ test("a resize gesture cannot change a successor workspace", async ({
     )
     .toBe("1%3A540%3A0%3A1");
   await page.reload();
-  await expect(
-    page.getByTestId("workspace-placeholder-claim-reviews"),
-  ).toBeVisible();
+  await expect(page.getByTestId("claim-reviews-panel-empty")).toBeVisible();
   await expect(panel).toHaveCSS("width", "540px");
 });
