@@ -1,149 +1,202 @@
+import { clientSideHasPermission } from "better-auth/client/plugins";
 import { describe, expect, it } from "vitest";
 
-import { ORGANIZATION_ROLES } from "./permissions";
 import {
+  ORGANIZATION_ROLES,
   calculatorOrganizationRoles,
   costTrackerOrganizationRoles,
 } from "./permissions";
 import {
   PROJECT_PARTICIPATION_CREATE,
   evaluateProjectScopeAccess,
-  type ProjectScopeFacts,
+  type ProjectScopeDenial,
 } from "./project-authorization";
 
 const partnerOrganizationId = "partner-organization";
 const hostOrganizationId = "host-organization";
 
-/**
- * Mirrors Better Auth's supported server check: the active Membership's stored
- * role, comma separated, resolved against the single-sourced role definitions.
- */
-function mayCreateParticipation(role: string | null | undefined): boolean {
-  if (!role) return false;
-  return role
-    .split(",")
-    .map((value) => value.trim())
-    .some(
-      (value) =>
-        value in costTrackerOrganizationRoles &&
-        costTrackerOrganizationRoles[
-          value as keyof typeof costTrackerOrganizationRoles
-        ].authorize(PROJECT_PARTICIPATION_CREATE).success,
-    );
-}
+describe("Cost Tracker Participation creation grants", () => {
+  const {
+    OrganizationOwner,
+    OrganizationAdmin,
+    ProjectCoordinator,
+    Participant,
+  } = ORGANIZATION_ROLES;
 
-function decide(overrides: Partial<ProjectScopeFacts> = {}) {
-  const facts: ProjectScopeFacts = {
-    role: ORGANIZATION_ROLES.OrganizationOwner,
-    activeOrganizationId: partnerOrganizationId,
-    partnerOrganizationId,
-    hostOrganizationId,
-    assignedCoordinator: false,
-    mayCreateParticipation: false,
-    ...overrides,
-  };
-  return evaluateProjectScopeAccess({
-    ...facts,
-    mayCreateParticipation: mayCreateParticipation(facts.role),
-  });
-}
+  it.each([
+    { role: OrganizationOwner, granted: true },
+    { role: OrganizationAdmin, granted: true },
+    { role: ProjectCoordinator, granted: true },
+    { role: Participant, granted: false },
+    { role: [OrganizationOwner, Participant].join(","), granted: true },
+    { role: [OrganizationAdmin, ProjectCoordinator].join(","), granted: true },
+    { role: [Participant, ProjectCoordinator].join(","), granted: true },
+  ])(
+    "Membership '$role' grants Participation creation: $granted",
+    ({ role, granted }) => {
+      expect(
+        clientSideHasPermission({
+          role,
+          options: { roles: costTrackerOrganizationRoles },
+          permissions: PROJECT_PARTICIPATION_CREATE,
+        }),
+      ).toBe(granted);
+    },
+  );
+});
 
-describe("project scope authorization", () => {
-  it("permits Partner Organization owners and admins without an assignment", () => {
-    expect(decide({ role: ORGANIZATION_ROLES.OrganizationOwner })).toEqual({
-      permitted: true,
-    });
-    expect(decide({ role: ORGANIZATION_ROLES.OrganizationAdmin })).toEqual({
-      permitted: true,
-    });
-  });
+describe("Project Partnership scope decision matrix", () => {
+  const {
+    OrganizationOwner,
+    OrganizationAdmin,
+    ProjectCoordinator,
+    Participant,
+  } = ORGANIZATION_ROLES;
+  type Membership = "missing" | "organizationWide" | "assignmentBound";
+  const memberships: { kind: Membership; roles: (string | null)[] }[] = [
+    { kind: "missing", roles: [null, ""] },
+    {
+      kind: "organizationWide",
+      roles: [
+        OrganizationOwner,
+        OrganizationAdmin,
+        [OrganizationOwner, OrganizationAdmin].join(","),
+        [ProjectCoordinator, OrganizationOwner].join(","),
+        [Participant, OrganizationOwner].join(","),
+        [ProjectCoordinator, OrganizationAdmin].join(","),
+        [Participant, OrganizationAdmin].join(","),
+        [OrganizationOwner, OrganizationAdmin, ProjectCoordinator].join(","),
+        [OrganizationOwner, OrganizationAdmin, Participant].join(","),
+        [ProjectCoordinator, Participant, OrganizationOwner].join(","),
+        [ProjectCoordinator, Participant, OrganizationAdmin].join(","),
+        [
+          ProjectCoordinator,
+          Participant,
+          OrganizationAdmin,
+          OrganizationOwner,
+        ].join(","),
+      ],
+    },
+    {
+      kind: "assignmentBound",
+      roles: [
+        ProjectCoordinator,
+        Participant,
+        [Participant, ProjectCoordinator].join(","),
+      ],
+    },
+  ];
+  type Outcome = ProjectScopeDenial | "permitted";
+  const activeScopes: {
+    scope: string;
+    activeOrganizationId: string | null;
+    knownPartner: ProjectScopeDenial | null;
+    absentPartner: ProjectScopeDenial;
+  }[] = [
+    {
+      scope: "absent",
+      activeOrganizationId: null,
+      knownPartner: "MISSING_ACTIVE_ORGANIZATION",
+      absentPartner: "MISSING_ACTIVE_ORGANIZATION",
+    },
+    {
+      scope: "hosting",
+      activeOrganizationId: hostOrganizationId,
+      knownPartner: "HOSTING_SIDE",
+      absentPartner: "HOSTING_SIDE",
+    },
+    {
+      scope: "partner",
+      activeOrganizationId: partnerOrganizationId,
+      knownPartner: null,
+      absentPartner: "UNRELATED_ORGANIZATION",
+    },
+    {
+      scope: "unrelated",
+      activeOrganizationId: "unrelated-organization",
+      knownPartner: "UNRELATED_ORGANIZATION",
+      absentPartner: "UNRELATED_ORGANIZATION",
+    },
+  ];
+  const partnerDecisions: {
+    assignedCoordinator: boolean;
+    mayCreateParticipation: boolean;
+    outcome: Record<Membership, Outcome>;
+  }[] = [
+    {
+      assignedCoordinator: false,
+      mayCreateParticipation: false,
+      outcome: {
+        missing: "MISSING_MEMBERSHIP",
+        organizationWide: "PERMISSION_MISSING",
+        assignmentBound: "PERMISSION_MISSING",
+      },
+    },
+    {
+      assignedCoordinator: true,
+      mayCreateParticipation: false,
+      outcome: {
+        missing: "MISSING_MEMBERSHIP",
+        organizationWide: "PERMISSION_MISSING",
+        assignmentBound: "PERMISSION_MISSING",
+      },
+    },
+    {
+      assignedCoordinator: false,
+      mayCreateParticipation: true,
+      outcome: {
+        missing: "MISSING_MEMBERSHIP",
+        organizationWide: "permitted",
+        assignmentBound: "ASSIGNMENT_MISSING",
+      },
+    },
+    {
+      assignedCoordinator: true,
+      mayCreateParticipation: true,
+      outcome: {
+        missing: "MISSING_MEMBERSHIP",
+        organizationWide: "permitted",
+        assignmentBound: "permitted",
+      },
+    },
+  ];
+  const cases = activeScopes.flatMap(
+    ({ scope, activeOrganizationId, knownPartner, absentPartner }) =>
+      [
+        { partner: "known", id: partnerOrganizationId, refusal: knownPartner },
+        { partner: "absent", id: null, refusal: absentPartner },
+      ].flatMap(({ partner, id, refusal }) =>
+        partnerDecisions.flatMap(({ outcome, ...flags }) =>
+          memberships.flatMap(({ kind, roles }) =>
+            roles.map((role) => ({
+              scope,
+              partner,
+              membership: role ?? "absent",
+              ...flags,
+              facts: {
+                role,
+                activeOrganizationId,
+                partnerOrganizationId: id,
+                hostOrganizationId,
+                ...flags,
+              },
+              expected: refusal ?? outcome[kind],
+            })),
+          ),
+        ),
+      ),
+  );
 
-  it("permits only assigned Partner Group Organizers", () => {
-    expect(
-      decide({
-        role: ORGANIZATION_ROLES.ProjectCoordinator,
-        assignedCoordinator: true,
-      }),
-    ).toEqual({ permitted: true });
-    expect(
-      decide({
-        role: ORGANIZATION_ROLES.ProjectCoordinator,
-        assignedCoordinator: false,
-      }),
-    ).toEqual({ permitted: false, reason: "ASSIGNMENT_MISSING" });
-  });
-
-  it("keeps coexisting roles so a combined role is permitted", () => {
-    expect(
-      decide({
-        role: `${ORGANIZATION_ROLES.OrganizationOwner},${ORGANIZATION_ROLES.Participant}`,
-      }),
-    ).toEqual({ permitted: true });
-    expect(
-      decide({
-        role: `${ORGANIZATION_ROLES.OrganizationAdmin},${ORGANIZATION_ROLES.ProjectCoordinator}`,
-        assignedCoordinator: true,
-      }),
-    ).toEqual({ permitted: true });
-    expect(
-      decide({
-        role: `${ORGANIZATION_ROLES.Participant},${ORGANIZATION_ROLES.ProjectCoordinator}`,
-      }),
-    ).toEqual({
-      permitted: false,
-      reason: "ASSIGNMENT_MISSING",
-    });
-    expect(
-      decide({
-        role: `${ORGANIZATION_ROLES.Participant},${ORGANIZATION_ROLES.ProjectCoordinator}`,
-        assignedCoordinator: true,
-      }),
-    ).toEqual({ permitted: true });
-  });
-
-  it("denies Participants and roles without the participation permission", () => {
-    expect(decide({ role: ORGANIZATION_ROLES.Participant })).toEqual({
-      permitted: false,
-      reason: "PERMISSION_MISSING",
-    });
-  });
-
-  it("denies the Hosting Organization, unrelated Organizations and a missing active Organization", () => {
-    expect(decide({ activeOrganizationId: hostOrganizationId })).toEqual({
-      permitted: false,
-      reason: "HOSTING_SIDE",
-    });
-    expect(
-      decide({
-        activeOrganizationId: hostOrganizationId,
-        role: ORGANIZATION_ROLES.ProjectCoordinator,
-        assignedCoordinator: true,
-      }),
-    ).toEqual({ permitted: false, reason: "HOSTING_SIDE" });
-    expect(decide({ activeOrganizationId: "unrelated-organization" })).toEqual({
-      permitted: false,
-      reason: "UNRELATED_ORGANIZATION",
-    });
-    expect(decide({ activeOrganizationId: null })).toEqual({
-      permitted: false,
-      reason: "MISSING_ACTIVE_ORGANIZATION",
-    });
-  });
-
-  it("fails closed without an active Membership or a known Partner Organization", () => {
-    expect(decide({ role: null })).toEqual({
-      permitted: false,
-      reason: "MISSING_MEMBERSHIP",
-    });
-    expect(decide({ role: "" })).toEqual({
-      permitted: false,
-      reason: "MISSING_MEMBERSHIP",
-    });
-    expect(decide({ partnerOrganizationId: null })).toEqual({
-      permitted: false,
-      reason: "UNRELATED_ORGANIZATION",
-    });
-  });
+  it.each(cases)(
+    "$scope scope, $partner Partner, Membership '$membership', assigned=$assignedCoordinator, permission=$mayCreateParticipation",
+    ({ facts, expected }) => {
+      expect(evaluateProjectScopeAccess(facts)).toEqual(
+        expected === "permitted"
+          ? { permitted: true }
+          : { permitted: false, reason: expected },
+      );
+    },
+  );
 });
 
 describe("Calculator project authorization", () => {

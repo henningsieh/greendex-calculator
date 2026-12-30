@@ -844,6 +844,17 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
         .getByTestId("reissue-participant-invitation"),
     ).toBeVisible();
     const t = await pageFor(browser, "T", baseURL!);
+    const projectParticipationIdentities = () =>
+      db
+        .select({
+          id: participants.id,
+          userId: participants.userId,
+          representedOrganizationId: participants.representedOrganizationId,
+        })
+        .from(participants)
+        .where(eq(participants.projectId, ids.main))
+        .orderBy(participants.id);
+    const beforeRefusal = await projectParticipationIdentities();
     await t.goto(invitationUrl(ids.oldInvitation));
     await t.getByTestId("participant-name").fill(actors.T.name);
     await selectCountry(t);
@@ -851,6 +862,7 @@ test.describe.serial("Participant onboarding journey G2 and 14–19", () => {
     await t.getByTestId("join-project").click();
     // Error centralization: join uses the participantInvitationClosed factory copy.
     await expect(t.locator("form").getByRole("alert")).toBeVisible();
+    expect(await projectParticipationIdentities()).toEqual(beforeRefusal);
     expect(
       await db
         .select()
