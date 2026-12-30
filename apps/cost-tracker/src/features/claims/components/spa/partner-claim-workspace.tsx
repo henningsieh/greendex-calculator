@@ -91,7 +91,9 @@ function PartnerClaimData({ project }: { project: Partner }) {
   const documents = documentsQuery.data;
   const preview = previewQuery.data;
   const history = historyQuery.data;
-  const access = useParticipantEntryAccess(people.entryContext);
+  const access = useParticipantEntryAccess(people.entryContext, {
+    allowBackgroundRefetch: true,
+  });
   const accessGranted = access.permitted && !peopleQuery.isError;
   const authorized = accessGranted && !peopleQuery.isFetching;
   const archived = project.archived || people.projectArchived;
