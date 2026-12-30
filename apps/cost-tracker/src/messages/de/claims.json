@@ -80,9 +80,12 @@
       "showingCount": "{shown} von {total, plural, one {# Antragsprüfung} other {# Antragsprüfungen}} werden angezeigt",
       "emptyTitle": "Keine Antragsprüfungen",
       "emptyDescription": "Wenn ein Partner einen Erstattungsantrag einreicht, erscheint er hier zur Prüfung durch die Gastgeberorganisation.",
+      "emptyPageTitle": "Keine Antragsprüfungen auf dieser Seite",
+      "emptyPageDescription": "Weitere Antragsprüfungen warten noch auf eine Prüfung. Kehre zur ersten Seite zurück, um sie zu sehen.",
       "noMatchesTitle": "Keine Antragsprüfungen passen zu den Filtern",
       "noMatchesDescription": "Setze die Filter zurück, um alle Erstattungsanträge zu sehen, die auf eine Prüfung warten.",
       "clearFilters": "Filter zurücksetzen",
+      "firstPage": "Erste Seite",
       "previousPage": "Vorherige Seite",
       "nextPage": "Nächste Seite",
       "currencyEur": "EUR"

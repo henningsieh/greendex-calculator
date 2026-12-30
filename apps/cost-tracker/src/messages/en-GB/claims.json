@@ -80,9 +80,12 @@
       "showingCount": "Showing {shown} of {total, plural, one {# Claim Review} other {# Claim Reviews}}",
       "emptyTitle": "No Claim Reviews",
       "emptyDescription": "When a Partner submits a Claim, it appears here for Hosting review.",
+      "emptyPageTitle": "No Claim Reviews on this page",
+      "emptyPageDescription": "Earlier Claim Reviews still await review. Return to the first page to see them.",
       "noMatchesTitle": "No Claim Reviews match your filters",
       "noMatchesDescription": "Clear the filters to see all claims awaiting review.",
       "clearFilters": "Clear filters",
+      "firstPage": "First page",
       "previousPage": "Previous page",
       "nextPage": "Next page",
       "currencyEur": "EUR"

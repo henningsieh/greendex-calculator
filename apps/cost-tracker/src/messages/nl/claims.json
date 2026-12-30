@@ -80,9 +80,12 @@
       "showingCount": "{shown} van {total, plural, one {# declaratie} other {# declaraties}} weergegeven",
       "emptyTitle": "Geen ingediende declaraties die op beoordeling wachten",
       "emptyDescription": "Wanneer een partner een declaratie indient, verschijnt die hier voor beoordeling door de organiserende organisatie.",
+      "emptyPageTitle": "Geen declaraties op deze pagina",
+      "emptyPageDescription": "Andere declaraties wachten nog op beoordeling. Ga terug naar de eerste pagina om ze te zien.",
       "noMatchesTitle": "Geen declaraties komen overeen met je filters",
       "noMatchesDescription": "Wis de filters om alle declaraties te zien die op beoordeling wachten.",
       "clearFilters": "Filters wissen",
+      "firstPage": "Eerste pagina",
       "previousPage": "Vorige pagina",
       "nextPage": "Volgende pagina",
       "currencyEur": "EUR"

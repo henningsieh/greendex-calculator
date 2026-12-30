@@ -80,9 +80,12 @@
       "showingCount": "Prikazanih {shown} od {total, plural, one {# zahtevka} two {# zahtevkov} few {# zahtevki} other {# zahtevkov}}",
       "emptyTitle": "Ni oddanih zahtevkov, ki čakajo na pregled",
       "emptyDescription": "Ko partner odda zahtevek, se ta prikaže tukaj za pregled gostiteljske organizacije.",
+      "emptyPageTitle": "Na tej strani ni zahtevkov",
+      "emptyPageDescription": "Drugi zahtevki še vedno čakajo na pregled. Vrnite se na prvo stran, da jih vidite.",
       "noMatchesTitle": "Noben zahtevek ne ustreza filtrom",
       "noMatchesDescription": "Počistite filtre, da prikažete vse zahtevke, ki čakajo na pregled.",
       "clearFilters": "Počisti filtre",
+      "firstPage": "Prva stran",
       "previousPage": "Prejšnja stran",
       "nextPage": "Naslednja stran",
       "currencyEur": "EUR"

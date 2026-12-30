@@ -44,6 +44,71 @@ function paginationDisabled(
   return isPlaceholderData || !cursor;
 }
 
+function ClaimQueueEmptyState({
+  hasActiveFilters,
+  hasEarlierMatches,
+  hasNoMatches,
+  onFirstPage,
+  onResetFilters,
+}: {
+  hasActiveFilters: boolean;
+  hasEarlierMatches: boolean;
+  hasNoMatches: boolean;
+  onFirstPage: () => void;
+  onResetFilters: () => void;
+}) {
+  const t = useTranslations("claims.queue");
+  if (hasEarlierMatches) {
+    return (
+      <div
+        data-testid="claim-reviews-empty-page"
+        className="space-y-2 px-1 py-3 text-sm text-muted-foreground"
+      >
+        <p className="font-medium text-foreground">{t("emptyPageTitle")}</p>
+        <p>{t("emptyPageDescription")}</p>
+        <ListButton
+          className="border-border"
+          data-testid="claim-reviews-first-page"
+          onClick={onFirstPage}
+        >
+          {t("firstPage")}
+        </ListButton>
+        {hasActiveFilters && (
+          <ListButton
+            className="border-border"
+            data-testid="claim-reviews-clear-filters"
+            onClick={onResetFilters}
+          >
+            {t("clearFilters")}
+          </ListButton>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div
+      data-testid={
+        hasNoMatches ? "claim-reviews-no-matches" : "claim-reviews-empty"
+      }
+      className="space-y-2 px-1 py-3 text-sm text-muted-foreground"
+    >
+      <p className="font-medium text-foreground">
+        {hasNoMatches ? t("noMatchesTitle") : t("emptyTitle")}
+      </p>
+      <p>{hasNoMatches ? t("noMatchesDescription") : t("emptyDescription")}</p>
+      {hasActiveFilters && (
+        <ListButton
+          className="border-border"
+          data-testid="claim-reviews-clear-filters"
+          onClick={onResetFilters}
+        >
+          {t("clearFilters")}
+        </ListButton>
+      )}
+    </div>
+  );
+}
+
 export function ClaimQueueContext({
   partnershipId,
 }: {
@@ -77,6 +142,7 @@ export function ClaimQueueContext({
   const whole = data?.metrics.whole;
   const rows = data?.rows ?? [];
   const hasRows = rows.length > 0;
+  const hasCursor = Boolean(state.cursor);
   const hasActiveFilters = Boolean(state.search || state.partnerOrganizationId);
   const hasNoMatches =
     hasActiveFilters &&
@@ -84,6 +150,8 @@ export function ClaimQueueContext({
     whole !== undefined &&
     filtered.claimCount === 0 &&
     whole.claimCount > 0;
+  const hasEarlierMatches =
+    hasCursor && filtered !== undefined && filtered.claimCount > 0;
   const partnerOptions = [
     { value: "all", label: t("allPartners") },
     ...(data?.partnerOptions.map((option) => ({
@@ -103,6 +171,10 @@ export function ClaimQueueContext({
       partnerOrganizationId: null,
       search: null,
     });
+  }
+
+  function resetCursor() {
+    void setUrlState({ cursor: null });
   }
 
   return (
@@ -228,28 +300,13 @@ export function ClaimQueueContext({
         ) : !data ? (
           <ClaimReviewsRowsSkeleton />
         ) : !hasRows ? (
-          <div
-            data-testid={
-              hasNoMatches ? "claim-reviews-no-matches" : "claim-reviews-empty"
-            }
-            className="space-y-2 px-1 py-3 text-sm text-muted-foreground"
-          >
-            <p className="font-medium text-foreground">
-              {hasNoMatches ? t("noMatchesTitle") : t("emptyTitle")}
-            </p>
-            <p>
-              {hasNoMatches ? t("noMatchesDescription") : t("emptyDescription")}
-            </p>
-            {hasActiveFilters && (
-              <ListButton
-                className="border-border"
-                data-testid="claim-reviews-clear-filters"
-                onClick={resetFilters}
-              >
-                {t("clearFilters")}
-              </ListButton>
-            )}
-          </div>
+          <ClaimQueueEmptyState
+            hasActiveFilters={hasActiveFilters}
+            hasEarlierMatches={hasEarlierMatches}
+            hasNoMatches={hasNoMatches}
+            onFirstPage={resetCursor}
+            onResetFilters={resetFilters}
+          />
         ) : (
           <>
             <ul className="divide-y divide-border/60">
