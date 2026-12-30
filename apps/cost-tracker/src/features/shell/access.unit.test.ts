@@ -5,9 +5,10 @@ import {
   ORGANIZATION_ROLES,
   type OrganizationRole,
 } from "@greendex/auth/permissions";
+import { NextIntlClientProvider } from "@greendex/i18n/client";
 import { APIError } from "better-auth/api";
 import { redirect } from "next/navigation";
-import { createElement } from "react";
+import { createElement, type ComponentType } from "react";
 import { renderToReadableStream } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -21,6 +22,7 @@ import {
 } from "@/features/shell/access";
 import { createSituationErrors } from "@/lib/orpc/errors";
 import { hasCostTrackerPermissions } from "@/lib/orpc/middleware";
+import messages from "@/messages/en-GB";
 
 const mocks = vi.hoisted(() => ({
   io: vi.fn<() => Promise<void>>(),
@@ -191,9 +193,9 @@ describe("shell destination availability", () => {
 
     await expect(readDashboard()).resolves.toBeNull();
     const onError = vi.fn();
-    expect(await renderClaimReviews(onError)).not.toContain(
-      'data-testid="claim-reviews-placeholder"',
-    );
+    const html = await renderClaimReviews(onError);
+    expect(html).toContain('data-testid="claim-reviews-denied"');
+    expect(html).not.toContain('data-testid="claim-reviews-index"');
     expect(onError).not.toHaveBeenCalled();
   });
 
@@ -249,21 +251,22 @@ describe("shell destination availability", () => {
     },
   );
 
-  it("shows an Owner the Claim Reviews placeholder without looking for Hosted Projects", async () => {
+  it("shows an Owner the Claim Reviews index without looking for Hosted Projects", async () => {
     mocks.hostedRows.mockRejectedValue(createSituationErrors().internalFailure());
     const html = await renderClaimReviews();
-    expect(html).toContain('data-testid="claim-reviews-placeholder"');
+    expect(html).toContain('data-testid="claim-reviews-index"');
+    expect(html).not.toContain('data-testid="claim-reviews-denied"');
     expect(mocks.hostedRows).not.toHaveBeenCalled();
     expect(mocks.scopes).not.toHaveBeenCalled();
   });
 
-  it("shows a Hosted coordinator the Claim Reviews placeholder", async () => {
+  it("shows a Hosted coordinator the Claim Reviews index", async () => {
     memberships.set(organizationId, ORGANIZATION_ROLES.ProjectCoordinator);
     mocks.assignedHosted.mockResolvedValue(["assignment"]);
 
-    expect(await renderClaimReviews()).toContain(
-      'data-testid="claim-reviews-placeholder"',
-    );
+    const html = await renderClaimReviews();
+    expect(html).toContain('data-testid="claim-reviews-index"');
+    expect(html).not.toContain('data-testid="claim-reviews-denied"');
     expect(mocks.hostedRows).not.toHaveBeenCalled();
   });
 
@@ -279,8 +282,9 @@ describe("shell destination availability", () => {
 
       const onError = vi.fn();
       const html = await renderClaimReviews(onError);
-      expect(html).not.toContain('data-testid="claim-reviews-placeholder"');
-      expect(html).not.toContain('data-testid="claim-reviews-empty"');
+      expect(html).toContain('data-testid="claim-reviews-denied"');
+      expect(html).not.toContain('data-testid="claim-reviews-index"');
+      expect(html).not.toContain('data-testid="claim-queue-context"');
       expect(onError).not.toHaveBeenCalled();
       expect(mocks.hostedRows).not.toHaveBeenCalled();
     },
@@ -312,9 +316,9 @@ describe("shell destination availability", () => {
         code: "INTERNAL_SERVER_ERROR",
       });
       const onError = vi.fn();
-      expect
-        .soft(await renderClaimReviews(onError))
-        .not.toContain('data-testid="claim-reviews-placeholder"');
+      const html = await renderClaimReviews(onError);
+      expect(html).not.toContain('data-testid="claim-reviews-index"');
+      expect(html).not.toContain('data-testid="claim-reviews-denied"');
       expect(onError).toHaveBeenCalledWith(
         expect.objectContaining({ code: "INTERNAL_SERVER_ERROR" }),
         expect.anything(),
@@ -360,7 +364,7 @@ describe("shell destination availability", () => {
         .resolves.toMatchObject({ "claim-reviews": true });
       const onError = vi.fn();
       expect(await renderClaimReviews(onError)).toContain(
-        'data-testid="claim-reviews-placeholder"',
+        'data-testid="claim-reviews-index"',
       );
       expect(onError).not.toHaveBeenCalled();
     },
@@ -532,9 +536,14 @@ describe("shell destination availability", () => {
 });
 
 async function renderClaimReviews(onError?: (error: unknown) => void) {
-  const stream = await renderToReadableStream(createElement(ClaimReviewsPage), {
-    onError,
-  });
+  const stream = await renderToReadableStream(
+    createElement(
+      NextIntlClientProvider as unknown as ComponentType<Record<string, unknown>>,
+      { locale: "en-GB", messages, timeZone: "UTC" },
+      createElement(ClaimReviewsPage),
+    ),
+    { onError },
+  );
   await stream.allReady;
   return new Response(stream).text();
 }

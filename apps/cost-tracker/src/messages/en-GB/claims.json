@@ -169,7 +169,17 @@
         "reopen": "Claim reopened",
         "markPaid": "Payment recorded",
         "correctPayment": "Payment record corrected"
-      }
+      },
+      "actionFor": "{action} for {project}",
+      "confirmCorrection": "Tell the Partner what needs correcting. The Claim becomes editable for the Partner and leaves the review queue until it is resubmitted.",
+      "confirmRejection": "Reject this Claim? You can reopen it for Hosting review later.",
+      "paymentAmountLabel": "Transferred amount (EUR)",
+      "paymentAmountRequired": "Enter the transferred amount.",
+      "paymentAmountInvalid": "Enter a valid EUR amount with at most two decimal places.",
+      "paymentAmountMismatch": "Enter the exact full approved amount in EUR.",
+      "archivedReadOnly": "This project is archived and read-only until authorized hosting staff reopen it.",
+      "reasonInvalid": "Enter a reason of at most 2,000 characters.",
+      "panelEmpty": "Nothing to show for this selection yet."
     },
     "submission": {
       "title": "Submission",

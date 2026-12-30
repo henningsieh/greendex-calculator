@@ -169,7 +169,17 @@
         "reopen": "Zahtevek ponovno odprt",
         "markPaid": "Plačilo zabeleženo",
         "correctPayment": "Zapis plačila popravljen"
-      }
+      },
+      "actionFor": "{action} za {project}",
+      "confirmCorrection": "Partnerju sporočite, kaj mora popraviti. Zahtevek bo za partnerja spet mogoče urejati in bo do ponovne oddaje izginil iz čakalne vrste za pregled.",
+      "confirmRejection": "Zavrnete ta zahtevek? Kasneje ga lahko znova odprete za pregled.",
+      "paymentAmountLabel": "Nakazani znesek (EUR)",
+      "paymentAmountRequired": "Vnesite nakazani znesek.",
+      "paymentAmountInvalid": "Vnesite veljaven znesek v EUR z največ dvema decimalnima mestoma.",
+      "paymentAmountMismatch": "Vnesite natančen celoten odobreni znesek v EUR.",
+      "archivedReadOnly": "Ta projekt je arhiviran in samo za branje, dokler ga pooblaščeno osebje ponovno ne odpre.",
+      "reasonInvalid": "Vnesite razlog z največ 2.000 znaki.",
+      "panelEmpty": "Za to izbiro še ni podatkov."
     },
     "submission": {
       "title": "Oddaja",

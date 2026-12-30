@@ -3,16 +3,14 @@ import { ORPCError } from "@orpc/server";
 
 import { ClaimPanelEmpty } from "@/features/claims/components/spa/claim-panel-empty";
 import { ClaimQueueContext } from "@/features/claims/components/spa/claim-queue-context";
+import { ClaimReviewsContextSkeleton } from "@/features/claims/components/spa/claim-queue-context-skeleton";
 import {
   ClaimReviewMain,
   ClaimReviewsIndex,
 } from "@/features/claims/components/spa/claim-review-main";
+import { ClaimReviewsMainSkeleton } from "@/features/claims/components/spa/claim-review-main-skeleton";
 import { ClaimReviewPanel } from "@/features/claims/components/spa/claim-review-panel";
-import {
-  ClaimPanelSkeleton,
-  ClaimReviewsContextSkeleton,
-  ClaimReviewsMainSkeleton,
-} from "@/features/claims/components/spa/claim-reviews-skeleton";
+import { ClaimPanelSkeleton } from "@/features/claims/components/spa/claim-reviews-skeleton";
 import { resolveClaimQueuePageAccess } from "@/features/claims/queue-page-access.server";
 import { ErrorReason } from "@/lib/orpc/error-presentation";
 import { getSession } from "@/lib/session";

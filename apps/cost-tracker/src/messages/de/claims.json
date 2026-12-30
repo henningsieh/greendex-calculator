@@ -169,7 +169,17 @@
         "reopen": "Antrag wieder geöffnet",
         "markPaid": "Zahlung erfasst",
         "correctPayment": "Zahlungseintrag korrigiert"
-      }
+      },
+      "actionFor": "{action} für {project}",
+      "confirmCorrection": "Beschreibe, was der Partner korrigieren muss. Der Erstattungsantrag wird für den Partner bearbeitbar und verlässt die Prüfungsliste bis zur erneuten Einreichung.",
+      "confirmRejection": "Diesen Erstattungsantrag ablehnen? Du kannst ihn später erneut zur Prüfung öffnen.",
+      "paymentAmountLabel": "Überwiesener Betrag (EUR)",
+      "paymentAmountRequired": "Gib den überwiesenen Betrag ein.",
+      "paymentAmountInvalid": "Gib einen gültigen EUR-Betrag mit höchstens zwei Nachkommastellen ein.",
+      "paymentAmountMismatch": "Gib den exakten vollständigen genehmigten Betrag in EUR ein.",
+      "archivedReadOnly": "Dieses Projekt ist archiviert und schreibgeschützt, bis berechtigte Mitarbeitende der Gastgeberorganisation es wieder öffnen.",
+      "reasonInvalid": "Gib eine Begründung mit höchstens 2.000 Zeichen ein.",
+      "panelEmpty": "Für diese Auswahl gibt es noch keine Angaben."
     },
     "submission": {
       "title": "Einreichung",

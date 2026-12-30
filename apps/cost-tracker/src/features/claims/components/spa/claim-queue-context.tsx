@@ -14,6 +14,7 @@ import {
 } from "@/features/claims/queue-query-options";
 import type { ClaimQueueSort } from "@/features/claims/types";
 import { LoadError } from "@/features/participations/components/spa/panel-controls";
+import { openWorkPanel } from "@/features/shell/components/panel-controls";
 import { useDebouncedSearchDraft } from "@/hooks/use-debounced-search-draft";
 import { Link } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
@@ -24,16 +25,16 @@ import { ListButton, ListSearch } from "@/ui-sdk/list-controls";
 import {
   ClaimReviewsRowsSkeleton,
   claimContextClass,
-} from "./claim-reviews-skeleton";
+} from "./claim-queue-context-skeleton";
 
 const sortKeys = [
-  "submitted-asc",
-  "submitted-desc",
-  "project-asc",
-  "project-desc",
-  "partner-asc",
-  "partner-desc",
-] as const satisfies readonly ClaimQueueSort[];
+  ["submitted-asc", "submittedAsc"],
+  ["submitted-desc", "submittedDesc"],
+  ["project-asc", "projectAsc"],
+  ["project-desc", "projectDesc"],
+  ["partner-asc", "partnerAsc"],
+  ["partner-desc", "partnerDesc"],
+] as const satisfies readonly (readonly [ClaimQueueSort, string])[];
 
 export function ClaimQueueContext({
   partnershipId,
@@ -81,9 +82,9 @@ export function ClaimQueueContext({
       label: option.name,
     })) ?? []),
   ];
-  const sortOptions = sortKeys.map((sort) => ({
+  const sortOptions = sortKeys.map(([sort, labelKey]) => ({
     value: sort,
-    label: t(`sort.${sort}`),
+    label: t(`sort.${labelKey}`),
   }));
 
   function resetFilters() {
@@ -98,6 +99,7 @@ export function ClaimQueueContext({
   return (
     <div
       data-shell-region="context"
+      data-testid="claim-queue-context"
       className={cn(claimContextClass, partnershipId && "max-md:hidden")}
     >
       <div className="shrink-0 space-y-2.5 p-3">
@@ -169,24 +171,45 @@ export function ClaimQueueContext({
             data-testid="claim-queue-metrics"
             className="flex flex-wrap gap-x-3 gap-y-1 px-1 text-[0.6875rem] text-muted-foreground"
           >
-            <div className="flex items-baseline gap-1">
-              <dt>{t("metrics.claims")}</dt>
-              <dd className="font-medium text-foreground">
-                {filtered.claimCount}
-              </dd>
-            </div>
-            <div className="flex items-baseline gap-1">
-              <dt>{t("metrics.projects")}</dt>
-              <dd className="font-medium text-foreground">
-                {filtered.projectCount}
-              </dd>
-            </div>
-            <div className="flex items-baseline gap-1">
-              <dt>{t("metrics.partners")}</dt>
-              <dd className="font-medium text-foreground">
-                {filtered.partnerOrganizationCount}
-              </dd>
-            </div>
+            {[
+              {
+                key: "claims",
+                label:
+                  filtered.claimCount !== whole.claimCount
+                    ? t("metrics.claimsTotal", {
+                        count: format.number(whole.claimCount),
+                      })
+                    : t("metrics.claims"),
+                filtered: filtered.claimCount,
+                whole: whole.claimCount,
+              },
+              {
+                key: "projects",
+                label: t("metrics.projects"),
+                filtered: filtered.projectCount,
+                whole: whole.projectCount,
+              },
+              {
+                key: "partners",
+                label: t("metrics.partners"),
+                filtered: filtered.partnerOrganizationCount,
+                whole: whole.partnerOrganizationCount,
+              },
+            ].map((metric) => (
+              <div
+                className="flex items-baseline gap-1"
+                data-filtered={metric.filtered}
+                data-metric={metric.key}
+                data-testid="claim-queue-metric"
+                data-whole={metric.whole}
+                key={metric.key}
+              >
+                <dt>{metric.label}</dt>
+                <dd className="font-medium text-foreground">
+                  {format.number(metric.filtered)}
+                </dd>
+              </div>
+            ))}
           </dl>
         )}
       </div>
@@ -231,6 +254,7 @@ export function ClaimQueueContext({
                     data-status={row.status}
                     data-testid="claim-review-row"
                     href={spaClaimReviewPath(row.partnershipId)}
+                    onClick={(event) => openWorkPanel(event.currentTarget)}
                     className="flex min-w-0 flex-col gap-1.5 rounded-lg p-2 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-primary/10"
                   >
                     <span

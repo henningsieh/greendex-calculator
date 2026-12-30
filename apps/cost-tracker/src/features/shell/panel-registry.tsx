@@ -7,7 +7,7 @@ import type { Project } from "@/features/participations/components/spa/workspace
 import { Partners } from "@/features/partnerships/components/spa/project-partners";
 import { ProjectManagementIcon } from "@/features/projects/components/spa/project-management-label";
 
-export type PanelScope = "project" | "dashboard" | "settings";
+export type PanelScope = "project" | "claim" | "dashboard" | "settings";
 
 type ProjectPanelDefinition = {
   id: string;
@@ -25,6 +25,13 @@ type ProjectPanelDefinition = {
     count?: number;
   };
   render: (project: Project) => React.ReactNode;
+};
+
+type ClaimPanelDefinition = {
+  id: "review";
+  scope: "claim";
+  panelClassName: string;
+  labelKey: "review.title";
 };
 
 const panelRegistry: readonly ProjectPanelDefinition[] = [
@@ -81,10 +88,28 @@ const panelRegistry: readonly ProjectPanelDefinition[] = [
   },
 ] satisfies readonly ProjectPanelDefinition[];
 
+const claimPanelRegistry = [
+  {
+    id: "review",
+    scope: "claim",
+    panelClassName: "space-y-4",
+    labelKey: "review.title",
+  },
+] as const satisfies readonly ClaimPanelDefinition[];
+
+export function resolvePanels(
+  scope: "project",
+  project?: Project,
+): readonly ProjectPanelDefinition[];
+export function resolvePanels(scope: "claim"): readonly ClaimPanelDefinition[];
+export function resolvePanels(
+  scope: Exclude<PanelScope, "project" | "claim">,
+): readonly [];
 export function resolvePanels(
   scope: PanelScope,
   project?: Project,
-): readonly ProjectPanelDefinition[] {
+): readonly ProjectPanelDefinition[] | readonly ClaimPanelDefinition[] {
+  if (scope === "claim") return claimPanelRegistry;
   return panelRegistry.filter(
     (panel) =>
       panel.scope === scope &&
@@ -92,9 +117,9 @@ export function resolvePanels(
   );
 }
 
-export function resolvePanelSelection(
-  panels: readonly ProjectPanelDefinition[],
+export function resolvePanelSelection<T extends { id: string }>(
+  panels: readonly T[],
   saved: string | undefined,
-) {
-  return panels.find((panel) => panel.id === saved)?.id ?? panels[0]?.id ?? null;
+): T["id"] | null {
+  return (panels.find((panel) => panel.id === saved) ?? panels[0])?.id ?? null;
 }
