@@ -212,14 +212,17 @@
       "toast": {
         "submitted": "Aanvraag ingediend",
         "submitFailed": "Aanvraag kon niet worden ingediend"
-      }
+      },
+      "resubmit": "Declaratie opnieuw indienen",
+      "resubmitConfirm": "Opnieuw indienen bevestigen",
+      "pending": "Declaratie wordt ingediend…"
     },
     "workspace": {
       "label": "Declaratie-werkruimte",
       "bandTitle": "Declaratie-werkruimte",
       "submissionLabel": "Indiening",
       "locked": "Deze declaratie is vergrendeld voor bewerking door de partner. Alleen een correctieverzoek van de organiserende organisatie kan haar heropenen.",
-      "noDraft": "Selecteer een uitbetalingsrekening en maak een declaratie aan om kosten of bewijsdocumenten toe te voegen. Reizen kunnen apart worden voorbereid.",
+      "noDraft": "Selecteer een uitbetalingsrekening en sla de declaratie op om kosten of bewijsdocumenten toe te voegen. Reizen kunnen apart worden voorbereid.",
       "status": {
         "in_preparation": "In voorbereiding",
         "submitted": "Ingediend",
@@ -253,7 +256,8 @@
         "tripType": "Reistype",
         "distance": "Erasmus+-afstand (km)",
         "distanceHelp": "Vul de enkele reisafstand uit de Erasmus+-afstandscalculator in. Verdubbel die niet voor een retourreis.",
-        "save": "Reis opslaan"
+        "save": "Reis opslaan",
+        "add": "Reis toevoegen"
       },
       "cost": {
         "title": "Reiskostenposten",
@@ -282,7 +286,9 @@
         "selectDocument": "Selecteer declaratiedocument",
         "description": "Upload en koppel de bonnen van elke reiskostenpost.",
         "documentFallback": "Document",
-        "none": "Geen"
+        "none": "Geen",
+        "remove": "Geselecteerd bestand verwijderen",
+        "rejected": "Kies een niet-leeg PDF-, JPEG- of PNG-bestand van maximaal 10 MB."
       },
       "payout": {
         "selected": "Geselecteerde uitbetalingsrekening:",
@@ -331,7 +337,7 @@
       },
       "setup": {
         "title": "Aanvraag instellen",
-        "description": "Kies de uitbetalingsrekening voordat je de aanvraag aanmaakt."
+        "description": "Kies de uitbetalingsrekening voordat je de declaratie opslaat."
       },
       "summary": {
         "approvedAmount": "Goedgekeurd bedrag",
@@ -347,7 +353,17 @@
         "journeyCorrected": "Deelnamereis gecorrigeerd",
         "proofUploaded": "Bewijsstuk geüpload",
         "proofLinked": "Bewijsstuk gekoppeld",
-        "actionFailed": "Actie mislukt. Probeer het opnieuw."
+        "actionFailed": "Actie mislukt. Probeer het opnieuw.",
+        "claimSaved": "Declaratie opgeslagen"
+      },
+      "save": "Declaratie opslaan",
+      "saving": "Declaratie wordt opgeslagen…",
+      "saveGuidance": "De eerste expliciete opslag maakt de declaratie aan nadat je een uitbetalingsrekening hebt geselecteerd. Een rekening selecteren of deze werkruimte openen maakt nooit een declaratie aan.",
+      "archived": "Dit project is gearchiveerd. De declaratie en de geschiedenis zijn alleen-lezen.",
+      "participants": {
+        "title": "Deelnemers",
+        "description": "Deelnemers aan dit partnerschap die beschikbaar zijn voor reizen en kostentoewijzingen.",
+        "empty": "Geen deelnames beschikbaar voor deze declaratie."
       }
     },
     "link": {

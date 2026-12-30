@@ -212,14 +212,17 @@
       "toast": {
         "submitted": "Solicitud enviada",
         "submitFailed": "No se pudo enviar la solicitud"
-      }
+      },
+      "resubmit": "Reenviar solicitud de reembolso",
+      "resubmitConfirm": "Confirmar reenvío",
+      "pending": "Enviando solicitud…"
     },
     "workspace": {
       "label": "Espacio de trabajo de la solicitud de reembolso",
       "bandTitle": "Espacio de trabajo de la solicitud de reembolso",
       "submissionLabel": "Envío",
       "locked": "Esta solicitud de reembolso está bloqueada para la edición del socio. Solo una solicitud de corrección de la organización anfitriona puede volver a abrirla.",
-      "noDraft": "Selecciona una cuenta de abono y crea una solicitud de reembolso para añadir costes o justificantes. Los viajes se pueden preparar por separado.",
+      "noDraft": "Selecciona una cuenta de abono y guarda la solicitud de reembolso para añadir costes o justificantes. Los viajes se pueden preparar por separado.",
       "status": {
         "in_preparation": "En preparación",
         "submitted": "Enviada",
@@ -253,7 +256,8 @@
         "tripType": "Tipo de trayecto",
         "distance": "Distancia Erasmus+ (km)",
         "distanceHelp": "Introduce la distancia de ida que indica la calculadora de distancias de Erasmus+. No la dupliques para un viaje de ida y vuelta.",
-        "save": "Guardar viaje"
+        "save": "Guardar viaje",
+        "add": "Añadir viaje"
       },
       "cost": {
         "title": "Apuntes de gastos de viaje",
@@ -282,7 +286,9 @@
         "selectDocument": "Seleccionar documento de la solicitud de reembolso",
         "description": "Sube y vincula los justificantes de cada gasto de viaje.",
         "documentFallback": "Documento",
-        "none": "Ninguno"
+        "none": "Ninguno",
+        "remove": "Quitar archivo seleccionado",
+        "rejected": "Elige un archivo PDF, JPEG o PNG que no esté vacío y no supere los 10 MB."
       },
       "payout": {
         "selected": "Cuenta de abono seleccionada:",
@@ -331,7 +337,7 @@
       },
       "setup": {
         "title": "Configuración de la solicitud",
-        "description": "Elige la cuenta de pago antes de crear la solicitud."
+        "description": "Elige la cuenta de abono antes de guardar la solicitud de reembolso."
       },
       "summary": {
         "approvedAmount": "Importe aprobado",
@@ -347,7 +353,17 @@
         "journeyCorrected": "Viaje de participación corregido",
         "proofUploaded": "Justificante subido",
         "proofLinked": "Justificante vinculado",
-        "actionFailed": "La acción falló. Inténtalo de nuevo."
+        "actionFailed": "La acción falló. Inténtalo de nuevo.",
+        "claimSaved": "Solicitud de reembolso guardada"
+      },
+      "save": "Guardar solicitud de reembolso",
+      "saving": "Guardando solicitud…",
+      "saveGuidance": "La primera acción explícita de guardar crea la solicitud de reembolso después de seleccionar una cuenta de abono. Seleccionar una cuenta o abrir este espacio de trabajo nunca crea una.",
+      "archived": "Este proyecto está archivado. La solicitud de reembolso y su historial son de solo lectura.",
+      "participants": {
+        "title": "Participantes",
+        "description": "Participantes de esta colaboración disponibles para viajes y asignaciones de costes.",
+        "empty": "No hay participaciones disponibles para esta solicitud de reembolso."
       }
     },
     "link": {
