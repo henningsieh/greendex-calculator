@@ -24,6 +24,7 @@ import {
 const mocks = vi.hoisted(() => ({
   permitted: true,
   projectArchived: false,
+  peopleRefetch: null as null | (() => Promise<unknown>),
   draft: null as PartnerClaim,
   accounts: [
     { id: "account", accountHolder: "Partner", iban: "DE123", bic: null },
@@ -123,19 +124,7 @@ vi.mock("@/lib/orpc/orpc", async (importOriginal) => {
           original.orpcQuery.participations.listForClaim,
           async () => {
             if (mocks.peopleQueryGate) await mocks.peopleQueryGate;
-            return {
-              projectId: "project",
-              projectName: "Workshop",
-              projectArchived: mocks.projectArchived,
-              organizationNames: { host: "Hosting Org", partner: "Partner Org" },
-              participations: mocks.participants,
-              entryContext: {
-                userId: "user",
-                partnerOrganizationId: "partner",
-                hostOrganizationId: "host",
-                assignedCoordinator: true,
-              },
-            };
+            return mocks.peopleRefetch?.() ?? peopleResponse();
           },
         ),
       },
@@ -153,6 +142,10 @@ vi.mock("@/lib/orpc/orpc", async (importOriginal) => {
       documents: {
         ...original.orpcQuery.documents,
         list: query(original.orpcQuery.documents.list, () => mocks.documents),
+      },
+      projects: {
+        get: { key: () => ["projects", "get"] },
+        listPartner: { key: () => ["projects", "listPartner"] },
       },
     },
   };
@@ -221,6 +214,28 @@ const project = {
   },
 } as unknown as Partner;
 
+function peopleResponse() {
+  return {
+    projectId: "project",
+    projectName: "Workshop",
+    projectArchived: mocks.projectArchived,
+    organizationNames: { host: "Hosting Org", partner: "Partner Org" },
+    participations: mocks.participants,
+    entryContext: {
+      userId: "user",
+      partnerOrganizationId: "partner",
+      hostOrganizationId: "host",
+      assignedCoordinator: true,
+    },
+  };
+}
+
+function revalidateRestoredPage() {
+  const event = new Event("pageshow");
+  Object.defineProperty(event, "persisted", { value: true });
+  window.dispatchEvent(event);
+}
+
 function mount() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -261,6 +276,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.permitted = true;
   mocks.projectArchived = false;
+  mocks.peopleRefetch = null;
   mocks.draft = null;
   mocks.accounts = [
     { id: "account", accountHolder: "Partner", iban: "DE123", bic: null },
@@ -460,6 +476,36 @@ describe("Partner Claim workspace", () => {
     expect(screen.queryByTestId("partner-claim-submit")).not.toBeInTheDocument();
     const heading = screen.getByTestId("partner-claim-status-heading");
     await waitFor(() => expect(heading).toHaveFocus());
+  });
+
+  it("keeps submission confirmation mounted and disables actions while participants revalidate", async () => {
+    const user = userEvent.setup();
+    mocks.draft = draft("in_preparation");
+    mocks.preview = preview();
+    mount();
+
+    await screen.findByTestId("partner-claim-submission");
+    await user.click(screen.getByTestId("partner-claim-submit"));
+    const confirm = await screen.findByTestId("partner-claim-submit-confirm");
+    expect(confirm).toBeEnabled();
+
+    let resolvePeople!: (value: unknown) => void;
+    mocks.peopleRefetch = () =>
+      new Promise((resolve) => {
+        resolvePeople = resolve;
+      });
+    revalidateRestoredPage();
+
+    await waitFor(() =>
+      expect(screen.getByTestId("partner-claim-submit-confirm")).toBeDisabled(),
+    );
+    expect(screen.getByTestId("partner-claim-submission")).toBeVisible();
+
+    resolvePeople(peopleResponse());
+    await waitFor(() =>
+      expect(screen.getByTestId("partner-claim-submit-confirm")).toBeEnabled(),
+    );
+    expect(screen.getByTestId("partner-claim-submission")).toBeVisible();
   });
 
   it("disables editing for archived Projects even when the Claim is editable", async () => {

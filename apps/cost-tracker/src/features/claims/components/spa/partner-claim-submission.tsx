@@ -48,6 +48,7 @@ export function PartnerClaimSubmission({
   draft,
   preview,
   action,
+  disabled = false,
   refresh,
   focusAfterSubmit,
 }: {
@@ -55,6 +56,7 @@ export function PartnerClaimSubmission({
   draft: PartnerClaim;
   preview: NonNullable<PartnerClaimPreview>;
   action: ReturnType<typeof claimSubmissionAction>;
+  disabled?: boolean;
   refresh: () => Promise<void>;
   focusAfterSubmit: () => HTMLElement | null;
 }) {
@@ -77,7 +79,7 @@ export function PartnerClaimSubmission({
         });
 
   async function submit() {
-    if (!ready || pending) return;
+    if (!ready || pending || disabled) return;
     setPending(true);
     setError(null);
     try {
@@ -210,7 +212,7 @@ export function PartnerClaimSubmission({
         <AlertDialogTrigger
           ref={trigger}
           data-testid="partner-claim-submit"
-          disabled={!ready || pending}
+          disabled={!ready || pending || disabled}
           className={`${claimPrimaryActionClass} w-full`}
         >
           {t(action === "resubmit" ? "submission.resubmit" : "submission.submit")}
@@ -245,7 +247,7 @@ export function PartnerClaimSubmission({
               type="button"
               data-testid="partner-claim-submit-confirm"
               data-agent-confirm={t("submission.confirmDescription")}
-              disabled={!ready || pending}
+              disabled={!ready || pending || disabled}
               aria-busy={pending}
               className={claimPrimaryActionClass}
               onClick={() => void submit()}

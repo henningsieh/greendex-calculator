@@ -103,6 +103,7 @@ function PartnerClaimData({ project }: { project: Partner }) {
     archived,
     accessGranted,
   );
+  const submissionVisible = editableState.editable;
   const refetchError = queries.find((query) => query.isRefetchError);
 
   const refresh = useCallback(async () => {
@@ -205,12 +206,13 @@ function PartnerClaimData({ project }: { project: Partner }) {
           />
         </>
       )}
-      {draft && state.editable && preview && (
+      {draft && submissionVisible && preview && (
         <PartnerClaimSubmission
           partnershipId={partnershipId}
           draft={draft}
           preview={preview}
           action={claimSubmissionAction(draft?.status ?? null)}
+          disabled={!state.editable}
           refresh={refresh}
           focusAfterSubmit={focusAfterSubmit}
         />
