@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
 import type {
@@ -10,6 +10,16 @@ import type {
 } from "@/features/claims/types";
 
 import { ClaimDecisionPanel } from "./claim-decision-panel";
+
+const mocks = vi.hoisted(() => ({ notify: vi.fn() }));
+
+vi.mock("@/features/shell/components/notifications", () => ({
+  useNotifications: () => ({ show: mocks.notify }),
+}));
+
+beforeEach(() => {
+  mocks.notify.mockReset();
+});
 
 const allActions = [
   "requestCorrection",
@@ -102,12 +112,11 @@ describe("ClaimDecisionPanel", () => {
     },
   );
 
-  it("ties action names to the selected Project", () => {
+  it("uses a stable localized action label without the Project name", () => {
     setup();
-    expect(screen.getByTestId("claim-decision-approve")).toHaveAttribute(
-      "aria-label",
-      expect.stringContaining("Workshop"),
-    );
+    const action = screen.getByTestId("claim-decision-approve");
+    expect(action).toHaveAccessibleName(/\S/);
+    expect(action.getAttribute("aria-label")).not.toContain("Workshop");
   });
 
   it("restores focus to the invoking action on cancellation without writing", async () => {
@@ -305,7 +314,13 @@ describe("ClaimDecisionPanel", () => {
     await user.click(
       screen.getByTestId("claim-decision-confirm-requestCorrection"),
     );
-    expect(await screen.findByTestId("claim-decision-error")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(mocks.notify).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "error" }),
+      ),
+    );
+    expect(screen.queryByTestId("claim-decision-error")).toBeNull();
+    expect(screen.getByTestId("claim-decision-confirmation")).toBeInTheDocument();
     expect(reason).toHaveValue("Correct the receipt");
     await user.click(
       screen.getByTestId("claim-decision-confirm-requestCorrection"),

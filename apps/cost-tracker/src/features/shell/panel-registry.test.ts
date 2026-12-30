@@ -15,7 +15,7 @@ describe("workspace panel resolution", () => {
       "people",
       "manage",
     ]);
-    expect(resolvePanels("claim")).toEqual([
+    expect(resolvePanels("claim")).toMatchObject([
       {
         id: "review",
         scope: "claim",
@@ -23,6 +23,7 @@ describe("workspace panel resolution", () => {
         labelKey: "review.title",
       },
     ]);
+    expect(resolvePanels("claim")[0]?.render).toEqual(expect.any(Function));
     expect(resolvePanels("project", undefined).map((panel) => panel.id)).toEqual([
       "people",
       "manage",

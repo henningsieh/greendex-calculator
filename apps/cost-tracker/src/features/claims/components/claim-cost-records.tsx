@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { claimTransportLabelKey } from "@/features/claims/claim-presentation";
 import { cn } from "@/lib/utils";
 
 const transportIcons = {
@@ -26,18 +27,6 @@ const transportIcons = {
 } as const satisfies Record<
   ParticipantTransportEmissionProfile,
   typeof TrainFrontIcon
->;
-
-const transportLabelKeys = {
-  boat: "transport.boat",
-  bus: "transport.bus",
-  car: "transport.car",
-  electricCar: "transport.electricCar",
-  plane: "transport.plane",
-  train: "transport.train",
-} as const satisfies Record<
-  ParticipantTransportEmissionProfile,
-  `transport.${ParticipantTransportEmissionProfile}`
 >;
 
 type TravelCostEntry = Pick<
@@ -115,10 +104,7 @@ export function ClaimCostRecords({
             transportIcons[
               row.transportProfile as ParticipantTransportEmissionProfile
             ] ?? TrainFrontIcon;
-          const transportLabel =
-            transportLabelKeys[
-              row.transportProfile as ParticipantTransportEmissionProfile
-            ] ?? "transport.train";
+          const transportLabel = claimTransportLabelKey(row.transportProfile);
           const missingReceipt = row.receipts === 0;
 
           return (

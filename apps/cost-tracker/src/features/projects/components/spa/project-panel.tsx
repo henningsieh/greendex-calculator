@@ -83,7 +83,7 @@ function ProjectPanelForRecord({ id }: { id: string }) {
             if (!value || !panels.some((panel) => panel.id === value)) return;
             setSelected(value);
             writePreference(preference, value);
-            if (requested) {
+            if (requested === "claim") {
               const url = new URL(window.location.href);
               url.searchParams.delete("panel");
               window.history.replaceState(null, "", url);

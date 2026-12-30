@@ -8,6 +8,8 @@ import { isClaimReviewable } from "@/features/claims/claim-lifecycle";
 import { ClaimDecisionPanel } from "@/features/claims/components/spa/claim-decision-panel";
 import { ClaimFacts } from "@/features/claims/components/spa/claim-facts";
 import { ClaimHistory } from "@/features/claims/components/spa/claim-history";
+import { isClaimReviewUnavailableError } from "@/features/claims/components/spa/claim-review-state";
+import { ClaimReviewUnavailable } from "@/features/claims/components/spa/claim-review-unavailable";
 import { ClaimPanelSkeleton } from "@/features/claims/components/spa/claim-reviews-skeleton";
 import type {
   ClaimDecisionInput,
@@ -18,7 +20,6 @@ import { LoadError } from "@/features/participations/components/spa/panel-contro
 import { workspacePolicy } from "@/features/participations/components/spa/workspace-data";
 import { useNotifications } from "@/features/shell/components/notifications";
 import { authClient } from "@/lib/auth-client";
-import { ErrorReason } from "@/lib/orpc/error-presentation";
 import { orpc, orpcQuery } from "@/lib/orpc/orpc";
 
 type ReviewerFacts = {
@@ -39,24 +40,6 @@ function hasScopeMismatch(reviewer: ReviewerFacts, ready: ReadyOrganization) {
     ready !== null &&
     (ready.organizationId !== reviewer.activeOrganizationId ||
       ready.userId !== reviewer.userId)
-  );
-}
-
-function queriesPending(
-  queries: readonly { data: unknown; isPending: boolean }[],
-) {
-  return queries.some((query) => query.isPending || query.data === undefined);
-}
-
-function ClaimReviewUnavailable() {
-  return (
-    <div
-      className="text-sm"
-      data-testid="claim-review-panel-unavailable"
-      role="alert"
-    >
-      <ErrorReason reason="ACCESS_DENIED" />
-    </div>
   );
 }
 
@@ -128,18 +111,37 @@ export function ClaimReviewPanel({ partnershipId }: { partnershipId: string }) {
   }
 
   if (organization.switchBlocked) return <ClaimPanelSkeleton />;
-  const initialError = [draft, details, history, reviewer].find(
+  const initialErrors = [draft, details, history, reviewer].filter(
     (query) => query.isLoadingError,
   );
-  if (initialError) return <LoadError query={initialError} />;
-  if (queriesPending([draft, details, history, reviewer]))
+  if (initialErrors.length) {
+    const transient = initialErrors.find(
+      (query) => !isClaimReviewUnavailableError(query.error),
+    );
+    if (transient) return <LoadError query={transient} />;
+    return <ClaimReviewUnavailable testId="claim-review-panel-unavailable" />;
+  }
+  const claim = draft.data;
+  const reviewDetails = details.data;
+  const historyEvents = history.data;
+  const reviewerData = reviewer.data;
+  if (
+    draft.isPending ||
+    details.isPending ||
+    history.isPending ||
+    reviewer.isPending ||
+    claim === undefined ||
+    reviewDetails === undefined ||
+    historyEvents === undefined ||
+    reviewerData === undefined
+  )
     return <ClaimPanelSkeleton />;
-  if (!draft.data || !isClaimReviewable(draft.data.status))
-    return <ClaimReviewUnavailable />;
+  if (!claim || !isClaimReviewable(claim.status))
+    return <ClaimReviewUnavailable testId="claim-review-panel-unavailable" />;
 
   const ready = organization.ready;
-  const reviewerData = reviewer.data!;
-  if (hasScopeMismatch(reviewerData, ready)) return <ClaimReviewUnavailable />;
+  if (hasScopeMismatch(reviewerData, ready))
+    return <ClaimReviewUnavailable testId="claim-review-panel-unavailable" />;
 
   const role = ready?.role;
   const roleAllowed = role
@@ -159,9 +161,6 @@ export function ClaimReviewPanel({ partnershipId }: { partnershipId: string }) {
     !reviewer.isRefetchError &&
     !refreshError,
   );
-  const claim = draft.data!;
-  const reviewDetails = details.data!;
-  const historyEvents = history.data!;
   const correctionReason = historyEvents.findLast(
     (event) => event.eventType === "correction_requested",
   )?.reason;

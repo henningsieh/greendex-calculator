@@ -113,6 +113,7 @@
         "markPaid": "Zabeležite plačilo",
         "correctPayment": "Popravite zabeleženo plačilo"
       },
+      "decisionFailed": "Zahtevka za financiranje ni bilo mogoče posodobiti",
       "reasons": {
         "requestCorrection": "Kaj je treba popraviti?",
         "reject": "Razlog za zavrnitev",
@@ -170,7 +171,6 @@
         "markPaid": "Plačilo zabeleženo",
         "correctPayment": "Zapis plačila popravljen"
       },
-      "actionFor": "{action} za {project}",
       "confirmCorrection": "Partnerju sporočite, kaj mora popraviti. Zahtevek bo za partnerja spet mogoče urejati in bo do ponovne oddaje izginil iz čakalne vrste za pregled.",
       "confirmRejection": "Zavrnete ta zahtevek? Kasneje ga lahko znova odprete za pregled.",
       "paymentAmountLabel": "Nakazani znesek (EUR)",
@@ -396,6 +396,7 @@
       "selectHint": "Izberite račun, ki naj prejme povračilo.",
       "selected": "Izbrano",
       "selectLocked": "Izbira računa za izplačilo je zaklenjena, dokler zahtevka za financiranje ni mogoče urejati. Račun lahko še vedno dodate.",
+      "archivedLocked": "Računi za izplačilo so med arhiviranjem tega projekta samo za branje. Znova odprite projekt, da jih upravljate.",
       "emptyTitle": "Še ni računov za izplačilo",
       "emptyDescription": "Dodajte račun za izplačilo, da ga izberete za ta zahtevek za financiranje.",
       "noneSelected": "Še ni izbranega računa za izplačilo.",

@@ -29,6 +29,7 @@ export function PayoutAccountsPanel({ project }: { project: Partner }) {
       key={`${context.organizationId}:${partnershipId}`}
       partnershipId={partnershipId}
       organizationId={context.organizationId}
+      archived={project.archived}
     />
   );
 }
@@ -36,9 +37,11 @@ export function PayoutAccountsPanel({ project }: { project: Partner }) {
 function PayoutAccountsPanelContent({
   partnershipId,
   organizationId,
+  archived,
 }: {
   partnershipId: string;
   organizationId: string;
+  archived: boolean;
 }) {
   const t = useTranslations("claims");
   const notifications = useNotifications();
@@ -55,7 +58,7 @@ function PayoutAccountsPanelContent({
     return <PayoutAccountsPanelSkeleton />;
 
   const data = list.data;
-  const locked = !canPartnerEditClaim(draft.data?.status ?? null);
+  const locked = archived || !canPartnerEditClaim(draft.data?.status ?? null);
   const selectedId = data.selectedPayoutAccountId;
   const selectedAccount =
     data.accounts.find(({ id }) => id === selectedId) ?? null;
@@ -72,7 +75,7 @@ function PayoutAccountsPanelContent({
     selectionGuard.current = true;
     setSelectionError(null);
     try {
-      await select.mutateAsync(payoutAccountId);
+      await select.mutateAsync({ partnershipId, payoutAccountId });
       notifications.show(t("payoutAccounts.selectSuccess"));
     } catch (error) {
       setSelectionError(error);
@@ -100,9 +103,14 @@ function PayoutAccountsPanelContent({
           id={lockExplanationId}
           aria-live="polite"
           data-testid="payout-selection-locked"
+          data-reason={archived ? "archived" : "claim"}
           className="rounded-lg border border-border bg-muted px-3 py-2 text-xs text-muted-foreground"
         >
-          {t("payoutAccounts.selectLocked")}
+          {t(
+            archived
+              ? "payoutAccounts.archivedLocked"
+              : "payoutAccounts.selectLocked",
+          )}
         </p>
       )}
       {!data.accounts.length ? (
@@ -159,10 +167,12 @@ function PayoutAccountsPanelContent({
       )}
       {list.isRefetchError && <LoadError query={list} />}
       {draft.isRefetchError && <LoadError query={draft} />}
-      <PayoutAccountCreateForm
-        partnershipId={partnershipId}
-        organizationId={organizationId}
-      />
+      {!archived && (
+        <PayoutAccountCreateForm
+          partnershipId={partnershipId}
+          organizationId={organizationId}
+        />
+      )}
     </div>
   );
 }

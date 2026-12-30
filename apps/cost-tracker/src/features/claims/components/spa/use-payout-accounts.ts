@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 
-import { orpc, orpcQuery } from "@/lib/orpc/orpc";
+import { orpcQuery } from "@/lib/orpc/orpc";
 import type { Outputs } from "@/lib/orpc/router";
 
 export type PayoutAccount =
@@ -91,17 +91,12 @@ export function useCreatePayoutAccount(
   organizationId: string,
 ) {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { accountHolder: string; iban: string; bic: string }) =>
-      orpc.claims.createPayoutAccount({
-        partnershipId,
-        accountHolder: input.accountHolder,
-        iban: input.iban,
-        bic: input.bic,
-      }),
-    onSuccess: (account) =>
-      appendPayoutAccount(client, partnershipId, organizationId, account),
-  });
+  return useMutation(
+    orpcQuery.claims.createPayoutAccount.mutationOptions({
+      onSuccess: (account) =>
+        appendPayoutAccount(client, partnershipId, organizationId, account),
+    }),
+  );
 }
 
 export function useSelectPayoutAccount(
@@ -109,15 +104,15 @@ export function useSelectPayoutAccount(
   organizationId: string,
 ) {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: (payoutAccountId: string) =>
-      orpc.claims.selectPayoutAccount({ partnershipId, payoutAccountId }),
-    onSuccess: ({ payoutAccountId }) =>
-      setSelectedPayoutAccount(
-        client,
-        partnershipId,
-        organizationId,
-        payoutAccountId,
-      ),
-  });
+  return useMutation(
+    orpcQuery.claims.selectPayoutAccount.mutationOptions({
+      onSuccess: ({ payoutAccountId }) =>
+        setSelectedPayoutAccount(
+          client,
+          partnershipId,
+          organizationId,
+          payoutAccountId,
+        ),
+    }),
+  );
 }

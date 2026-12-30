@@ -1,3 +1,4 @@
+import { ORPCError } from "@orpc/client";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
@@ -329,11 +330,64 @@ describe("ClaimReviewPanel", () => {
   });
 
   it("renders a safe error without Claim content for an unavailable record", async () => {
-    rpc.claims.getReviewDetails.mockRejectedValue(new Error("unavailable"));
+    rpc.claims.getReviewDetails.mockRejectedValue(new Error("offline"));
     setup();
-    expect(await screen.findByRole("alert")).toBeVisible();
+    const retry = await screen.findByRole("button");
+    expect(retry).toBeVisible();
+    expect(retry.closest('[role="alert"]')).not.toBeNull();
     expect(screen.queryByTestId("claim-document")).toBeNull();
     expect(screen.queryByTestId("claim-decision-panel")).toBeNull();
+  });
+
+  it.each([
+    {
+      name: "a draft Claim",
+      code: "CONFLICT" as const,
+      reason: "CLAIM_REVIEW_UNAVAILABLE",
+      draft: { ...submitted, status: "in_preparation" },
+    },
+    {
+      name: "an unknown or foreign Partnership",
+      code: "NOT_FOUND" as const,
+      reason: "PROJECT_PARTNERSHIP_NOT_FOUND",
+      draft: submitted,
+    },
+    {
+      name: "an out-of-scope reviewer",
+      code: "FORBIDDEN" as const,
+      reason: "HOSTING_CLAIM_REVIEW_REQUIRED",
+      draft: submitted,
+    },
+  ])(
+    "renders the safe unavailable state without facts for $name",
+    async ({ code, reason, draft }) => {
+      rpc.claims.getDraft.mockResolvedValue(draft);
+      rpc.claims.getReviewDetails.mockRejectedValue(
+        new ORPCError(code, { data: { reason } }),
+      );
+      setup();
+      expect(
+        await screen.findByTestId("claim-review-panel-unavailable"),
+      ).toBeVisible();
+      expect(screen.queryByTestId("claim-document")).toBeNull();
+      expect(screen.queryByTestId("claim-amount")).toBeNull();
+      expect(screen.queryByTestId("claim-partner")).toBeNull();
+      expect(screen.queryByTestId("claim-decision-panel")).toBeNull();
+    },
+  );
+
+  it("renders the safe unavailable state for an unknown Claim or foreign scope", async () => {
+    const error = () =>
+      new ORPCError("NOT_FOUND", {
+        data: { reason: "PROJECT_PARTNERSHIP_NOT_FOUND" },
+      });
+    rpc.claims.getDraft.mockRejectedValue(error());
+    rpc.claims.getReviewDetails.mockRejectedValue(error());
+    setup();
+    expect(
+      await screen.findByTestId("claim-review-panel-unavailable"),
+    ).toBeVisible();
+    expect(screen.queryByTestId("claim-document")).toBeNull();
   });
 
   it("hides stale decisions while reviewer access is refreshing", async () => {

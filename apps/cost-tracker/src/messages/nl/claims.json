@@ -113,6 +113,7 @@
         "markPaid": "Registreer de betaling",
         "correctPayment": "Corrigeer de geregistreerde betaling"
       },
+      "decisionFailed": "De declaratie kon niet worden bijgewerkt",
       "reasons": {
         "requestCorrection": "Wat moet er worden aangepast?",
         "reject": "Reden voor afwijzing",
@@ -170,7 +171,6 @@
         "markPaid": "Betaling geregistreerd",
         "correctPayment": "Betalingsregistratie gecorrigeerd"
       },
-      "actionFor": "{action} voor {project}",
       "confirmCorrection": "Geef aan wat de partner moet corrigeren. De declaratie wordt opnieuw bewerkbaar voor de partner en verdwijnt uit de beoordelingswachtrij tot deze opnieuw wordt ingediend.",
       "confirmRejection": "Deze declaratie afwijzen? Je kunt deze later opnieuw openen voor beoordeling.",
       "paymentAmountLabel": "Overgemaakt bedrag (EUR)",
@@ -396,6 +396,7 @@
       "selectHint": "Kies de rekening die de vergoeding moet ontvangen.",
       "selected": "Geselecteerd",
       "selectLocked": "De selectie van de uitbetaalrekening is vergrendeld zolang de declaratie niet bewerkbaar is. Je kunt nog wel een rekening toevoegen.",
+      "archivedLocked": "Uitbetaalrekeningen zijn alleen-lezen zolang dit project is gearchiveerd. Heropen het project om ze te beheren.",
       "emptyTitle": "Nog geen uitbetaalrekeningen",
       "emptyDescription": "Voeg een uitbetaalrekening toe om deze voor deze declaratie te selecteren.",
       "noneSelected": "Nog geen uitbetaalrekening geselecteerd.",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormatter, useTranslations } from "@greendex/i18n/client";
+import { useTranslations } from "@greendex/i18n/client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@ui-sdk/react/button";
 import { Input } from "@ui-sdk/react/input";
@@ -17,6 +17,7 @@ import {
   claimSecondaryActionClass,
   claimSectionClass,
 } from "@/features/claims/components/spa/claim-form-controls";
+import { ClaimJourneyFacts } from "@/features/claims/components/spa/claim-readonly";
 import { journeyIssueField } from "@/features/claims/components/spa/partner-claim-state";
 import type {
   ClaimJourney,
@@ -253,7 +254,6 @@ function ParticipantJourneyRow({
   refresh: () => Promise<void>;
 }) {
   const t = useTranslations("claims");
-  const format = useFormatter();
   const trigger = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState(false);
   const writable = journey ? canEdit : canAdd;
@@ -277,19 +277,16 @@ function ParticipantJourneyRow({
               {participant.displayName}
             </h3>
             {journey ? (
-              <div className="mt-1 space-y-1 text-sm">
-                <p className="wrap-anywhere">
-                  {journey.origin} → {journey.destination}
-                </p>
-                <p className="text-muted-foreground">
-                  {t(
-                    journey.tripType === "round-trip"
-                      ? "workspace.journey.roundTrip"
-                      : "workspace.journey.oneWay",
-                  )}{" "}
-                  · {format.number(Number(journey.erasmusDistanceKm))}{" "}
-                  {t("workspace.journey.distanceSuffix")}
-                </p>
+              <div className="mt-1 text-sm">
+                <ClaimJourneyFacts
+                  journey={{
+                    origin: journey.origin,
+                    destination: journey.destination,
+                    tripType: journey.tripType,
+                    erasmusDistanceKm: journey.erasmusDistanceKm,
+                  }}
+                  showParticipant={false}
+                />
               </div>
             ) : (
               <p className="mt-1 text-sm text-muted-foreground">

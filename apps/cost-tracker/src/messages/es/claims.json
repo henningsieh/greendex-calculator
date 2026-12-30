@@ -113,6 +113,7 @@
         "markPaid": "Registrar el pago",
         "correctPayment": "Corregir el registro del pago"
       },
+      "decisionFailed": "No se pudo actualizar la solicitud de reembolso",
       "reasons": {
         "requestCorrection": "¿Qué hay que corregir?",
         "reject": "Motivo del rechazo",
@@ -170,7 +171,6 @@
         "markPaid": "Pago registrado",
         "correctPayment": "Registro de pago corregido"
       },
-      "actionFor": "{action} para {project}",
       "confirmCorrection": "Indica a la organización asociada qué debe corregir. La solicitud de reembolso volverá a ser editable para ella y saldrá de la cola de revisión hasta que vuelva a enviarla.",
       "confirmRejection": "¿Rechazar esta solicitud de reembolso? Puedes reabrirla para revisión más tarde.",
       "paymentAmountLabel": "Importe transferido (EUR)",
@@ -396,6 +396,7 @@
       "selectHint": "Elige la cuenta que debe recibir el reembolso.",
       "selected": "Seleccionada",
       "selectLocked": "La selección de la cuenta de pago está bloqueada mientras la solicitud de reembolso no sea editable. Aún puedes añadir una cuenta.",
+      "archivedLocked": "Las cuentas de pago son de solo lectura mientras este proyecto esté archivado. Reabre el proyecto para gestionarlas.",
       "emptyTitle": "Aún no hay cuentas de pago",
       "emptyDescription": "Añade una cuenta de pago para seleccionarla en esta solicitud de reembolso.",
       "noneSelected": "Aún no hay ninguna cuenta de pago seleccionada.",

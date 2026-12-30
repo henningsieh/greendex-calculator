@@ -1,5 +1,6 @@
 "use client";
 
+import { ClaimReviewPanel } from "@/features/claims/components/spa/claim-review-panel";
 import { PartnerClaimWorkspace } from "@/features/claims/components/spa/partner-claim-workspace";
 import { PayoutAccountsPanel } from "@/features/claims/components/spa/payout-accounts-panel";
 import { HostPeople } from "@/features/participations/components/spa/host-people";
@@ -34,6 +35,7 @@ type ClaimPanelDefinition = {
   scope: "claim";
   panelClassName: string;
   labelKey: "review.title";
+  render: (partnershipId: string) => React.ReactNode;
 };
 
 const panelRegistry: readonly ProjectPanelDefinition[] = [
@@ -107,6 +109,9 @@ const claimPanelRegistry = [
     scope: "claim",
     panelClassName: "space-y-4",
     labelKey: "review.title",
+    render: (partnershipId: string) => (
+      <ClaimReviewPanel partnershipId={partnershipId} />
+    ),
   },
 ] as const satisfies readonly ClaimPanelDefinition[];
 

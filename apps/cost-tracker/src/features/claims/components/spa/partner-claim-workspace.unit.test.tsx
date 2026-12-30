@@ -87,6 +87,18 @@ vi.mock("@/lib/orpc/orpc", async (importOriginal) => {
       ...original.orpcQuery,
       claims: {
         ...original.orpcQuery.claims,
+        createPayoutAccount: {
+          mutationOptions: (options: object) => ({
+            ...options,
+            mutationFn: mocks.createAccount,
+          }),
+        },
+        selectPayoutAccount: {
+          mutationOptions: (options: object) => ({
+            ...options,
+            mutationFn: mocks.selectAccount,
+          }),
+        },
         getDraft: query(original.orpcQuery.claims.getDraft, () => mocks.draft),
         getHistory: query(
           original.orpcQuery.claims.getHistory,

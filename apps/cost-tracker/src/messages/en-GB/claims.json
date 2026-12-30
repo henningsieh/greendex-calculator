@@ -113,6 +113,7 @@
         "markPaid": "Record payment",
         "correctPayment": "Correct payment record"
       },
+      "decisionFailed": "Could not update the Claim",
       "reasons": {
         "requestCorrection": "What needs correcting?",
         "reject": "Reason for rejection",
@@ -170,7 +171,6 @@
         "markPaid": "Payment recorded",
         "correctPayment": "Payment record corrected"
       },
-      "actionFor": "{action} for {project}",
       "confirmCorrection": "Tell the Partner what needs correcting. The Claim becomes editable for the Partner and leaves the review queue until it is resubmitted.",
       "confirmRejection": "Reject this Claim? You can reopen it for Hosting review later.",
       "paymentAmountLabel": "Transferred amount (EUR)",
@@ -396,6 +396,7 @@
       "selectHint": "Choose the account that should receive the reimbursement.",
       "selected": "Selected",
       "selectLocked": "Payout account selection is locked while the Claim is not editable. You can still add an account.",
+      "archivedLocked": "Payout accounts are read-only while this Project is archived. Reopen the Project to manage them.",
       "emptyTitle": "No payout accounts yet",
       "emptyDescription": "Add a payout account to select it for this Claim.",
       "noneSelected": "No payout account selected yet.",

@@ -148,6 +148,48 @@ it("uses only the active Project and distinct destination contexts for controls"
   expect(close().getAttribute("aria-label")).not.toBe(claims);
 });
 
+it("stacks the workspace column on small screens for queued destination contexts", () => {
+  const previous = route.destination;
+  const closed = { open: false, expanded: false, width: 420 };
+  try {
+    for (const destination of [
+      "projects",
+      "claim-reviews",
+      "partners",
+    ] as const) {
+      route.destination = destination;
+      const { unmount } = renderWithMessages(
+        <TestWorkArea
+          workspaceTitle="fixture"
+          context={null}
+          panel={null}
+          availability={{
+            projects: true,
+            "claim-reviews": true,
+            partners: true,
+            organization: true,
+          }}
+          panelStates={{
+            projects: closed,
+            "claim-reviews": closed,
+            partners: closed,
+            organization: closed,
+          }}
+        >
+          {null}
+        </TestWorkArea>,
+      );
+      const root = document.querySelector('[data-shell="workspace"]');
+      if (destination === "projects")
+        expect(root).not.toHaveClass("max-md:flex-col");
+      else expect(root).toHaveClass("max-md:flex-col");
+      unmount();
+    }
+  } finally {
+    route.destination = previous;
+  }
+});
+
 const projectPreference = shellPanelPreference("projects");
 const closedProjectPanel = { open: false, expanded: false, width: 540 };
 

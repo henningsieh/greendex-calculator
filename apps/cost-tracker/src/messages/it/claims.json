@@ -113,6 +113,7 @@
         "markPaid": "Registra il pagamento",
         "correctPayment": "Correggi il pagamento registrato"
       },
+      "decisionFailed": "Impossibile aggiornare la richiesta di rimborso",
       "reasons": {
         "requestCorrection": "Cosa va corretto?",
         "reject": "Motivo del rifiuto",
@@ -170,7 +171,6 @@
         "markPaid": "Pagamento registrato",
         "correctPayment": "Registrazione del pagamento corretta"
       },
-      "actionFor": "{action} per {project}",
       "confirmCorrection": "Indica al partner cosa correggere. La richiesta di rimborso tornerà modificabile per il partner e lascerà la coda di verifica fino al nuovo invio.",
       "confirmRejection": "Rifiutare questa richiesta di rimborso? Potrai riaprirla per la verifica più tardi.",
       "paymentAmountLabel": "Importo bonificato (EUR)",
@@ -396,6 +396,7 @@
       "selectHint": "Scegli il conto che deve ricevere il rimborso.",
       "selected": "Selezionato",
       "selectLocked": "La selezione del conto di pagamento è bloccata finché la richiesta di rimborso non è modificabile. Puoi comunque aggiungere un conto.",
+      "archivedLocked": "I conti di pagamento sono in sola lettura mentre questo progetto è archiviato. Riapri il progetto per gestirli.",
       "emptyTitle": "Ancora nessun conto di pagamento",
       "emptyDescription": "Aggiungi un conto di pagamento per selezionarlo in questa richiesta di rimborso.",
       "noneSelected": "Nessun conto di pagamento selezionato.",

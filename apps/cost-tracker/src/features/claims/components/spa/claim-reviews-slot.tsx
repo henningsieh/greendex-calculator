@@ -1,7 +1,7 @@
 import "server-only";
 import { ORPCError } from "@orpc/server";
 
-import { ClaimPanelEmpty } from "@/features/claims/components/spa/claim-panel-empty";
+import { ClaimPanelFrame } from "@/features/claims/components/spa/claim-panel-frame";
 import { ClaimQueueContext } from "@/features/claims/components/spa/claim-queue-context";
 import { ClaimReviewsContextSkeleton } from "@/features/claims/components/spa/claim-queue-context-skeleton";
 import {
@@ -9,7 +9,6 @@ import {
   ClaimReviewsIndex,
 } from "@/features/claims/components/spa/claim-review-main";
 import { ClaimReviewsMainSkeleton } from "@/features/claims/components/spa/claim-review-main-skeleton";
-import { ClaimReviewPanel } from "@/features/claims/components/spa/claim-review-panel";
 import { ClaimPanelSkeleton } from "@/features/claims/components/spa/claim-reviews-skeleton";
 import { resolveClaimQueuePageAccess } from "@/features/claims/queue-page-access.server";
 import { ErrorReason } from "@/lib/orpc/error-presentation";
@@ -74,10 +73,6 @@ async function AuthorizedSlot({ slot, params }: SlotProps) {
         <ClaimReviewsIndex key={scope} />
       );
     case "panel":
-      return partnershipId ? (
-        <ClaimReviewPanel key={scope} partnershipId={partnershipId} />
-      ) : (
-        <ClaimPanelEmpty key={scope} />
-      );
+      return <ClaimPanelFrame key={scope} partnershipId={partnershipId} />;
   }
 }

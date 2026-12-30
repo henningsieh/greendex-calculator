@@ -3,6 +3,7 @@
 import { useFormatter, useTranslations } from "@greendex/i18n/client";
 import { useDateFormat } from "@greendex/i18n/datetime/client";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useSearchParams } from "next/navigation";
 import { useQueryStates } from "nuqs";
 
 import { spaClaimReviewPath } from "@/app/paths";
@@ -44,6 +45,7 @@ export function ClaimQueueContext({
   const t = useTranslations("claims.queue");
   const format = useFormatter();
   const dateFormat = useDateFormat();
+  const currentSearch = useSearchParams().toString();
   const [urlState, setUrlState] = useQueryStates(claimQueueParsers, {
     history: "push",
     shallow: true,
@@ -253,7 +255,7 @@ export function ClaimQueueContext({
                     data-partnership-id={row.partnershipId}
                     data-status={row.status}
                     data-testid="claim-review-row"
-                    href={spaClaimReviewPath(row.partnershipId)}
+                    href={spaClaimReviewPath(row.partnershipId, currentSearch)}
                     onClick={(event) => openWorkPanel(event.currentTarget)}
                     className="flex min-w-0 flex-col gap-1.5 rounded-lg p-2 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-primary/10"
                   >
