@@ -48,12 +48,14 @@ function ClaimQueueEmptyState({
   hasActiveFilters,
   hasEarlierMatches,
   hasNoMatches,
+  firstPageDisabled,
   onFirstPage,
   onResetFilters,
 }: {
   hasActiveFilters: boolean;
   hasEarlierMatches: boolean;
   hasNoMatches: boolean;
+  firstPageDisabled: boolean;
   onFirstPage: () => void;
   onResetFilters: () => void;
 }) {
@@ -69,6 +71,7 @@ function ClaimQueueEmptyState({
         <ListButton
           className="border-border"
           data-testid="claim-reviews-first-page"
+          disabled={firstPageDisabled}
           onClick={onFirstPage}
         >
           {t("firstPage")}
@@ -304,6 +307,7 @@ export function ClaimQueueContext({
             hasActiveFilters={hasActiveFilters}
             hasEarlierMatches={hasEarlierMatches}
             hasNoMatches={hasNoMatches}
+            firstPageDisabled={query.isPlaceholderData}
             onFirstPage={resetCursor}
             onResetFilters={resetFilters}
           />
