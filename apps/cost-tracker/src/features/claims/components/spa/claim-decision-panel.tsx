@@ -38,6 +38,7 @@ import {
   MarkClaimPaidInputSchema,
   ReviewClaimInputSchema,
 } from "@/features/claims/validation-schemas";
+import { useNotifications } from "@/features/shell/components/notifications";
 import { ErrorPresentation } from "@/lib/orpc/error-presentation";
 
 type AmountError = "required" | "invalid" | "mismatch" | null;
@@ -213,12 +214,10 @@ function DecisionSummary({
 
 function DecisionActions({
   controls,
-  projectName,
   pending,
   onBegin,
 }: {
   controls: readonly ClaimPanelAction[];
-  projectName: string;
   pending: boolean;
   onBegin: (action: ClaimPanelAction, button: HTMLElement) => void;
 }) {
@@ -228,10 +227,7 @@ function DecisionActions({
     <div className="grid gap-2">
       {controls.map((action) => (
         <Button
-          aria-label={t("actionFor", {
-            action: t(`actions.${action}`),
-            project: projectName,
-          })}
+          aria-label={t(`actions.${action}`)}
           className={actionButtonClass(action)}
           data-testid={`claim-decision-${action}`}
           disabled={pending}
@@ -344,7 +340,6 @@ function DecisionDialog({
   amount,
   reasonInvalid,
   amountError,
-  feedback,
   reasonInput,
   amountInput,
   cancelInput,
@@ -365,7 +360,6 @@ function DecisionDialog({
   amount: string;
   reasonInvalid: boolean;
   amountError: AmountError;
-  feedback: unknown;
   reasonInput: RefObject<HTMLTextAreaElement | null>;
   amountInput: RefObject<HTMLInputElement | null>;
   cancelInput: RefObject<HTMLButtonElement | null>;
@@ -444,15 +438,6 @@ function DecisionDialog({
                 value={amount}
               />
             )}
-            {feedback !== null && (
-              <div
-                className="text-sm text-destructive"
-                data-testid="claim-decision-error"
-                role="alert"
-              >
-                <ErrorPresentation error={feedback} />
-              </div>
-            )}
             <div className="flex flex-wrap justify-end gap-2">
               <DialogClose
                 className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground hover:bg-secondary/80 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
@@ -504,12 +489,12 @@ export function ClaimDecisionPanel({
 }) {
   const t = useTranslations("claims.review");
   const format = useFormatter();
+  const notifications = useNotifications();
   const [intent, setIntent] = useState<ClaimPanelAction | null>(null);
   const [reason, setReason] = useState("");
   const [amount, setAmount] = useState("");
   const [reasonInvalid, setReasonInvalid] = useState(false);
   const [amountError, setAmountError] = useState<AmountError>(null);
-  const [feedback, setFeedback] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
   const completed = useRef(false);
   const pendingWrite = useRef(false);
@@ -534,7 +519,6 @@ export function ClaimDecisionPanel({
       (!canReview || archived || !controls.includes(intent))
     ) {
       setIntent(null);
-      setFeedback(null);
       setReasonInvalid(false);
       setAmountError(null);
     }
@@ -544,7 +528,6 @@ export function ClaimDecisionPanel({
     if (pendingWrite.current || !canReview || archived) return;
     invoker.current = button;
     completed.current = false;
-    setFeedback(null);
     setReasonInvalid(false);
     setAmountError(null);
     if (intent !== action) {
@@ -556,7 +539,6 @@ export function ClaimDecisionPanel({
 
   function closeDialog() {
     setIntent(null);
-    setFeedback(null);
     setReasonInvalid(false);
     setAmountError(null);
   }
@@ -585,7 +567,6 @@ export function ClaimDecisionPanel({
     if (!validation.input) return;
     pendingWrite.current = true;
     setPending(true);
-    setFeedback(null);
     try {
       await onDecision(action, validation.input);
       completed.current = true;
@@ -593,7 +574,11 @@ export function ClaimDecisionPanel({
       setReason("");
       setAmount("");
     } catch (error) {
-      setFeedback(error);
+      notifications.show({
+        type: "error",
+        title: t("decisionFailed"),
+        description: <ErrorPresentation error={error} />,
+      });
     } finally {
       pendingWrite.current = false;
       setPending(false);
@@ -628,12 +613,7 @@ export function ClaimDecisionPanel({
         status={status}
       />
       {canReview && !archived && (
-        <DecisionActions
-          controls={controls}
-          onBegin={begin}
-          pending={pending}
-          projectName={projectName}
-        />
+        <DecisionActions controls={controls} onBegin={begin} pending={pending} />
       )}
       <DecisionDialog
         amount={amount}
@@ -641,7 +621,6 @@ export function ClaimDecisionPanel({
         amountInput={amountInput}
         cancelInput={cancelInput}
         completed={completed}
-        feedback={feedback}
         formattedAmount={formattedAmount}
         headingRef={heading}
         intent={intent}
@@ -649,13 +628,11 @@ export function ClaimDecisionPanel({
         onAmountChange={(value) => {
           setAmount(value);
           setAmountError(null);
-          setFeedback(null);
         }}
         onClose={closeDialog}
         onReasonChange={(value) => {
           setReason(value);
           setReasonInvalid(false);
-          setFeedback(null);
         }}
         onSubmit={execute}
         pending={pending}

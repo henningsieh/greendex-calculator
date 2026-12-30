@@ -1,17 +1,17 @@
 "use client";
 
 import { PARTICIPANT_TRANSPORT_EMISSION_PROFILES } from "@greendex/config/transport-emission-profiles";
-import { useFormatter, useTranslations } from "@greendex/i18n/client";
+import { useTranslations } from "@greendex/i18n/client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@ui-sdk/react/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import { CheckIcon, LoaderCircleIcon } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 
+import { claimTransportLabelKey } from "@/features/claims/claim-presentation";
 import {
   ClaimErrorAlert,
   ClaimField,
@@ -22,9 +22,12 @@ import {
   claimSectionClass,
 } from "@/features/claims/components/spa/claim-form-controls";
 import {
+  ClaimCostList,
+  type ClaimCostEntryFact,
+} from "@/features/claims/components/spa/claim-readonly";
+import {
   costIssueField,
   enteredShareTotal,
-  proofDocumentDownloadHref,
 } from "@/features/claims/components/spa/partner-claim-state";
 import type {
   ClaimCost,
@@ -37,21 +40,6 @@ import { useNotifications } from "@/features/shell/components/notifications";
 import { getORPCErrorPresentation } from "@/lib/orpc/error-message";
 import { FieldErrorMessage } from "@/lib/orpc/error-presentation";
 import { orpc } from "@/lib/orpc/orpc";
-
-const transportKeys = {
-  boat: "transport.boat",
-  bus: "transport.bus",
-  car: "transport.car",
-  electricCar: "transport.electricCar",
-  plane: "transport.plane",
-  train: "transport.train",
-} as const;
-
-export function claimTransportLabelKey(profile: string) {
-  return (
-    transportKeys[profile as keyof typeof transportKeys] ?? "transport.train"
-  );
-}
 
 export function PartnerClaimCosts({
   partnershipId,
@@ -69,7 +57,6 @@ export function PartnerClaimCosts({
   refresh: () => Promise<void>;
 }) {
   const t = useTranslations("claims");
-  const format = useFormatter();
   const notifications = useNotifications();
   const [error, setError] = useState<{ error: unknown } | null>(null);
   const {
@@ -168,6 +155,41 @@ export function PartnerClaimCosts({
           ),
           method,
         );
+  const participantNames = new Map(
+    participants.map((participant) => [participant.id, participant.displayName]),
+  );
+  const costEntries: ClaimCostEntryFact[] = entries.map((entry) => ({
+    id: entry.id,
+    transportProfile: entry.transportProfile,
+    amountEur: entry.amountEur,
+    allocationMethod: entry.allocationMethod,
+    allocations: entry.allocations.map((share) => ({
+      participantId: share.projectParticipantId,
+      participantName:
+        participantNames.get(share.projectParticipantId) ??
+        t("workspace.copy.participant"),
+      percentage: share.percentage,
+      amountEur: share.amountEur,
+    })),
+    documents: entry.proofDocumentIds.flatMap((id) => {
+      const document = documents.find((item) => item.id === id);
+      return [
+        document
+          ? {
+              id: document.id,
+              originalFileName: document.originalFileName,
+              mediaType: document.mediaType,
+              byteSize: document.byteSize,
+            }
+          : {
+              id,
+              originalFileName: t("workspace.proof.documentFallback"),
+              mediaType: "",
+              byteSize: 0,
+            },
+      ];
+    }),
+  }));
 
   return (
     <section
@@ -187,104 +209,29 @@ export function PartnerClaimCosts({
           {t("workspace.cost.empty")}
         </p>
       ) : (
-        <ul className="space-y-3">
-          {entries.map((entry) => (
-            <li key={entry.id}>
-              <article
-                id={`cost-${entry.id}`}
-                data-testid="partner-claim-cost-entry"
-                data-entry-id={entry.id}
-                className="space-y-4 rounded-lg border border-border p-3"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h3 className="text-sm font-semibold">
-                      {t(claimTransportLabelKey(entry.transportProfile))}
-                    </h3>
-                    <p className="font-mono text-sm tabular-nums">
-                      {format.number(Number(entry.amountEur), {
-                        style: "currency",
-                        currency: "EUR",
-                      })}
-                    </p>
-                  </div>
-                  {editable && (
+        <ClaimCostList
+          emptyDocumentLabel={t("workspace.proof.none")}
+          entries={costEntries}
+          entryTestId="partner-claim-cost-entry"
+          partnershipId={partnershipId}
+          renderEntryAction={
+            editable
+              ? (entry) => {
+                  const source = entries.find((item) => item.id === entry.id);
+                  return source ? (
                     <Button
                       type="button"
                       data-testid={`partner-cost-edit-${entry.id}`}
                       className={claimSecondaryActionClass}
-                      onClick={() => edit(entry)}
+                      onClick={() => edit(source)}
                     >
                       {t("workspace.cost.edit")}
                     </Button>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <h4 className="text-xs font-medium text-muted-foreground">
-                    {t(
-                      entry.allocationMethod === "amount"
-                        ? "document.allocationAmount"
-                        : entry.allocationMethod === "percentage"
-                          ? "document.allocationPercentage"
-                          : "document.allocationEqual",
-                    )}
-                  </h4>
-                  <ul className="space-y-1 text-sm">
-                    {entry.allocations.map((share) => (
-                      <li
-                        key={share.projectParticipantId}
-                        data-participant-id={share.projectParticipantId}
-                        className="flex flex-wrap justify-between gap-2"
-                      >
-                        <span className="wrap-anywhere">
-                          {participants.find(
-                            (item) => item.id === share.projectParticipantId,
-                          )?.displayName ?? t("workspace.copy.participant")}
-                        </span>
-                        <span className="font-mono text-xs tabular-nums">
-                          {entry.allocationMethod === "percentage"
-                            ? `${format.number(Number(share.percentage))}%`
-                            : format.number(Number(share.amountEur), {
-                                style: "currency",
-                                currency: "EUR",
-                              })}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="space-y-2 border-t border-border pt-3">
-                  <h4 className="text-xs font-medium text-muted-foreground">
-                    {t("document.proofDocuments")}
-                  </h4>
-                  {entry.proofDocumentIds.length ? (
-                    <ul className="space-y-1 text-sm">
-                      {entry.proofDocumentIds.map((id) => {
-                        const document = documents.find((item) => item.id === id);
-                        return (
-                          <li key={id}>
-                            <Link
-                              download
-                              href={proofDocumentDownloadHref(partnershipId, id)}
-                              className="text-primary hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-ring"
-                            >
-                              {document?.originalFileName ??
-                                t("workspace.proof.documentFallback")}
-                            </Link>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">
-                      {t("workspace.proof.none")}
-                    </p>
-                  )}
-                </div>
-              </article>
-            </li>
-          ))}
-        </ul>
+                  ) : null;
+                }
+              : undefined
+          }
+        />
       )}
       {editable && (
         <form

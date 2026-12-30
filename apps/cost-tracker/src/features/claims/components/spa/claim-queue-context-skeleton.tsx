@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { Bar } from "./claim-reviews-skeleton";
 
 export const claimContextClass =
-  "hidden w-72 shrink-0 flex-col border-r border-border bg-card xl:flex";
+  "flex min-h-0 shrink-0 flex-col border-border bg-card max-md:max-h-[45%] max-md:border-b md:w-56 md:border-e xl:w-72";
 
 export function ClaimReviewsRowsSkeleton() {
   return (

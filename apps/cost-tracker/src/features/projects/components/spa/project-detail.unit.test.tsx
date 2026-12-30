@@ -1,10 +1,12 @@
 import { act, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
 import { renderWithMessages } from "@/__tests__/render-with-messages";
 import type { ClaimStatus } from "@/features/claims/types";
 import { ProjectDetail } from "@/features/projects/components/spa/project-detail";
+import { readBrowserPreference } from "@/lib/ui-preferences/browser";
+import { shellPanelPreference } from "@/lib/ui-preferences/definitions";
 
 const useProject = vi.hoisted(() => vi.fn());
 vi.mock("@/features/participations/components/spa/workspace-data", () => ({
@@ -18,6 +20,14 @@ vi.mock("@/lib/i18n/routing", () => ({
     <a {...props}>{children}</a>
   ),
 }));
+
+const projectsPanel = shellPanelPreference("projects");
+const claimsPanel = shellPanelPreference("claim-reviews");
+
+afterEach(() => {
+  document.cookie = `${projectsPanel.name}=; Path=/; Max-Age=0`;
+  document.cookie = `${claimsPanel.name}=; Path=/; Max-Age=0`;
+});
 
 function partnership(claimStatus: ClaimStatus | null, index: number) {
   return {
@@ -97,4 +107,24 @@ it("shows the Partner Project Claim in preparation before its first save", async
     "data-status",
     "in_preparation",
   );
+});
+
+it("opens the Claim Review panel preference without changing the Project panel pref", async () => {
+  useProject.mockReturnValue({
+    data: {
+      id: "project",
+      relationship: "hosted",
+      partnerOrganizations: [partnership("submitted", 0)],
+    },
+  });
+  await renderDetail();
+  const link = screen.getByTestId("project-claim-review-partnership-0");
+  await act(async () => {
+    link.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true }),
+    );
+  });
+
+  expect(readBrowserPreference(claimsPanel).open).toBe(true);
+  expect(readBrowserPreference(projectsPanel).open).toBe(false);
 });

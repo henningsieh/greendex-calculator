@@ -42,6 +42,8 @@ export function ClaimField({
   label,
   error,
   hint,
+  errorTestId,
+  errorDataKey,
   required = true,
   children,
 }: {
@@ -49,6 +51,8 @@ export function ClaimField({
   label: string;
   error?: ReactNode;
   hint?: string;
+  errorTestId?: string;
+  errorDataKey?: string;
   required?: boolean;
   children: (props: ClaimFieldControlProps) => ReactNode;
 }) {
@@ -80,6 +84,9 @@ export function ClaimField({
       {error && (
         <FieldError
           match
+          role="alert"
+          data-error-key={errorDataKey}
+          data-testid={errorTestId}
           id={errorId}
           className="text-xs wrap-anywhere text-destructive"
         >

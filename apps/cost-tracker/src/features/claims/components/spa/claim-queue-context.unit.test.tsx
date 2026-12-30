@@ -6,6 +6,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithMessages as render } from "@/__tests__/render-with-messages";
 
+const navigation = vi.hoisted(() => ({ search: "" }));
+
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useSearchParams: () => new URLSearchParams(navigation.search),
+}));
+
 const fixtures = vi.hoisted(() => {
   const data = {
     rows: [
@@ -81,6 +88,7 @@ vi.mock("@/lib/orpc/orpc", () => ({
 }));
 
 import { ClaimQueueContext } from "@/features/claims/components/spa/claim-queue-context";
+import { ClaimReviewsContextSkeleton } from "@/features/claims/components/spa/claim-queue-context-skeleton";
 
 function renderContext({
   partnershipId = null,
@@ -91,6 +99,7 @@ function renderContext({
   searchParams?: string;
   onUrlUpdate?: (update: { queryString: string }) => void;
 } = {}) {
+  navigation.search = searchParams;
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -137,9 +146,15 @@ describe("Claim Reviews queue context", () => {
 
     const rows = await screen.findAllByTestId("claim-review-row");
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveAttribute("href", "/en-GB/app/claim-reviews/one");
+    expect(rows[0]).toHaveAttribute(
+      "href",
+      "/en-GB/app/claim-reviews/one?search=forest&partnerOrganizationId=partner-a&sort=project-desc&pageSize=50&cursor=cursor-token",
+    );
     expect(rows[0]).not.toHaveAttribute("aria-current");
-    expect(rows[1]).toHaveAttribute("href", "/en-GB/app/claim-reviews/two");
+    expect(rows[1]).toHaveAttribute(
+      "href",
+      "/en-GB/app/claim-reviews/two?search=forest&partnerOrganizationId=partner-a&sort=project-desc&pageSize=50&cursor=cursor-token",
+    );
     expect(rows[1]).toHaveAttribute("aria-current", "page");
     expect(rows[0]).toHaveAttribute("data-status", "submitted");
     expect(within(rows[0]!).getByTestId("claim-status")).toHaveAttribute(
@@ -168,6 +183,36 @@ describe("Claim Reviews queue context", () => {
     expect(screen.getByTestId("claim-queue-context")).toHaveClass(
       "max-md:hidden",
     );
+  });
+
+  it("keeps the queue full width on small screens until a Claim is selected", async () => {
+    renderContext();
+    const context = screen.getByTestId("claim-queue-context");
+    expect(context).toHaveClass(
+      "flex",
+      "min-h-0",
+      "flex-col",
+      "max-md:max-h-[45%]",
+      "max-md:border-b",
+      "md:w-56",
+      "md:border-e",
+      "xl:w-72",
+    );
+    expect(context).not.toHaveClass("hidden");
+    expect(context).not.toHaveClass("xl:flex");
+    const rows = await screen.findAllByTestId("claim-review-row");
+    expect(rows[0]).toHaveAttribute("href", "/en-GB/app/claim-reviews/one");
+  });
+
+  it("matches the responsive context treatment in the queue skeleton", () => {
+    const { container, rerender } = render(<ClaimReviewsContextSkeleton />);
+    expect(
+      container.querySelector('[data-testid="claim-reviews-context-skeleton"]'),
+    ).toHaveClass("flex", "max-md:max-h-[45%]", "md:w-56", "xl:w-72");
+    rerender(<ClaimReviewsContextSkeleton record />);
+    expect(
+      container.querySelector('[data-testid="claim-reviews-context-skeleton"]'),
+    ).toHaveClass("max-md:hidden");
   });
 
   it("shows no rows or empty state until the queue arrives", async () => {

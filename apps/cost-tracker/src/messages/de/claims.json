@@ -113,6 +113,7 @@
         "markPaid": "Zahlung erfassen",
         "correctPayment": "Zahlungseintrag korrigieren"
       },
+      "decisionFailed": "Der Erstattungsantrag konnte nicht aktualisiert werden",
       "reasons": {
         "requestCorrection": "Was muss korrigiert werden?",
         "reject": "Grund für die Ablehnung",
@@ -170,7 +171,6 @@
         "markPaid": "Zahlung erfasst",
         "correctPayment": "Zahlungseintrag korrigiert"
       },
-      "actionFor": "{action} für {project}",
       "confirmCorrection": "Beschreibe, was der Partner korrigieren muss. Der Erstattungsantrag wird für den Partner bearbeitbar und verlässt die Prüfungsliste bis zur erneuten Einreichung.",
       "confirmRejection": "Diesen Erstattungsantrag ablehnen? Du kannst ihn später erneut zur Prüfung öffnen.",
       "paymentAmountLabel": "Überwiesener Betrag (EUR)",
@@ -396,6 +396,7 @@
       "selectHint": "Wähle das Konto aus, das die Erstattung erhalten soll.",
       "selected": "Ausgewählt",
       "selectLocked": "Die Auswahl des Auszahlungskontos ist gesperrt, solange der Erstattungsantrag nicht bearbeitbar ist. Du kannst weiterhin ein Konto hinzufügen.",
+      "archivedLocked": "Auszahlungskonten sind schreibgeschützt, solange dieses Projekt archiviert ist. Öffne das Projekt erneut, um sie zu verwalten.",
       "emptyTitle": "Noch keine Auszahlungskonten",
       "emptyDescription": "Füge ein Auszahlungskonto hinzu, um es für diesen Erstattungsantrag auszuwählen.",
       "noneSelected": "Noch kein Auszahlungskonto ausgewählt.",

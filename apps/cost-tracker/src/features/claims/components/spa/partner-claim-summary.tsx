@@ -1,9 +1,13 @@
 "use client";
 
-import { useFormatter, useTranslations } from "@greendex/i18n/client";
+import { useTranslations } from "@greendex/i18n/client";
 import { useDateFormat } from "@greendex/i18n/datetime/client";
 import type { RefObject } from "react";
 
+import {
+  ClaimAmountFact,
+  ClaimPartyFacts,
+} from "@/features/claims/components/spa/claim-readonly";
 import { ClaimStatusBadge } from "@/features/claims/components/spa/claim-status-badge";
 import {
   partnerClaimAmount,
@@ -33,7 +37,6 @@ export function PartnerClaimSummary({
   statusHeading: RefObject<HTMLHeadingElement | null>;
 }) {
   const t = useTranslations("claims");
-  const format = useFormatter();
   const dateFormat = useDateFormat();
   const amount = partnerClaimAmount(draft, preview);
   const submittedAt =
@@ -61,39 +64,15 @@ export function PartnerClaimSummary({
         <ClaimStatusBadge status={draft?.status ?? null} />
       </div>
       <dl className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
-        <div>
-          <dt className="text-xs text-muted-foreground">
-            {t("summary.partner")}
-          </dt>
-          <dd className="font-medium wrap-anywhere">
-            {organizationNames.partner ?? t("summary.unknown")}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-muted-foreground">
-            {t("summary.hosting")}
-          </dt>
-          <dd className="font-medium wrap-anywhere">
-            {organizationNames.host ?? t("summary.unknown")}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-muted-foreground">
-            {t(partnerClaimAmountLabel(draft?.status ?? null))}
-          </dt>
-          <dd
-            className="font-mono font-medium tabular-nums"
-            data-testid="partner-claim-summary-amount"
-            data-amount={amount}
-          >
-            {amount === null
-              ? t("summary.notCalculated")
-              : format.number(Number(amount), {
-                  style: "currency",
-                  currency: "EUR",
-                })}
-          </dd>
-        </div>
+        <ClaimPartyFacts
+          hostingName={organizationNames.host}
+          partnerName={organizationNames.partner}
+        />
+        <ClaimAmountFact
+          amount={amount}
+          label={t(partnerClaimAmountLabel(draft?.status ?? null))}
+          testId="partner-claim-summary-amount"
+        />
         <div>
           <dt className="text-xs text-muted-foreground">
             {t("summary.submitted")}

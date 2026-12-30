@@ -39,6 +39,18 @@ vi.mock("@/lib/orpc/orpc", () => ({
   orpcQuery: {
     claims: {
       listPayoutAccounts: { queryKey: () => ["partner-claim-payout"] },
+      createPayoutAccount: {
+        mutationOptions: (options: object) => ({
+          ...options,
+          mutationFn: mocks.createAccount,
+        }),
+      },
+      selectPayoutAccount: {
+        mutationOptions: (options: object) => ({
+          ...options,
+          mutationFn: mocks.selectAccount,
+        }),
+      },
     },
   },
 }));

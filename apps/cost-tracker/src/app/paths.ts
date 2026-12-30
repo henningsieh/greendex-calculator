@@ -26,8 +26,9 @@ export function spaProjectPath(projectId: string): AppHref {
 export function spaPartnerPath(organizationId: string): AppHref {
   return `/app/partners/${encodeURIComponent(organizationId)}`;
 }
-export function spaClaimReviewPath(partnershipId: string): AppHref {
-  return `/app/claim-reviews/${encodeURIComponent(partnershipId)}`;
+export function spaClaimReviewPath(partnershipId: string, search = ""): AppHref {
+  const path = `/app/claim-reviews/${encodeURIComponent(partnershipId)}`;
+  return (search ? `${path}?${search}` : path) as AppHref;
 }
 
 export function spaProjectPeoplePath(projectId: string): AppHref {

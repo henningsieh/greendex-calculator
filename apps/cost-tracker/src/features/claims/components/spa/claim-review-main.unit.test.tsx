@@ -198,9 +198,34 @@ describe("Claim Reviews main states", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert).toBeInTheDocument();
+    expect(alert).toHaveAttribute("data-testid", "claim-review-main-unavailable");
     expect(screen.queryByTestId("claim-document")).toBeNull();
     expect(screen.queryByTestId("claim-amount")).toBeNull();
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+  });
+
+  it.each([
+    {
+      name: "the unknown or foreign Partnership",
+      code: "NOT_FOUND" as const,
+      reason: "PROJECT_PARTNERSHIP_NOT_FOUND",
+    },
+    {
+      name: "the out-of-scope reviewer",
+      code: "FORBIDDEN" as const,
+      reason: "HOSTING_CLAIM_REVIEW_REQUIRED",
+    },
+  ])("shows the safe unavailable state for $name", async ({ code, reason }) => {
+    const error = () => new ORPCError(code, { data: { reason } });
+    fixtures.details.mockRejectedValueOnce(error());
+    fixtures.draft.mockRejectedValueOnce(error());
+    renderMain("partnership-one");
+
+    expect(
+      await screen.findByTestId("claim-review-main-unavailable"),
+    ).toBeVisible();
+    expect(screen.queryByTestId("claim-document")).toBeNull();
+    expect(screen.queryByTestId("claim-amount")).toBeNull();
   });
 
   it("keeps the selected Claim facts when the draft is absent", async () => {

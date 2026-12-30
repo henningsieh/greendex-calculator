@@ -113,6 +113,7 @@
         "markPaid": "Enregistrer le paiement",
         "correctPayment": "Corriger le paiement enregistré"
       },
+      "decisionFailed": "Impossible de mettre à jour la demande de remboursement",
       "reasons": {
         "requestCorrection": "Que faut-il corriger ?",
         "reject": "Motif du refus",
@@ -170,7 +171,6 @@
         "markPaid": "Paiement enregistré",
         "correctPayment": "Enregistrement du paiement corrigé"
       },
-      "actionFor": "{action} pour {project}",
       "confirmCorrection": "Indiquez au partenaire ce qu’il doit corriger. La demande redeviendra modifiable pour lui et quittera la file de vérification jusqu’à sa nouvelle soumission.",
       "confirmRejection": "Rejeter cette demande ? Vous pourrez la rouvrir pour vérification plus tard.",
       "paymentAmountLabel": "Montant viré (EUR)",
@@ -396,6 +396,7 @@
       "selectHint": "Choisissez le compte qui doit recevoir le remboursement.",
       "selected": "Sélectionné",
       "selectLocked": "La sélection du compte de paiement est verrouillée tant que la demande de remboursement n’est pas modifiable. Vous pouvez tout de même ajouter un compte.",
+      "archivedLocked": "Les comptes de paiement sont en lecture seule tant que ce projet est archivé. Rouvrez le projet pour les gérer.",
       "emptyTitle": "Aucun compte de paiement pour le moment",
       "emptyDescription": "Ajoutez un compte de paiement pour le sélectionner pour cette demande de remboursement.",
       "noneSelected": "Aucun compte de paiement sélectionné pour le moment.",

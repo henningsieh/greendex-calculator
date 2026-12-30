@@ -10,7 +10,10 @@ import {
 } from "lucide-react";
 import { useRef, type PointerEvent } from "react";
 
-import { writePreference } from "@/lib/ui-preferences/browser";
+import {
+  readBrowserPreference,
+  writePreference,
+} from "@/lib/ui-preferences/browser";
 import {
   SHELL_PANEL_DEFAULT_WIDTH,
   SHELL_PANEL_MAX_WIDTH,
@@ -18,6 +21,7 @@ import {
   shellPanelPreference,
   isWorkspaceDestination,
   type ShellPanelState,
+  type WorkspaceDestination,
 } from "@/lib/ui-preferences/definitions";
 import { cn } from "@/lib/utils";
 
@@ -73,6 +77,30 @@ export function openWorkPanel(element: Element) {
   root
     .querySelector<HTMLElement>(":scope > [data-shell-panel]")
     ?.focus({ preventScroll: true });
+}
+
+/**
+ * Opens a workspace panel preference without changing the current workspace.
+ * Used when a link navigates from one destination to another and should open
+ * the target destination's panel on arrival.
+ */
+export function openDestinationPanel(
+  destination: WorkspaceDestination,
+  element: Element,
+) {
+  const root = shellRoot(element);
+  const preference = shellPanelPreference(destination);
+  const state = { ...readBrowserPreference(preference), open: true };
+  writePreference(preference, state);
+  if (
+    root?.dataset.shell === "workspace" &&
+    root.dataset.workspaceDestination === destination
+  ) {
+    applyState(root, state);
+    root
+      .querySelector<HTMLElement>(":scope > [data-shell-panel]")
+      ?.focus({ preventScroll: true });
+  }
 }
 
 export function closeWorkPanel(element: Element) {

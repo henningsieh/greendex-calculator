@@ -17,9 +17,9 @@ import {
   ProgressValue,
 } from "@ui-sdk/react/progress";
 import { LoaderCircleIcon, UploadIcon, XIcon } from "lucide-react";
-import Link from "next/link";
 import { useState, type SubmitEvent } from "react";
 
+import { claimTransportLabelKey } from "@/features/claims/claim-presentation";
 import {
   ClaimErrorAlert,
   ClaimSelectField,
@@ -27,8 +27,7 @@ import {
   claimSecondaryActionClass,
   claimSectionClass,
 } from "@/features/claims/components/spa/claim-form-controls";
-import { claimTransportLabelKey } from "@/features/claims/components/spa/partner-claim-costs";
-import { proofDocumentDownloadHref } from "@/features/claims/components/spa/partner-claim-state";
+import { ClaimProofDocumentLink } from "@/features/claims/components/spa/claim-readonly";
 import type { ClaimCost, ClaimProofDocument } from "@/features/claims/types";
 import { useNotifications } from "@/features/shell/components/notifications";
 import { orpc } from "@/lib/orpc/orpc";
@@ -161,16 +160,11 @@ export function PartnerClaimProofs({
               data-document-id={document.id}
               className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
             >
-              <Link
-                download
-                href={proofDocumentDownloadHref(partnershipId, document.id)}
+              <ClaimProofDocumentLink
                 className="min-w-0 wrap-anywhere text-primary hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {document.originalFileName}
-              </Link>
-              <span className="font-mono text-xs text-muted-foreground">
-                {format.number(document.byteSize)} {t("workspace.proof.bytes")}
-              </span>
+                document={document}
+                partnershipId={partnershipId}
+              />
             </li>
           ))}
         </ul>

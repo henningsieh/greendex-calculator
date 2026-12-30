@@ -4,19 +4,8 @@ import type { ParticipantTransportEmissionProfile } from "@greendex/config/trans
 import type { travelCostEntriesTable } from "@greendex/database/schema";
 import { useFormatter, useTranslations } from "@greendex/i18n/client";
 
+import { claimTransportLabelKey } from "@/features/claims/claim-presentation";
 import { cn } from "@/lib/utils";
-
-const transportLabelKeys = {
-  boat: "transport.boat",
-  bus: "transport.bus",
-  car: "transport.car",
-  electricCar: "transport.electricCar",
-  plane: "transport.plane",
-  train: "transport.train",
-} as const satisfies Record<
-  ParticipantTransportEmissionProfile,
-  `transport.${ParticipantTransportEmissionProfile}`
->;
 
 export type ClaimCalculationLine = Pick<
   typeof travelCostEntriesTable.$inferSelect,
@@ -58,7 +47,7 @@ export function ClaimCalculation({
       id: line.id,
       amountEur: line.amountEur,
       detail: line.detail,
-      label: `${index === 0 ? "" : "+ "}${t(transportLabelKeys[line.transportProfile])}`,
+      label: `${index === 0 ? "" : "+ "}${t(claimTransportLabelKey(line.transportProfile))}`,
       hero: false,
     })),
     {

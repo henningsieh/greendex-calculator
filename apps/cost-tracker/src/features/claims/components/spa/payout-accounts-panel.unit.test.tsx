@@ -56,6 +56,7 @@ const agent = createAgent();
 
 const project = {
   id: "project",
+  archived: false,
   relationship: "partner",
   partnership: { id: "partnership" },
 } as unknown as Partner;
@@ -79,23 +80,25 @@ const createdAccount = {
   bic: "COBADEFFXXX",
 };
 
-function panelElement(client: QueryClient) {
+function panelElement(client: QueryClient, archived: boolean) {
   return (
     <QueryClientProvider client={client}>
-      <PayoutAccountsPanel project={project} />
+      <PayoutAccountsPanel
+        project={archived ? ({ ...project, archived: true } as Partner) : project}
+      />
     </QueryClientProvider>
   );
 }
 
-function renderPanel() {
+function renderPanel({ archived = false }: { archived?: boolean } = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  const view = renderWithMessages(panelElement(client));
+  const view = renderWithMessages(panelElement(client, archived));
   return {
     client,
     view,
-    rerender: () => view.rerender(panelElement(client)),
+    rerender: () => view.rerender(panelElement(client, archived)),
   };
 }
 
@@ -308,12 +311,15 @@ describe("PayoutAccountsPanel", () => {
     });
     await user.click(submit);
     await waitFor(() =>
-      expect(mocks.createPayoutAccount).toHaveBeenCalledExactlyOnceWith({
-        partnershipId: "partnership",
-        accountHolder: "Partner Org",
-        iban: "DE89370400440532013000",
-        bic: "COBADEFFXXX",
-      }),
+      expect(mocks.createPayoutAccount).toHaveBeenCalledExactlyOnceWith(
+        {
+          partnershipId: "partnership",
+          accountHolder: "Partner Org",
+          iban: "DE89370400440532013000",
+          bic: "COBADEFFXXX",
+        },
+        expect.anything(),
+      ),
     );
     expect(await screen.findByTestId("payout-account-acc-c")).toBeVisible();
     expect(mocks.selectPayoutAccount).not.toHaveBeenCalled();
@@ -421,10 +427,13 @@ describe("PayoutAccountsPanel", () => {
     await user.click(screen.getByTestId("payout-account-radio-acc-b"));
 
     await waitFor(() =>
-      expect(mocks.selectPayoutAccount).toHaveBeenCalledExactlyOnceWith({
-        partnershipId: "partnership",
-        payoutAccountId: "acc-b",
-      }),
+      expect(mocks.selectPayoutAccount).toHaveBeenCalledExactlyOnceWith(
+        {
+          partnershipId: "partnership",
+          payoutAccountId: "acc-b",
+        },
+        expect.anything(),
+      ),
     );
     await waitFor(() =>
       expect(screen.getByTestId("payout-account-acc-b")).toHaveAttribute(
@@ -450,10 +459,13 @@ describe("PayoutAccountsPanel", () => {
     await user.keyboard("{ArrowDown}");
 
     await waitFor(() =>
-      expect(mocks.selectPayoutAccount).toHaveBeenCalledExactlyOnceWith({
-        partnershipId: "partnership",
-        payoutAccountId: accountB.id,
-      }),
+      expect(mocks.selectPayoutAccount).toHaveBeenCalledExactlyOnceWith(
+        {
+          partnershipId: "partnership",
+          payoutAccountId: accountB.id,
+        },
+        expect.anything(),
+      ),
     );
   });
 
@@ -550,6 +562,26 @@ describe("PayoutAccountsPanel", () => {
     expect(screen.getByTestId("payout-account-create")).toBeEnabled();
   });
 
+  it("treats an archived Project as read-only and withholds account creation", async () => {
+    const user = userEvent.setup();
+    renderPanel({ archived: true });
+
+    const lock = await screen.findByTestId("payout-selection-locked");
+    expect(lock).toHaveAttribute("data-reason", "archived");
+    expect(screen.getByTestId("payout-accounts-panel")).toBeVisible();
+    const group = screen.getByTestId("payout-account-radio-group");
+    expect(group).toHaveAttribute("aria-readonly", "true");
+    expect(group).toHaveAttribute("aria-describedby", lock.id);
+    await user.click(screen.getByTestId("payout-account-radio-acc-b"));
+    expect(mocks.selectPayoutAccount).not.toHaveBeenCalled();
+    expect(screen.getByTestId("payout-account-acc-a")).toHaveAttribute(
+      "data-selected",
+      "true",
+    );
+    expect(screen.queryByTestId("payout-account-form")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("payout-account-create")).not.toBeInTheDocument();
+  });
+
   it("clears accounts, selection, form values and errors after an Organization switch", async () => {
     const { client, view } = renderPanel();
     await screen.findByTestId("payout-account-acc-a");
@@ -566,7 +598,7 @@ describe("PayoutAccountsPanel", () => {
       accounts: [accountB],
       selectedPayoutAccountId: accountB.id,
     });
-    view.rerender(panelElement(client));
+    view.rerender(panelElement(client, false));
 
     expect(await screen.findByTestId("payout-account-acc-b")).toBeVisible();
     expect(screen.queryByTestId("payout-account-acc-a")).not.toBeInTheDocument();
@@ -599,10 +631,13 @@ describe("PayoutAccountsPanel", () => {
     });
     expect(result.ok).toBe(true);
     await waitFor(() =>
-      expect(mocks.selectPayoutAccount).toHaveBeenCalledExactlyOnceWith({
-        partnershipId: "partnership",
-        payoutAccountId: accountB.id,
-      }),
+      expect(mocks.selectPayoutAccount).toHaveBeenCalledExactlyOnceWith(
+        {
+          partnershipId: "partnership",
+          payoutAccountId: accountB.id,
+        },
+        expect.anything(),
+      ),
     );
   });
 });

@@ -2,12 +2,16 @@
 
 import { useTranslations } from "@greendex/i18n/client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Field, FieldError, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import { LoaderCircleIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 
+import {
+  ClaimField,
+  claimInputClass,
+  claimPrimaryActionClass,
+} from "@/features/claims/components/spa/claim-form-controls";
 import type { PayoutAccountCreateValues } from "@/features/claims/types";
 import { PayoutAccountCreateSchema } from "@/features/claims/validation-schemas";
 import { useOrganizationSwitchBlocked } from "@/features/organizations/organization-switch";
@@ -23,11 +27,6 @@ import {
   useCreatePayoutAccount,
   type PayoutAccount,
 } from "./use-payout-accounts";
-
-const inputClass =
-  "min-h-10 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-60";
-const primaryClass =
-  "w-fit bg-primary px-4 text-primary-foreground hover:bg-primary/90 disabled:opacity-50";
 
 type PayoutFieldName = keyof PayoutAccountCreateValues;
 const fieldNames = new Set<PayoutFieldName>(["accountHolder", "iban", "bic"]);
@@ -77,7 +76,7 @@ export function PayoutAccountCreateForm({
     setPending(true);
     setFormError(null);
     try {
-      const created = await create.mutateAsync(values);
+      const created = await create.mutateAsync({ partnershipId, ...values });
       reset();
       onCreated?.(created);
       notifications.show(t("payoutAccounts.createSuccess"));
@@ -111,56 +110,75 @@ export function PayoutAccountCreateForm({
           {t("payoutAccounts.createDescription")}
         </p>
       </div>
-      <PayoutField
+      <ClaimField
         id="payout-account-holder"
         label={t("payoutAccounts.fields.accountHolder")}
         required
-        error={errors.accountHolder?.message}
+        error={
+          errors.accountHolder?.message && (
+            <FieldErrorMessage message={errors.accountHolder.message} />
+          )
+        }
+        errorDataKey={errors.accountHolder?.message}
+        errorTestId="payout-account-holder-error"
       >
         {(props) => (
           <Input
             {...props}
             {...register("accountHolder")}
-            className={inputClass}
+            className={claimInputClass}
             autoComplete="off"
             maxLength={200}
             disabled={disabled}
           />
         )}
-      </PayoutField>
-      <PayoutField
+      </ClaimField>
+      <ClaimField
         id="payout-account-iban"
         label={t("payoutAccounts.fields.iban")}
         required
-        error={errors.iban?.message}
+        error={
+          errors.iban?.message && (
+            <FieldErrorMessage message={errors.iban.message} />
+          )
+        }
+        errorDataKey={errors.iban?.message}
+        errorTestId="payout-account-iban-error"
       >
         {(props) => (
           <Input
             {...props}
             {...register("iban")}
-            className={`${inputClass} font-mono uppercase`}
+            className={`${claimInputClass} font-mono uppercase`}
             autoComplete="off"
             spellCheck={false}
             disabled={disabled}
           />
         )}
-      </PayoutField>
-      <PayoutField
+      </ClaimField>
+      <ClaimField
         id="payout-account-bic"
         label={t("payoutAccounts.fields.bicOptional")}
-        error={errors.bic?.message}
+        required={false}
+        error={
+          errors.bic?.message && (
+            <FieldErrorMessage message={errors.bic.message} />
+          )
+        }
+        errorDataKey={errors.bic?.message}
+        errorTestId="payout-account-bic-error"
       >
         {(props) => (
           <Input
             {...props}
             {...register("bic")}
-            className={`${inputClass} font-mono uppercase`}
+            className={`${claimInputClass} font-mono uppercase`}
             autoComplete="off"
             spellCheck={false}
             disabled={disabled}
           />
         )}
-      </PayoutField>
+      </ClaimField>
       {formError !== null && (
         <div
           role="alert"
@@ -173,7 +191,7 @@ export function PayoutAccountCreateForm({
       <ListButton
         type="submit"
         data-testid="payout-account-create"
-        className={primaryClass}
+        className={claimPrimaryActionClass}
         disabled={disabled}
         aria-busy={pending || undefined}
       >
@@ -186,58 +204,5 @@ export function PayoutAccountCreateForm({
         {t(pending ? "payoutAccounts.creating" : "payoutAccounts.create")}
       </ListButton>
     </form>
-  );
-}
-
-function PayoutField({
-  id,
-  label,
-  error,
-  required = false,
-  children,
-}: {
-  id: string;
-  label: string;
-  error?: string;
-  required?: boolean;
-  children: (props: {
-    id: string;
-    "data-testid": string;
-    "aria-invalid": true | undefined;
-    "aria-required": boolean;
-    "aria-describedby": string | undefined;
-  }) => ReactNode;
-}) {
-  const errorId = error ? `${id}-error` : undefined;
-  return (
-    <Field invalid={error ? true : undefined} className="grid gap-1.5">
-      <FieldLabel htmlFor={id} className="text-sm font-medium">
-        {label}
-        {required && (
-          <span aria-hidden className="text-destructive">
-            {" "}
-            *
-          </span>
-        )}
-      </FieldLabel>
-      {children({
-        id,
-        "data-testid": id,
-        "aria-invalid": error ? true : undefined,
-        "aria-required": required,
-        "aria-describedby": errorId,
-      })}
-      {error && (
-        <FieldError
-          id={errorId}
-          role="alert"
-          data-error-key={error}
-          data-testid={`${id}-error`}
-          className="text-xs text-destructive"
-        >
-          <FieldErrorMessage message={error} />
-        </FieldError>
-      )}
-    </Field>
   );
 }
