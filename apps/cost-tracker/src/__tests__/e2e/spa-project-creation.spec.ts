@@ -280,6 +280,7 @@ test.describe("SPA Project creation", () => {
       if (!committed)
         throw new Error("The lost response did not commit a Project");
       await page.getByTestId("spa-notification").getByRole("button").click();
+      await expect(page.getByTestId("spa-notification")).toHaveCount(0);
 
       const editedName = `${projectName} edited`;
       await form.getByTestId("spa-project-create-name").fill(editedName);
@@ -324,6 +325,7 @@ test.describe("SPA Project creation", () => {
       ).toEqual([{ userId: fixture.userId }]);
 
       await page.getByTestId("spa-notification").getByRole("button").click();
+      await expect(page.getByTestId("spa-notification")).toHaveCount(0);
       await form.getByTestId("spa-cancel-project").click();
       await expect(page).not.toHaveURL(/[?&]panel=new(?:&|$)/);
       await expect(
