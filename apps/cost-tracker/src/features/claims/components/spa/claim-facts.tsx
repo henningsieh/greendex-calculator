@@ -1,8 +1,7 @@
 "use client";
 
 import { useFormatter, useTranslations } from "@greendex/i18n/client";
-import { Button } from "@ui-sdk/react/button";
-import { createElement } from "react";
+import NextLink from "next/link";
 
 import { ClaimStatusBadge } from "@/features/claims/components/spa/claim-status-badge";
 import type { Outputs } from "@/lib/orpc/router";
@@ -122,7 +121,7 @@ export function ClaimFacts({
             <dt className="text-xs text-muted-foreground">
               {t("summary.partner")}
             </dt>
-            <dd className="font-medium wrap-anywhere">
+            <dd className="font-medium wrap-anywhere" data-testid="claim-partner">
               {details.organizationName}
             </dd>
           </div>
@@ -130,15 +129,22 @@ export function ClaimFacts({
             <dt className="text-xs text-muted-foreground">
               {t("summary.hosting")}
             </dt>
-            <dd className="font-medium wrap-anywhere">
+            <dd className="font-medium wrap-anywhere" data-testid="claim-hosting">
               {details.hostingOrganizationName}
             </dd>
           </div>
           <div className="grid gap-1">
-            <dt className="text-xs text-muted-foreground">
+            <dt
+              className="text-xs text-muted-foreground"
+              data-message={amountLabelKey(claim?.status)}
+            >
               {t(amountLabelKey(claim?.status))}
             </dt>
-            <dd className="font-mono font-medium tabular-nums">
+            <dd
+              className="font-mono font-medium tabular-nums"
+              data-amount={amount ?? ""}
+              data-testid="claim-amount"
+            >
               {formattedAmount ?? t("summary.notCalculated")}
             </dd>
           </div>
@@ -146,15 +152,23 @@ export function ClaimFacts({
         <section
           aria-label={t("review.payoutTitle")}
           className="rounded-xl border border-border bg-card p-4"
+          data-state={details.payoutAccount ? "present" : "empty"}
+          data-testid="claim-payout"
         >
           <h2 className="text-sm font-semibold">{t("review.payoutTitle")}</h2>
           {details.payoutAccount ? (
-            <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
+            <dl
+              className="mt-3 grid gap-2 text-sm sm:grid-cols-3"
+              data-testid="claim-payout-account"
+            >
               <div>
                 <dt className="text-xs text-muted-foreground">
                   {t("document.accountHolder")}
                 </dt>
-                <dd className="font-medium wrap-anywhere">
+                <dd
+                  className="font-medium wrap-anywhere"
+                  data-testid="claim-payout-holder"
+                >
                   {details.payoutAccount.accountHolder}
                 </dd>
               </div>
@@ -162,7 +176,11 @@ export function ClaimFacts({
                 <dt className="text-xs text-muted-foreground">
                   {t("document.iban")}
                 </dt>
-                <dd className="font-mono wrap-anywhere">
+                <dd
+                  className="font-mono wrap-anywhere"
+                  data-iban={details.payoutAccount.iban}
+                  data-testid="claim-payout-iban"
+                >
                   {details.payoutAccount.iban}
                 </dd>
               </div>
@@ -170,7 +188,11 @@ export function ClaimFacts({
                 <dt className="text-xs text-muted-foreground">
                   {t("document.bic")}
                 </dt>
-                <dd className="font-mono wrap-anywhere">
+                <dd
+                  className="font-mono wrap-anywhere"
+                  data-bic={details.payoutAccount.bic ?? ""}
+                  data-testid="claim-payout-bic"
+                >
                   {details.payoutAccount.bic ?? "—"}
                 </dd>
               </div>
@@ -202,7 +224,10 @@ export function ClaimFacts({
               <li
                 key={entry.id}
                 className="rounded-xl border border-border bg-card p-4"
+                data-allocation-method={entry.allocationMethod}
+                data-amount-eur={entry.amountEur}
                 data-testid="claim-cost-entry"
+                data-transport-profile={entry.transportProfile}
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="text-sm font-semibold">
@@ -220,6 +245,10 @@ export function ClaimFacts({
                     <li
                       key={allocation.participantId}
                       className="flex flex-wrap justify-between gap-2"
+                      data-amount-eur={allocation.amountEur ?? ""}
+                      data-participant-id={allocation.participantId}
+                      data-percentage={allocation.percentage ?? ""}
+                      data-testid="claim-allocation"
                     >
                       <span className="font-medium wrap-anywhere">
                         {allocation.participantName}
@@ -242,13 +271,15 @@ export function ClaimFacts({
                     <ul className="mt-1 space-y-1 text-sm">
                       {entry.documents.map((document) => (
                         <li key={document.id}>
-                          <Button
-                            className="inline-flex flex-wrap items-center gap-2 py-1 text-primary focus-visible:ring-2 focus-visible:ring-ring"
-                            data-testid={`download-proof-${document.id}`}
-                            render={createElement("a", {
-                              download: true,
-                              href: `/api/proof-documents?partnershipId=${encodeURIComponent(partnershipId)}&documentId=${encodeURIComponent(document.id)}`,
-                            })}
+                          <NextLink
+                            className="inline-flex flex-wrap items-center gap-2 text-primary hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            data-byte-size={document.byteSize}
+                            data-document-id={document.id}
+                            data-media-type={document.mediaType}
+                            data-testid="claim-proof-document"
+                            download
+                            href={`/api/proof-documents?partnershipId=${encodeURIComponent(partnershipId)}&documentId=${encodeURIComponent(document.id)}`}
+                            prefetch={false}
                           >
                             <span className="wrap-anywhere">
                               {document.originalFileName}
@@ -257,7 +288,7 @@ export function ClaimFacts({
                               {format.number(document.byteSize)}{" "}
                               {t("review.bytes")}
                             </span>
-                          </Button>
+                          </NextLink>
                         </li>
                       ))}
                     </ul>
@@ -285,9 +316,12 @@ export function ClaimFacts({
               <li
                 key={journey.participantId}
                 className="space-y-1 py-3"
+                data-destination={journey.destination}
                 data-distance-km={journey.erasmusDistanceKm}
-                data-testid="claim-journey"
+                data-origin={journey.origin}
+                data-participant-id={journey.participantId}
                 data-trip-type={journey.tripType}
+                data-testid="claim-journey"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="font-medium wrap-anywhere">

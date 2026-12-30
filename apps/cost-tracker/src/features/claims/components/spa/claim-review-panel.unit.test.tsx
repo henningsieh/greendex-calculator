@@ -187,11 +187,11 @@ describe("ClaimReviewPanel", () => {
       "partnership",
     );
     expect(within(panel).getByTestId("claim-cost-entry")).toBeInTheDocument();
-    expect(within(panel).getByTestId("download-proof-proof")).toHaveAttribute(
+    expect(within(panel).getByTestId("claim-proof-document")).toHaveAttribute(
       "href",
       "/api/proof-documents?partnershipId=partnership&documentId=proof",
     );
-    expect(within(panel).getByTestId("download-proof-proof")).toHaveAttribute(
+    expect(within(panel).getByTestId("claim-proof-document")).toHaveAttribute(
       "download",
     );
     expect(within(panel).getByTestId("claim-journey")).toHaveAttribute(

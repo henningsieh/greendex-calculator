@@ -1,9 +1,23 @@
-import { ClaimReviewsMainSkeleton } from "@/features/claims/components/spa/claim-reviews-skeleton";
+import type { ReactNode } from "react";
 
-export function ClaimReviewsIndexShapeSkeleton() {
-  return <ClaimReviewsMainSkeleton />;
-}
+import { Bar, claimMainClass } from "./claim-reviews-skeleton";
 
-export function ClaimReviewMainShapeSkeleton() {
-  return <ClaimReviewsMainSkeleton />;
+export function ClaimReviewsMainSkeleton({ children }: { children?: ReactNode }) {
+  return (
+    <div
+      aria-hidden={children ? undefined : "true"}
+      data-testid="claim-reviews-main-skeleton"
+      className={claimMainClass}
+    >
+      <Bar className="h-8 w-2/3" />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Bar className="h-16" />
+        <Bar className="h-16" />
+        <Bar className="h-16" />
+      </div>
+      <Bar className="h-36" />
+      <Bar className="h-28" />
+      {children}
+    </div>
+  );
 }
