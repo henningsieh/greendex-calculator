@@ -362,6 +362,30 @@
       "notCalculated": "Nog niet berekend",
       "noPayout": "Geen uitbetalingsrekening geselecteerd",
       "notSubmitted": "Nog niet ingediend"
+    },
+    "payoutAccounts": {
+      "title": "Uitbetaalrekeningen",
+      "description": "Beheer de bankrekeningen die deze partnerorganisatie gebruikt voor haar declaratie.",
+      "listLabel": "Uitbetaalrekening selecteren",
+      "selectHint": "Kies de rekening die de vergoeding moet ontvangen.",
+      "selected": "Geselecteerd",
+      "selectLocked": "De selectie van de uitbetaalrekening is vergrendeld zolang de declaratie niet bewerkbaar is. Je kunt nog wel een rekening toevoegen.",
+      "emptyTitle": "Nog geen uitbetaalrekeningen",
+      "emptyDescription": "Voeg een uitbetaalrekening toe om deze voor deze declaratie te selecteren.",
+      "noneSelected": "Nog geen uitbetaalrekening geselecteerd.",
+      "selectedUnavailable": "De geselecteerde uitbetaalrekening is niet beschikbaar. Selecteer een andere rekening.",
+      "fields": {
+        "accountHolder": "Rekeninghouder",
+        "iban": "IBAN",
+        "bic": "BIC",
+        "bicOptional": "BIC (optioneel)"
+      },
+      "createTitle": "Uitbetaalrekening toevoegen",
+      "createDescription": "Wordt opgeslagen voor deze partnerorganisatie. Een rekening toevoegen selecteert deze niet en maakt geen declaratie aan.",
+      "create": "Uitbetaalrekening toevoegen",
+      "creating": "Uitbetaalrekening wordt toegevoegd…",
+      "createSuccess": "Uitbetaalrekening toegevoegd.",
+      "selectSuccess": "Uitbetaalrekening geselecteerd."
     }
   }
 }

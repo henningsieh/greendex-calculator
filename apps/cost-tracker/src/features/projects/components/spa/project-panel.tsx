@@ -40,10 +40,9 @@ function ProjectPanelForRecord({ id }: { id: string }) {
   const query = useProject(id);
   const requested = useSearchParams().get("panel") === "people";
   const root = useRef<HTMLDivElement>(null);
-  const panels = resolvePanels("project");
   const [selected, setSelected] = useState<string | null>(() =>
     resolvePanelSelection(
-      panels,
+      resolvePanels("project"),
       requested ? "people" : readBrowserPreference(preference),
     ),
   );
@@ -59,6 +58,7 @@ function ProjectPanelForRecord({ id }: { id: string }) {
     if (requested && root.current) openWorkPanel(root.current);
   }, [requested, id]);
   const project = query?.data;
+  const panels = resolvePanels("project", project);
   return (
     <div
       ref={root}

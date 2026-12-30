@@ -362,6 +362,30 @@
       "notCalculated": "Non ancora calcolato",
       "noPayout": "Nessun conto di pagamento selezionato",
       "notSubmitted": "Non ancora inviata"
+    },
+    "payoutAccounts": {
+      "title": "Conti di pagamento",
+      "description": "Gestisci i conti bancari che questa organizzazione partner utilizza per la sua richiesta di rimborso.",
+      "listLabel": "Seleziona conto di pagamento",
+      "selectHint": "Scegli il conto che deve ricevere il rimborso.",
+      "selected": "Selezionato",
+      "selectLocked": "La selezione del conto di pagamento è bloccata finché la richiesta di rimborso non è modificabile. Puoi comunque aggiungere un conto.",
+      "emptyTitle": "Ancora nessun conto di pagamento",
+      "emptyDescription": "Aggiungi un conto di pagamento per selezionarlo in questa richiesta di rimborso.",
+      "noneSelected": "Nessun conto di pagamento selezionato.",
+      "selectedUnavailable": "Il conto di pagamento selezionato non è disponibile. Seleziona un altro conto.",
+      "fields": {
+        "accountHolder": "Intestatario del conto",
+        "iban": "IBAN",
+        "bic": "BIC",
+        "bicOptional": "BIC (facoltativo)"
+      },
+      "createTitle": "Aggiungi conto di pagamento",
+      "createDescription": "Salvato per questa organizzazione partner. Aggiungere un conto non lo seleziona e non crea una richiesta di rimborso.",
+      "create": "Aggiungi conto di pagamento",
+      "creating": "Aggiunta del conto di pagamento…",
+      "createSuccess": "Conto di pagamento aggiunto.",
+      "selectSuccess": "Conto di pagamento selezionato."
     }
   }
 }
