@@ -1,4 +1,5 @@
 import { act, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { expect, it, vi } from "vitest";
 
 import { renderWithMessages } from "@/__tests__/render-with-messages";
@@ -12,6 +13,11 @@ vi.mock("@/features/participations/components/spa/workspace-data", () => ({
   useRoster: () => ({}),
 }));
 vi.mock("./project-header", () => ({ ProjectHeader: () => null }));
+vi.mock("@/lib/i18n/routing", () => ({
+  Link: ({ children, ...props }: ComponentProps<"a">) => (
+    <a {...props}>{children}</a>
+  ),
+}));
 
 function partnership(claimStatus: ClaimStatus | null, index: number) {
   return {
@@ -61,6 +67,19 @@ it("shows every Hosted Project Claim and counts only submitted Claims awaiting r
     "in_preparation",
     ...statuses.slice(1),
   ]);
+  statuses.forEach((status, index) => {
+    const link = screen.queryByTestId(
+      `project-claim-review-partnership-${index}`,
+    );
+    if (status === null || status === "in_preparation") {
+      expect(link).toBeNull();
+    } else {
+      expect(link).toHaveAttribute(
+        "href",
+        `/app/claim-reviews/partnership-${index}`,
+      );
+    }
+  });
 });
 
 it("shows the Partner Project Claim in preparation before its first save", async () => {

@@ -1,6 +1,8 @@
 "use client";
 
 import { useFormatter, useTranslations } from "@greendex/i18n/client";
+import { Button } from "@ui-sdk/react/button";
+import { createElement } from "react";
 
 import { ClaimStatusBadge } from "@/features/claims/components/spa/claim-status-badge";
 import type { Outputs } from "@/lib/orpc/router";
@@ -24,11 +26,11 @@ function transportLabelKey(profile: string) {
 }
 
 function amountLabelKey(status: Claim["status"] | undefined) {
-  if (status === "approved" || status === "paid") return "summary.approvedAmount";
+  if (status === "approved" || status === "paid") return "review.approvedAmount";
   if (status === "submitted") return "review.estimatedReimbursement";
   if (status === "correction_requested" || status === "rejected")
-    return "summary.lastSubmittedAmount";
-  return "summary.estimatedAmount";
+    return "review.lastSubmittedAmount";
+  return "review.estimatedReimbursement";
 }
 
 function AllocationLabel({
@@ -41,26 +43,40 @@ function AllocationLabel({
   amountEur: string | null;
 }) {
   const t = useTranslations("claims");
-  const currency = t("review.currencyEur");
+  const format = useFormatter();
+  const amount =
+    amountEur === null
+      ? null
+      : format.number(Number(amountEur), {
+          style: "currency",
+          currency: "EUR",
+        });
+  const percent =
+    percentage === null
+      ? null
+      : format.number(Number(percentage) / 100, {
+          maximumFractionDigits: 6,
+          style: "percent",
+        });
   if (method === "equal")
     return (
       <>
         {t("review.equalShare")}
-        {amountEur ? ` · ${amountEur} ${currency}` : ""}
+        {amount ? ` · ${amount}` : ""}
       </>
     );
   if (method === "percentage")
     return (
       <>
         {t("review.allocationPercentage")}
-        {percentage ? `: ${percentage}%` : ""}
-        {amountEur ? ` · ${amountEur} ${currency}` : ""}
+        {percent ? `: ${percent}` : ""}
+        {amount ? ` · ${amount}` : ""}
       </>
     );
   return (
     <>
       {t("review.allocationAmount")}
-      {amountEur ? `: ${amountEur} ${currency}` : ""}
+      {amount ? `: ${amount}` : ""}
     </>
   );
 }
@@ -68,10 +84,12 @@ function AllocationLabel({
 export function ClaimFacts({
   claim,
   details,
+  headingLevel = 1,
   partnershipId,
 }: {
   claim: Claim | null;
   details: Details;
+  headingLevel?: 1 | 2;
   partnershipId: string;
 }) {
   const t = useTranslations("claims");
@@ -84,6 +102,7 @@ export function ClaimFacts({
           style: "currency",
           currency: "EUR",
         });
+  const Heading = headingLevel === 1 ? "h1" : "h2";
 
   return (
     <article
@@ -93,9 +112,9 @@ export function ClaimFacts({
     >
       <header className="space-y-4">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="min-w-0 text-2xl font-semibold tracking-tight wrap-anywhere sm:text-3xl">
+          <Heading className="min-w-0 text-2xl font-semibold tracking-tight wrap-anywhere sm:text-3xl">
             {details.projectName}
-          </h1>
+          </Heading>
           <ClaimStatusBadge status={claim?.status ?? null} />
         </div>
         <dl className="grid gap-3 border-y border-border py-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
@@ -223,18 +242,22 @@ export function ClaimFacts({
                     <ul className="mt-1 space-y-1 text-sm">
                       {entry.documents.map((document) => (
                         <li key={document.id}>
-                          <a
-                            className="inline-flex flex-wrap items-center gap-2 text-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                            download
-                            href={`/api/proof-documents?partnershipId=${encodeURIComponent(partnershipId)}&documentId=${encodeURIComponent(document.id)}`}
+                          <Button
+                            className="inline-flex flex-wrap items-center gap-2 py-1 text-primary focus-visible:ring-2 focus-visible:ring-ring"
+                            data-testid={`download-proof-${document.id}`}
+                            render={createElement("a", {
+                              download: true,
+                              href: `/api/proof-documents?partnershipId=${encodeURIComponent(partnershipId)}&documentId=${encodeURIComponent(document.id)}`,
+                            })}
                           >
                             <span className="wrap-anywhere">
                               {document.originalFileName}
                             </span>
                             <span className="text-xs text-muted-foreground">
-                              {document.byteSize} {t("review.bytes")}
+                              {format.number(document.byteSize)}{" "}
+                              {t("review.bytes")}
                             </span>
-                          </a>
+                          </Button>
                         </li>
                       ))}
                     </ul>
@@ -262,7 +285,9 @@ export function ClaimFacts({
               <li
                 key={journey.participantId}
                 className="space-y-1 py-3"
+                data-distance-km={journey.erasmusDistanceKm}
                 data-testid="claim-journey"
+                data-trip-type={journey.tripType}
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="font-medium wrap-anywhere">
@@ -278,7 +303,10 @@ export function ClaimFacts({
                   {journey.origin} → {journey.destination}
                 </p>
                 <p className="font-mono text-xs text-muted-foreground">
-                  {journey.erasmusDistanceKm} {t("review.km")}
+                  {format.number(Number(journey.erasmusDistanceKm), {
+                    maximumFractionDigits: 2,
+                  })}{" "}
+                  {t("review.km")}
                 </p>
               </li>
             ))}

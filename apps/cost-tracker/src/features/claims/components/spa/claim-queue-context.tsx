@@ -14,6 +14,7 @@ import {
 } from "@/features/claims/queue-query-options";
 import type { ClaimQueueSort } from "@/features/claims/types";
 import { LoadError } from "@/features/participations/components/spa/panel-controls";
+import { openWorkPanel } from "@/features/shell/components/panel-controls";
 import { useDebouncedSearchDraft } from "@/hooks/use-debounced-search-draft";
 import { Link } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
@@ -231,6 +232,7 @@ export function ClaimQueueContext({
                     data-status={row.status}
                     data-testid="claim-review-row"
                     href={spaClaimReviewPath(row.partnershipId)}
+                    onClick={(event) => openWorkPanel(event.currentTarget)}
                     className="flex min-w-0 flex-col gap-1.5 rounded-lg p-2 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-primary/10"
                   >
                     <span

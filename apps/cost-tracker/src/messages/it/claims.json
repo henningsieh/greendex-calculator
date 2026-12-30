@@ -169,7 +169,17 @@
         "reopen": "Richiesta riaperta",
         "markPaid": "Pagamento registrato",
         "correctPayment": "Registrazione del pagamento corretta"
-      }
+      },
+      "actionFor": "{action} per {project}",
+      "confirmCorrection": "Indica al partner cosa correggere. La richiesta di rimborso tornerà modificabile per il partner e lascerà la coda di verifica fino al nuovo invio.",
+      "confirmRejection": "Rifiutare questa richiesta di rimborso? Potrai riaprirla per la verifica più tardi.",
+      "paymentAmountLabel": "Importo bonificato (EUR)",
+      "paymentAmountRequired": "Inserisci l’importo bonificato.",
+      "paymentAmountInvalid": "Inserisci un importo in EUR valido con al massimo due decimali.",
+      "paymentAmountMismatch": "Inserisci l’intero importo approvato esatto in EUR.",
+      "archivedReadOnly": "Questo progetto è archiviato e di sola lettura finché il personale autorizzato dell’organizzazione ospitante non lo riapre.",
+      "reasonInvalid": "Inserisci un motivo di massimo 2.000 caratteri.",
+      "panelEmpty": "Nulla da mostrare per questa selezione."
     },
     "submission": {
       "title": "Invio",
