@@ -8,56 +8,90 @@ import {
 } from "./project-lifecycle";
 
 describe("Project lifecycle", () => {
-  it("projects status independently of permission and archive state", () => {
-    expect(projectStatus(false, [])).toBe("ready");
-    expect(projectStatus(false, ["paid", "rejected"])).toBe("ready");
-    expect(projectStatus(false, ["paid", null])).toBe("open");
-    expect(projectStatus(false, ["approved"])).toBe("open");
-    expect(projectStatus(true, ["paid"])).toBe("archived");
-    expect(
-      projectLifecycleCapabilities({
-        archived: false,
-        statuses: [],
-        canArchive: false,
-        canReopen: true,
-      }),
-    ).toEqual({ status: "ready", canArchive: false, canReopen: false });
-  });
+  it.each([
+    { archived: false, statuses: [], status: "ready" },
+    { archived: false, statuses: [null], status: "open" },
+    { archived: true, statuses: [], status: "archived" },
+    { archived: true, statuses: [null], status: "archived" },
+  ])(
+    "restricts $status actions to granted permissions (Claims: $statuses)",
+    ({ archived, statuses, status }) => {
+      for (const canArchive of [false, true]) {
+        for (const canReopen of [false, true]) {
+          expect(
+            projectLifecycleCapabilities({
+              archived,
+              statuses,
+              canArchive,
+              canReopen,
+            }),
+          ).toEqual({
+            status,
+            canArchive: status === "ready" && canArchive,
+            canReopen: archived && canReopen,
+          });
+        }
+      }
+    },
+  );
 
+  it.each([false, true])(
+    "derives list status for up to two Claims (archived: %s)",
+    (archived) => {
+      const claimStatuses = [...claimStatusEnum.enumValues, null, undefined];
+      const statusLists = [
+        [],
+        ...claimStatuses.flatMap((first) => [
+          [first],
+          ...claimStatuses.map((second) => [first, second]),
+        ]),
+      ];
+
+      for (const statuses of statusLists) {
+        const settledCount = statuses.filter(
+          (status) => status === "paid" || status === "rejected",
+        ).length;
+        const activeStatus = settledCount === statuses.length ? "ready" : "open";
+
+        const claims = statuses.map(String).join(", ");
+        expect(projectStatus(archived, statuses), `Claims: [${claims}]`).toBe(
+          archived ? "archived" : activeStatus,
+        );
+      }
+    },
+  );
+
+  const factValues = [undefined, false, true];
   it.each(
-    claimStatusEnum.enumValues.map((status) => [
-      status,
-      status === "paid" || status === "rejected" ? "ready" : "open",
-    ]),
-  )("derives list status from Claim status %s", (claimStatus, expected) => {
-    expect(projectStatus(false, [claimStatus])).toBe(expected);
-  });
+    factValues.flatMap((settled) =>
+      factValues.map((reason) => ({ settled, reason })),
+    ),
+  )(
+    "checks state before action-specific facts (settled: $settled, reason: $reason)",
+    ({ settled, reason }) => {
+      const facts = {
+        ...(settled === undefined ? {} : { settled }),
+        ...(reason === undefined ? {} : { reason }),
+      };
 
-  it("treats a missing Claim as unsettled and archive as masking readiness", () => {
-    expect(projectStatus(false, [undefined])).toBe("open");
-    expect(projectStatus(false, [null])).toBe("open");
-    expect(projectStatus(true, [])).toBe("archived");
-    expect(projectStatus(true, ["approved"])).toBe("archived");
-  });
-
-  it("requires settlement and a reopening reason", () => {
-    expect(
-      evaluateProjectTransition("active", "archive", { settled: true }),
-    ).toEqual({ kind: "transition", state: "archived" });
-    expect(
-      evaluateProjectTransition("active", "archive", { settled: false }),
-    ).toEqual({ kind: "refused", reason: "settled" });
-    expect(
-      evaluateProjectTransition("archived", "archive", { settled: true }),
-    ).toEqual({ kind: "refused", reason: "invalidState" });
-    expect(
-      evaluateProjectTransition("archived", "reopen", { reason: true }),
-    ).toEqual({ kind: "transition", state: "active" });
-    expect(
-      evaluateProjectTransition("archived", "reopen", { reason: false }),
-    ).toEqual({ kind: "refused", reason: "reason" });
-    expect(
-      evaluateProjectTransition("active", "reopen", { reason: true }),
-    ).toEqual({ kind: "refused", reason: "invalidState" });
-  });
+      expect(evaluateProjectTransition("archived", "archive", facts)).toEqual({
+        kind: "refused",
+        reason: "invalidState",
+      });
+      expect(evaluateProjectTransition("active", "reopen", facts)).toEqual({
+        kind: "refused",
+        reason: "invalidState",
+      });
+      expect(evaluateProjectTransition("active", "archive", facts)).toEqual(
+        settled
+          ? { kind: "transition", state: "archived" }
+          : { kind: "refused", reason: "settled" },
+      );
+      expect(evaluateProjectTransition("archived", "reopen", facts)).toEqual(
+        reason
+          ? { kind: "transition", state: "active" }
+          : { kind: "refused", reason: "reason" },
+      );
+    },
+  );
 });

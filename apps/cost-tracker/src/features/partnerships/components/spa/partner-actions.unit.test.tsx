@@ -1,23 +1,23 @@
 import { ORPCError } from "@orpc/client";
-import {
-  QueryClient,
-  QueryClientProvider,
-  QueryObserver,
-} from "@tanstack/react-query";
+import { QueryObserver } from "@tanstack/react-query";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createAgent } from "@ui-sdk/react/agent";
+import type { ComponentProps } from "react";
 import { beforeAll, beforeEach, expect, it, vi } from "vitest";
 
-import { renderWithMessages } from "@/__tests__/render-with-messages";
 import { organizationSwitchKey } from "@/features/organizations/organization-switch";
-import { ConfirmationProvider } from "@/features/shell/components/confirmation-provider";
-import { SpaNotifications } from "@/features/shell/components/notifications";
+import {
+  workspacePolicy,
+  type Hosted,
+} from "@/features/participations/components/spa/workspace-data";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import type { Outputs } from "@/lib/orpc/router";
 
 import { PartnerActions } from "./partner-actions";
 import { PartnerPanelFrame } from "./partner-panel-frame";
+import { PartnerProfile } from "./partner-profile";
+import { renderPartnershipTest } from "./render-partnership-test";
 
 const rpc = vi.hoisted(() => ({
   projects: {
@@ -40,12 +40,30 @@ const rpc = vi.hoisted(() => ({
   },
 }));
 const replace = vi.hoisted(() => vi.fn());
+const removalAllowed = vi.hoisted(() => ({ value: true }));
 
+vi.mock("@/lib/auth-client", async (original) => {
+  const { authClient } = await original<typeof import("@/lib/auth-client")>();
+  const { checkRolePermission } = authClient.organization;
+  return {
+    authClient: {
+      organization: {
+        checkRolePermission: (input: Parameters<typeof checkRolePermission>[0]) =>
+          (removalAllowed.value ||
+            !input.permissions.projectPartnership?.includes("delete")) &&
+          checkRolePermission(input),
+      },
+    },
+  };
+});
 vi.mock("@/lib/orpc/orpc", async () => {
   const { createTanstackQueryUtils } = await import("@orpc/tanstack-query");
   return { orpc: rpc, orpcQuery: createTanstackQueryUtils(rpc) };
 });
-vi.mock("@/lib/i18n/routing", () => ({ useRouter: () => ({ replace }) }));
+vi.mock("@/lib/i18n/routing", () => ({
+  Link: (props: ComponentProps<"a">) => <a {...props} />,
+  useRouter: () => ({ replace }),
+}));
 vi.mock("@/features/organizations/organization-switch", async (original) => ({
   ...(await original<
     typeof import("@/features/organizations/organization-switch")
@@ -98,6 +116,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  removalAllowed.value = true;
   rpc.projects.listHostedOptions.mockResolvedValue([
     { id: "first", name: "First Project" },
     { id: "second", name: "Second Project" },
@@ -113,35 +132,33 @@ beforeEach(() => {
 
 type Selection = Partial<Parameters<typeof PartnerActions>[0]> & {
   activeOrganizationId?: string;
+  showProfile?: boolean;
 };
 
 function setup(initial: Selection = {}) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
   const onDismiss = vi.fn();
-  const panel = ({ activeOrganizationId = "host", ...props }: Selection) => (
-    <QueryClientProvider client={client}>
-      <SpaNotifications>
-        <ConfirmationProvider>
-          {props.partnerId ? (
-            <PartnerPanelFrame
-              activeOrganizationId={activeOrganizationId}
-              partnerId={props.partnerId}
-            />
-          ) : (
-            <PartnerActions
-              partnerId={null}
-              invitationId={null}
-              onDismiss={onDismiss}
-              {...props}
-            />
-          )}
-        </ConfirmationProvider>
-      </SpaNotifications>
-    </QueryClientProvider>
-  );
-  const { rerender } = renderWithMessages(panel(initial));
+  const panel = ({
+    activeOrganizationId = "host",
+    showProfile,
+    ...props
+  }: Selection) =>
+    props.partnerId ? (
+      <>
+        {showProfile && <PartnerProfile partnerId={props.partnerId} />}
+        <PartnerPanelFrame
+          activeOrganizationId={activeOrganizationId}
+          partnerId={props.partnerId}
+        />
+      </>
+    ) : (
+      <PartnerActions
+        partnerId={null}
+        invitationId={null}
+        onDismiss={onDismiss}
+        {...props}
+      />
+    );
+  const { client, rerender } = renderPartnershipTest(panel(initial));
   return {
     client,
     onDismiss,
@@ -161,6 +178,13 @@ async function startInvitation(user: ReturnType<typeof userEvent.setup>) {
 async function confirmRemoval(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByTestId("remove-partner-first"));
   await user.click(await screen.findByTestId("confirm-dialog-execute"));
+}
+
+function disclosurePanel(toggle: HTMLElement) {
+  const id = toggle.getAttribute("aria-controls");
+  const panel = id && document.getElementById(id);
+  if (!panel) throw new Error("The disclosure has no open panel");
+  return within(panel);
 }
 
 it("shows only the fresh link without putting the secret in a query or mutation", async () => {
@@ -228,20 +252,231 @@ it("keeps the invitation open during submission so the creator can copy the link
   expect(screen.queryByTestId("fresh-invitation")).not.toBeInTheDocument();
 });
 
-it("can assign an Organization outside the network without choosing an existing Partner", async () => {
+it("finds an Organization outside the network beyond the first page with one character", async () => {
+  rpc.organizations.listOptions.mockResolvedValue([
+    { id: "partner", name: "Assigned Partner" },
+    ...Array.from({ length: 10 }, (_, index) => ({
+      id: `option-${index}`,
+      name: `Option ${index}`,
+    })),
+    { id: "new", name: "Zebra Organization" },
+  ]);
+  const project: Hosted = {
+    id: assigned.projectId,
+    name: assigned.projectName,
+    relationship: "hosted",
+    status: "ready",
+    archived: false,
+    startDate: new Date("2026-03-03"),
+    endDate: new Date("2026-03-04"),
+    location: "Berlin",
+    country: "DE",
+    participantCount: 0,
+    daysLeft: 1,
+    canArchive: true,
+    canReopen: false,
+    partnerOrganizations: [{ ...assigned, claimStatus: "paid" }],
+  };
+  const added = {
+    ...assigned,
+    id: "new-assignment",
+    organizationId: "new",
+    organizationName: "Zebra Organization",
+  };
+  const refreshedProject: Hosted = {
+    ...project,
+    partnerOrganizations: [
+      ...project.partnerOrganizations,
+      { ...added, claimStatus: null },
+    ],
+  };
+  rpc.projects.get.mockResolvedValue(project);
+  rpc.projectPartnerships.assign.mockImplementationOnce(async () => {
+    rpc.projectPartnerships.list.mockResolvedValue([assigned, added]);
+    rpc.projects.get.mockResolvedValue(refreshedProject);
+    return added;
+  });
+  const { client, user } = setup();
+  const projectQuery = new QueryObserver(
+    client,
+    orpcQuery.projects.get.queryOptions({
+      input: { projectId: project.id },
+      ...workspacePolicy,
+    }),
+  );
+  const unsubscribe = projectQuery.subscribe(() => {});
+  try {
+    await waitFor(() =>
+      expect(projectQuery.getCurrentResult().data).toEqual(project),
+    );
+    await user.click(await screen.findByTestId("partners-assign-toggle"));
+    await user.click(await screen.findByTestId("assign-project"));
+    await user.click(await screen.findByTestId("assign-project-first"));
+    await screen.findByTestId("assign-organization-option-9");
+    expect(screen.queryByTestId("assign-organization-new")).toBeNull();
+    expect(
+      screen.queryByTestId("assign-organization-partner"),
+    ).not.toBeInTheDocument();
+    await user.type(screen.getByTestId("assign-search"), "z");
+    await user.click(await screen.findByTestId("assign-organization-new"));
+    expect(rpc.projectPartnerships.assign).toHaveBeenCalledWith({
+      projectId: "first",
+      organizationId: "new",
+    });
+    await waitFor(() => {
+      expect(screen.queryByTestId("assign-organization-new")).toBeNull();
+      expect(
+        client.getQueryData(orpcQuery.projectPartnerships.list.queryKey()),
+      ).toEqual([assigned, added]);
+      expect(projectQuery.getCurrentResult().data).toEqual(refreshedProject);
+    });
+  } finally {
+    unsubscribe();
+  }
+});
+
+it("keeps the assignment draft after refusal and clears it on close", async () => {
+  rpc.projectPartnerships.assign.mockRejectedValueOnce(new ORPCError("CONFLICT"));
+  const { user } = setup();
+  const toggle = await screen.findByTestId("partners-assign-toggle");
+  await user.click(toggle);
+  await user.click(await screen.findByTestId("assign-project"));
+  await user.click(await screen.findByTestId("assign-project-first"));
+  const search = await screen.findByTestId("assign-search");
+  await user.type(search, "new");
+  const assign = await screen.findByTestId("assign-organization-new");
+  await user.click(assign);
+  await waitFor(() => {
+    expect(screen.getByTestId("spa-notification")).toHaveAttribute(
+      "data-notification-type",
+      "error",
+    );
+    expect(assign).toBeEnabled();
+  });
+  expect(search).toHaveValue("new");
+  await user.click(assign);
+  expect(rpc.projectPartnerships.assign).toHaveBeenNthCalledWith(2, {
+    projectId: "first",
+    organizationId: "new",
+  });
+
+  await user.click(toggle);
+  await user.click(toggle);
+  await screen.findByTestId("assign-project");
+  expect(screen.queryByTestId("assign-search")).toBeNull();
+  await user.click(screen.getByTestId("assign-project"));
+  await user.click(await screen.findByTestId("assign-project-first"));
+  expect(await screen.findByTestId("assign-search")).toHaveValue("");
+});
+
+it("retries failed options and reuses the recovered options on reopen", async () => {
+  rpc.projects.listHostedOptions.mockRejectedValueOnce(new Error("offline"));
+  rpc.organizations.listOptions.mockRejectedValueOnce(new Error("offline"));
+  const { user } = setup();
+  const toggle = await screen.findByTestId("partners-assign-toggle");
+  await user.click(toggle);
+  const panel = disclosurePanel(toggle);
+  await user.click(within(await panel.findByRole("alert")).getByRole("button"));
+  await user.click(await screen.findByTestId("assign-project"));
+  await user.click(await screen.findByTestId("assign-project-first"));
+  await user.click(within(await panel.findByRole("alert")).getByRole("button"));
+  await screen.findByTestId("assign-organization-new");
+  await user.click(toggle);
+  await user.click(toggle);
+  await user.click(await screen.findByTestId("assign-project"));
+  await user.click(await screen.findByTestId("assign-project-first"));
+  expect(await screen.findByTestId("assign-organization-new")).toBeVisible();
+  expect(rpc.projects.listHostedOptions).toHaveBeenCalledTimes(2);
+  expect(rpc.organizations.listOptions).toHaveBeenCalledTimes(2);
+});
+
+it("issues a link for the independent invitation Project only with a valid email", async () => {
+  rpc.projectPartnerships.createSetupLink.mockResolvedValue({
+    id: "new-link",
+    secret: "fresh-fixture",
+    expiresAt,
+  });
   const { user } = setup();
   await user.click(await screen.findByTestId("partners-assign-toggle"));
   await user.click(await screen.findByTestId("assign-project"));
   await user.click(await screen.findByTestId("assign-project-first"));
-  await user.type(await screen.findByTestId("assign-search"), "New");
-  expect(
-    screen.queryByTestId("assign-organization-partner"),
-  ).not.toBeInTheDocument();
-  await user.click(await screen.findByTestId("assign-organization-new"));
-  expect(rpc.projectPartnerships.assign).toHaveBeenCalledWith({
-    projectId: "first",
-    organizationId: "new",
+  await user.click(await screen.findByTestId("partners-invite-toggle"));
+  const email = await screen.findByTestId("invite-email");
+  const submit = screen.getByTestId("invite-submit");
+  await user.type(email, recipient);
+  expect(email).toBeValid();
+  expect(submit).toBeDisabled();
+  await user.click(submit);
+  await user.type(email, "{Enter}");
+  expect(rpc.projectPartnerships.createSetupLink).not.toHaveBeenCalled();
+
+  await user.click(await screen.findByTestId("invite-project"));
+  await user.click(await screen.findByTestId("invite-project-second"));
+  await user.clear(email);
+  expect(submit).toBeDisabled();
+  await user.type(email, "not-an-email");
+  expect(email).toBeInvalid();
+  await user.click(submit);
+  expect(rpc.projectPartnerships.createSetupLink).not.toHaveBeenCalled();
+
+  await user.clear(email);
+  await user.type(email, recipient);
+  await user.click(submit);
+  expect(rpc.projectPartnerships.createSetupLink).toHaveBeenCalledExactlyOnceWith(
+    {
+      projectId: "second",
+      recipientEmail: recipient,
+    },
+  );
+  await screen.findByTestId("fresh-invitation");
+  await user.click(screen.getByTestId("assign-project"));
+  expect(await screen.findByTestId("assign-project-first")).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+});
+
+it("keeps a fresh URL selectable after the clipboard rejects it", async () => {
+  rpc.projectPartnerships.createSetupLink.mockResolvedValue({
+    id: "new-link",
+    secret: "fresh-fixture",
+    expiresAt,
   });
+  const { user } = setup();
+  const writeText = vi
+    .spyOn(navigator.clipboard, "writeText")
+    .mockRejectedValueOnce(new Error("denied"));
+  try {
+    await startInvitation(user);
+    const fresh = within(await screen.findByTestId("fresh-invitation"));
+    const link = fresh.getByRole<HTMLInputElement>("textbox");
+    const url = new URL(link.value);
+    expect(url.pathname).toBe("/setup-links/new-link");
+    expect(url.searchParams.get("secret")).toBe("fresh-fixture");
+
+    await user.click(fresh.getByRole("button"));
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(url.href);
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByTestId("spa-notification")
+          .map((notification) =>
+            notification.getAttribute("data-notification-type"),
+          ),
+      ).toContain("warning"),
+    );
+    await user.tab({ shift: true });
+    expect(link).toHaveFocus();
+    expect(link.readOnly).toBe(true);
+    expect(
+      link.value.slice(link.selectionStart ?? 0, link.selectionEnd ?? 0),
+    ).toBe(url.href);
+
+    await user.click(fresh.getByRole("button"));
+    expect(await navigator.clipboard.readText()).toBe(url.href);
+  } finally {
+    writeText.mockRestore();
+  }
 });
 
 it("locks the selected Partner and excludes Projects that already have that Partner", async () => {
@@ -256,6 +491,60 @@ it("locks the selected Partner and excludes Projects that already have that Part
     projectId: "second",
     organizationId: "partner",
   });
+});
+
+it("keeps an assignment readable when removal permission is denied", async () => {
+  removalAllowed.value = false;
+  setup({ partnerId: "partner", showProfile: true });
+
+  expect(await screen.findByTestId("partner-project-first")).toBeVisible();
+  expect(await screen.findByTestId("assign-project")).toBeVisible();
+  expect(screen.queryByTestId("remove-partner-first")).not.toBeInTheDocument();
+  expect(rpc.projectPartnerships.remove).not.toHaveBeenCalled();
+});
+
+it("blocks another removal while the first write is pending", async () => {
+  const other = { ...assigned, id: "another-assignment", projectId: "second" };
+  const pending =
+    Promise.withResolvers<Outputs["projectPartnerships"]["remove"]>();
+  rpc.projectPartnerships.list.mockResolvedValue([assigned, other]);
+  rpc.projectPartnerships.remove.mockReturnValue(pending.promise);
+  const { user } = setup({ partnerId: "partner" });
+
+  await confirmRemoval(user);
+  const second = screen.getByTestId("remove-partner-second");
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+  expect(second).toHaveAttribute("aria-disabled", "true");
+  await user.click(second);
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(rpc.projectPartnerships.remove).toHaveBeenCalledExactlyOnceWith({
+    id: assigned.id,
+  });
+
+  rpc.projectPartnerships.list.mockResolvedValue([other]);
+  await act(async () => pending.resolve({ id: assigned.id, removed: true }));
+  await waitFor(() => {
+    expect(screen.queryByTestId("remove-partner-first")).not.toBeInTheDocument();
+    expect(second).not.toHaveAttribute("aria-disabled", "true");
+  });
+});
+
+it("withholds assignment actions on initial load failure and restores them on retry", async () => {
+  rpc.projectPartnerships.list.mockRejectedValueOnce(new ORPCError("FORBIDDEN"));
+  const { user } = setup({ partnerId: "partner" });
+
+  const retry = await screen.findByRole("button");
+  expect(screen.queryByTestId("assign-project")).not.toBeInTheDocument();
+  expect(screen.queryByTestId("remove-partner-first")).not.toBeInTheDocument();
+  expect(rpc.projectPartnerships.assign).not.toHaveBeenCalled();
+  expect(rpc.projectPartnerships.remove).not.toHaveBeenCalled();
+
+  await user.click(retry);
+  expect(await screen.findByTestId("assign-project")).toBeVisible();
+  expect(await screen.findByTestId("remove-partner-first")).toBeVisible();
+  expect(retry).not.toBeInTheDocument();
 });
 
 it("keeps a refused removal available and returns to the inbox on successful last removal", async () => {

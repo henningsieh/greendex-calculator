@@ -8,9 +8,14 @@ import {
   claimHistoryTable as history,
   claimsTable as claims,
   costAllocationsTable as allocations,
+  hostProjectAssignmentsTable as hostAssignments,
+  partnerCoordinatorAssignmentsTable as assignments,
   partnershipPayoutAccountsTable as selections,
   participantJourneysTable as journeys,
+  projectParticipantsTable as participants,
+  projectPartnerOrganizationsTable as partnerships,
   projectFundingSnapshotsTable as snapshots,
+  projectsTable as projects,
   proofDocumentsTable as documents,
   travelCostEntriesTable as entries,
 } from "@greendex/database/schema";
@@ -176,6 +181,124 @@ let baselineCorrectionEvent: typeof history.$inferSelect | undefined;
 let claimId: string;
 let activeOrg = partner;
 let activeActor = actor;
+type FreshScenario = { project: string; own: string };
+let activeFreshScenario: FreshScenario | undefined;
+async function cleanupFreshScenario(fresh: FreshScenario) {
+  await db.transaction(async (tx) => {
+    const partnershipClaims = tx
+      .select({ id: claims.id })
+      .from(claims)
+      .where(eq(claims.partnershipId, fresh.own));
+    await tx.delete(history).where(inArray(history.claimId, partnershipClaims));
+    await tx.delete(claims).where(eq(claims.partnershipId, fresh.own));
+    await tx.delete(projects).where(eq(projects.id, fresh.project));
+  });
+}
+async function useFreshScenario() {
+  touchedScenarios.clear();
+  const ids = await db.transaction(async (tx) => {
+    const [freshProject] = await tx
+      .insert(projects)
+      .values({
+        name: "Submission integration fixture",
+        startDate: new Date("2024-04-01T00:00:00.000Z"),
+        endDate: new Date("2024-04-03T00:00:00.000Z"),
+        location: "Riga",
+        country: "LV",
+        organizationId: host,
+      })
+      .returning({ id: projects.id });
+    const [ownPartnership] = await tx
+      .insert(partnerships)
+      .values({ projectId: freshProject.id, organizationId: partner })
+      .returning({ id: partnerships.id });
+    const [foreignPartnership] = await tx
+      .insert(partnerships)
+      .values({ projectId: freshProject.id, organizationId: other })
+      .returning({ id: partnerships.id });
+    await tx.insert(hostAssignments).values({
+      projectId: freshProject.id,
+      userId: actor,
+    });
+    await tx.insert(assignments).values({
+      partnershipId: ownPartnership.id,
+      userId: actor,
+    });
+    const freshParticipants = await tx
+      .insert(participants)
+      .values([
+        {
+          projectId: freshProject.id,
+          representedOrganizationId: partner,
+          displayName: "Robin",
+        },
+        {
+          projectId: freshProject.id,
+          representedOrganizationId: partner,
+          displayName: "Sam",
+        },
+        {
+          projectId: freshProject.id,
+          representedOrganizationId: other,
+          displayName: "Outsider",
+        },
+        {
+          projectId: freshProject.id,
+          representedOrganizationId: partner,
+          displayName: "Third",
+        },
+      ])
+      .returning({ id: participants.id, displayName: participants.displayName });
+    const participantId = (displayName: string) => {
+      const participant = freshParticipants.find(
+        (row) => row.displayName === displayName,
+      );
+      if (!participant)
+        throw new Error(`Fresh fixture Participant ${displayName} missing.`);
+      return participant.id;
+    };
+    const [freshClaim] = await tx
+      .insert(claims)
+      .values({ partnershipId: ownPartnership.id })
+      .returning({ id: claims.id });
+    await tx.insert(selections).values({
+      partnershipId: ownPartnership.id,
+      payoutAccountId: account,
+    });
+    const [freshProof] = await tx
+      .insert(documents)
+      .values({
+        claimId: freshClaim.id,
+        fileReference: `test/submission/${freshClaim.id}/proof`,
+        originalFileName: "proof.pdf",
+        mediaType: "application/pdf",
+        byteSize: 1,
+        checksum: "synthetic-test-proof",
+      })
+      .returning({ id: documents.id });
+    return {
+      project: freshProject.id,
+      own: ownPartnership.id,
+      foreign: foreignPartnership.id,
+      robin: participantId("Robin"),
+      sam: participantId("Sam"),
+      outsider: participantId("Outsider"),
+      third: participantId("Third"),
+      proof: freshProof.id,
+      claimId: freshClaim.id,
+    };
+  });
+  activeFreshScenario = { project: ids.project, own: ids.own };
+  project = ids.project;
+  own = ids.own;
+  foreign = ids.foreign;
+  robin = ids.robin;
+  sam = ids.sam;
+  outsider = ids.outsider;
+  third = ids.third;
+  proof = ids.proof;
+  claimId = ids.claimId;
+}
 const client = createRouterClient(router, {
   context: async () => ({ headers: new Headers() }),
 });
@@ -216,6 +339,9 @@ beforeEach(() => {
   useScenario("in_preparation");
 });
 afterEach(async () => {
+  const fresh = activeFreshScenario;
+  activeFreshScenario = undefined;
+  if (fresh) await cleanupFreshScenario(fresh);
   for (const name of touchedScenarios) await restoreScenario(name);
 });
 
@@ -1171,6 +1297,7 @@ describe("Host Claim review", () => {
   );
 
   it("concurrent reopen retries retain one reopened event", async () => {
+    await useFreshScenario();
     await submittedClaim();
     await review("reject");
     const [first, retry] = await Promise.all([
@@ -1538,6 +1665,7 @@ describe("Claim payment recording", () => {
   });
 
   it("correction against a concurrent payment attempt cannot unlock or partially pay", async () => {
+    await useFreshScenario();
     const reimbursement = await approvedClaim();
     const [payment, correction] = await Promise.allSettled([
       markPaid(reimbursement),
@@ -1565,6 +1693,7 @@ describe("Claim payment recording", () => {
     ).rejects.toMatchObject({ code: "CONFLICT" });
   });
   it("payment attempt against a concurrent correction request fails without a paid event", async () => {
+    await useFreshScenario();
     await submittedClaim();
     const [payment, correction] = await Promise.allSettled([
       markPaid("101.01"),
@@ -1669,6 +1798,7 @@ describe("Claim payment recording", () => {
   }, 15_000);
 
   it("concurrent paid-flag correction retries retain one correction event", async () => {
+    await useFreshScenario();
     const reimbursement = await approvedClaim();
     await markPaid(reimbursement);
     const [first, retry] = await Promise.all([
@@ -1822,6 +1952,7 @@ describe("Claim competing writes", () => {
   }, 15_000);
 
   it("a Partner journey correction racing submission leaves one submitted Claim", async () => {
+    await useFreshScenario();
     await prepare("100.00");
     const [submission, corrected] = await Promise.allSettled([
       submit(),
@@ -1861,6 +1992,7 @@ describe("Claim competing writes", () => {
   }, 15_000);
 
   it("conflicting Hosting reviews leave exactly one decision", async () => {
+    await useFreshScenario();
     await submittedClaim();
     const [first, second] = await Promise.allSettled([
       review("approve"),
@@ -1895,6 +2027,7 @@ describe("Claim competing writes", () => {
   }, 15_000);
 
   it("approval racing payment records at most one full transfer", async () => {
+    await useFreshScenario();
     await prepare("100.00");
     await submit();
     const [saved] = await db
