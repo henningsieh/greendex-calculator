@@ -11,10 +11,8 @@ import { orpcQuery } from "@/lib/orpc/orpc";
 import { EmptyState } from "@/ui-sdk/empty-state";
 import { EntityIcon } from "@/ui-sdk/entity-icon";
 
-import {
-  ClaimReviewsMainSkeleton,
-  claimMainClass,
-} from "./claim-reviews-skeleton";
+import { ClaimReviewsMainSkeleton } from "./claim-review-main-skeleton";
+import { claimMainClass } from "./claim-reviews-skeleton";
 
 export function ClaimReviewsIndex() {
   const t = useTranslations("claims.queue");
