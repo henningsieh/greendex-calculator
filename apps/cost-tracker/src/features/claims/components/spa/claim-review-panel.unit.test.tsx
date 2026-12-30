@@ -411,27 +411,99 @@ describe("ClaimReviewPanel", () => {
     expect(screen.queryByTestId("claim-document")).toBeNull();
   });
 
-  it("hides stale decisions while reviewer access is refreshing", async () => {
+  it("keeps decision actions available when reviewer access becomes stale", async () => {
+    const { client, rerender } = setup();
+    expect(await screen.findByTestId("claim-decision-approve")).toBeEnabled();
+    const reviewerKey = orpcQuery.claims.reviewerAccess.key({ type: "query" });
+    act(() => {
+      client.setQueryData(reviewerKey, reviewer, {
+        updatedAt: Date.now() - 16_000,
+      });
+    });
+    expect(
+      client
+        .getQueryCache()
+        .find({ queryKey: reviewerKey })
+        ?.isStaleByTime(15_000),
+    ).toBe(true);
+    rerender(<ClaimReviewPanel partnershipId="partnership" />);
+    expect(screen.getByTestId("claim-decision-approve")).toBeEnabled();
+  });
+
+  it.each([
+    {
+      action: "requestCorrection",
+      status: "submitted",
+      field: "claim-decision-reason-requestCorrection",
+      value: "Correct the receipt",
+    },
+    {
+      action: "markPaid",
+      status: "approved",
+      field: "claim-decision-payment-amount",
+      value: "100.00",
+    },
+  ] as const)(
+    "preserves an open $action confirmation and entered input while reviewer access refreshes",
+    async ({ action, status, field, value }) => {
+      rpc.claims.getDraft.mockResolvedValue({ ...submitted, status });
+      const refreshed = Promise.withResolvers<typeof reviewer>();
+      rpc.claims.reviewerAccess
+        .mockResolvedValueOnce(reviewer)
+        .mockReturnValue(refreshed.promise);
+      const { client, user } = setup();
+      await user.click(await screen.findByTestId(`claim-decision-${action}`));
+      fireEvent.change(screen.getByTestId(field), { target: { value } });
+      let invalidation!: Promise<void>;
+      act(() => {
+        invalidation = client.invalidateQueries({
+          queryKey: orpcQuery.claims.reviewerAccess.key({ type: "query" }),
+        });
+      });
+      expect(
+        screen.getByTestId("claim-decision-confirmation"),
+      ).toBeInTheDocument();
+      expect(screen.getByTestId(field)).toHaveValue(value);
+      await act(async () => {
+        refreshed.resolve(reviewer);
+        await invalidation;
+      });
+      expect(
+        screen.getByTestId("claim-decision-confirmation"),
+      ).toBeInTheDocument();
+      expect(screen.getByTestId(field)).toHaveValue(value);
+    },
+  );
+
+  it("closes the confirmation and removes actions when a reviewer access refresh loses access", async () => {
     const refreshed = Promise.withResolvers<typeof reviewer>();
     rpc.claims.reviewerAccess
       .mockResolvedValueOnce(reviewer)
       .mockReturnValue(refreshed.promise);
-    const { client } = setup();
-    expect(await screen.findByTestId("claim-decision-approve")).toBeEnabled();
+    const { client, user } = setup();
+    await user.click(
+      await screen.findByTestId("claim-decision-requestCorrection"),
+    );
+    fireEvent.change(
+      screen.getByTestId("claim-decision-reason-requestCorrection"),
+      { target: { value: "Correct the receipt" } },
+    );
     let invalidation!: Promise<void>;
     act(() => {
       invalidation = client.invalidateQueries({
         queryKey: orpcQuery.claims.reviewerAccess.key({ type: "query" }),
       });
     });
-    await waitFor(() =>
-      expect(screen.queryByTestId("claim-decision-approve")).toBeNull(),
-    );
+    expect(screen.getByTestId("claim-decision-confirmation")).toBeInTheDocument();
     await act(async () => {
-      refreshed.resolve(reviewer);
+      refreshed.resolve({ ...reviewer, canReview: false });
       await invalidation;
     });
-    expect(await screen.findByTestId("claim-decision-approve")).toBeEnabled();
+    expect(
+      await screen.findByTestId("claim-review-panel-unavailable"),
+    ).toBeVisible();
+    expect(screen.queryByTestId("claim-decision-confirmation")).toBeNull();
+    expect(screen.queryByTestId("claim-decision-requestCorrection")).toBeNull();
   });
 
   it("refreshes the selected Claim, History and queue after approval", async () => {

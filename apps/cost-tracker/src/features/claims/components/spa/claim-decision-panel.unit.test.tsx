@@ -354,4 +354,31 @@ describe("ClaimDecisionPanel", () => {
     );
     expect(onDecision).not.toHaveBeenCalled();
   });
+
+  it("closes an open confirmation when reviewer access is lost", async () => {
+    const { onDecision, rerender, user } = setup();
+    await user.click(screen.getByTestId("claim-decision-requestCorrection"));
+    fireEvent.change(
+      screen.getByTestId("claim-decision-reason-requestCorrection"),
+      { target: { value: "Correct the receipt" } },
+    );
+    rerender(
+      <ClaimDecisionPanel
+        archived={false}
+        canReview={false}
+        onDecision={onDecision}
+        partnershipId="partnership"
+        projectName="Workshop"
+        reimbursementAmountEur="100.00"
+        status="submitted"
+      />,
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId("claim-decision-confirmation"),
+      ).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByTestId("claim-decision-requestCorrection")).toBeNull();
+    expect(onDecision).not.toHaveBeenCalled();
+  });
 });

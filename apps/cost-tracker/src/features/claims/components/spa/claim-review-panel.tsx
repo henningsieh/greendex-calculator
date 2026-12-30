@@ -47,7 +47,9 @@ export function ClaimReviewPanel({ partnershipId }: { partnershipId: string }) {
   const t = useTranslations("claims.review");
   const client = useQueryClient();
   const notifications = useNotifications();
-  const organization = useOrganizationContextState();
+  const organization = useOrganizationContextState({
+    allowBackgroundRefetch: true,
+  });
   const options = {
     input: { partnershipId },
     ...workspacePolicy,
@@ -57,9 +59,10 @@ export function ClaimReviewPanel({ partnershipId }: { partnershipId: string }) {
     orpcQuery.claims.getReviewDetails.queryOptions(options),
   );
   const history = useQuery(orpcQuery.claims.getHistory.queryOptions(options));
-  const reviewer = useQuery(
-    orpcQuery.claims.reviewerAccess.queryOptions(options),
-  );
+  const reviewer = useQuery({
+    ...orpcQuery.claims.reviewerAccess.queryOptions(options),
+    refetchInterval: workspacePolicy.staleTime,
+  });
 
   async function decide(action: ClaimPanelAction, input: ClaimDecisionInput) {
     switch (action) {
@@ -153,14 +156,7 @@ export function ClaimReviewPanel({ partnershipId }: { partnershipId: string }) {
   const refreshError = [reviewer, draft, details, history].find(
     (query) => query.isRefetchError,
   );
-  const canReview = Boolean(
-    ready &&
-    roleAllowed &&
-    !reviewer.isFetching &&
-    !reviewer.isStale &&
-    !reviewer.isRefetchError &&
-    !refreshError,
-  );
+  const canReview = Boolean(ready && roleAllowed && reviewerData.canReview);
   const correctionReason = historyEvents.findLast(
     (event) => event.eventType === "correction_requested",
   )?.reason;
