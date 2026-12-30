@@ -101,9 +101,9 @@ export function useCreatePayoutAccount(
   const client = useQueryClient();
   return useMutation(
     orpcQuery.claims.createPayoutAccount.mutationOptions({
-      onSuccess: (account) => {
+      onSuccess: async (account) => {
         appendPayoutAccount(client, partnershipId, organizationId, account);
-        void invalidatePayoutAccounts(client, partnershipId);
+        await invalidatePayoutAccounts(client, partnershipId);
       },
     }),
   );
@@ -116,14 +116,14 @@ export function useSelectPayoutAccount(
   const client = useQueryClient();
   return useMutation(
     orpcQuery.claims.selectPayoutAccount.mutationOptions({
-      onSuccess: ({ payoutAccountId }) => {
+      onSuccess: async ({ payoutAccountId }) => {
         setSelectedPayoutAccount(
           client,
           partnershipId,
           organizationId,
           payoutAccountId,
         );
-        void invalidatePayoutAccounts(client, partnershipId);
+        await invalidatePayoutAccounts(client, partnershipId);
       },
     }),
   );
