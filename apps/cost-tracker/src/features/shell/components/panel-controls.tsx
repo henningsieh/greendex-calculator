@@ -87,7 +87,7 @@ export function closeWorkPanel(element: Element) {
     expand.setAttribute("aria-label", expand.dataset.expandLabel);
   }
   const url = new URL(window.location.href);
-  if (url.searchParams.get("panel") === "people") {
+  if (["people", "claim"].includes(url.searchParams.get("panel") ?? "")) {
     url.searchParams.delete("panel");
     window.history.replaceState(null, "", url);
   }

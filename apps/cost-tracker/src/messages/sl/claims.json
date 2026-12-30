@@ -202,14 +202,17 @@
       "toast": {
         "submitted": "Zahtevek poslan",
         "submitFailed": "Zahtevka ni bilo mogoče poslati"
-      }
+      },
+      "resubmit": "Ponovno oddaj zahtevek",
+      "resubmitConfirm": "Potrdi ponovno oddajo",
+      "pending": "Oddajanje zahtevka…"
     },
     "workspace": {
       "label": "Delovni prostor zahtevka",
       "bandTitle": "Delovni prostor zahtevka",
       "submissionLabel": "Oddaja",
       "locked": "Ta zahtevek je zaklenjen za urejanje s strani partnerja. Ponovno ga lahko odpre samo zahteva za popravek s strani gostiteljske organizacije.",
-      "noDraft": "Izberite račun za izplačilo in ustvarite zahtevek, da dodate stroške ali dokazila. Poti lahko pripravite ločeno.",
+      "noDraft": "Izberite račun za izplačilo in shranite zahtevek, da dodate stroške ali dokazila. Poti lahko pripravite ločeno.",
       "status": {
         "in_preparation": "V pripravi",
         "submitted": "Oddano",
@@ -243,7 +246,8 @@
         "tripType": "Vrsta poti",
         "distance": "Razdalja Erasmus+ (km)",
         "distanceHelp": "Vnesite razdaljo v eno smer iz kalkulatorja razdalj Erasmus+. Pri povratni poti je ne podvojite.",
-        "save": "Shrani pot"
+        "save": "Shrani pot",
+        "add": "Dodaj pot"
       },
       "cost": {
         "title": "Postavke potnih stroškov",
@@ -272,7 +276,9 @@
         "selectDocument": "Izberite dokument zahtevka",
         "description": "Naložite in povežite potrdila za vsak potni strošek.",
         "documentFallback": "Dokument",
-        "none": "Brez"
+        "none": "Brez",
+        "remove": "Odstrani izbrano datoteko",
+        "rejected": "Izberite neprazno datoteko PDF, JPEG ali PNG, ki ni večja od 10 MB."
       },
       "payout": {
         "selected": "Izbrani račun za izplačilo:",
@@ -321,7 +327,7 @@
       },
       "setup": {
         "title": "Nastavitev zahtevka",
-        "description": "Izberite račun za izplačilo, preden ustvarite zahtevek."
+        "description": "Pred shranjevanjem zahtevka izberite račun za izplačilo."
       },
       "summary": {
         "approvedAmount": "Odobreni znesek",
@@ -337,7 +343,17 @@
         "journeyCorrected": "Potovanje udeležbe popravljeno",
         "proofUploaded": "Dokazilo naloženo",
         "proofLinked": "Dokazilo povezano",
-        "actionFailed": "Dejanje ni uspelo. Poskusite znova."
+        "actionFailed": "Dejanje ni uspelo. Poskusite znova.",
+        "claimSaved": "Zahtevek shranjen"
+      },
+      "save": "Shrani zahtevek",
+      "saving": "Shranjevanje zahtevka…",
+      "saveGuidance": "Prvo izrecno shranjevanje ustvari zahtevek po izbiri računa za izplačilo. Izbira računa ali odpiranje tega delovnega prostora nikoli ne ustvari zahtevka.",
+      "archived": "Ta projekt je arhiviran. Zahtevek in njegova zgodovina sta samo za branje.",
+      "participants": {
+        "title": "Udeleženci",
+        "description": "Udeleženci tega partnerstva, ki so na voljo za poti in razporeditve stroškov.",
+        "empty": "Za ta zahtevek ni na voljo nobene udeležbe."
       }
     },
     "link": {

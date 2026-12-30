@@ -1,5 +1,6 @@
 "use client";
 
+import { PartnerClaimWorkspace } from "@/features/claims/components/spa/partner-claim-workspace";
 import { HostPeople } from "@/features/participations/components/spa/host-people";
 import { PartnerPeople } from "@/features/participations/components/spa/partner-people";
 import type { Project } from "@/features/participations/components/spa/workspace-data";
@@ -17,11 +18,13 @@ type ProjectPanelDefinition = {
       | "panel.participants"
       | "panel.participations"
       | "workspace.statPartners"
-      | "panel.manage";
+      | "panel.manage"
+      | "panel.claim";
     icon?: React.ReactNode;
     count?: number;
   };
   render: (project: Project) => React.ReactNode;
+  available?: (project: Pick<Project, "relationship"> | undefined) => boolean;
 };
 
 const panelRegistry = [
@@ -42,6 +45,17 @@ const panelRegistry = [
       ) : (
         <PartnerPeople project={project} manage={false} />
       ),
+  },
+  {
+    id: "claim",
+    scope: "project",
+    panelClassName: "min-w-0",
+    available: (project) => project?.relationship === "partner",
+    label: () => ({ key: "panel.claim" }),
+    render: (project) =>
+      project.relationship === "partner" ? (
+        <PartnerClaimWorkspace project={project} />
+      ) : null,
   },
   {
     id: "manage",
@@ -69,8 +83,13 @@ const panelRegistry = [
 
 export function resolvePanels(
   scope: PanelScope,
+  project?: Pick<Project, "relationship">,
 ): readonly ProjectPanelDefinition[] {
-  return panelRegistry.filter((panel) => panel.scope === scope);
+  return panelRegistry.filter(
+    (panel) =>
+      panel.scope === scope &&
+      (!("available" in panel) || panel.available?.(project) !== false),
+  );
 }
 
 export function resolvePanelSelection(

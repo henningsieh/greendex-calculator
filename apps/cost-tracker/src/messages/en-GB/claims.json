@@ -202,14 +202,17 @@
       "toast": {
         "submitted": "Claim submitted",
         "submitFailed": "Claim could not be submitted"
-      }
+      },
+      "resubmit": "Resubmit Claim",
+      "resubmitConfirm": "Confirm resubmission",
+      "pending": "Submitting Claim…"
     },
     "workspace": {
       "label": "Claim workspace",
       "bandTitle": "Claim workspace",
       "submissionLabel": "Submission",
       "locked": "This Claim is locked for Partner editing. Only a Hosting-side correction request can reopen it.",
-      "noDraft": "Select a Payout Account and create a Claim to add costs or Proof Documents. Journeys can be prepared separately.",
+      "noDraft": "Select a Payout Account and save the Claim to add costs or Proof Documents. Journeys can be prepared separately.",
       "status": {
         "in_preparation": "In preparation",
         "submitted": "Submitted",
@@ -243,7 +246,8 @@
         "tripType": "Trip type",
         "distance": "Erasmus+ distance (km)",
         "distanceHelp": "Enter the one-way distance from the Erasmus+ distance calculator. Don’t double it for a return trip.",
-        "save": "Save journey"
+        "save": "Save journey",
+        "add": "Add journey"
       },
       "cost": {
         "title": "Travel Cost Entries",
@@ -272,7 +276,9 @@
         "selectDocument": "Select Claim document",
         "description": "Upload and link the receipts that support each Travel Cost Entry.",
         "documentFallback": "Document",
-        "none": "None"
+        "none": "None",
+        "remove": "Remove selected file",
+        "rejected": "Choose a non-empty PDF, JPEG or PNG file no larger than 10 MB."
       },
       "payout": {
         "selected": "Selected Payout Account:",
@@ -321,7 +327,7 @@
       },
       "setup": {
         "title": "Claim setup",
-        "description": "Choose the Payout Account before creating the Claim."
+        "description": "Choose the Payout Account before saving the Claim."
       },
       "summary": {
         "approvedAmount": "Approved amount",
@@ -337,7 +343,17 @@
         "journeyCorrected": "Participant Journey corrected",
         "proofUploaded": "Proof Document uploaded",
         "proofLinked": "Proof Document linked",
-        "actionFailed": "Action failed. Please try again."
+        "actionFailed": "Action failed. Please try again.",
+        "claimSaved": "Claim saved"
+      },
+      "save": "Save Claim",
+      "saving": "Saving Claim…",
+      "saveGuidance": "The first explicit save creates the Claim after you select a Payout Account. Selecting an account or opening this workspace never creates one.",
+      "archived": "This Project is archived. The Claim and its history are read-only.",
+      "participants": {
+        "title": "Participants",
+        "description": "Participants in this Partnership available for Journeys and Cost Allocations.",
+        "empty": "No Participations are available for this Claim."
       }
     },
     "link": {
