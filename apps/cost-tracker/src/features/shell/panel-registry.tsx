@@ -1,5 +1,6 @@
 "use client";
 
+import { PayoutAccountsPanel } from "@/features/claims/components/spa/payout-accounts-panel";
 import { HostPeople } from "@/features/participations/components/spa/host-people";
 import { PartnerPeople } from "@/features/participations/components/spa/partner-people";
 import type { Project } from "@/features/participations/components/spa/workspace-data";
@@ -12,12 +13,14 @@ type ProjectPanelDefinition = {
   id: string;
   scope: "project";
   panelClassName: string;
+  available?: (project: Project) => boolean;
   label: (project: Project) => {
     key:
       | "panel.participants"
       | "panel.participations"
       | "workspace.statPartners"
-      | "panel.manage";
+      | "panel.manage"
+      | "panel.payoutAccounts";
     icon?: React.ReactNode;
     count?: number;
   };
@@ -31,7 +34,7 @@ type ClaimPanelDefinition = {
   labelKey: "review.title";
 };
 
-const panelRegistry = [
+const panelRegistry: readonly ProjectPanelDefinition[] = [
   {
     id: "people",
     scope: "project",
@@ -72,7 +75,18 @@ const panelRegistry = [
         <PartnerPeople project={project} manage />
       ),
   },
-] as const satisfies readonly ProjectPanelDefinition[];
+  {
+    id: "payout-accounts",
+    scope: "project",
+    panelClassName: "space-y-4",
+    available: (project) => project.relationship === "partner",
+    label: () => ({ key: "panel.payoutAccounts" }),
+    render: (project) =>
+      project.relationship === "partner" ? (
+        <PayoutAccountsPanel project={project} />
+      ) : null,
+  },
+] satisfies readonly ProjectPanelDefinition[];
 
 const claimPanelRegistry = [
   {
@@ -85,6 +99,7 @@ const claimPanelRegistry = [
 
 export function resolvePanels(
   scope: "project",
+  project?: Project,
 ): readonly ProjectPanelDefinition[];
 export function resolvePanels(scope: "claim"): readonly ClaimPanelDefinition[];
 export function resolvePanels(
@@ -92,9 +107,14 @@ export function resolvePanels(
 ): readonly [];
 export function resolvePanels(
   scope: PanelScope,
+  project?: Project,
 ): readonly ProjectPanelDefinition[] | readonly ClaimPanelDefinition[] {
   if (scope === "claim") return claimPanelRegistry;
-  return panelRegistry.filter((panel) => panel.scope === scope);
+  return panelRegistry.filter(
+    (panel) =>
+      panel.scope === scope &&
+      (!project || !panel.available || panel.available(project)),
+  );
 }
 
 export function resolvePanelSelection<T extends { id: string }>(
