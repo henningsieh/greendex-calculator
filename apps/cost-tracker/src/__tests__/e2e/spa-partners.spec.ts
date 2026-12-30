@@ -10,6 +10,13 @@ import {
   hrefPattern,
   test,
 } from "./fixtures/artifact-privacy";
+import {
+  copyFreshInvitation,
+  fillInvitation,
+  openPanel,
+  panel,
+  showInvitationForm,
+} from "./fixtures/partners-invitation";
 import { PartnersWorkspaceFixture } from "./fixtures/partners-workspace";
 
 const root = "/app/partners";
@@ -21,21 +28,11 @@ const partnerRow = (page: Page, id: string) =>
   page.getByTestId(`partner-row-${id}`);
 const inviteRow = (page: Page, id: string) =>
   page.getByTestId(`invitation-row-${id}`);
-const panel = (page: Page) => page.locator('[data-shell-region="panel"]');
 const results = (page: Page) => page.getByTestId("partners-result-count");
 const inbox = (page: Page) => page.getByTestId("partners-inbox");
 const details = (page: Page) => page.getByTestId("invitation-details");
 const filter = (page: Page, status: string) =>
   page.getByTestId(`invitation-filter-${status}`);
-
-async function openPanel(page: Page) {
-  const opener = page.getByTestId("shell-panel-open").filter({ visible: true });
-  await expect(
-    opener.or(panel(page).filter({ visible: true })).first(),
-  ).toBeVisible();
-  if (await opener.isVisible()) await opener.click();
-  await expect(panel(page)).toBeVisible();
-}
 
 async function expectProfile(
   page: Page,
@@ -615,61 +612,6 @@ workspaceTest.describe("with a disposable Hosting Organization", () => {
     },
   );
 
-  async function showInvitationForm(page: Page) {
-    await openPanel(page);
-    const toggle = page.getByTestId("partners-invite-toggle");
-    await expect(toggle).toBeVisible();
-    if ((await toggle.getAttribute("aria-expanded")) === "false")
-      await toggle.click();
-    await expect(page.getByTestId("invite-email")).toBeVisible();
-  }
-
-  async function fillInvitation(page: Page, projectId: string, email: string) {
-    await page.getByTestId("invite-project").click();
-    await page.getByTestId(`invite-project-${projectId}`).click();
-    await page.getByTestId("invite-email").fill(email);
-  }
-
-  async function copyFreshInvitation(page: Page) {
-    await expect
-      .poll(() =>
-        page.evaluate(() => {
-          const field = document.querySelector(
-            '[data-testid="fresh-invitation"] input',
-          );
-          return (
-            field instanceof HTMLInputElement &&
-            field.readOnly &&
-            URL.canParse(field.value) &&
-            /\/setup-links\/[^/]+$/.test(new URL(field.value).pathname) &&
-            !!new URL(field.value).searchParams.get("secret")
-          );
-        }),
-      )
-      .toBe(true);
-
-    await page.getByTestId("fresh-invitation").getByRole("button").click();
-    await expect
-      .poll(() =>
-        page.evaluate(async () => {
-          const field = document.querySelector(
-            '[data-testid="fresh-invitation"] input',
-          );
-          return (
-            field instanceof HTMLInputElement &&
-            (await navigator.clipboard.readText()) === field.value
-          );
-        }),
-      )
-      .toBe(true);
-
-    const id = await page.evaluate(async () =>
-      new URL(await navigator.clipboard.readText()).pathname.split("/").at(-1),
-    );
-    if (!id) throw new Error("Copied setup link has no invitation ID");
-    return id;
-  }
-
   async function expectNoPrivateLink(page: Page) {
     await expect
       .poll(() =>
@@ -741,7 +683,7 @@ workspaceTest.describe("with a disposable Hosting Organization", () => {
       } finally {
         gate.resolve();
       }
-      const firstId = await copyFreshInvitation(page);
+      const { id: firstId } = await copyFreshInvitation(page);
       await expectFixtureValues(
         inviteRow(page, firstId),
         firstEmail,
@@ -762,9 +704,9 @@ workspaceTest.describe("with a disposable Hosting Organization", () => {
       await expectNoPrivateLink(page);
 
       const secondEmail = workspace.recipientEmail("second");
-      await fillInvitation(page, project.id, secondEmail);
+      await fillInvitation(page, { projectId: project.id, email: secondEmail });
       await submit.click();
-      const secondId = await copyFreshInvitation(page);
+      const { id: secondId } = await copyFreshInvitation(page);
       expect(secondId).not.toBe(firstId);
       await expectFixtureValues(
         inviteRow(page, secondId),
@@ -838,13 +780,12 @@ workspaceTest.describe("with a disposable Hosting Organization", () => {
 
       await page.goto(root);
       await showInvitationForm(page);
-      await fillInvitation(
-        page,
-        second.id,
-        workspace.recipientEmail("scope-change"),
-      );
+      await fillInvitation(page, {
+        projectId: second.id,
+        email: workspace.recipientEmail("scope-change"),
+      });
       await page.getByTestId("invite-submit").click();
-      const freshId = await copyFreshInvitation(page);
+      const { id: freshId } = await copyFreshInvitation(page);
       await expect(inviteRow(page, freshId)).toHaveAttribute(
         "data-status",
         "open",
