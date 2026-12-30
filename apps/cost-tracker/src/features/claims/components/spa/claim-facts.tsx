@@ -42,26 +42,40 @@ function AllocationLabel({
   amountEur: string | null;
 }) {
   const t = useTranslations("claims");
-  const currency = t("review.currencyEur");
+  const format = useFormatter();
+  const amount =
+    amountEur === null
+      ? null
+      : format.number(Number(amountEur), {
+          style: "currency",
+          currency: "EUR",
+        });
+  const percent =
+    percentage === null
+      ? null
+      : format.number(Number(percentage) / 100, {
+          maximumFractionDigits: 6,
+          style: "percent",
+        });
   if (method === "equal")
     return (
       <>
         {t("review.equalShare")}
-        {amountEur ? ` · ${amountEur} ${currency}` : ""}
+        {amount ? ` · ${amount}` : ""}
       </>
     );
   if (method === "percentage")
     return (
       <>
         {t("review.allocationPercentage")}
-        {percentage ? `: ${percentage}%` : ""}
-        {amountEur ? ` · ${amountEur} ${currency}` : ""}
+        {percent ? `: ${percent}` : ""}
+        {amount ? ` · ${amount}` : ""}
       </>
     );
   return (
     <>
       {t("review.allocationAmount")}
-      {amountEur ? `: ${amountEur} ${currency}` : ""}
+      {amount ? `: ${amount}` : ""}
     </>
   );
 }
@@ -69,10 +83,12 @@ function AllocationLabel({
 export function ClaimFacts({
   claim,
   details,
+  headingLevel = 1,
   partnershipId,
 }: {
   claim: Claim | null;
   details: Details;
+  headingLevel?: 1 | 2;
   partnershipId: string;
 }) {
   const t = useTranslations("claims");
@@ -85,6 +101,7 @@ export function ClaimFacts({
           style: "currency",
           currency: "EUR",
         });
+  const Heading = headingLevel === 1 ? "h1" : "h2";
 
   return (
     <article
@@ -94,9 +111,9 @@ export function ClaimFacts({
     >
       <header className="space-y-4">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="min-w-0 text-2xl font-semibold tracking-tight wrap-anywhere sm:text-3xl">
+          <Heading className="min-w-0 text-2xl font-semibold tracking-tight wrap-anywhere sm:text-3xl">
             {details.projectName}
-          </h1>
+          </Heading>
           <ClaimStatusBadge status={claim?.status ?? null} />
         </div>
         <dl className="grid gap-3 border-y border-border py-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
@@ -268,7 +285,8 @@ export function ClaimFacts({
                               {document.originalFileName}
                             </span>
                             <span className="text-xs text-muted-foreground">
-                              {document.byteSize} {t("review.bytes")}
+                              {format.number(document.byteSize)}{" "}
+                              {t("review.bytes")}
                             </span>
                           </NextLink>
                         </li>
@@ -319,7 +337,10 @@ export function ClaimFacts({
                   {journey.origin} → {journey.destination}
                 </p>
                 <p className="font-mono text-xs text-muted-foreground">
-                  {journey.erasmusDistanceKm} {t("review.km")}
+                  {format.number(Number(journey.erasmusDistanceKm), {
+                    maximumFractionDigits: 2,
+                  })}{" "}
+                  {t("review.km")}
                 </p>
               </li>
             ))}
