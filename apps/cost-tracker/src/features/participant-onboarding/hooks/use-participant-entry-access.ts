@@ -27,8 +27,9 @@ export type ParticipantEntryScopeContext = {
  */
 export function useParticipantEntryAccess(
   scope: ParticipantEntryScopeContext | undefined,
+  options?: { allowBackgroundRefetch?: boolean },
 ): ProjectScopeDecision {
-  const context = useReadyOrganizationContext();
+  const context = useReadyOrganizationContext(options);
   const role = context?.role ?? null;
   return evaluateProjectScopeAccess({
     role,

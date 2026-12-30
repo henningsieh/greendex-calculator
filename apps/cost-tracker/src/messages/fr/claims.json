@@ -80,9 +80,12 @@
       "showingCount": "Affichage de {shown} sur {total, plural, one {# demande} other {# demandes}}",
       "emptyTitle": "Aucune demande soumise en attente de vérification",
       "emptyDescription": "Lorsqu’un partenaire soumet une demande, elle apparaît ici pour la vérification par l’organisation d’accueil.",
+      "emptyPageTitle": "Aucune demande sur cette page",
+      "emptyPageDescription": "D’autres demandes sont encore en attente de vérification. Revenez à la première page pour les voir.",
       "noMatchesTitle": "Aucune demande ne correspond aux filtres",
       "noMatchesDescription": "Effacez les filtres pour voir toutes les demandes en attente de vérification.",
       "clearFilters": "Effacer les filtres",
+      "firstPage": "Première page",
       "previousPage": "Page précédente",
       "nextPage": "Page suivante",
       "currencyEur": "EUR"
@@ -113,6 +116,7 @@
         "markPaid": "Enregistrer le paiement",
         "correctPayment": "Corriger le paiement enregistré"
       },
+      "decisionFailed": "Impossible de mettre à jour la demande de remboursement",
       "reasons": {
         "requestCorrection": "Que faut-il corriger ?",
         "reject": "Motif du refus",
@@ -169,7 +173,16 @@
         "reopen": "Demande rouverte",
         "markPaid": "Paiement enregistré",
         "correctPayment": "Enregistrement du paiement corrigé"
-      }
+      },
+      "confirmCorrection": "Indiquez au partenaire ce qu’il doit corriger. La demande redeviendra modifiable pour lui et quittera la file de vérification jusqu’à sa nouvelle soumission.",
+      "confirmRejection": "Rejeter cette demande ? Vous pourrez la rouvrir pour vérification plus tard.",
+      "paymentAmountLabel": "Montant viré (EUR)",
+      "paymentAmountRequired": "Saisissez le montant viré.",
+      "paymentAmountInvalid": "Saisissez un montant en EUR valide avec deux décimales au maximum.",
+      "paymentAmountMismatch": "Saisissez le montant total approuvé exact en EUR.",
+      "archivedReadOnly": "Ce projet est archivé et en lecture seule jusqu’à sa réouverture par le personnel autorisé.",
+      "reasonInvalid": "Saisissez un motif de 2 000 caractères maximum.",
+      "panelEmpty": "Rien à afficher pour cette sélection."
     },
     "submission": {
       "title": "Soumission",
@@ -202,14 +215,17 @@
       "toast": {
         "submitted": "Demande envoyée",
         "submitFailed": "La demande n’a pas pu être envoyée"
-      }
+      },
+      "resubmit": "Soumettre à nouveau la demande",
+      "resubmitConfirm": "Confirmer la nouvelle soumission",
+      "pending": "Soumission de la demande…"
     },
     "workspace": {
       "label": "Espace de travail de la demande",
       "bandTitle": "Espace de travail de la demande",
       "submissionLabel": "Soumission",
       "locked": "Cette demande est verrouillée pour la modification par le partenaire. Seule une demande de correction de l’organisation d’accueil peut la rouvrir.",
-      "noDraft": "Sélectionnez un compte de versement et créez une demande pour ajouter des coûts ou des justificatifs. Les voyages peuvent être préparés séparément.",
+      "noDraft": "Sélectionnez un compte de versement et enregistrez la demande pour ajouter des coûts ou des justificatifs. Les voyages peuvent être préparés séparément.",
       "status": {
         "in_preparation": "En préparation",
         "submitted": "Soumise",
@@ -243,7 +259,8 @@
         "tripType": "Type de trajet",
         "distance": "Distance Erasmus+ (km)",
         "distanceHelp": "Saisissez la distance aller indiquée par le calculateur de distance Erasmus+. Ne la doublez pas pour un aller-retour.",
-        "save": "Enregistrer le voyage"
+        "save": "Enregistrer le voyage",
+        "add": "Ajouter un voyage"
       },
       "cost": {
         "title": "Lignes de frais de voyage",
@@ -272,7 +289,9 @@
         "selectDocument": "Sélectionner un document de la demande",
         "description": "Téléversez et associez les justificatifs de chaque frais de voyage.",
         "documentFallback": "Document",
-        "none": "Aucun"
+        "none": "Aucun",
+        "remove": "Retirer le fichier sélectionné",
+        "rejected": "Choisissez un fichier PDF, JPEG ou PNG non vide de 10 Mo maximum."
       },
       "payout": {
         "selected": "Compte de versement sélectionné :",
@@ -321,7 +340,7 @@
       },
       "setup": {
         "title": "Configuration de la demande",
-        "description": "Choisissez le compte de paiement avant de créer la demande."
+        "description": "Choisissez le compte de versement avant d’enregistrer la demande."
       },
       "summary": {
         "approvedAmount": "Montant approuvé",
@@ -337,7 +356,17 @@
         "journeyCorrected": "Trajet de participation corrigé",
         "proofUploaded": "Justificatif téléversé",
         "proofLinked": "Justificatif associé",
-        "actionFailed": "L’action a échoué. Réessayez."
+        "actionFailed": "L’action a échoué. Réessayez.",
+        "claimSaved": "Demande enregistrée"
+      },
+      "save": "Enregistrer la demande",
+      "saving": "Enregistrement de la demande…",
+      "saveGuidance": "Le premier enregistrement explicite crée la demande après la sélection d’un compte de versement. La sélection d’un compte ou l’ouverture de cet espace de travail n’en crée jamais une.",
+      "archived": "Ce projet est archivé. La demande et son historique sont en lecture seule.",
+      "participants": {
+        "title": "Participants",
+        "description": "Participants de ce partenariat disponibles pour les voyages et les allocations de coûts.",
+        "empty": "Aucune participation n’est disponible pour cette demande."
       }
     },
     "link": {
@@ -362,6 +391,31 @@
       "notCalculated": "Pas encore calculé",
       "noPayout": "Aucun compte de paiement sélectionné",
       "notSubmitted": "Pas encore envoyée"
+    },
+    "payoutAccounts": {
+      "title": "Comptes de paiement",
+      "description": "Gérez les comptes bancaires que cette organisation partenaire utilise pour sa demande de remboursement.",
+      "listLabel": "Sélectionner un compte de paiement",
+      "selectHint": "Choisissez le compte qui doit recevoir le remboursement.",
+      "selected": "Sélectionné",
+      "selectLocked": "La sélection du compte de paiement est verrouillée tant que la demande de remboursement n’est pas modifiable. Vous pouvez tout de même ajouter un compte.",
+      "archivedLocked": "Les comptes de paiement sont en lecture seule tant que ce projet est archivé. Rouvrez le projet pour les gérer.",
+      "emptyTitle": "Aucun compte de paiement pour le moment",
+      "emptyDescription": "Ajoutez un compte de paiement pour le sélectionner pour cette demande de remboursement.",
+      "noneSelected": "Aucun compte de paiement sélectionné pour le moment.",
+      "selectedUnavailable": "Le compte de paiement sélectionné n’est pas disponible. Sélectionnez un autre compte.",
+      "fields": {
+        "accountHolder": "Titulaire du compte",
+        "iban": "IBAN",
+        "bic": "BIC",
+        "bicOptional": "BIC (facultatif)"
+      },
+      "createTitle": "Ajouter un compte de paiement",
+      "createDescription": "Enregistré pour cette organisation partenaire. L’ajout d’un compte ne le sélectionne pas et ne crée pas de demande de remboursement.",
+      "create": "Ajouter un compte de paiement",
+      "creating": "Ajout du compte de paiement…",
+      "createSuccess": "Compte de paiement ajouté.",
+      "selectSuccess": "Compte de paiement sélectionné."
     }
   }
 }

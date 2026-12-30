@@ -5,10 +5,13 @@ import { expect, it, vi } from "vitest";
 
 import { renderWithMessages } from "@/__tests__/render-with-messages";
 import {
+  openDestinationPanel,
   PanelControls,
   PanelOpenTrigger,
 } from "@/features/shell/components/panel-controls";
 import { SidePanel } from "@/features/shell/components/side-panel";
+import { readBrowserPreference } from "@/lib/ui-preferences/browser";
+import { shellPanelPreference } from "@/lib/ui-preferences/definitions";
 
 it("renders a controls-only SidePanel header", () => {
   const { container } = renderWithMessages(
@@ -102,4 +105,36 @@ it("uses the localized opener label and delegates to the owning panel", async ()
   await user.keyboard("{Tab}{Enter}");
   expect(open).toHaveBeenCalledExactlyOnceWith(trigger);
   expect(container.firstElementChild).toHaveAttribute("data-panel", "closed");
+});
+
+it("opens a destination panel preference without changing the current workspace", () => {
+  const projects = shellPanelPreference("projects");
+  const claims = shellPanelPreference("claim-reviews");
+  document.cookie = `${projects.name}=; Path=/; Max-Age=0`;
+  document.cookie = `${claims.name}=; Path=/; Max-Age=0`;
+  try {
+    const { container } = renderWithMessages(
+      <div data-shell="region">
+        <div
+          data-shell="workspace"
+          data-workspace-destination="projects"
+          data-panel="closed"
+          data-panel-expanded="false"
+        >
+          <span data-testid="review-opener" />
+        </div>
+      </div>,
+    );
+    openDestinationPanel("claim-reviews", screen.getByTestId("review-opener"));
+
+    expect(readBrowserPreference(claims).open).toBe(true);
+    expect(readBrowserPreference(projects).open).toBe(false);
+    expect(container.querySelector('[data-shell="workspace"]')).toHaveAttribute(
+      "data-panel",
+      "closed",
+    );
+  } finally {
+    document.cookie = `${claims.name}=; Path=/; Max-Age=0`;
+    document.cookie = `${projects.name}=; Path=/; Max-Age=0`;
+  }
 });

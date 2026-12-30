@@ -68,6 +68,14 @@ describe("participant access", () => {
   it("allows a resolved matching owner", () => {
     expect(useParticipantEntryAccess(scope).permitted).toBe(true);
   });
+  it("allows background refetches when explicitly opted in", () => {
+    state.sessionRefetching = true;
+    state.organizationRefetching = true;
+    expect(
+      useParticipantEntryAccess(scope, { allowBackgroundRefetch: true })
+        .permitted,
+    ).toBe(true);
+  });
   it.each([
     "sessionPending",
     "sessionRefetching",

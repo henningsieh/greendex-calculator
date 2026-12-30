@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
+import { enteredShareTotal } from "@/features/claims/claim-presentation";
 import { ClaimCostRecords } from "@/features/claims/components/claim-cost-records";
 import { CostSaveInputSchema } from "@/features/claims/validation-schemas";
 import { getORPCErrorPresentation } from "@/lib/orpc/error-message";
@@ -29,21 +30,6 @@ import type { Outputs } from "@/lib/orpc/router";
 type Participation =
   Outputs["participations"]["listForClaim"]["participations"][number];
 type Cost = Outputs["costs"]["list"]["entries"][number];
-
-// Display-only sum; the server remains the authority for exact share validation.
-function enteredShareTotal(values: string[], method: "percentage" | "amount") {
-  const precision = method === "percentage" ? 6 : 2;
-  const units = values.reduce((sum, value) => {
-    if (!/^\d+(?:\.\d+)?$/.test(value)) return sum;
-    const [whole, fraction = ""] = value.split(".");
-    return (
-      sum +
-      BigInt(whole) * BigInt(10) ** BigInt(precision) +
-      BigInt(fraction.slice(0, precision).padEnd(precision, "0"))
-    );
-  }, BigInt(0));
-  return `${units / BigInt(10) ** BigInt(precision)}.${String(units % BigInt(10) ** BigInt(precision)).padStart(precision, "0")}`;
-}
 
 export function CostEditor({
   partnershipId,

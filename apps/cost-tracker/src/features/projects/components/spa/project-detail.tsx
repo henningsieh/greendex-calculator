@@ -2,7 +2,11 @@
 import { useTranslations } from "@greendex/i18n/client";
 import { use } from "react";
 
-import { isClaimAwaitingReview } from "@/features/claims/claim-lifecycle";
+import { spaClaimReviewPath } from "@/app/paths";
+import {
+  isClaimAwaitingReview,
+  isClaimReviewable,
+} from "@/features/claims/claim-lifecycle";
 import { ClaimStatusRow } from "@/features/claims/components/spa/claim-status-row";
 import { LoadError } from "@/features/participations/components/spa/panel-controls";
 import {
@@ -17,6 +21,7 @@ import {
   type Hosted,
   type Partner,
 } from "@/features/participations/components/spa/workspace-data";
+import { openDestinationPanel } from "@/features/shell/components/panel-controls";
 import { Link } from "@/lib/i18n/routing";
 import { CountryValue } from "@/ui-sdk/country-value";
 import { Count, DateValue } from "@/ui-sdk/data-value";
@@ -107,6 +112,22 @@ function HostOverview({ project }: { project: Hosted }) {
                   </div>
                   <div className="grid gap-1.5 text-xs @lg/work:justify-items-end">
                     <ClaimStatusRow status={item.claimStatus} />
+                    {isClaimReviewable(item.claimStatus) && (
+                      <Link
+                        aria-label={`${t("workspace.claimsInReview")}: ${item.organizationName}`}
+                        className="font-medium text-primary hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-ring"
+                        data-testid={`project-claim-review-${item.id}`}
+                        href={spaClaimReviewPath(item.id)}
+                        onClick={(event) =>
+                          openDestinationPanel(
+                            "claim-reviews",
+                            event.currentTarget,
+                          )
+                        }
+                      >
+                        {t("workspace.claimsInReview")}
+                      </Link>
+                    )}
                     {group && <GroupProgress group={group} />}
                   </div>
                 </li>

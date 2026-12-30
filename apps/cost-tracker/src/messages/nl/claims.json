@@ -80,9 +80,12 @@
       "showingCount": "{shown} van {total, plural, one {# declaratie} other {# declaraties}} weergegeven",
       "emptyTitle": "Geen ingediende declaraties die op beoordeling wachten",
       "emptyDescription": "Wanneer een partner een declaratie indient, verschijnt die hier voor beoordeling door de organiserende organisatie.",
+      "emptyPageTitle": "Geen declaraties op deze pagina",
+      "emptyPageDescription": "Andere declaraties wachten nog op beoordeling. Ga terug naar de eerste pagina om ze te zien.",
       "noMatchesTitle": "Geen declaraties komen overeen met je filters",
       "noMatchesDescription": "Wis de filters om alle declaraties te zien die op beoordeling wachten.",
       "clearFilters": "Filters wissen",
+      "firstPage": "Eerste pagina",
       "previousPage": "Vorige pagina",
       "nextPage": "Volgende pagina",
       "currencyEur": "EUR"
@@ -113,6 +116,7 @@
         "markPaid": "Registreer de betaling",
         "correctPayment": "Corrigeer de geregistreerde betaling"
       },
+      "decisionFailed": "De declaratie kon niet worden bijgewerkt",
       "reasons": {
         "requestCorrection": "Wat moet er worden aangepast?",
         "reject": "Reden voor afwijzing",
@@ -169,7 +173,16 @@
         "reopen": "Aanvraag heropend",
         "markPaid": "Betaling geregistreerd",
         "correctPayment": "Betalingsregistratie gecorrigeerd"
-      }
+      },
+      "confirmCorrection": "Geef aan wat de partner moet corrigeren. De declaratie wordt opnieuw bewerkbaar voor de partner en verdwijnt uit de beoordelingswachtrij tot deze opnieuw wordt ingediend.",
+      "confirmRejection": "Deze declaratie afwijzen? Je kunt deze later opnieuw openen voor beoordeling.",
+      "paymentAmountLabel": "Overgemaakt bedrag (EUR)",
+      "paymentAmountRequired": "Voer het overgemaakte bedrag in.",
+      "paymentAmountInvalid": "Voer een geldig bedrag in EUR met maximaal twee decimalen in.",
+      "paymentAmountMismatch": "Voer het exacte volledige goedgekeurde bedrag in EUR in.",
+      "archivedReadOnly": "Dit project is gearchiveerd en alleen-lezen totdat bevoegd hostingpersoneel het heropent.",
+      "reasonInvalid": "Geef een reden van maximaal 2.000 tekens op.",
+      "panelEmpty": "Nog niets te tonen voor deze selectie."
     },
     "submission": {
       "title": "Indiening",
@@ -202,14 +215,17 @@
       "toast": {
         "submitted": "Aanvraag ingediend",
         "submitFailed": "Aanvraag kon niet worden ingediend"
-      }
+      },
+      "resubmit": "Declaratie opnieuw indienen",
+      "resubmitConfirm": "Opnieuw indienen bevestigen",
+      "pending": "Declaratie wordt ingediend…"
     },
     "workspace": {
       "label": "Declaratie-werkruimte",
       "bandTitle": "Declaratie-werkruimte",
       "submissionLabel": "Indiening",
       "locked": "Deze declaratie is vergrendeld voor bewerking door de partner. Alleen een correctieverzoek van de organiserende organisatie kan haar heropenen.",
-      "noDraft": "Selecteer een uitbetalingsrekening en maak een declaratie aan om kosten of bewijsdocumenten toe te voegen. Reizen kunnen apart worden voorbereid.",
+      "noDraft": "Selecteer een uitbetalingsrekening en sla de declaratie op om kosten of bewijsdocumenten toe te voegen. Reizen kunnen apart worden voorbereid.",
       "status": {
         "in_preparation": "In voorbereiding",
         "submitted": "Ingediend",
@@ -243,7 +259,8 @@
         "tripType": "Reistype",
         "distance": "Erasmus+-afstand (km)",
         "distanceHelp": "Vul de enkele reisafstand uit de Erasmus+-afstandscalculator in. Verdubbel die niet voor een retourreis.",
-        "save": "Reis opslaan"
+        "save": "Reis opslaan",
+        "add": "Reis toevoegen"
       },
       "cost": {
         "title": "Reiskostenposten",
@@ -272,7 +289,9 @@
         "selectDocument": "Selecteer declaratiedocument",
         "description": "Upload en koppel de bonnen van elke reiskostenpost.",
         "documentFallback": "Document",
-        "none": "Geen"
+        "none": "Geen",
+        "remove": "Geselecteerd bestand verwijderen",
+        "rejected": "Kies een niet-leeg PDF-, JPEG- of PNG-bestand van maximaal 10 MB."
       },
       "payout": {
         "selected": "Geselecteerde uitbetalingsrekening:",
@@ -321,7 +340,7 @@
       },
       "setup": {
         "title": "Aanvraag instellen",
-        "description": "Kies de uitbetalingsrekening voordat je de aanvraag aanmaakt."
+        "description": "Kies de uitbetalingsrekening voordat je de declaratie opslaat."
       },
       "summary": {
         "approvedAmount": "Goedgekeurd bedrag",
@@ -337,7 +356,17 @@
         "journeyCorrected": "Deelnamereis gecorrigeerd",
         "proofUploaded": "Bewijsstuk geüpload",
         "proofLinked": "Bewijsstuk gekoppeld",
-        "actionFailed": "Actie mislukt. Probeer het opnieuw."
+        "actionFailed": "Actie mislukt. Probeer het opnieuw.",
+        "claimSaved": "Declaratie opgeslagen"
+      },
+      "save": "Declaratie opslaan",
+      "saving": "Declaratie wordt opgeslagen…",
+      "saveGuidance": "De eerste expliciete opslag maakt de declaratie aan nadat je een uitbetalingsrekening hebt geselecteerd. Een rekening selecteren of deze werkruimte openen maakt nooit een declaratie aan.",
+      "archived": "Dit project is gearchiveerd. De declaratie en de geschiedenis zijn alleen-lezen.",
+      "participants": {
+        "title": "Deelnemers",
+        "description": "Deelnemers aan dit partnerschap die beschikbaar zijn voor reizen en kostentoewijzingen.",
+        "empty": "Geen deelnames beschikbaar voor deze declaratie."
       }
     },
     "link": {
@@ -362,6 +391,31 @@
       "notCalculated": "Nog niet berekend",
       "noPayout": "Geen uitbetalingsrekening geselecteerd",
       "notSubmitted": "Nog niet ingediend"
+    },
+    "payoutAccounts": {
+      "title": "Uitbetaalrekeningen",
+      "description": "Beheer de bankrekeningen die deze partnerorganisatie gebruikt voor haar declaratie.",
+      "listLabel": "Uitbetaalrekening selecteren",
+      "selectHint": "Kies de rekening die de vergoeding moet ontvangen.",
+      "selected": "Geselecteerd",
+      "selectLocked": "De selectie van de uitbetaalrekening is vergrendeld zolang de declaratie niet bewerkbaar is. Je kunt nog wel een rekening toevoegen.",
+      "archivedLocked": "Uitbetaalrekeningen zijn alleen-lezen zolang dit project is gearchiveerd. Heropen het project om ze te beheren.",
+      "emptyTitle": "Nog geen uitbetaalrekeningen",
+      "emptyDescription": "Voeg een uitbetaalrekening toe om deze voor deze declaratie te selecteren.",
+      "noneSelected": "Nog geen uitbetaalrekening geselecteerd.",
+      "selectedUnavailable": "De geselecteerde uitbetaalrekening is niet beschikbaar. Selecteer een andere rekening.",
+      "fields": {
+        "accountHolder": "Rekeninghouder",
+        "iban": "IBAN",
+        "bic": "BIC",
+        "bicOptional": "BIC (optioneel)"
+      },
+      "createTitle": "Uitbetaalrekening toevoegen",
+      "createDescription": "Wordt opgeslagen voor deze partnerorganisatie. Een rekening toevoegen selecteert deze niet en maakt geen declaratie aan.",
+      "create": "Uitbetaalrekening toevoegen",
+      "creating": "Uitbetaalrekening wordt toegevoegd…",
+      "createSuccess": "Uitbetaalrekening toegevoegd.",
+      "selectSuccess": "Uitbetaalrekening geselecteerd."
     }
   }
 }

@@ -80,9 +80,12 @@
       "showingCount": "Showing {shown} of {total, plural, one {# Claim Review} other {# Claim Reviews}}",
       "emptyTitle": "No Claim Reviews",
       "emptyDescription": "When a Partner submits a Claim, it appears here for Hosting review.",
+      "emptyPageTitle": "No Claim Reviews on this page",
+      "emptyPageDescription": "Earlier Claim Reviews still await review. Return to the first page to see them.",
       "noMatchesTitle": "No Claim Reviews match your filters",
       "noMatchesDescription": "Clear the filters to see all claims awaiting review.",
       "clearFilters": "Clear filters",
+      "firstPage": "First page",
       "previousPage": "Previous page",
       "nextPage": "Next page",
       "currencyEur": "EUR"
@@ -113,6 +116,7 @@
         "markPaid": "Record payment",
         "correctPayment": "Correct payment record"
       },
+      "decisionFailed": "Could not update the Claim",
       "reasons": {
         "requestCorrection": "What needs correcting?",
         "reject": "Reason for rejection",
@@ -169,7 +173,16 @@
         "reopen": "Claim reopened",
         "markPaid": "Payment recorded",
         "correctPayment": "Payment record corrected"
-      }
+      },
+      "confirmCorrection": "Tell the Partner what needs correcting. The Claim becomes editable for the Partner and leaves the review queue until it is resubmitted.",
+      "confirmRejection": "Reject this Claim? You can reopen it for Hosting review later.",
+      "paymentAmountLabel": "Transferred amount (EUR)",
+      "paymentAmountRequired": "Enter the transferred amount.",
+      "paymentAmountInvalid": "Enter a valid EUR amount with at most two decimal places.",
+      "paymentAmountMismatch": "Enter the exact full approved amount in EUR.",
+      "archivedReadOnly": "This project is archived and read-only until authorized hosting staff reopen it.",
+      "reasonInvalid": "Enter a reason of at most 2,000 characters.",
+      "panelEmpty": "Nothing to show for this selection yet."
     },
     "submission": {
       "title": "Submission",
@@ -202,14 +215,17 @@
       "toast": {
         "submitted": "Claim submitted",
         "submitFailed": "Claim could not be submitted"
-      }
+      },
+      "resubmit": "Resubmit Claim",
+      "resubmitConfirm": "Confirm resubmission",
+      "pending": "Submitting Claim…"
     },
     "workspace": {
       "label": "Claim workspace",
       "bandTitle": "Claim workspace",
       "submissionLabel": "Submission",
       "locked": "This Claim is locked for Partner editing. Only a Hosting-side correction request can reopen it.",
-      "noDraft": "Select a Payout Account and create a Claim to add costs or Proof Documents. Journeys can be prepared separately.",
+      "noDraft": "Select a Payout Account and save the Claim to add costs or Proof Documents. Journeys can be prepared separately.",
       "status": {
         "in_preparation": "In preparation",
         "submitted": "Submitted",
@@ -243,7 +259,8 @@
         "tripType": "Trip type",
         "distance": "Erasmus+ distance (km)",
         "distanceHelp": "Enter the one-way distance from the Erasmus+ distance calculator. Don’t double it for a return trip.",
-        "save": "Save journey"
+        "save": "Save journey",
+        "add": "Add journey"
       },
       "cost": {
         "title": "Travel Cost Entries",
@@ -272,7 +289,9 @@
         "selectDocument": "Select Claim document",
         "description": "Upload and link the receipts that support each Travel Cost Entry.",
         "documentFallback": "Document",
-        "none": "None"
+        "none": "None",
+        "remove": "Remove selected file",
+        "rejected": "Choose a non-empty PDF, JPEG or PNG file no larger than 10 MB."
       },
       "payout": {
         "selected": "Selected Payout Account:",
@@ -321,7 +340,7 @@
       },
       "setup": {
         "title": "Claim setup",
-        "description": "Choose the Payout Account before creating the Claim."
+        "description": "Choose the Payout Account before saving the Claim."
       },
       "summary": {
         "approvedAmount": "Approved amount",
@@ -337,7 +356,17 @@
         "journeyCorrected": "Participant Journey corrected",
         "proofUploaded": "Proof Document uploaded",
         "proofLinked": "Proof Document linked",
-        "actionFailed": "Action failed. Please try again."
+        "actionFailed": "Action failed. Please try again.",
+        "claimSaved": "Claim saved"
+      },
+      "save": "Save Claim",
+      "saving": "Saving Claim…",
+      "saveGuidance": "The first explicit save creates the Claim after you select a Payout Account. Selecting an account or opening this workspace never creates one.",
+      "archived": "This Project is archived. The Claim and its history are read-only.",
+      "participants": {
+        "title": "Participants",
+        "description": "Participants in this Partnership available for Journeys and Cost Allocations.",
+        "empty": "No Participations are available for this Claim."
       }
     },
     "link": {
@@ -362,6 +391,31 @@
       "notCalculated": "Not calculated yet",
       "noPayout": "No Payout Account selected",
       "notSubmitted": "Not submitted yet"
+    },
+    "payoutAccounts": {
+      "title": "Payout accounts",
+      "description": "Manage the bank accounts this Partner Organization uses for its Claim.",
+      "listLabel": "Select payout account",
+      "selectHint": "Choose the account that should receive the reimbursement.",
+      "selected": "Selected",
+      "selectLocked": "Payout account selection is locked while the Claim is not editable. You can still add an account.",
+      "archivedLocked": "Payout accounts are read-only while this Project is archived. Reopen the Project to manage them.",
+      "emptyTitle": "No payout accounts yet",
+      "emptyDescription": "Add a payout account to select it for this Claim.",
+      "noneSelected": "No payout account selected yet.",
+      "selectedUnavailable": "The selected payout account is not available. Select another account.",
+      "fields": {
+        "accountHolder": "Account holder",
+        "iban": "IBAN",
+        "bic": "BIC",
+        "bicOptional": "BIC (optional)"
+      },
+      "createTitle": "Add payout account",
+      "createDescription": "Saved to this Partner Organization. Adding an account does not select it or create a Claim.",
+      "create": "Add payout account",
+      "creating": "Adding payout account…",
+      "createSuccess": "Payout account added.",
+      "selectSuccess": "Payout account selected."
     }
   }
 }

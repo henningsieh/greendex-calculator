@@ -80,9 +80,12 @@
       "showingCount": "Visualizzate {shown} di {total, plural, one {# richiesta di rimborso} other {# richieste di rimborso}}",
       "emptyTitle": "Nessuna richiesta di rimborso inviata in attesa di verifica",
       "emptyDescription": "Quando un partner invia una richiesta di rimborso, compare qui per la verifica dell’organizzazione ospitante.",
+      "emptyPageTitle": "Nessuna richiesta di rimborso in questa pagina",
+      "emptyPageDescription": "Altre richieste sono ancora in attesa di verifica. Torna alla prima pagina per vederle.",
       "noMatchesTitle": "Nessuna richiesta corrisponde ai filtri",
       "noMatchesDescription": "Cancella i filtri per vedere tutte le richieste in attesa di verifica.",
       "clearFilters": "Rimuovi filtri",
+      "firstPage": "Prima pagina",
       "previousPage": "Pagina precedente",
       "nextPage": "Pagina successiva",
       "currencyEur": "EUR"
@@ -113,6 +116,7 @@
         "markPaid": "Registra il pagamento",
         "correctPayment": "Correggi il pagamento registrato"
       },
+      "decisionFailed": "Impossibile aggiornare la richiesta di rimborso",
       "reasons": {
         "requestCorrection": "Cosa va corretto?",
         "reject": "Motivo del rifiuto",
@@ -169,7 +173,16 @@
         "reopen": "Richiesta riaperta",
         "markPaid": "Pagamento registrato",
         "correctPayment": "Registrazione del pagamento corretta"
-      }
+      },
+      "confirmCorrection": "Indica al partner cosa correggere. La richiesta di rimborso tornerà modificabile per il partner e lascerà la coda di verifica fino al nuovo invio.",
+      "confirmRejection": "Rifiutare questa richiesta di rimborso? Potrai riaprirla per la verifica più tardi.",
+      "paymentAmountLabel": "Importo bonificato (EUR)",
+      "paymentAmountRequired": "Inserisci l’importo bonificato.",
+      "paymentAmountInvalid": "Inserisci un importo in EUR valido con al massimo due decimali.",
+      "paymentAmountMismatch": "Inserisci l’intero importo approvato esatto in EUR.",
+      "archivedReadOnly": "Questo progetto è archiviato e di sola lettura finché il personale autorizzato dell’organizzazione ospitante non lo riapre.",
+      "reasonInvalid": "Inserisci un motivo di massimo 2.000 caratteri.",
+      "panelEmpty": "Nulla da mostrare per questa selezione."
     },
     "submission": {
       "title": "Invio",
@@ -202,14 +215,17 @@
       "toast": {
         "submitted": "Richiesta inviata",
         "submitFailed": "Impossibile inviare la richiesta"
-      }
+      },
+      "resubmit": "Invia di nuovo la richiesta di rimborso",
+      "resubmitConfirm": "Conferma nuovo invio",
+      "pending": "Invio della richiesta…"
     },
     "workspace": {
       "label": "Area di lavoro della richiesta di rimborso",
       "bandTitle": "Area di lavoro della richiesta di rimborso",
       "submissionLabel": "Invio",
       "locked": "Questa richiesta di rimborso è bloccata per la modifica da parte del partner. Solo una richiesta di correzione dell’organizzazione ospitante può riaprirla.",
-      "noDraft": "Seleziona un conto di pagamento e crea una richiesta di rimborso per aggiungere costi o documenti giustificativi. I viaggi possono essere preparati separatamente.",
+      "noDraft": "Seleziona un conto di pagamento e salva la richiesta di rimborso per aggiungere costi o documenti giustificativi. I viaggi possono essere preparati separatamente.",
       "status": {
         "in_preparation": "In preparazione",
         "submitted": "Inviata",
@@ -243,7 +259,8 @@
         "tripType": "Tipo di tragitto",
         "distance": "Distanza Erasmus+ (km)",
         "distanceHelp": "Inserisci la distanza di sola andata indicata dal calcolatore delle distanze Erasmus+. Non raddoppiarla per un viaggio di andata e ritorno.",
-        "save": "Salva viaggio"
+        "save": "Salva viaggio",
+        "add": "Aggiungi viaggio"
       },
       "cost": {
         "title": "Voci di costo di viaggio",
@@ -272,7 +289,9 @@
         "selectDocument": "Seleziona documento della richiesta di rimborso",
         "description": "Carica e collega le ricevute di ogni costo di viaggio.",
         "documentFallback": "Documento",
-        "none": "Nessuno"
+        "none": "Nessuno",
+        "remove": "Rimuovi file selezionato",
+        "rejected": "Scegli un file PDF, JPEG o PNG non vuoto di dimensioni non superiori a 10 MB."
       },
       "payout": {
         "selected": "Conto di pagamento selezionato:",
@@ -321,7 +340,7 @@
       },
       "setup": {
         "title": "Impostazione della richiesta",
-        "description": "Scegli il conto di pagamento prima di creare la richiesta."
+        "description": "Scegli il conto di pagamento prima di salvare la richiesta di rimborso."
       },
       "summary": {
         "approvedAmount": "Importo approvato",
@@ -337,7 +356,17 @@
         "journeyCorrected": "Viaggio di partecipazione corretto",
         "proofUploaded": "Giustificativo caricato",
         "proofLinked": "Giustificativo collegato",
-        "actionFailed": "Azione non riuscita. Riprova."
+        "actionFailed": "Azione non riuscita. Riprova.",
+        "claimSaved": "Richiesta di rimborso salvata"
+      },
+      "save": "Salva richiesta di rimborso",
+      "saving": "Salvataggio della richiesta…",
+      "saveGuidance": "Il primo salvataggio esplicito crea la richiesta di rimborso dopo aver selezionato un conto di pagamento. Selezionare un conto o aprire questa area di lavoro non ne crea mai una.",
+      "archived": "Questo progetto è archiviato. La richiesta di rimborso e la cronologia sono di sola lettura.",
+      "participants": {
+        "title": "Partecipanti",
+        "description": "Partecipanti di questa collaborazione disponibili per viaggi e allocazioni dei costi.",
+        "empty": "Nessuna partecipazione disponibile per questa richiesta di rimborso."
       }
     },
     "link": {
@@ -362,6 +391,31 @@
       "notCalculated": "Non ancora calcolato",
       "noPayout": "Nessun conto di pagamento selezionato",
       "notSubmitted": "Non ancora inviata"
+    },
+    "payoutAccounts": {
+      "title": "Conti di pagamento",
+      "description": "Gestisci i conti bancari che questa organizzazione partner utilizza per la sua richiesta di rimborso.",
+      "listLabel": "Seleziona conto di pagamento",
+      "selectHint": "Scegli il conto che deve ricevere il rimborso.",
+      "selected": "Selezionato",
+      "selectLocked": "La selezione del conto di pagamento è bloccata finché la richiesta di rimborso non è modificabile. Puoi comunque aggiungere un conto.",
+      "archivedLocked": "I conti di pagamento sono in sola lettura mentre questo progetto è archiviato. Riapri il progetto per gestirli.",
+      "emptyTitle": "Ancora nessun conto di pagamento",
+      "emptyDescription": "Aggiungi un conto di pagamento per selezionarlo in questa richiesta di rimborso.",
+      "noneSelected": "Nessun conto di pagamento selezionato.",
+      "selectedUnavailable": "Il conto di pagamento selezionato non è disponibile. Seleziona un altro conto.",
+      "fields": {
+        "accountHolder": "Intestatario del conto",
+        "iban": "IBAN",
+        "bic": "BIC",
+        "bicOptional": "BIC (facoltativo)"
+      },
+      "createTitle": "Aggiungi conto di pagamento",
+      "createDescription": "Salvato per questa organizzazione partner. Aggiungere un conto non lo seleziona e non crea una richiesta di rimborso.",
+      "create": "Aggiungi conto di pagamento",
+      "creating": "Aggiunta del conto di pagamento…",
+      "createSuccess": "Conto di pagamento aggiunto.",
+      "selectSuccess": "Conto di pagamento selezionato."
     }
   }
 }

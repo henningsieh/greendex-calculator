@@ -80,9 +80,12 @@
       "showingCount": "{shown} von {total, plural, one {# Antragsprüfung} other {# Antragsprüfungen}} werden angezeigt",
       "emptyTitle": "Keine Antragsprüfungen",
       "emptyDescription": "Wenn ein Partner einen Erstattungsantrag einreicht, erscheint er hier zur Prüfung durch die Gastgeberorganisation.",
+      "emptyPageTitle": "Keine Antragsprüfungen auf dieser Seite",
+      "emptyPageDescription": "Weitere Antragsprüfungen warten noch auf eine Prüfung. Kehre zur ersten Seite zurück, um sie zu sehen.",
       "noMatchesTitle": "Keine Antragsprüfungen passen zu den Filtern",
       "noMatchesDescription": "Setze die Filter zurück, um alle Erstattungsanträge zu sehen, die auf eine Prüfung warten.",
       "clearFilters": "Filter zurücksetzen",
+      "firstPage": "Erste Seite",
       "previousPage": "Vorherige Seite",
       "nextPage": "Nächste Seite",
       "currencyEur": "EUR"
@@ -113,6 +116,7 @@
         "markPaid": "Zahlung erfassen",
         "correctPayment": "Zahlungseintrag korrigieren"
       },
+      "decisionFailed": "Der Erstattungsantrag konnte nicht aktualisiert werden",
       "reasons": {
         "requestCorrection": "Was muss korrigiert werden?",
         "reject": "Grund für die Ablehnung",
@@ -169,7 +173,16 @@
         "reopen": "Antrag wieder geöffnet",
         "markPaid": "Zahlung erfasst",
         "correctPayment": "Zahlungseintrag korrigiert"
-      }
+      },
+      "confirmCorrection": "Beschreibe, was der Partner korrigieren muss. Der Erstattungsantrag wird für den Partner bearbeitbar und verlässt die Prüfungsliste bis zur erneuten Einreichung.",
+      "confirmRejection": "Diesen Erstattungsantrag ablehnen? Du kannst ihn später erneut zur Prüfung öffnen.",
+      "paymentAmountLabel": "Überwiesener Betrag (EUR)",
+      "paymentAmountRequired": "Gib den überwiesenen Betrag ein.",
+      "paymentAmountInvalid": "Gib einen gültigen EUR-Betrag mit höchstens zwei Nachkommastellen ein.",
+      "paymentAmountMismatch": "Gib den exakten vollständigen genehmigten Betrag in EUR ein.",
+      "archivedReadOnly": "Dieses Projekt ist archiviert und schreibgeschützt, bis berechtigte Mitarbeitende der Gastgeberorganisation es wieder öffnen.",
+      "reasonInvalid": "Gib eine Begründung mit höchstens 2.000 Zeichen ein.",
+      "panelEmpty": "Für diese Auswahl gibt es noch keine Angaben."
     },
     "submission": {
       "title": "Einreichung",
@@ -202,14 +215,17 @@
       "toast": {
         "submitted": "Antrag eingereicht",
         "submitFailed": "Antrag konnte nicht eingereicht werden"
-      }
+      },
+      "resubmit": "Erstattungsantrag erneut einreichen",
+      "resubmitConfirm": "Erneute Einreichung bestätigen",
+      "pending": "Erstattungsantrag wird eingereicht …"
     },
     "workspace": {
       "label": "Erstattungsantrag-Arbeitsbereich",
       "bandTitle": "Erstattungsantrag-Arbeitsbereich",
       "submissionLabel": "Einreichung",
       "locked": "Dieser Erstattungsantrag ist für Partner-Bearbeitung gesperrt. Nur eine Korrekturanforderung der Hosting-Seite kann ihn wieder öffnen.",
-      "noDraft": "Wähle ein Auszahlungskonto und erstelle einen Erstattungsantrag, um Kosten oder Belege hinzuzufügen. Reisen können separat vorbereitet werden.",
+      "noDraft": "Wähle ein Auszahlungskonto und speichere den Erstattungsantrag, um Kosten oder Belege hinzuzufügen. Reisen können separat vorbereitet werden.",
       "status": {
         "in_preparation": "In Vorbereitung",
         "submitted": "Eingereicht",
@@ -243,7 +259,8 @@
         "tripType": "Reiseart",
         "distance": "Erasmus+-Entfernung (km)",
         "distanceHelp": "Gib die einfache Entfernung aus dem Erasmus+-Entfernungsrechner ein. Verdopple sie auch bei einer Hin- und Rückreise nicht.",
-        "save": "Reise speichern"
+        "save": "Reise speichern",
+        "add": "Reise hinzufügen"
       },
       "cost": {
         "title": "Reisekostenpositionen",
@@ -272,7 +289,9 @@
         "selectDocument": "Dokument zum Erstattungsantrag auswählen",
         "description": "Lade die Belege hoch und verknüpfe sie mit den Reisekostenpositionen.",
         "documentFallback": "Dokument",
-        "none": "Keine"
+        "none": "Keine",
+        "remove": "Ausgewählte Datei entfernen",
+        "rejected": "Wähle eine nicht leere PDF-, JPEG- oder PNG-Datei mit höchstens 10 MB."
       },
       "payout": {
         "selected": "Ausgewähltes Auszahlungskonto:",
@@ -321,7 +340,7 @@
       },
       "setup": {
         "title": "Antrag einrichten",
-        "description": "Wähle das Auszahlungskonto, bevor du den Antrag erstellst."
+        "description": "Wähle das Auszahlungskonto, bevor du den Erstattungsantrag speicherst."
       },
       "summary": {
         "approvedAmount": "Genehmigter Betrag",
@@ -337,7 +356,17 @@
         "journeyCorrected": "Teilnahme-Reise korrigiert",
         "proofUploaded": "Nachweis hochgeladen",
         "proofLinked": "Nachweis verknüpft",
-        "actionFailed": "Aktion fehlgeschlagen. Bitte erneut versuchen."
+        "actionFailed": "Aktion fehlgeschlagen. Bitte erneut versuchen.",
+        "claimSaved": "Erstattungsantrag gespeichert"
+      },
+      "save": "Erstattungsantrag speichern",
+      "saving": "Erstattungsantrag wird gespeichert …",
+      "saveGuidance": "Das erste ausdrückliche Speichern erstellt den Erstattungsantrag, nachdem du ein Auszahlungskonto ausgewählt hast. Das Auswählen eines Kontos oder Öffnen dieses Arbeitsbereichs erstellt keinen.",
+      "archived": "Dieses Projekt ist archiviert. Erstattungsantrag und Antragsverlauf sind schreibgeschützt.",
+      "participants": {
+        "title": "Teilnehmende",
+        "description": "Teilnehmende dieser Projektpartnerschaft für Reisen und Kostenzuordnungen.",
+        "empty": "Für diesen Erstattungsantrag sind keine Teilnahmen verfügbar."
       }
     },
     "link": {
@@ -362,6 +391,31 @@
       "notCalculated": "Noch nicht berechnet",
       "noPayout": "Kein Auszahlungskonto ausgewählt",
       "notSubmitted": "Noch nicht eingereicht"
+    },
+    "payoutAccounts": {
+      "title": "Auszahlungskonten",
+      "description": "Verwalte die Bankkonten, die diese Partnerorganisation für ihren Erstattungsantrag verwendet.",
+      "listLabel": "Auszahlungskonto auswählen",
+      "selectHint": "Wähle das Konto aus, das die Erstattung erhalten soll.",
+      "selected": "Ausgewählt",
+      "selectLocked": "Die Auswahl des Auszahlungskontos ist gesperrt, solange der Erstattungsantrag nicht bearbeitbar ist. Du kannst weiterhin ein Konto hinzufügen.",
+      "archivedLocked": "Auszahlungskonten sind schreibgeschützt, solange dieses Projekt archiviert ist. Öffne das Projekt erneut, um sie zu verwalten.",
+      "emptyTitle": "Noch keine Auszahlungskonten",
+      "emptyDescription": "Füge ein Auszahlungskonto hinzu, um es für diesen Erstattungsantrag auszuwählen.",
+      "noneSelected": "Noch kein Auszahlungskonto ausgewählt.",
+      "selectedUnavailable": "Das ausgewählte Auszahlungskonto ist nicht verfügbar. Wähle ein anderes Konto aus.",
+      "fields": {
+        "accountHolder": "Kontoinhaber",
+        "iban": "IBAN",
+        "bic": "BIC",
+        "bicOptional": "BIC (optional)"
+      },
+      "createTitle": "Auszahlungskonto hinzufügen",
+      "createDescription": "Wird für diese Partnerorganisation gespeichert. Das Hinzufügen wählt das Konto nicht aus und legt keinen Erstattungsantrag an.",
+      "create": "Auszahlungskonto hinzufügen",
+      "creating": "Auszahlungskonto wird hinzugefügt…",
+      "createSuccess": "Auszahlungskonto hinzugefügt.",
+      "selectSuccess": "Auszahlungskonto ausgewählt."
     }
   }
 }

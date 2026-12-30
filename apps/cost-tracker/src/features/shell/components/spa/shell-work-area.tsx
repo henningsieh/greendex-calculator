@@ -343,7 +343,7 @@ function WorkArea({
         data-panel-expanded={String(initial.expanded)}
         data-panel-mode={creatingProject ? "creation" : undefined}
         style={{ "--panel-width": `${initial.width}px` } as React.CSSProperties}
-        className={`relative flex min-w-0 flex-1 overflow-clip ${workspace === "partners" ? "max-md:flex-col" : ""}`}
+        className={`relative flex min-w-0 flex-1 overflow-clip ${workspace === "partners" || workspace === "claim-reviews" ? "max-md:flex-col" : ""}`}
       >
         {hasWorkspacePanel || keepBareSlots ? context : null}
         <main
