@@ -372,6 +372,30 @@
       "notCalculated": "Pas encore calculé",
       "noPayout": "Aucun compte de paiement sélectionné",
       "notSubmitted": "Pas encore envoyée"
+    },
+    "payoutAccounts": {
+      "title": "Comptes de paiement",
+      "description": "Gérez les comptes bancaires que cette organisation partenaire utilise pour sa demande de remboursement.",
+      "listLabel": "Sélectionner un compte de paiement",
+      "selectHint": "Choisissez le compte qui doit recevoir le remboursement.",
+      "selected": "Sélectionné",
+      "selectLocked": "La sélection du compte de paiement est verrouillée tant que la demande de remboursement n’est pas modifiable. Vous pouvez tout de même ajouter un compte.",
+      "emptyTitle": "Aucun compte de paiement pour le moment",
+      "emptyDescription": "Ajoutez un compte de paiement pour le sélectionner pour cette demande de remboursement.",
+      "noneSelected": "Aucun compte de paiement sélectionné pour le moment.",
+      "selectedUnavailable": "Le compte de paiement sélectionné n’est pas disponible. Sélectionnez un autre compte.",
+      "fields": {
+        "accountHolder": "Titulaire du compte",
+        "iban": "IBAN",
+        "bic": "BIC",
+        "bicOptional": "BIC (facultatif)"
+      },
+      "createTitle": "Ajouter un compte de paiement",
+      "createDescription": "Enregistré pour cette organisation partenaire. L’ajout d’un compte ne le sélectionne pas et ne crée pas de demande de remboursement.",
+      "create": "Ajouter un compte de paiement",
+      "creating": "Ajout du compte de paiement…",
+      "createSuccess": "Compte de paiement ajouté.",
+      "selectSuccess": "Compte de paiement sélectionné."
     }
   }
 }

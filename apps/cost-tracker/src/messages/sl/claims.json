@@ -372,6 +372,30 @@
       "notCalculated": "Še ni izračunano",
       "noPayout": "Noben račun za izplačilo ni izbran",
       "notSubmitted": "Še ni poslano"
+    },
+    "payoutAccounts": {
+      "title": "Izplačilni računi",
+      "description": "Upravljajte bančne račune, ki jih ta partnerska organizacija uporablja za svoj zahtevek za financiranje.",
+      "listLabel": "Izberite račun za izplačilo",
+      "selectHint": "Izberite račun, ki naj prejme povračilo.",
+      "selected": "Izbrano",
+      "selectLocked": "Izbira računa za izplačilo je zaklenjena, dokler zahtevka za financiranje ni mogoče urejati. Račun lahko še vedno dodate.",
+      "emptyTitle": "Še ni računov za izplačilo",
+      "emptyDescription": "Dodajte račun za izplačilo, da ga izberete za ta zahtevek za financiranje.",
+      "noneSelected": "Še ni izbranega računa za izplačilo.",
+      "selectedUnavailable": "Izbrani račun za izplačilo ni na voljo. Izberite drug račun.",
+      "fields": {
+        "accountHolder": "Imetnik računa",
+        "iban": "IBAN",
+        "bic": "BIC",
+        "bicOptional": "BIC (neobvezno)"
+      },
+      "createTitle": "Dodajte račun za izplačilo",
+      "createDescription": "Shrani se za to partnersko organizacijo. Dodajanje računa ga ne izbere in ne ustvari zahtevka za financiranje.",
+      "create": "Dodajte račun za izplačilo",
+      "creating": "Dodajanje računa za izplačilo…",
+      "createSuccess": "Račun za izplačilo je dodan.",
+      "selectSuccess": "Račun za izplačilo je izbran."
     }
   }
 }
