@@ -121,6 +121,18 @@ async function fillPayoutForm({
   return user;
 }
 
+function selectUpdatesServer(accounts = [accountA, accountB]) {
+  mocks.selectPayoutAccount.mockImplementation(
+    async ({ payoutAccountId }: { payoutAccountId: string }) => {
+      mocks.listPayoutAccounts.mockResolvedValue({
+        accounts,
+        selectedPayoutAccountId: payoutAccountId,
+      });
+      return { partnershipId: "partnership", payoutAccountId };
+    },
+  );
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.context = { organizationId: "org-a", role: "owner", userId: "user" };
@@ -304,6 +316,10 @@ describe("PayoutAccountsPanel", () => {
     );
     expect(mocks.createPayoutAccount).not.toHaveBeenCalled();
 
+    mocks.listPayoutAccounts.mockResolvedValue({
+      accounts: [createdAccount],
+      selectedPayoutAccountId: null,
+    });
     const user = await fillPayoutForm({
       accountHolder: " Partner Org ",
       iban: "de89 3704 0044 0532 0130 00",
@@ -352,6 +368,10 @@ describe("PayoutAccountsPanel", () => {
     expect(submit).toBeDisabled();
     expect(submit).toHaveAttribute("aria-busy", "true");
 
+    mocks.listPayoutAccounts.mockResolvedValue({
+      accounts: [createdAccount],
+      selectedPayoutAccountId: null,
+    });
     pending.resolve(createdAccount);
     expect(await screen.findByTestId("payout-account-acc-c")).toBeVisible();
   });
@@ -421,6 +441,7 @@ describe("PayoutAccountsPanel", () => {
   });
 
   it("selects an account through the procedure and updates the marked selection", async () => {
+    selectUpdatesServer();
     const user = userEvent.setup();
     renderPanel();
     await screen.findByTestId("payout-account-acc-a");
@@ -449,6 +470,7 @@ describe("PayoutAccountsPanel", () => {
   });
 
   it("labels the radio choices and moves the selection with the keyboard", async () => {
+    selectUpdatesServer();
     const user = userEvent.setup();
     renderPanel();
     const radioA = await screen.findByTestId("payout-account-radio-acc-a");
@@ -614,6 +636,7 @@ describe("PayoutAccountsPanel", () => {
   });
 
   it("exposes named controls to an agent and selects through the radio group", async () => {
+    selectUpdatesServer();
     renderPanel();
     await screen.findByTestId("payout-account-acc-a");
     const entries = agent

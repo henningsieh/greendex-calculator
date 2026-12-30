@@ -86,6 +86,14 @@ export function setSelectedPayoutAccount(
   );
 }
 
+function invalidatePayoutAccounts(client: QueryClient, partnershipId: string) {
+  return client.invalidateQueries({
+    queryKey: orpcQuery.claims.listPayoutAccounts.queryKey({
+      input: { partnershipId },
+    }),
+  });
+}
+
 export function useCreatePayoutAccount(
   partnershipId: string,
   organizationId: string,
@@ -93,8 +101,10 @@ export function useCreatePayoutAccount(
   const client = useQueryClient();
   return useMutation(
     orpcQuery.claims.createPayoutAccount.mutationOptions({
-      onSuccess: (account) =>
-        appendPayoutAccount(client, partnershipId, organizationId, account),
+      onSuccess: (account) => {
+        appendPayoutAccount(client, partnershipId, organizationId, account);
+        void invalidatePayoutAccounts(client, partnershipId);
+      },
     }),
   );
 }
@@ -106,13 +116,15 @@ export function useSelectPayoutAccount(
   const client = useQueryClient();
   return useMutation(
     orpcQuery.claims.selectPayoutAccount.mutationOptions({
-      onSuccess: ({ payoutAccountId }) =>
+      onSuccess: ({ payoutAccountId }) => {
         setSelectedPayoutAccount(
           client,
           partnershipId,
           organizationId,
           payoutAccountId,
-        ),
+        );
+        void invalidatePayoutAccounts(client, partnershipId);
+      },
     }),
   );
 }
