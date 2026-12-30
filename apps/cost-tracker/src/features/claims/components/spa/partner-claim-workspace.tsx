@@ -161,6 +161,7 @@ function PartnerClaimData({ project }: { project: Partner }) {
       />
       <PartnerClaimPayout
         partnershipId={partnershipId}
+        organizationId={people.entryContext.partnerOrganizationId}
         draft={draft}
         payout={payout}
         editable={state.editable}

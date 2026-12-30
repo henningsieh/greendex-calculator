@@ -73,6 +73,8 @@ export function FilterSelect<T extends string>({
             <SelectItem
               key={option.value}
               value={option.value}
+              data-testid={`${testId}-option-${option.value}`}
+              data-value={option.value}
               className="rounded-md px-2.5 py-1.5 text-xs text-popover-foreground select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-selected:font-semibold"
             >
               {option.label}

@@ -169,7 +169,17 @@
         "reopen": "Solicitud reabierta",
         "markPaid": "Pago registrado",
         "correctPayment": "Registro de pago corregido"
-      }
+      },
+      "actionFor": "{action} para {project}",
+      "confirmCorrection": "Indica a la organización asociada qué debe corregir. La solicitud de reembolso volverá a ser editable para ella y saldrá de la cola de revisión hasta que vuelva a enviarla.",
+      "confirmRejection": "¿Rechazar esta solicitud de reembolso? Puedes reabrirla para revisión más tarde.",
+      "paymentAmountLabel": "Importe transferido (EUR)",
+      "paymentAmountRequired": "Introduce el importe transferido.",
+      "paymentAmountInvalid": "Introduce un importe válido en EUR con dos decimales como máximo.",
+      "paymentAmountMismatch": "Introduce el importe total aprobado exacto en EUR.",
+      "archivedReadOnly": "Este proyecto está archivado y es de solo lectura hasta que el personal de la organización anfitriona autorizado lo reabra.",
+      "reasonInvalid": "Introduce un motivo de hasta 2000 caracteres.",
+      "panelEmpty": "Aún no hay nada que mostrar para esta selección."
     },
     "submission": {
       "title": "Envío",
@@ -378,6 +388,30 @@
       "notCalculated": "Aún no calculado",
       "noPayout": "Ninguna cuenta de pago seleccionada",
       "notSubmitted": "Aún no enviada"
+    },
+    "payoutAccounts": {
+      "title": "Cuentas de pago",
+      "description": "Gestiona las cuentas bancarias que esta organización socia utiliza para su solicitud de reembolso.",
+      "listLabel": "Seleccionar cuenta de pago",
+      "selectHint": "Elige la cuenta que debe recibir el reembolso.",
+      "selected": "Seleccionada",
+      "selectLocked": "La selección de la cuenta de pago está bloqueada mientras la solicitud de reembolso no sea editable. Aún puedes añadir una cuenta.",
+      "emptyTitle": "Aún no hay cuentas de pago",
+      "emptyDescription": "Añade una cuenta de pago para seleccionarla en esta solicitud de reembolso.",
+      "noneSelected": "Aún no hay ninguna cuenta de pago seleccionada.",
+      "selectedUnavailable": "La cuenta de pago seleccionada no está disponible. Selecciona otra cuenta.",
+      "fields": {
+        "accountHolder": "Titular de la cuenta",
+        "iban": "IBAN",
+        "bic": "BIC",
+        "bicOptional": "BIC (opcional)"
+      },
+      "createTitle": "Añadir cuenta de pago",
+      "createDescription": "Se guarda en esta organización socia. Añadir una cuenta no la selecciona ni crea una solicitud de reembolso.",
+      "create": "Añadir cuenta de pago",
+      "creating": "Añadiendo cuenta de pago…",
+      "createSuccess": "Cuenta de pago añadida.",
+      "selectSuccess": "Cuenta de pago seleccionada."
     }
   }
 }

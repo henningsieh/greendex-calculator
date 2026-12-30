@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createAgent } from "@ui-sdk/react/agent";
 import type { ComponentProps } from "react";
@@ -87,6 +87,7 @@ function renderPayout(
     <QueryClientProvider client={client}>
       <PartnerClaimPayout
         partnershipId="partnership"
+        organizationId="partner"
         draft={null}
         payout={payout(selected)}
         editable={editable}
@@ -204,20 +205,21 @@ describe("first explicit Claim save", () => {
   it("maps local and server validation to the affected account field", async () => {
     const user = userEvent.setup();
     renderPayout();
-    await user.type(screen.getByTestId("partner-claim-account-holder"), "Agent");
-    await user.type(screen.getByTestId("partner-claim-account-iban"), "DE");
-    await user.click(screen.getByTestId("partner-claim-payout-create"));
+    const form = screen.getByTestId("payout-account-form");
+    await user.type(within(form).getByTestId("payout-account-holder"), "Agent");
+    await user.type(within(form).getByTestId("payout-account-iban"), "DE");
+    await user.click(screen.getByTestId("payout-account-create"));
 
     expect(mocks.createAccount).not.toHaveBeenCalled();
-    const iban = screen.getByTestId("partner-claim-account-iban");
+    const iban = within(form).getByTestId("payout-account-iban");
     expect(iban).toHaveAttribute("aria-invalid", "true");
     expect(iban).toHaveAccessibleDescription(
       messages.apiErrors.details.ibanInvalid,
     );
 
-    await user.clear(screen.getByTestId("partner-claim-account-iban"));
+    await user.clear(within(form).getByTestId("payout-account-iban"));
     await user.type(
-      screen.getByTestId("partner-claim-account-iban"),
+      within(form).getByTestId("payout-account-iban"),
       "DE02120300000000202051",
     );
     mocks.createAccount.mockRejectedValueOnce(
@@ -225,7 +227,7 @@ describe("first explicit Claim save", () => {
         createSafeFieldIssue("ibanInvalid", ["iban"]),
       ]),
     );
-    await user.click(screen.getByTestId("partner-claim-payout-create"));
+    await user.click(screen.getByTestId("payout-account-create"));
 
     expect(mocks.createAccount).toHaveBeenCalledOnce();
     expect(iban).toHaveAttribute("aria-invalid", "true");
@@ -236,8 +238,11 @@ describe("first explicit Claim save", () => {
 
   it("keeps account creation available but selection disabled while the Claim is locked", () => {
     renderPayout(account.id, { editable: false });
-    expect(screen.getByTestId("partner-claim-payout-create")).toBeVisible();
-    expect(screen.getByTestId("partner-claim-payout-select")).toBeDisabled();
+    expect(screen.getByTestId("payout-account-create")).toBeVisible();
+    expect(screen.getByTestId("payout-account-radio-account")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(screen.queryByTestId("partner-claim-save")).not.toBeInTheDocument();
   });
 });

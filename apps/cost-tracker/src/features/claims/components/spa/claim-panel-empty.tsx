@@ -1,15 +1,7 @@
 "use client";
 
-import { useTranslations } from "@greendex/i18n/client";
+import { EmptyWorkspacePanel } from "@/features/shell/components/spa/empty-workspace-panel";
 
 export function ClaimPanelEmpty() {
-  const t = useTranslations("shell");
-  return (
-    <p
-      data-testid="claim-reviews-panel-empty"
-      className="text-sm text-muted-foreground"
-    >
-      {t("panel.empty")}
-    </p>
-  );
+  return <EmptyWorkspacePanel testId="claim-reviews-panel-empty" />;
 }

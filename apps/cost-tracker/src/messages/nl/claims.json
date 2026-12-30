@@ -169,7 +169,17 @@
         "reopen": "Aanvraag heropend",
         "markPaid": "Betaling geregistreerd",
         "correctPayment": "Betalingsregistratie gecorrigeerd"
-      }
+      },
+      "actionFor": "{action} voor {project}",
+      "confirmCorrection": "Geef aan wat de partner moet corrigeren. De declaratie wordt opnieuw bewerkbaar voor de partner en verdwijnt uit de beoordelingswachtrij tot deze opnieuw wordt ingediend.",
+      "confirmRejection": "Deze declaratie afwijzen? Je kunt deze later opnieuw openen voor beoordeling.",
+      "paymentAmountLabel": "Overgemaakt bedrag (EUR)",
+      "paymentAmountRequired": "Voer het overgemaakte bedrag in.",
+      "paymentAmountInvalid": "Voer een geldig bedrag in EUR met maximaal twee decimalen in.",
+      "paymentAmountMismatch": "Voer het exacte volledige goedgekeurde bedrag in EUR in.",
+      "archivedReadOnly": "Dit project is gearchiveerd en alleen-lezen totdat bevoegd hostingpersoneel het heropent.",
+      "reasonInvalid": "Geef een reden van maximaal 2.000 tekens op.",
+      "panelEmpty": "Nog niets te tonen voor deze selectie."
     },
     "submission": {
       "title": "Indiening",
@@ -378,6 +388,30 @@
       "notCalculated": "Nog niet berekend",
       "noPayout": "Geen uitbetalingsrekening geselecteerd",
       "notSubmitted": "Nog niet ingediend"
+    },
+    "payoutAccounts": {
+      "title": "Uitbetaalrekeningen",
+      "description": "Beheer de bankrekeningen die deze partnerorganisatie gebruikt voor haar declaratie.",
+      "listLabel": "Uitbetaalrekening selecteren",
+      "selectHint": "Kies de rekening die de vergoeding moet ontvangen.",
+      "selected": "Geselecteerd",
+      "selectLocked": "De selectie van de uitbetaalrekening is vergrendeld zolang de declaratie niet bewerkbaar is. Je kunt nog wel een rekening toevoegen.",
+      "emptyTitle": "Nog geen uitbetaalrekeningen",
+      "emptyDescription": "Voeg een uitbetaalrekening toe om deze voor deze declaratie te selecteren.",
+      "noneSelected": "Nog geen uitbetaalrekening geselecteerd.",
+      "selectedUnavailable": "De geselecteerde uitbetaalrekening is niet beschikbaar. Selecteer een andere rekening.",
+      "fields": {
+        "accountHolder": "Rekeninghouder",
+        "iban": "IBAN",
+        "bic": "BIC",
+        "bicOptional": "BIC (optioneel)"
+      },
+      "createTitle": "Uitbetaalrekening toevoegen",
+      "createDescription": "Wordt opgeslagen voor deze partnerorganisatie. Een rekening toevoegen selecteert deze niet en maakt geen declaratie aan.",
+      "create": "Uitbetaalrekening toevoegen",
+      "creating": "Uitbetaalrekening wordt toegevoegd…",
+      "createSuccess": "Uitbetaalrekening toegevoegd.",
+      "selectSuccess": "Uitbetaalrekening geselecteerd."
     }
   }
 }

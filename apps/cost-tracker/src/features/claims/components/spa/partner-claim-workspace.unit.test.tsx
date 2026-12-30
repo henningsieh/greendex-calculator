@@ -346,7 +346,10 @@ describe("Partner Claim workspace", () => {
     mount();
 
     expect(await screen.findByTestId("partner-claim-locked")).toBeVisible();
-    expect(screen.getByTestId("partner-claim-payout-select")).toBeDisabled();
+    expect(screen.getByTestId("payout-account-radio-account")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(screen.queryByTestId("partner-claim-save")).not.toBeInTheDocument();
     expect(
       screen.queryByTestId("partner-claim-submission"),
@@ -424,11 +427,12 @@ describe("Partner Claim workspace", () => {
     mount();
 
     expect(await screen.findByTestId("partner-claim-archived")).toBeVisible();
-    expect(screen.getByTestId("partner-claim-payout-select")).toBeDisabled();
+    expect(screen.getByTestId("payout-account-radio-account")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(screen.queryByTestId("partner-claim-save")).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId("partner-claim-payout-create"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("payout-account-create")).not.toBeInTheDocument();
     expect(
       screen.queryByTestId("partner-claim-proof-upload"),
     ).not.toBeInTheDocument();
@@ -451,11 +455,12 @@ describe("Partner Claim workspace", () => {
     mount();
 
     expect(await screen.findByTestId("partner-claim-workspace")).toBeVisible();
-    expect(screen.getByTestId("partner-claim-payout-select")).toBeDisabled();
+    expect(screen.getByTestId("payout-account-radio-account")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(screen.queryByTestId("partner-claim-save")).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId("partner-claim-payout-create"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("payout-account-create")).not.toBeInTheDocument();
     expect(
       screen.queryByTestId("partner-claim-proof-upload"),
     ).not.toBeInTheDocument();
