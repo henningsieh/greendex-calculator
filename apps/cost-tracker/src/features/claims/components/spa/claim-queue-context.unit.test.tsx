@@ -286,6 +286,50 @@ describe("Claim Reviews queue context", () => {
     );
   });
 
+  it("disables both pagination buttons while placeholder rows are shown", async () => {
+    fixtures.query.mockResolvedValueOnce({
+      ...fixtures.data,
+      previousCursor: "previous-token",
+      nextCursor: "next-token",
+    });
+    renderContext();
+
+    await screen.findAllByTestId("claim-review-row");
+    expect(screen.getByTestId("claim-reviews-previous-page")).toBeEnabled();
+    expect(screen.getByTestId("claim-reviews-next-page")).toBeEnabled();
+
+    const next = Promise.withResolvers<typeof fixtures.data>();
+    fixtures.query.mockReturnValue(next.promise);
+    await userEvent.click(screen.getByTestId("claim-reviews-next-page"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("claim-reviews-next-page")).toBeDisabled(),
+    );
+    expect(screen.getByTestId("claim-reviews-previous-page")).toBeDisabled();
+    expect(screen.getAllByTestId("claim-review-row")).toHaveLength(2);
+
+    next.resolve({
+      ...fixtures.data,
+      rows: [
+        {
+          ...fixtures.data.rows[0]!,
+          partnershipId: "three",
+          projectName: "Coast",
+        },
+      ],
+      previousCursor: "back-token",
+      nextCursor: undefined,
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("claim-review-row")).toHaveAttribute(
+        "data-partnership-id",
+        "three",
+      ),
+    );
+    expect(screen.getByTestId("claim-reviews-previous-page")).toBeEnabled();
+    expect(screen.getByTestId("claim-reviews-next-page")).toBeDisabled();
+  });
+
   it("updates search, sort and page size through the URL and clears the cursor", async () => {
     const onUrlUpdate = vi.fn();
     renderContext({ searchParams: "?cursor=cursor-token", onUrlUpdate });

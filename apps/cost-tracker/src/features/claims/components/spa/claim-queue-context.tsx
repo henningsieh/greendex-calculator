@@ -37,6 +37,13 @@ const sortKeys = [
   ["partner-desc", "partnerDesc"],
 ] as const satisfies readonly (readonly [ClaimQueueSort, string])[];
 
+function paginationDisabled(
+  isPlaceholderData: boolean,
+  cursor: string | undefined,
+) {
+  return isPlaceholderData || !cursor;
+}
+
 export function ClaimQueueContext({
   partnershipId,
 }: {
@@ -288,7 +295,10 @@ export function ClaimQueueContext({
               <ListButton
                 className="border-border"
                 data-testid="claim-reviews-previous-page"
-                disabled={!data.previousCursor}
+                disabled={paginationDisabled(
+                  query.isPlaceholderData,
+                  data.previousCursor,
+                )}
                 onClick={() =>
                   void setUrlState({ cursor: data.previousCursor ?? null })
                 }
@@ -298,7 +308,10 @@ export function ClaimQueueContext({
               <ListButton
                 className="border-border"
                 data-testid="claim-reviews-next-page"
-                disabled={!data.nextCursor}
+                disabled={paginationDisabled(
+                  query.isPlaceholderData,
+                  data.nextCursor,
+                )}
                 onClick={() =>
                   void setUrlState({ cursor: data.nextCursor ?? null })
                 }
