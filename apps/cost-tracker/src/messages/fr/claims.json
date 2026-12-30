@@ -169,7 +169,17 @@
         "reopen": "Demande rouverte",
         "markPaid": "Paiement enregistré",
         "correctPayment": "Enregistrement du paiement corrigé"
-      }
+      },
+      "actionFor": "{action} pour {project}",
+      "confirmCorrection": "Indiquez au partenaire ce qu’il doit corriger. La demande redeviendra modifiable pour lui et quittera la file de vérification jusqu’à sa nouvelle soumission.",
+      "confirmRejection": "Rejeter cette demande ? Vous pourrez la rouvrir pour vérification plus tard.",
+      "paymentAmountLabel": "Montant viré (EUR)",
+      "paymentAmountRequired": "Saisissez le montant viré.",
+      "paymentAmountInvalid": "Saisissez un montant en EUR valide avec deux décimales au maximum.",
+      "paymentAmountMismatch": "Saisissez le montant total approuvé exact en EUR.",
+      "archivedReadOnly": "Ce projet est archivé et en lecture seule jusqu’à sa réouverture par le personnel autorisé.",
+      "reasonInvalid": "Saisissez un motif de 2 000 caractères maximum.",
+      "panelEmpty": "Rien à afficher pour cette sélection."
     },
     "submission": {
       "title": "Soumission",

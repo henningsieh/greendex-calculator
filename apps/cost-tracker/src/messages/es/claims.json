@@ -169,7 +169,17 @@
         "reopen": "Solicitud reabierta",
         "markPaid": "Pago registrado",
         "correctPayment": "Registro de pago corregido"
-      }
+      },
+      "actionFor": "{action} para {project}",
+      "confirmCorrection": "Indica a la organización asociada qué debe corregir. La solicitud de reembolso volverá a ser editable para ella y saldrá de la cola de revisión hasta que vuelva a enviarla.",
+      "confirmRejection": "¿Rechazar esta solicitud de reembolso? Puedes reabrirla para revisión más tarde.",
+      "paymentAmountLabel": "Importe transferido (EUR)",
+      "paymentAmountRequired": "Introduce el importe transferido.",
+      "paymentAmountInvalid": "Introduce un importe válido en EUR con dos decimales como máximo.",
+      "paymentAmountMismatch": "Introduce el importe total aprobado exacto en EUR.",
+      "archivedReadOnly": "Este proyecto está archivado y es de solo lectura hasta que el personal de la organización anfitriona autorizado lo reabra.",
+      "reasonInvalid": "Introduce un motivo de hasta 2000 caracteres.",
+      "panelEmpty": "Aún no hay nada que mostrar para esta selección."
     },
     "submission": {
       "title": "Envío",
