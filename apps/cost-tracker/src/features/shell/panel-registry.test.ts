@@ -11,6 +11,14 @@ describe("workspace panel resolution", () => {
       "people",
       "manage",
     ]);
+    expect(resolvePanels("claim")).toEqual([
+      {
+        id: "review",
+        scope: "claim",
+        panelClassName: "space-y-4",
+        labelKey: "review.title",
+      },
+    ]);
     expect(resolvePanels("dashboard")).toEqual([]);
     expect(resolvePanels("settings")).toEqual([]);
   });
@@ -27,5 +35,8 @@ describe("workspace panel resolution", () => {
       ),
     ).toBe("people");
     expect(resolvePanelSelection([], "people")).toBeNull();
+    const claimPanels = resolvePanels("claim");
+    expect(resolvePanelSelection(claimPanels, "review")).toBe("review");
+    expect(resolvePanelSelection(claimPanels, "stale")).toBe("review");
   });
 });
