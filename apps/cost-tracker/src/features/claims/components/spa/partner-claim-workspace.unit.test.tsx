@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -31,6 +31,7 @@ const mocks = vi.hoisted(() => ({
   selected: null as string | null,
   participants: [] as ClaimRelevantParticipation[],
   journeys: [] as ClaimJourney[],
+  peopleQueryGate: null as Promise<void> | null,
   costs: [] as ClaimCost[],
   documents: [] as ClaimProofDocument[],
   history: [] as PartnerClaimHistory,
@@ -120,19 +121,22 @@ vi.mock("@/lib/orpc/orpc", async (importOriginal) => {
         ...original.orpcQuery.participations,
         listForClaim: query(
           original.orpcQuery.participations.listForClaim,
-          () => ({
-            projectId: "project",
-            projectName: "Workshop",
-            projectArchived: mocks.projectArchived,
-            organizationNames: { host: "Hosting Org", partner: "Partner Org" },
-            participations: mocks.participants,
-            entryContext: {
-              userId: "user",
-              partnerOrganizationId: "partner",
-              hostOrganizationId: "host",
-              assignedCoordinator: true,
-            },
-          }),
+          async () => {
+            if (mocks.peopleQueryGate) await mocks.peopleQueryGate;
+            return {
+              projectId: "project",
+              projectName: "Workshop",
+              projectArchived: mocks.projectArchived,
+              organizationNames: { host: "Hosting Org", partner: "Partner Org" },
+              participations: mocks.participants,
+              entryContext: {
+                userId: "user",
+                partnerOrganizationId: "partner",
+                hostOrganizationId: "host",
+                assignedCoordinator: true,
+              },
+            };
+          },
         ),
       },
       journeys: {
@@ -221,11 +225,36 @@ function mount() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return renderWithMessages(
-    <QueryClientProvider client={client}>
-      <PartnerClaimWorkspace project={project} />
-    </QueryClientProvider>,
-  );
+  return {
+    client,
+    ...renderWithMessages(
+      <QueryClientProvider client={client}>
+        <PartnerClaimWorkspace project={project} />
+      </QueryClientProvider>,
+    ),
+  };
+}
+
+async function openJourneyEditor() {
+  const user = userEvent.setup();
+  mocks.draft = draft("in_preparation");
+  mocks.preview = preview();
+  mocks.journeys = [
+    {
+      id: "journey",
+      projectParticipantId: "person",
+      origin: "Berlin",
+      destination: "Riga",
+      tripType: "one-way",
+      erasmusDistanceKm: "800.00",
+    },
+  ];
+  const view = mount();
+  await user.click(await screen.findByTestId("partner-journey-edit-person"));
+  const origin = screen.getByTestId("partner-journey-person-origin");
+  await user.clear(origin);
+  await user.type(origin, "Hamburg");
+  return { ...view, origin };
 }
 
 beforeEach(() => {
@@ -239,6 +268,7 @@ beforeEach(() => {
   mocks.selected = null;
   mocks.participants = [person("person", "Robin"), person("person2", "Alex")];
   mocks.journeys = [];
+  mocks.peopleQueryGate = null;
   mocks.costs = [];
   mocks.documents = [];
   mocks.history = [];
@@ -482,6 +512,76 @@ describe("Partner Claim workspace", () => {
     expect(
       screen.queryByTestId("partner-cost-edit-cost"),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("partner-journey-edit-person"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps an open Journey editor and unsaved input through a participant refetch", async () => {
+    const { client, origin } = await openJourneyEditor();
+    expect(origin).toHaveValue("Hamburg");
+
+    const gate = Promise.withResolvers<void>();
+    mocks.peopleQueryGate = gate.promise;
+    await act(async () => {
+      void client.invalidateQueries();
+    });
+
+    await waitFor(() =>
+      expect(screen.getByTestId("partner-journey-person-origin")).toBeDisabled(),
+    );
+    expect(screen.getByTestId("partner-journey-person-origin")).toBe(origin);
+    expect(screen.getByTestId("partner-journey-person-origin")).toHaveValue(
+      "Hamburg",
+    );
+    expect(
+      screen.getByTestId("partner-journey-person-destination"),
+    ).toBeDisabled();
+    expect(screen.getByTestId("partner-journey-person-trip-type")).toBeDisabled();
+    expect(screen.getByTestId("partner-journey-person-distance")).toBeDisabled();
+    expect(screen.getByTestId("partner-journey-person-save")).toBeDisabled();
+
+    gate.resolve();
+    await waitFor(() =>
+      expect(screen.getByTestId("partner-journey-person-origin")).toBeEnabled(),
+    );
+    expect(screen.getByTestId("partner-journey-person-origin")).toHaveValue(
+      "Hamburg",
+    );
+    expect(screen.getByTestId("partner-journey-person-save")).toBeEnabled();
+  });
+
+  it("unmounts an open Journey editor when the Claim locks", async () => {
+    const { client } = await openJourneyEditor();
+    mocks.draft = draft("submitted");
+    mocks.preview = null;
+
+    await act(async () => {
+      await client.invalidateQueries();
+    });
+
+    expect(await screen.findByTestId("partner-claim-locked")).toBeVisible();
+    expect(
+      screen.queryByTestId("partner-journey-person-origin"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("partner-journey-edit-person"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("unmounts an open Journey editor when participant access is lost", async () => {
+    const { client } = await openJourneyEditor();
+    mocks.permitted = false;
+
+    await act(async () => {
+      await client.invalidateQueries();
+    });
+
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId("partner-journey-person-origin"),
+      ).not.toBeInTheDocument(),
+    );
     expect(
       screen.queryByTestId("partner-journey-edit-person"),
     ).not.toBeInTheDocument();

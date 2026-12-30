@@ -92,10 +92,17 @@ function PartnerClaimData({ project }: { project: Partner }) {
   const preview = previewQuery.data;
   const history = historyQuery.data;
   const access = useParticipantEntryAccess(people.entryContext);
-  const authorized =
-    access.permitted && !peopleQuery.isFetching && !peopleQuery.isError;
+  const accessGranted = access.permitted && !peopleQuery.isError;
+  const authorized = accessGranted && !peopleQuery.isFetching;
   const archived = project.archived || people.projectArchived;
   const state = partnerClaimViewState(draft?.status, archived, authorized);
+  // Temporary participant refetches pause writes without closing an open
+  // Journey editor; only a lock or lost access removes it.
+  const editableState = partnerClaimViewState(
+    draft?.status,
+    archived,
+    accessGranted,
+  );
   const refetchError = queries.find((query) => query.isRefetchError);
 
   const refresh = useCallback(async () => {
@@ -174,8 +181,9 @@ function PartnerClaimData({ project }: { project: Partner }) {
         partnershipId={partnershipId}
         participants={people.participations}
         journeys={journeys}
-        canAdd={state.canAddJourney}
-        canEdit={state.canEditJourney}
+        canAdd={editableState.canAddJourney}
+        canEdit={editableState.canEditJourney}
+        fetching={peopleQuery.isFetching}
         refresh={refresh}
       />
       {draft && (

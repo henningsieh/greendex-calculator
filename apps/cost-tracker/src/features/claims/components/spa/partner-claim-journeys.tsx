@@ -34,6 +34,7 @@ function JourneyEditorForm({
   partnershipId,
   participant,
   journey,
+  writable,
   refresh,
   onComplete,
   onCancel,
@@ -41,6 +42,7 @@ function JourneyEditorForm({
   partnershipId: string;
   participant: ClaimRelevantParticipation;
   journey?: ClaimJourney;
+  writable: boolean;
   refresh: () => Promise<void>;
   onComplete: () => void;
   onCancel: () => void;
@@ -74,6 +76,7 @@ function JourneyEditorForm({
   }, [id]);
 
   const save = handleSubmit(async (values) => {
+    if (!writable) return;
     setError(null);
     try {
       if (journey) await orpc.journeys.update(values);
@@ -125,7 +128,7 @@ function JourneyEditorForm({
               {...props}
               {...register("origin")}
               className={claimInputClass}
-              disabled={isSubmitting}
+              disabled={isSubmitting || !writable}
               autoComplete="off"
             />
           )}
@@ -144,7 +147,7 @@ function JourneyEditorForm({
               {...props}
               {...register("destination")}
               className={claimInputClass}
-              disabled={isSubmitting}
+              disabled={isSubmitting || !writable}
               autoComplete="off"
             />
           )}
@@ -160,7 +163,7 @@ function JourneyEditorForm({
               inputRef={field.ref}
               onBlur={field.onBlur}
               onValueChange={field.onChange}
-              disabled={isSubmitting}
+              disabled={isSubmitting || !writable}
               options={[
                 {
                   value: "one-way",
@@ -194,7 +197,7 @@ function JourneyEditorForm({
               {...props}
               {...register("erasmusDistanceKm")}
               className={`${claimInputClass} font-mono`}
-              disabled={isSubmitting}
+              disabled={isSubmitting || !writable}
               inputMode="decimal"
               autoComplete="off"
             />
@@ -218,7 +221,7 @@ function JourneyEditorForm({
         <Button
           type="submit"
           data-testid={`${id}-save`}
-          disabled={isSubmitting}
+          disabled={isSubmitting || !writable}
           className={claimPrimaryActionClass}
         >
           {isSubmitting && (
@@ -244,6 +247,7 @@ function ParticipantJourneyRow({
   journey,
   canAdd,
   canEdit,
+  fetching,
   refresh,
 }: {
   partnershipId: string;
@@ -251,12 +255,14 @@ function ParticipantJourneyRow({
   journey?: ClaimJourney;
   canAdd: boolean;
   canEdit: boolean;
+  fetching: boolean;
   refresh: () => Promise<void>;
 }) {
   const t = useTranslations("claims");
   const trigger = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState(false);
-  const writable = journey ? canEdit : canAdd;
+  const allowed = journey ? canEdit : canAdd;
+  const writable = allowed && !fetching;
 
   function returnFocus() {
     setEditing(false);
@@ -312,11 +318,12 @@ function ParticipantJourneyRow({
             </Button>
           )}
         </div>
-        {editing && writable && (
+        {editing && allowed && (
           <JourneyEditorForm
             partnershipId={partnershipId}
             participant={participant}
             journey={journey}
+            writable={writable}
             refresh={refresh}
             onComplete={returnFocus}
             onCancel={returnFocus}
@@ -333,6 +340,7 @@ export function PartnerClaimJourneys({
   journeys,
   canAdd,
   canEdit,
+  fetching,
   refresh,
 }: {
   partnershipId: string;
@@ -340,6 +348,7 @@ export function PartnerClaimJourneys({
   journeys: readonly ClaimJourney[];
   canAdd: boolean;
   canEdit: boolean;
+  fetching: boolean;
   refresh: () => Promise<void>;
 }) {
   const t = useTranslations("claims");
@@ -372,6 +381,7 @@ export function PartnerClaimJourneys({
               )}
               canAdd={canAdd}
               canEdit={canEdit}
+              fetching={fetching}
               refresh={refresh}
             />
           ))}
