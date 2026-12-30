@@ -91,11 +91,15 @@ function PartnerClaimData({ project }: { project: Partner }) {
   const documents = documentsQuery.data;
   const preview = previewQuery.data;
   const history = historyQuery.data;
-  const access = useParticipantEntryAccess(people.entryContext, {
+  // Writes use the strict decision, so session revalidation pauses them.
+  const access = useParticipantEntryAccess(people.entryContext);
+  // Mounting keeps the open editor during session revalidation.
+  const retainedAccess = useParticipantEntryAccess(people.entryContext, {
     allowBackgroundRefetch: true,
   });
-  const accessGranted = access.permitted && !peopleQuery.isError;
-  const authorized = accessGranted && !peopleQuery.isFetching;
+  const accessGranted = retainedAccess.permitted && !peopleQuery.isError;
+  const authorized =
+    access.permitted && !peopleQuery.isError && !peopleQuery.isFetching;
   const archived = project.archived || people.projectArchived;
   const state = partnerClaimViewState(draft?.status, archived, authorized);
   // Temporary participant refetches pause writes without closing an open
@@ -186,7 +190,7 @@ function PartnerClaimData({ project }: { project: Partner }) {
         journeys={journeys}
         canAdd={editableState.canAddJourney}
         canEdit={editableState.canEditJourney}
-        fetching={peopleQuery.isFetching}
+        fetching={!authorized}
         refresh={refresh}
       />
       {draft && (
