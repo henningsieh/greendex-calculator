@@ -247,7 +247,7 @@ function ParticipantJourneyRow({
   journey,
   canAdd,
   canEdit,
-  fetching,
+  writesPaused,
   refresh,
 }: {
   partnershipId: string;
@@ -255,14 +255,14 @@ function ParticipantJourneyRow({
   journey?: ClaimJourney;
   canAdd: boolean;
   canEdit: boolean;
-  fetching: boolean;
+  writesPaused: boolean;
   refresh: () => Promise<void>;
 }) {
   const t = useTranslations("claims");
   const trigger = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState(false);
   const allowed = journey ? canEdit : canAdd;
-  const writable = allowed && !fetching;
+  const writable = allowed && !writesPaused;
 
   function returnFocus() {
     setEditing(false);
@@ -340,7 +340,7 @@ export function PartnerClaimJourneys({
   journeys,
   canAdd,
   canEdit,
-  fetching,
+  writesPaused,
   refresh,
 }: {
   partnershipId: string;
@@ -348,7 +348,7 @@ export function PartnerClaimJourneys({
   journeys: readonly ClaimJourney[];
   canAdd: boolean;
   canEdit: boolean;
-  fetching: boolean;
+  writesPaused: boolean;
   refresh: () => Promise<void>;
 }) {
   const t = useTranslations("claims");
@@ -381,7 +381,7 @@ export function PartnerClaimJourneys({
               )}
               canAdd={canAdd}
               canEdit={canEdit}
-              fetching={fetching}
+              writesPaused={writesPaused}
               refresh={refresh}
             />
           ))}

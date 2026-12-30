@@ -190,7 +190,7 @@ function PartnerClaimData({ project }: { project: Partner }) {
         journeys={journeys}
         canAdd={editableState.canAddJourney}
         canEdit={editableState.canEditJourney}
-        fetching={!authorized}
+        writesPaused={!authorized}
         refresh={refresh}
       />
       {draft && (
