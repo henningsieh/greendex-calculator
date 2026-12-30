@@ -63,6 +63,7 @@ export function PartnerClaimCosts({
     register,
     handleSubmit,
     reset,
+    getValues,
     setValue,
     setError: setFieldError,
     clearErrors,
@@ -85,6 +86,7 @@ export function PartnerClaimCosts({
   const allocations = useWatch({ control, name: "allocations" }) ?? [];
 
   function edit(entry: ClaimCost) {
+    if (isSubmitting) return;
     setError(null);
     reset({
       partnershipId,
@@ -124,7 +126,7 @@ export function PartnerClaimCosts({
     setError(null);
     try {
       await orpc.costs.save(values);
-      addNew(values);
+      if (getValues("entryId") === values.entryId) addNew(values);
       notifications.show(t("workspace.toast.costSaved"));
       await refresh();
     } catch (cause) {
@@ -222,6 +224,7 @@ export function PartnerClaimCosts({
                     <Button
                       type="button"
                       data-testid={`partner-cost-edit-${entry.id}`}
+                      disabled={isSubmitting}
                       className={claimSecondaryActionClass}
                       onClick={() => edit(source)}
                     >
