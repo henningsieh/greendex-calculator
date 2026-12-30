@@ -178,7 +178,9 @@ test("changes the theme from the rail and keeps the selected palette across relo
 }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/en-GB/app");
-  const avatar = page.getByTestId("spa-account-trigger");
+  const avatar = page.locator(
+    '[data-testid="spa-account-trigger"]:not([disabled])',
+  );
   const theme = page.getByTestId("spa-account-theme");
   const violet = page.getByTestId("spa-account-theme-theme-erasmus-violet");
   const system = page.getByTestId("spa-account-theme-system");

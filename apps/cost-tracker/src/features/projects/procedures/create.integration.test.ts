@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 
 import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
+import type { EUCountryCode } from "@greendex/config/eu-countries";
 import { db } from "@greendex/database";
 import {
   hostProjectAssignmentsTable,
@@ -12,7 +13,7 @@ import {
   user,
 } from "@greendex/database/schema";
 import { ORPCError, createRouterClient } from "@orpc/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   afterEach,
   beforeAll,
@@ -52,6 +53,55 @@ const input = {
 const client = createRouterClient(router, {
   context: async () => ({ headers: new Headers() }),
 });
+const creationOperationIds: string[] = [];
+const creationActorIds: string[] = [];
+
+function creationRequest(
+  details: Partial<Omit<typeof input, "welcomeMessage" | "country">> & {
+    country?: EUCountryCode;
+    welcomeMessage?: string | null;
+  } = {},
+) {
+  const operationId = randomUUID();
+  creationOperationIds.push(operationId);
+  return {
+    ...input,
+    ...details,
+    expectedOrganizationId: host,
+    operationId,
+  };
+}
+
+async function createOwnerActor() {
+  const id = randomUUID();
+  creationActorIds.push(id);
+  await db.insert(user).values({
+    id,
+    name: "Create replay actor",
+    email: `${id}@example.invalid`,
+    emailVerified: true,
+  });
+  await db.insert(member).values({
+    id: randomUUID(),
+    userId: id,
+    organizationId: host,
+    role: ORGANIZATION_ROLES.OrganizationOwner,
+    createdAt: new Date(),
+  });
+  return id;
+}
+
+async function operationProjects(operationId: string) {
+  return db
+    .select({ id: projectsTable.id, name: projectsTable.name })
+    .from(projectsTable)
+    .where(
+      and(
+        eq(projectsTable.organizationId, host),
+        eq(projectsTable.creationOperationId, operationId),
+      ),
+    );
+}
 
 function session(activeOrganizationId: string | null, userId = actor) {
   authMocks.getSession.mockResolvedValue({
@@ -68,11 +118,11 @@ async function role() {
   return row?.role;
 }
 
-async function assignments() {
+async function assignments(userId = actor) {
   return db
     .select({ projectId: hostProjectAssignmentsTable.projectId })
     .from(hostProjectAssignmentsTable)
-    .where(eq(hostProjectAssignmentsTable.userId, actor));
+    .where(eq(hostProjectAssignmentsTable.userId, userId));
 }
 
 describe("projects.create", () => {
@@ -138,6 +188,19 @@ describe("projects.create", () => {
       );
   });
   afterEach(async () => {
+    if (creationOperationIds.length) {
+      await db
+        .delete(projectsTable)
+        .where(
+          and(
+            eq(projectsTable.organizationId, host),
+            inArray(
+              projectsTable.creationOperationId,
+              creationOperationIds.splice(0),
+            ),
+          ),
+        );
+    }
     await db
       .delete(projectsTable)
       .where(
@@ -146,6 +209,8 @@ describe("projects.create", () => {
           eq(projectsTable.name, input.name),
         ),
       );
+    if (creationActorIds.length)
+      await db.delete(user).where(inArray(user.id, creationActorIds.splice(0)));
   });
 
   it("refuses Participant creation without writes or role escalation", async () => {
@@ -258,6 +323,286 @@ describe("projects.create", () => {
     const result = await client.projects.create(input);
     expect(await role()).toBe(membershipRole);
     expect(await assignments()).toEqual([{ projectId: result.id }]);
+  });
+
+  it("replays the same operation without a duplicate Project or assignment", async () => {
+    actor = roleActors.get(ORGANIZATION_ROLES.OrganizationOwner)!;
+    session(host);
+    const request = {
+      ...input,
+      expectedOrganizationId: host,
+      operationId: randomUUID(),
+    };
+
+    const first = await client.projects.create(request);
+    const replay = await client.projects.create(request);
+
+    expect(replay).toEqual(first);
+    expect(
+      await db
+        .select({ id: projectsTable.id })
+        .from(projectsTable)
+        .where(eq(projectsTable.name, input.name)),
+    ).toEqual([first]);
+    expect(await assignments()).toEqual([{ projectId: first.id }]);
+  });
+
+  it("refuses every changed creation field without writing another Project", async () => {
+    actor = roleActors.get(ORGANIZATION_ROLES.OrganizationOwner)!;
+    session(host);
+    const request = creationRequest();
+    const first = await client.projects.create(request);
+    const changes: Parameters<typeof creationRequest>[0][] = [
+      { name: `${input.name} changed` },
+      { startDate: new Date("2027-04-02T00:00:00.000Z") },
+      { endDate: new Date("2027-04-04T00:00:00.000Z") },
+      { location: "Hamburg" },
+      { country: "FR" },
+      { welcomeMessage: "Changed welcome" },
+      { welcomeMessage: "" },
+      { welcomeMessage: null },
+    ];
+
+    for (const change of changes) {
+      await expect(
+        client.projects.create({ ...request, ...change }),
+      ).rejects.toMatchObject({
+        code: "CONFLICT",
+        data: { reason: "PROJECT_CREATION_CONFLICT" },
+      });
+    }
+
+    expect(await operationProjects(request.operationId)).toEqual([
+      { id: first.id, name: input.name },
+    ]);
+    expect(await assignments()).toEqual([{ projectId: first.id }]);
+  });
+
+  it("distinguishes an empty welcome message from null", async () => {
+    actor = roleActors.get(ORGANIZATION_ROLES.OrganizationOwner)!;
+    session(host);
+    const request = creationRequest({ welcomeMessage: null });
+    const first = await client.projects.create(request);
+
+    await expect(
+      client.projects.create({ ...request, welcomeMessage: "" }),
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      data: { reason: "PROJECT_CREATION_CONFLICT" },
+    });
+    expect(await operationProjects(request.operationId)).toEqual([
+      { id: first.id, name: input.name },
+    ]);
+  });
+
+  it("treats omitted and null welcome messages as the same creation payload", async () => {
+    actor = roleActors.get(ORGANIZATION_ROLES.OrganizationOwner)!;
+    session(host);
+    const request = creationRequest({ welcomeMessage: undefined });
+    const first = await client.projects.create(request);
+
+    await expect(
+      client.projects.create({ ...request, welcomeMessage: null }),
+    ).resolves.toEqual(first);
+    expect(await operationProjects(request.operationId)).toEqual([
+      { id: first.id, name: input.name },
+    ]);
+  });
+
+  it("checks the expected Organization before replaying an existing receipt", async () => {
+    actor = roleActors.get(ORGANIZATION_ROLES.OrganizationOwner)!;
+    session(host);
+    const request = creationRequest();
+    const first = await client.projects.create(request);
+
+    session(otherHost);
+    await expect(client.projects.create(request)).rejects.toMatchObject({
+      code: "CONFLICT",
+      data: { reason: "ORGANIZATION_CHANGED" },
+    });
+
+    expect(await operationProjects(request.operationId)).toEqual([
+      { id: first.id, name: input.name },
+    ]);
+    expect(
+      await db
+        .select({ id: projectsTable.id })
+        .from(projectsTable)
+        .where(
+          and(
+            eq(projectsTable.organizationId, otherHost),
+            eq(projectsTable.creationOperationId, request.operationId),
+          ),
+        ),
+    ).toEqual([]);
+  });
+
+  it.each(["legacy", "Organization-pinned"] as const)(
+    "preserves non-idempotent %s creation",
+    async (mode) => {
+      actor = roleActors.get(ORGANIZATION_ROLES.OrganizationOwner)!;
+      session(host);
+      const request =
+        mode === "legacy" ? input : { ...input, expectedOrganizationId: host };
+
+      const first = await client.projects.create(request);
+      const second = await client.projects.create(request);
+
+      expect(second.id).not.toBe(first.id);
+      const rows = await db
+        .select({
+          id: projectsTable.id,
+          operationId: projectsTable.creationOperationId,
+        })
+        .from(projectsTable)
+        .where(eq(projectsTable.name, input.name));
+      expect(rows).toHaveLength(2);
+      expect(new Set(rows.map(({ id }) => id))).toEqual(
+        new Set([first.id, second.id]),
+      );
+      expect(rows.every(({ operationId }) => operationId === null)).toBe(true);
+      expect(
+        new Set((await assignments()).map(({ projectId }) => projectId)),
+      ).toEqual(new Set([first.id, second.id]));
+    },
+  );
+
+  it("refuses an unauthenticated replay", async () => {
+    actor = roleActors.get(ORGANIZATION_ROLES.OrganizationOwner)!;
+    session(host);
+    const request = creationRequest();
+    const first = await client.projects.create(request);
+
+    authMocks.getSession.mockResolvedValue(null);
+    await expect(client.projects.create(request)).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+      data: { reason: "SESSION_REQUIRED" },
+    });
+    expect(await operationProjects(request.operationId)).toEqual([
+      { id: first.id, name: input.name },
+    ]);
+  });
+
+  it("refuses a replay after the creator loses Organization-wide authority", async () => {
+    actor = await createOwnerActor();
+    session(host);
+    const request = creationRequest();
+    const first = await client.projects.create(request);
+
+    await db
+      .update(member)
+      .set({ role: ORGANIZATION_ROLES.Participant })
+      .where(and(eq(member.userId, actor), eq(member.organizationId, host)));
+    await expect(client.projects.create(request)).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      data: { reason: "ORGANIZATION_MANAGEMENT_REQUIRED" },
+    });
+
+    expect(await role()).toBe(ORGANIZATION_ROLES.Participant);
+    expect(await operationProjects(request.operationId)).toEqual([
+      { id: first.id, name: input.name },
+    ]);
+    expect(await assignments()).toEqual([{ projectId: first.id }]);
+  });
+
+  it("does not reactivate a revoked creator assignment on replay", async () => {
+    actor = roleActors.get(ORGANIZATION_ROLES.OrganizationOwner)!;
+    session(host);
+    const request = creationRequest();
+    const first = await client.projects.create(request);
+    await db
+      .delete(hostProjectAssignmentsTable)
+      .where(
+        and(
+          eq(hostProjectAssignmentsTable.projectId, first.id),
+          eq(hostProjectAssignmentsTable.userId, actor),
+        ),
+      );
+    expect(await assignments()).toEqual([]);
+
+    await expect(client.projects.create(request)).resolves.toEqual(first);
+    expect(await assignments()).toEqual([]);
+  });
+
+  it("replays the original receipt after Calculator-owned Project fields change", async () => {
+    actor = roleActors.get(ORGANIZATION_ROLES.OrganizationOwner)!;
+    session(host);
+    const request = creationRequest();
+    const first = await client.projects.create(request);
+    const edited = {
+      name: `Edited ${input.name}`,
+      startDate: new Date("2028-05-01T00:00:00.000Z"),
+      endDate: new Date("2028-05-03T00:00:00.000Z"),
+      location: "Hamburg",
+      country: "FR" as const,
+      welcomeMessage: null,
+    };
+    await db
+      .update(projectsTable)
+      .set(edited)
+      .where(eq(projectsTable.id, first.id));
+
+    await expect(client.projects.create(request)).resolves.toEqual(first);
+    expect(
+      await db.query.projectsTable.findFirst({
+        columns: {
+          name: true,
+          startDate: true,
+          endDate: true,
+          location: true,
+          country: true,
+          welcomeMessage: true,
+        },
+        where: eq(projectsTable.id, first.id),
+      }),
+    ).toEqual(edited);
+  });
+
+  it("serializes different allowed creators racing on one operation", async () => {
+    const owner = roleActors.get(ORGANIZATION_ROLES.OrganizationOwner)!;
+    const admin = roleActors.get(ORGANIZATION_ROLES.OrganizationAdmin)!;
+    actor = owner;
+    const request = creationRequest();
+    authMocks.getSession.mockImplementation(
+      async ({ headers }: { headers: Headers }) => {
+        const userId = headers.get("x-test-user-id");
+        if (!userId) return null;
+        return {
+          session: {
+            id: randomUUID(),
+            userId,
+            activeOrganizationId: host,
+          },
+          user: {
+            id: userId,
+            name: "Creator",
+            email: `${userId}@example.org`,
+          },
+        };
+      },
+    );
+    const clientFor = (userId: string) =>
+      createRouterClient(router, {
+        context: async () => ({
+          headers: new Headers({ "x-test-user-id": userId }),
+        }),
+      });
+
+    const [ownerResult, adminResult] = await Promise.all([
+      clientFor(owner).projects.create(request),
+      clientFor(admin).projects.create(request),
+    ]);
+
+    expect(adminResult).toEqual(ownerResult);
+    expect(await operationProjects(request.operationId)).toEqual([
+      { id: ownerResult.id, name: input.name },
+    ]);
+    const createdAssignments = await db
+      .select({ userId: hostProjectAssignmentsTable.userId })
+      .from(hostProjectAssignmentsTable)
+      .where(eq(hostProjectAssignmentsTable.projectId, ownerResult.id));
+    expect(createdAssignments).toHaveLength(1);
+    expect([owner, admin]).toContain(createdAssignments[0]?.userId);
   });
 
   it("rejects absent membership, wrong active Organization, no active Organization and unauthenticated calls without writes", async () => {

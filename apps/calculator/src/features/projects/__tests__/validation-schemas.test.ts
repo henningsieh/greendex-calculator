@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { ProjectSharedTravelLegWithRelationsSchema } from "@/features/project-shared-travel-legs/validation-schemas";
 import {
   CreateProjectWithSharedTravelLegsSchema,
   EditProjectWithSharedTravelLegsSchema,
+  ProjectForParticipationSchema,
+  ProjectWithRelationsSchema,
 } from "@/features/projects/validation-schemas";
 
 const projectFields = {
@@ -22,6 +25,18 @@ const sharedTravelLeg = {
 };
 
 describe("project shared travel form schemas", () => {
+  it.each([
+    ["ProjectWithRelationsSchema", ProjectWithRelationsSchema],
+    ["ProjectForParticipationSchema", ProjectForParticipationSchema],
+    [
+      "ProjectSharedTravelLegWithRelationsSchema.project",
+      ProjectSharedTravelLegWithRelationsSchema.shape.project,
+    ],
+  ] as const)("keeps creation receipts internal in %s", (_name, schema) => {
+    expect(schema.shape).not.toHaveProperty("creationOperationId");
+    expect(schema.shape).not.toHaveProperty("creationOperationFingerprint");
+  });
+
   it("accepts an electric-car Project Shared Travel Leg when creating a project", () => {
     expect(
       CreateProjectWithSharedTravelLegsSchema.safeParse({

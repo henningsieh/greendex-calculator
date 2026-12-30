@@ -63,6 +63,7 @@ import {
 import { useNotifications } from "@/features/shell/components/notifications";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useRouter } from "@/lib/i18n/routing";
+import { getORPCErrorPresentation } from "@/lib/orpc/error-message";
 import { orpcQuery } from "@/lib/orpc/orpc";
 import { useApiErrorText } from "@/lib/orpc/use-api-error-text";
 import {
@@ -103,6 +104,7 @@ function CreateProjectForm({ creation }: { creation: Creation }) {
   const hydrated = useHydrated();
   const switchBlocked = useOrganizationSwitchBlocked();
   const form = useRef<HTMLFormElement>(null);
+  const operationIdRef = useRef<string | null>(null);
   const [expectedOrganizationId] = useState(creation.organizationId);
   const phaseRef = useRef<ProjectCreationPhase>(initialProjectCreationPhase);
   const [phase, setPhase] = useState<ProjectCreationPhase>(
@@ -115,6 +117,19 @@ function CreateProjectForm({ creation }: { creation: Creation }) {
   const create = useMutation(
     orpcQuery.projects.create.mutationOptions({ mutationKey }),
   );
+
+  function invalidateProjectLists() {
+    void Promise.all(
+      [orpcQuery.projects.listHosted.key(), orpcQuery.projects.scopes.key()].map(
+        async (queryKey) => client.invalidateQueries({ queryKey }),
+      ),
+    ).catch((error: unknown) => {
+      console.error("Could not invalidate Project lists after creation", {
+        error,
+      });
+    });
+  }
+
   const {
     register,
     control,
@@ -188,28 +203,23 @@ function CreateProjectForm({ creation }: { creation: Creation }) {
 
     void handleSubmit(async (values) => {
       if (!isCurrent() || !canStartWrite()) return;
+      const operationId = (operationIdRef.current ??= crypto.randomUUID());
       let id: string;
       try {
         ({ id } = await create.mutateAsync({
           ...values,
           expectedOrganizationId,
+          operationId,
         }));
       } catch (error) {
+        if (getORPCErrorPresentation(error).key === "PROJECT_CREATION_CONFLICT")
+          invalidateProjectLists();
         if (isCurrent()) show({ type: "error", title: errorText(error) });
         return;
       }
 
       advance({ type: "created" });
-      void Promise.all(
-        [
-          orpcQuery.projects.listHosted.key(),
-          orpcQuery.projects.scopes.key(),
-        ].map(async (queryKey) => client.invalidateQueries({ queryKey })),
-      ).catch((error: unknown) => {
-        console.error("Could not invalidate Project lists after creation", {
-          error,
-        });
-      });
+      invalidateProjectLists();
       if (!(await waitForOrganizationSwitch(client)) || !isCurrent()) return;
       writePreference(projectPane, {
         ...readBrowserPreference(projectPane),

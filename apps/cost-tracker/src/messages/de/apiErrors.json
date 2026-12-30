@@ -7,6 +7,7 @@
     "INVALID_CREDENTIALS": "E-Mail-Adresse oder Passwort ist falsch.",
     "ACTIVE_ORGANIZATION_REQUIRED": "Wähle eine aktive Organisation aus, bevor du auf Cost-Tracker-Daten zugreifst.",
     "ORGANIZATION_CHANGED": "Die aktive Organisation hat sich geändert. Lade die Seite neu und versuche es erneut.",
+    "PROJECT_CREATION_CONFLICT": "Diese Projektdetails unterscheiden sich von einer früheren Übermittlung dieses Formulars. Prüfe die Projektliste und schließe anschließend dieses Formular, bevor du ein weiteres Projekt erstellst.",
     "ORGANIZATION_MEMBERSHIP_REQUIRED": "Du musst Mitglied der aktiven Organisation sein.",
     "PARTICIPANT_PROFILE_REQUIRED": "Vervollständige dein Teilnehmendenprofil, bevor du auf Projekte zugreifst.",
     "PARTICIPANT_AGREEMENT_REQUIRED": "Akzeptiere die aktuelle Teilnahmevereinbarung, bevor du auf Projekte zugreifst.",

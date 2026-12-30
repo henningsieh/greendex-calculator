@@ -195,6 +195,7 @@ test.describe.serial("SPA Organization destination", () => {
     page,
   }) => {
     await openDestination(page);
+    await expect(page.getByTestId("spa-edit-organization")).toBeEnabled();
     const html = renderToStaticMarkup(
       jsx(NextIntlClientProvider, {
         locale: "en-GB",

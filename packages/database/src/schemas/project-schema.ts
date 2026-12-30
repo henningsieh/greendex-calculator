@@ -101,6 +101,9 @@ export const projectsTable = pgTable(
     organizationId: text("organization_id")
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
+    // Internal Cost Tracker creation receipt; omitted from public responses.
+    creationOperationId: text("creation_operation_id"),
+    creationOperationFingerprint: text("creation_operation_fingerprint"),
 
     // Archived flag - projects can be archived instead of deleted
     archived: boolean("archived").default(false).notNull(),
@@ -123,6 +126,14 @@ export const projectsTable = pgTable(
     uniqueIndex("project_id_organization_unique").on(
       table.id,
       table.organizationId,
+    ),
+    uniqueIndex("project_creation_operation_unique").on(
+      table.organizationId,
+      table.creationOperationId,
+    ),
+    check(
+      "project_creation_operation_pair_check",
+      sql`(${table.creationOperationId} is null and ${table.creationOperationFingerprint} is null) or (${table.creationOperationId} is not null and ${table.creationOperationFingerprint} is not null)`,
     ),
     index("project_hosted_overview_date_idx").on(
       table.organizationId,

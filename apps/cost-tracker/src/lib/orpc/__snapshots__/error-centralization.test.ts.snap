@@ -573,6 +573,12 @@ exports[`centralized error guardrails > pins the complete situation matrix indep
     "reason": "PROJECT_COMPLETION_BLOCKED",
     "status": 409,
   },
+  "projectCreationConflict": {
+    "code": "CONFLICT",
+    "message": "These Project details differ from an earlier submission for this form. Check the Project list, then close this form before creating another Project.",
+    "reason": "PROJECT_CREATION_CONFLICT",
+    "status": 409,
+  },
   "projectNotArchived": {
     "code": "CONFLICT",
     "message": "Project is not archived.",

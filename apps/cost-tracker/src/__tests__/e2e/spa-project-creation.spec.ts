@@ -1,12 +1,28 @@
 import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
 import { db } from "@greendex/database";
-import { projectsTable } from "@greendex/database/schema";
-import { expect, test } from "@playwright/test";
+import {
+  hostProjectAssignmentsTable,
+  projectsTable,
+} from "@greendex/database/schema";
+import { expect, test, type Locator } from "@playwright/test";
 import { eq } from "drizzle-orm";
 
 import { selectSpaCountry } from "./fixtures/country-selector";
 import { fillSpaDate } from "./fixtures/date-picker";
 import { PartnersWorkspaceFixture } from "./fixtures/partners-workspace";
+
+type CreationWrite = {
+  expectedOrganizationId?: string;
+  operationId?: string;
+};
+
+async function fillCreationForm(form: Locator, name: string) {
+  await form.getByTestId("spa-project-create-name").fill(name);
+  await form.getByTestId("spa-project-create-location").fill("Berlin");
+  await selectSpaCountry(form.getByTestId("spa-project-create-country"), "DE");
+  await fillSpaDate(form.getByTestId("spa-project-create-start"), "01/04/2027");
+  await fillSpaDate(form.getByTestId("spa-project-create-end"), "03/04/2027");
+}
 
 test.describe("SPA Project creation", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -98,14 +114,24 @@ test.describe("SPA Project creation", () => {
 
       const endpoint = "**/api/rpc/projects/create";
       let requests = 0;
+      const writes: CreationWrite[] = [];
       let rejectRequest!: () => void;
       const hold = new Promise<void>((resolve) => {
         rejectRequest = resolve;
       });
       await page.route(endpoint, async (route) => {
         requests += 1;
-        await hold;
-        await route.abort();
+        writes.push(
+          (route.request().postDataJSON() as { json: CreationWrite }).json,
+        );
+        if (requests === 1) {
+          await hold;
+          const committed = await route.fetch();
+          expect(committed.status()).toBe(200);
+          await route.abort();
+          return;
+        }
+        await route.continue();
       });
       try {
         await fillSpaDate(start, "not a date");
@@ -132,18 +158,27 @@ test.describe("SPA Project creation", () => {
       expect(requests).toBe(1);
       await expect(name).toHaveValue(projectName);
       await expect(page).toHaveURL(/[?&]panel=new(?:&|$)/);
-      await page.unroute(endpoint);
 
       await page.getByTestId("spa-notification").getByRole("button").click();
       await submit.click();
       await expect(page).toHaveURL(/\/en-GB\/app\/projects\/[^/?]+$/);
       const projectId = new URL(page.url()).pathname.split("/").at(-1);
+      if (!projectId) throw new Error("Project navigation did not expose an ID");
       await expect(page.getByTestId("project-panel")).toBeVisible();
       await expect(page.getByTestId("manage-tab")).toHaveAttribute(
         "aria-selected",
         "true",
       );
       await expect(page.getByTestId("project-detail")).toBeVisible();
+      expect(requests).toBe(2);
+      expect(writes[0]).toMatchObject({
+        expectedOrganizationId: fixture.hostId,
+        operationId: expect.any(String),
+      });
+      expect(writes[1]).toMatchObject({
+        expectedOrganizationId: fixture.hostId,
+        operationId: writes[0]?.operationId,
+      });
       expect(
         await db
           .select({
@@ -164,6 +199,12 @@ test.describe("SPA Project creation", () => {
           endDate: new Date("2027-04-03"),
         },
       ]);
+      expect(
+        await db
+          .select({ userId: hostProjectAssignmentsTable.userId })
+          .from(hostProjectAssignmentsTable)
+          .where(eq(hostProjectAssignmentsTable.projectId, projectId)),
+      ).toEqual([{ userId: fixture.userId }]);
 
       await page.getByTestId("destination-projects").click();
       await expect(page.getByTestId("projects-empty")).toHaveCount(0);
@@ -190,6 +231,124 @@ test.describe("SPA Project creation", () => {
         "1",
       );
     } finally {
+      await db
+        .delete(projectsTable)
+        .where(eq(projectsTable.organizationId, fixture.hostId));
+      await fixture.teardown();
+    }
+  });
+
+  test("keeps edits on a committed-loss conflict and rotates the operation after reopening", async ({
+    page,
+  }) => {
+    const fixture = new PartnersWorkspaceFixture();
+    const projectName = `Conflict SPA Project ${fixture.suffix}`;
+    const endpoint = "**/api/rpc/projects/create";
+    const writes: CreationWrite[] = [];
+    try {
+      await fixture.setup();
+      await fixture.signIn(page);
+      await page.goto("/en-GB/app/projects?panel=new");
+      const form = page.getByTestId("spa-create-project-form");
+      const submit = form.getByTestId("spa-create-project");
+      await fillCreationForm(form, projectName);
+      await page.route(endpoint, async (route) => {
+        writes.push(
+          (route.request().postDataJSON() as { json: CreationWrite }).json,
+        );
+        if (writes.length === 1) {
+          const committed = await route.fetch();
+          expect(committed.status()).toBe(200);
+          await route.abort();
+        } else if (writes.length === 2) {
+          await route.continue();
+        } else {
+          await route.abort();
+        }
+      });
+
+      await submit.click();
+      await expect(page.getByTestId("spa-notification")).toHaveAttribute(
+        "data-notification-type",
+        "error",
+      );
+      await expect(submit).toBeEnabled();
+      const [committed] = await db
+        .select({ id: projectsTable.id })
+        .from(projectsTable)
+        .where(eq(projectsTable.organizationId, fixture.hostId));
+      if (!committed)
+        throw new Error("The lost response did not commit a Project");
+      await page.getByTestId("spa-notification").getByRole("button").click();
+      await expect(page.getByTestId("spa-notification")).toHaveCount(0);
+
+      const editedName = `${projectName} edited`;
+      await form.getByTestId("spa-project-create-name").fill(editedName);
+      const conflictResponse = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === "/api/rpc/projects/create" &&
+          response.status() === 409,
+      );
+      const hostedInvalidated = page.waitForRequest(
+        (request) =>
+          new URL(request.url()).pathname === "/api/rpc/projects/listHosted",
+      );
+      await submit.click();
+      const conflict = await conflictResponse;
+      expect(await conflict.json()).toMatchObject({
+        json: { data: { reason: "PROJECT_CREATION_CONFLICT" } },
+      });
+      await hostedInvalidated;
+      await expect(page.getByTestId("spa-notification")).toHaveAttribute(
+        "data-notification-type",
+        "error",
+      );
+      await expect(form.getByTestId("spa-project-create-name")).toHaveValue(
+        editedName,
+      );
+      await expect(submit).toBeEnabled();
+      expect(writes).toHaveLength(2);
+      expect(writes[0]?.operationId).toEqual(expect.any(String));
+      expect(writes[1]?.operationId).toBe(writes[0]?.operationId);
+      expect(writes[1]?.expectedOrganizationId).toBe(fixture.hostId);
+      expect(
+        await db
+          .select({ id: projectsTable.id, name: projectsTable.name })
+          .from(projectsTable)
+          .where(eq(projectsTable.organizationId, fixture.hostId)),
+      ).toEqual([{ id: committed.id, name: projectName }]);
+      expect(
+        await db
+          .select({ userId: hostProjectAssignmentsTable.userId })
+          .from(hostProjectAssignmentsTable)
+          .where(eq(hostProjectAssignmentsTable.projectId, committed.id)),
+      ).toEqual([{ userId: fixture.userId }]);
+
+      await page.getByTestId("spa-notification").getByRole("button").click();
+      await expect(page.getByTestId("spa-notification")).toHaveCount(0);
+      await form.getByTestId("spa-cancel-project").click();
+      await expect(page).not.toHaveURL(/[?&]panel=new(?:&|$)/);
+      await expect(
+        page
+          .getByTestId("projects-index")
+          .locator(`[data-project-id="${committed.id}"]`)
+          .filter({ visible: true }),
+      ).toBeVisible();
+      await page.getByTestId("spa-new-project").click();
+      await expect(form).toBeVisible();
+      await fillCreationForm(form, `${projectName} reopened`);
+      await submit.click();
+      await expect.poll(() => writes.length).toBe(3);
+      expect(writes[2]?.operationId).not.toBe(writes[0]?.operationId);
+      expect(writes[2]?.expectedOrganizationId).toBe(fixture.hostId);
+      expect(
+        await db
+          .select({ id: projectsTable.id })
+          .from(projectsTable)
+          .where(eq(projectsTable.organizationId, fixture.hostId)),
+      ).toEqual([{ id: committed.id }]);
+    } finally {
+      await page.unroute(endpoint);
       await db
         .delete(projectsTable)
         .where(eq(projectsTable.organizationId, fixture.hostId));

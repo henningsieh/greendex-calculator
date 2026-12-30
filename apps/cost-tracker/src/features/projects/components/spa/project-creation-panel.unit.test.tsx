@@ -1,4 +1,5 @@
 import { NextIntlClientProvider } from "@greendex/i18n/client";
+import { ORPCError } from "@orpc/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -433,6 +434,92 @@ it("unlocks the form and shell after a failed write and allows a retry", async (
   await user.click(submit);
   await waitFor(() => expect(mocks.replace).toHaveBeenCalledOnce());
   expect(mocks.create).toHaveBeenCalledTimes(2);
+  const firstInput = mocks.create.mock.calls[0]?.[0];
+  const retryInput = mocks.create.mock.calls[1]?.[0];
+  expect(firstInput).toMatchObject({
+    expectedOrganizationId: "form-organization",
+    operationId: expect.stringMatching(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    ),
+  });
+  expect(retryInput).toMatchObject({
+    expectedOrganizationId: firstInput.expectedOrganizationId,
+    operationId: firstInput.operationId,
+  });
+});
+
+it("refreshes Project lists on conflict and rotates the operation only after reopening", async () => {
+  const { client, user, start, end, submit, renderHistoryEntry } =
+    await fillProjectDetails();
+  const invalidate = vi.spyOn(client, "invalidateQueries");
+  const conflict = () =>
+    new ORPCError("CONFLICT", {
+      message: "private conflict detail",
+      data: { reason: "PROJECT_CREATION_CONFLICT" },
+    });
+  mocks.create.mockImplementation(() => Promise.reject(conflict()));
+  await typeDate(user, start, "04/04/2027");
+  await typeDate(user, end, "09/04/2027");
+
+  await user.click(submit);
+  await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(2));
+  expect(invalidate.mock.calls).toEqual([
+    [{ queryKey: ["list-hosted"] }],
+    [{ queryKey: ["scopes"] }],
+  ]);
+  expect(submit).toBeEnabled();
+  expect(screen.getByTestId("spa-project-create-name")).toHaveValue("Workshop");
+  const firstInput = mocks.create.mock.calls[0]?.[0];
+
+  fireEvent.change(screen.getByTestId("spa-project-create-name"), {
+    target: { value: "Edited Workshop" },
+  });
+  await user.click(submit);
+  await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(4));
+  expect(mocks.create.mock.calls[1]?.[0]).toMatchObject({
+    name: "Edited Workshop",
+    operationId: firstInput.operationId,
+  });
+  expect(screen.getByTestId("spa-project-create-name")).toHaveValue(
+    "Edited Workshop",
+  );
+  expect(mocks.replace).not.toHaveBeenCalled();
+
+  await waitFor(() =>
+    expect(screen.getByTestId("spa-cancel-project")).toBeEnabled(),
+  );
+  await user.click(screen.getByTestId("spa-cancel-project"));
+  window.history.replaceState(null, "", "/en-GB/app/projects");
+  renderHistoryEntry();
+  expect(screen.queryByTestId("spa-create-project-form")).not.toBeInTheDocument();
+  window.history.pushState(null, "", "/en-GB/app/projects?panel=new");
+  renderHistoryEntry();
+  expect(screen.getByTestId("spa-create-project-form")).toBeInTheDocument();
+  fireEvent.change(screen.getByTestId("spa-project-create-name"), {
+    target: { value: "Another Workshop" },
+  });
+  fireEvent.change(screen.getByTestId("spa-project-create-location"), {
+    target: { value: "Berlin" },
+  });
+  await user.click(screen.getByRole("combobox"));
+  await user.click(await screen.findByTestId("spa-country-option-DE"));
+  await typeDate(
+    user,
+    screen.getByTestId("spa-project-create-start"),
+    "04/04/2027",
+  );
+  await typeDate(
+    user,
+    screen.getByTestId("spa-project-create-end"),
+    "09/04/2027",
+  );
+  await user.click(screen.getByTestId("spa-create-project"));
+
+  await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(3));
+  expect(mocks.create.mock.calls[2]?.[0].operationId).not.toBe(
+    firstInput.operationId,
+  );
 });
 
 it("only locks Submit when history remounts creation during an abandoned write", async () => {

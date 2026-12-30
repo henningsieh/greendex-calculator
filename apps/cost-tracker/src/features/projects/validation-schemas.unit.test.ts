@@ -2,6 +2,7 @@ import { EU_COUNTRY_CODES } from "@greendex/config/eu-countries";
 import { describe, expect, it } from "vitest";
 
 import {
+  CreateProjectRequestSchema,
   HostedProjectListInputSchema,
   HostedProjectListSchema,
   ProjectDetailSchema,
@@ -53,6 +54,49 @@ function validCreateInput() {
 }
 
 describe("Project creation input", () => {
+  it("accepts legacy and Organization-pinned create requests", () => {
+    const operationId = "e69e6f0e-2c84-4f72-bcb5-e3aefba4fc43";
+    expect(CreateProjectRequestSchema.parse(validCreateInput())).toEqual(
+      validCreateInput(),
+    );
+    expect(
+      CreateProjectRequestSchema.parse({
+        ...validCreateInput(),
+        expectedOrganizationId: "organization-id",
+      }),
+    ).toEqual({
+      ...validCreateInput(),
+      expectedOrganizationId: "organization-id",
+    });
+    expect(
+      CreateProjectRequestSchema.parse({
+        ...validCreateInput(),
+        expectedOrganizationId: "organization-id",
+        operationId,
+      }),
+    ).toEqual({
+      ...validCreateInput(),
+      expectedOrganizationId: "organization-id",
+      operationId,
+    });
+  });
+
+  it("requires a valid operation UUID and an Organization pin when present", () => {
+    expect(
+      CreateProjectRequestSchema.safeParse({
+        ...validCreateInput(),
+        operationId: "e69e6f0e-2c84-4f72-bcb5-e3aefba4fc43",
+      }).success,
+    ).toBe(false);
+    expect(
+      CreateProjectRequestSchema.safeParse({
+        ...validCreateInput(),
+        expectedOrganizationId: "organization-id",
+        operationId: "not-a-uuid",
+      }).success,
+    ).toBe(false);
+  });
+
   it("accepts a complete Project and trims text fields", () => {
     expect(
       ProjectCreateInputSchema.parse({
