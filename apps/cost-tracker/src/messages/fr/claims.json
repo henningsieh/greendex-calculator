@@ -212,14 +212,17 @@
       "toast": {
         "submitted": "Demande envoyée",
         "submitFailed": "La demande n’a pas pu être envoyée"
-      }
+      },
+      "resubmit": "Soumettre à nouveau la demande",
+      "resubmitConfirm": "Confirmer la nouvelle soumission",
+      "pending": "Soumission de la demande…"
     },
     "workspace": {
       "label": "Espace de travail de la demande",
       "bandTitle": "Espace de travail de la demande",
       "submissionLabel": "Soumission",
       "locked": "Cette demande est verrouillée pour la modification par le partenaire. Seule une demande de correction de l’organisation d’accueil peut la rouvrir.",
-      "noDraft": "Sélectionnez un compte de versement et créez une demande pour ajouter des coûts ou des justificatifs. Les voyages peuvent être préparés séparément.",
+      "noDraft": "Sélectionnez un compte de versement et enregistrez la demande pour ajouter des coûts ou des justificatifs. Les voyages peuvent être préparés séparément.",
       "status": {
         "in_preparation": "En préparation",
         "submitted": "Soumise",
@@ -253,7 +256,8 @@
         "tripType": "Type de trajet",
         "distance": "Distance Erasmus+ (km)",
         "distanceHelp": "Saisissez la distance aller indiquée par le calculateur de distance Erasmus+. Ne la doublez pas pour un aller-retour.",
-        "save": "Enregistrer le voyage"
+        "save": "Enregistrer le voyage",
+        "add": "Ajouter un voyage"
       },
       "cost": {
         "title": "Lignes de frais de voyage",
@@ -282,7 +286,9 @@
         "selectDocument": "Sélectionner un document de la demande",
         "description": "Téléversez et associez les justificatifs de chaque frais de voyage.",
         "documentFallback": "Document",
-        "none": "Aucun"
+        "none": "Aucun",
+        "remove": "Retirer le fichier sélectionné",
+        "rejected": "Choisissez un fichier PDF, JPEG ou PNG non vide de 10 Mo maximum."
       },
       "payout": {
         "selected": "Compte de versement sélectionné :",
@@ -331,7 +337,7 @@
       },
       "setup": {
         "title": "Configuration de la demande",
-        "description": "Choisissez le compte de paiement avant de créer la demande."
+        "description": "Choisissez le compte de versement avant d’enregistrer la demande."
       },
       "summary": {
         "approvedAmount": "Montant approuvé",
@@ -347,7 +353,17 @@
         "journeyCorrected": "Trajet de participation corrigé",
         "proofUploaded": "Justificatif téléversé",
         "proofLinked": "Justificatif associé",
-        "actionFailed": "L’action a échoué. Réessayez."
+        "actionFailed": "L’action a échoué. Réessayez.",
+        "claimSaved": "Demande enregistrée"
+      },
+      "save": "Enregistrer la demande",
+      "saving": "Enregistrement de la demande…",
+      "saveGuidance": "Le premier enregistrement explicite crée la demande après la sélection d’un compte de versement. La sélection d’un compte ou l’ouverture de cet espace de travail n’en crée jamais une.",
+      "archived": "Ce projet est archivé. La demande et son historique sont en lecture seule.",
+      "participants": {
+        "title": "Participants",
+        "description": "Participants de ce partenariat disponibles pour les voyages et les allocations de coûts.",
+        "empty": "Aucune participation n’est disponible pour cette demande."
       }
     },
     "link": {

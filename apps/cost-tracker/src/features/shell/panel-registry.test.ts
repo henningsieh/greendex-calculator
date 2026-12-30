@@ -14,7 +14,6 @@ describe("workspace panel resolution", () => {
     expect(resolvePanels("project").map((panel) => panel.id)).toEqual([
       "people",
       "manage",
-      "payout-accounts",
     ]);
     expect(resolvePanels("claim")).toEqual([
       {
@@ -24,28 +23,56 @@ describe("workspace panel resolution", () => {
         labelKey: "review.title",
       },
     ]);
+    expect(resolvePanels("project", undefined).map((panel) => panel.id)).toEqual([
+      "people",
+      "manage",
+    ]);
+    expect(
+      resolvePanels("project", { relationship: "hosted" }).map(
+        (panel) => panel.id,
+      ),
+    ).toEqual(["people", "manage"]);
+    expect(
+      resolvePanels("project", { relationship: "partner" }).map(
+        (panel) => panel.id,
+      ),
+    ).toEqual(["people", "claim", "manage", "payout-accounts"]);
     expect(resolvePanels("dashboard")).toEqual([]);
     expect(resolvePanels("settings")).toEqual([]);
   });
 
-  it("offers payout accounts only for a Partner Project", () => {
+  it("offers payout accounts and the Claim workspace only for a Partner Project", () => {
     expect(resolvePanels("project", hosted).map((panel) => panel.id)).toEqual([
       "people",
       "manage",
     ]);
     expect(resolvePanels("project", partner).map((panel) => panel.id)).toEqual([
       "people",
+      "claim",
       "manage",
       "payout-accounts",
     ]);
   });
 
   it("restores available choices and falls back for missing, stale or unavailable choices", () => {
-    const panels = resolvePanels("project", partner);
+    const panels = resolvePanels("project", { relationship: "partner" });
     expect(resolvePanelSelection(panels, "manage")).toBe("manage");
+    expect(resolvePanelSelection(panels, "claim")).toBe("claim");
     expect(resolvePanelSelection(panels, "payout-accounts")).toBe(
       "payout-accounts",
     );
+    expect(
+      resolvePanelSelection(
+        resolvePanels("project", { relationship: "hosted" }),
+        "claim",
+      ),
+    ).toBe("people");
+    expect(
+      resolvePanelSelection(
+        resolvePanels("project", { relationship: "hosted" }),
+        "payout-accounts",
+      ),
+    ).toBe("people");
     expect(resolvePanelSelection(panels, undefined)).toBe("people");
     expect(resolvePanelSelection(panels, "stale")).toBe("people");
     expect(
@@ -53,9 +80,6 @@ describe("workspace panel resolution", () => {
         panels.filter((panel) => panel.id !== "manage"),
         "manage",
       ),
-    ).toBe("people");
-    expect(
-      resolvePanelSelection(resolvePanels("project", hosted), "payout-accounts"),
     ).toBe("people");
     expect(resolvePanelSelection([], "people")).toBeNull();
     const claimPanels = resolvePanels("claim");

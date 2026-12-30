@@ -212,14 +212,17 @@
       "toast": {
         "submitted": "Antrag eingereicht",
         "submitFailed": "Antrag konnte nicht eingereicht werden"
-      }
+      },
+      "resubmit": "Erstattungsantrag erneut einreichen",
+      "resubmitConfirm": "Erneute Einreichung bestätigen",
+      "pending": "Erstattungsantrag wird eingereicht …"
     },
     "workspace": {
       "label": "Erstattungsantrag-Arbeitsbereich",
       "bandTitle": "Erstattungsantrag-Arbeitsbereich",
       "submissionLabel": "Einreichung",
       "locked": "Dieser Erstattungsantrag ist für Partner-Bearbeitung gesperrt. Nur eine Korrekturanforderung der Hosting-Seite kann ihn wieder öffnen.",
-      "noDraft": "Wähle ein Auszahlungskonto und erstelle einen Erstattungsantrag, um Kosten oder Belege hinzuzufügen. Reisen können separat vorbereitet werden.",
+      "noDraft": "Wähle ein Auszahlungskonto und speichere den Erstattungsantrag, um Kosten oder Belege hinzuzufügen. Reisen können separat vorbereitet werden.",
       "status": {
         "in_preparation": "In Vorbereitung",
         "submitted": "Eingereicht",
@@ -253,7 +256,8 @@
         "tripType": "Reiseart",
         "distance": "Erasmus+-Entfernung (km)",
         "distanceHelp": "Gib die einfache Entfernung aus dem Erasmus+-Entfernungsrechner ein. Verdopple sie auch bei einer Hin- und Rückreise nicht.",
-        "save": "Reise speichern"
+        "save": "Reise speichern",
+        "add": "Reise hinzufügen"
       },
       "cost": {
         "title": "Reisekostenpositionen",
@@ -282,7 +286,9 @@
         "selectDocument": "Dokument zum Erstattungsantrag auswählen",
         "description": "Lade die Belege hoch und verknüpfe sie mit den Reisekostenpositionen.",
         "documentFallback": "Dokument",
-        "none": "Keine"
+        "none": "Keine",
+        "remove": "Ausgewählte Datei entfernen",
+        "rejected": "Wähle eine nicht leere PDF-, JPEG- oder PNG-Datei mit höchstens 10 MB."
       },
       "payout": {
         "selected": "Ausgewähltes Auszahlungskonto:",
@@ -331,7 +337,7 @@
       },
       "setup": {
         "title": "Antrag einrichten",
-        "description": "Wähle das Auszahlungskonto, bevor du den Antrag erstellst."
+        "description": "Wähle das Auszahlungskonto, bevor du den Erstattungsantrag speicherst."
       },
       "summary": {
         "approvedAmount": "Genehmigter Betrag",
@@ -347,7 +353,17 @@
         "journeyCorrected": "Teilnahme-Reise korrigiert",
         "proofUploaded": "Nachweis hochgeladen",
         "proofLinked": "Nachweis verknüpft",
-        "actionFailed": "Aktion fehlgeschlagen. Bitte erneut versuchen."
+        "actionFailed": "Aktion fehlgeschlagen. Bitte erneut versuchen.",
+        "claimSaved": "Erstattungsantrag gespeichert"
+      },
+      "save": "Erstattungsantrag speichern",
+      "saving": "Erstattungsantrag wird gespeichert …",
+      "saveGuidance": "Das erste ausdrückliche Speichern erstellt den Erstattungsantrag, nachdem du ein Auszahlungskonto ausgewählt hast. Das Auswählen eines Kontos oder Öffnen dieses Arbeitsbereichs erstellt keinen.",
+      "archived": "Dieses Projekt ist archiviert. Erstattungsantrag und Antragsverlauf sind schreibgeschützt.",
+      "participants": {
+        "title": "Teilnehmende",
+        "description": "Teilnehmende dieser Projektpartnerschaft für Reisen und Kostenzuordnungen.",
+        "empty": "Für diesen Erstattungsantrag sind keine Teilnahmen verfügbar."
       }
     },
     "link": {

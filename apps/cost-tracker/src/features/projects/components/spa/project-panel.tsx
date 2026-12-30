@@ -38,27 +38,33 @@ export function ProjectPanel({ params }: { params: Promise<{ id: string }> }) {
 function ProjectPanelForRecord({ id }: { id: string }) {
   const t = useTranslations("projects");
   const query = useProject(id);
-  const requested = useSearchParams().get("panel") === "people";
+  const requestedParam = useSearchParams().get("panel");
+  const requested =
+    requestedParam === "people" || requestedParam === "claim"
+      ? requestedParam
+      : null;
   const root = useRef<HTMLDivElement>(null);
+  const project = query?.data;
+  const panels = resolvePanels("project", project);
   const [selected, setSelected] = useState<string | null>(() =>
-    resolvePanelSelection(
-      resolvePanels("project"),
-      requested ? "people" : readBrowserPreference(preference),
-    ),
+    resolvePanelSelection(panels, requested ?? readBrowserPreference(preference)),
   );
   useEffect(() => {
     // Re-read the browser cookie when a cached route is reactivated.
     // oxlint-disable-next-line react/set-state-in-effect -- synchronize external preference on navigation
     setSelected(
       resolvePanelSelection(
-        resolvePanels("project"),
-        requested ? "people" : readBrowserPreference(preference),
+        resolvePanels(
+          "project",
+          project?.relationship
+            ? { relationship: project.relationship }
+            : undefined,
+        ),
+        requested ?? readBrowserPreference(preference),
       ),
     );
     if (requested && root.current) openWorkPanel(root.current);
-  }, [requested, id]);
-  const project = query?.data;
-  const panels = resolvePanels("project", project);
+  }, [requested, id, project?.relationship]);
   return (
     <div
       ref={root}
@@ -77,6 +83,11 @@ function ProjectPanelForRecord({ id }: { id: string }) {
             if (!value || !panels.some((panel) => panel.id === value)) return;
             setSelected(value);
             writePreference(preference, value);
+            if (requested) {
+              const url = new URL(window.location.href);
+              url.searchParams.delete("panel");
+              window.history.replaceState(null, "", url);
+            }
           }}
           data-testid="project-panel"
         >

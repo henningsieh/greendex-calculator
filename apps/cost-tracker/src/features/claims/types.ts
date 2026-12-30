@@ -5,8 +5,10 @@ import type {
   PayoutAccountCreateSchema,
   ClaimQueueInputSchema,
   ClaimQueueRowSchema,
+  CostSaveInputSchema,
 } from "@/features/claims/validation-schemas";
-import type { Router } from "@/lib/orpc/router";
+import type { ParticipantJourneyValues } from "@/features/participations/types";
+import type { Outputs, Router } from "@/lib/orpc/router";
 
 type ClaimInputs = InferRouterInputs<Router>["claims"];
 
@@ -28,6 +30,19 @@ export type {
 } from "@/features/claims/payment-interaction";
 
 export type PayoutAccountCreateValues = z.infer<typeof PayoutAccountCreateSchema>;
+export type ClaimCostSaveValues = z.input<typeof CostSaveInputSchema>;
+export type ClaimJourneyValues = ParticipantJourneyValues;
+
+export type PartnerClaim = Outputs["claims"]["getDraft"];
+export type PartnerClaimPayout = Outputs["claims"]["listPayoutAccounts"];
+export type PartnerClaimPeople = Outputs["participations"]["listForClaim"];
+export type ClaimRelevantParticipation =
+  PartnerClaimPeople["participations"][number];
+export type ClaimJourney = Outputs["journeys"]["list"][number];
+export type ClaimCost = Outputs["costs"]["list"]["entries"][number];
+export type ClaimProofDocument = Outputs["documents"]["list"][number];
+export type PartnerClaimPreview = Outputs["claims"]["previewSubmission"];
+export type PartnerClaimHistory = Outputs["claims"]["getHistory"];
 
 export type ClaimQueueInput = z.infer<typeof ClaimQueueInputSchema>;
 
