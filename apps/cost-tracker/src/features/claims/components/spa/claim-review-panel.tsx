@@ -139,6 +139,8 @@ export function ClaimReviewPanel({ partnershipId }: { partnershipId: string }) {
     reviewerData === undefined
   )
     return <ClaimPanelSkeleton />;
+  if (reviewer.isRefetchError && isClaimReviewUnavailableError(reviewer.error))
+    return <ClaimReviewUnavailable testId="claim-review-panel-unavailable" />;
   if (!claim || !isClaimReviewable(claim.status))
     return <ClaimReviewUnavailable testId="claim-review-panel-unavailable" />;
 
