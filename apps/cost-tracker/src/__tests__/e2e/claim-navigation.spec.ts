@@ -327,6 +327,7 @@ test.describe.serial("N5 Claim navigation and idempotence", () => {
     await expect(save).toHaveCount(0);
     await p.reload();
     await expect(p.locator('[data-draft-status="in_preparation"]')).toBeVisible();
+    await expect(save).toHaveCount(0);
     expect((await counts())[4]).toBe(1);
   });
 
