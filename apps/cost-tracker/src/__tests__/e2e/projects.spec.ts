@@ -8,8 +8,6 @@ import {
 import { expect, test } from "@playwright/test";
 import { eq, inArray } from "drizzle-orm";
 
-import projectMessages from "@/messages/en-GB/projects.json" with { type: "json" };
-
 import { CostTrackerProjectFixture } from "./fixtures/cost-tracker-project";
 
 const fixture = new CostTrackerProjectFixture();
@@ -58,19 +56,13 @@ test.describe("Cost Tracker Project production path", () => {
       const register = page.getByTestId("projects-index");
       await expect(register.getByTestId("projects-no-match")).toBeVisible();
       await register.getByTestId("register-filters").click();
-      const { statusFilter, status } = projectMessages.projects.list;
-      const statuses = register.getByRole("region", {
-        name: statusFilter,
-        exact: true,
-      });
-      const archived = statuses.getByRole("checkbox", {
-        name: status.archived,
-        exact: true,
-      });
+      const statuses = register.getByTestId("project-status-options");
+      const archived = statuses.getByTestId("project-status-option-archived");
+      const open = statuses.getByTestId("project-status-option-open");
+      const ready = statuses.getByTestId("project-status-option-ready");
+      await expect(open).toBeChecked();
+      await expect(ready).toBeChecked();
       await expect(archived).not.toBeChecked();
-      await expect(statuses.getByRole("checkbox", { checked: true })).toHaveCount(
-        2,
-      );
       await archived.click();
       const selection = () => new URL(page.url()).searchParams.getAll("statuses");
       await expect.poll(selection).toEqual(["open", "ready", "archived"]);
@@ -79,11 +71,9 @@ test.describe("Cost Tracker Project production path", () => {
         .filter({ visible: true });
       await expect(link).toBeVisible();
 
-      await statuses
-        .getByRole("checkbox", { name: status.open, exact: true })
-        .click();
+      await open.click();
       await expect.poll(selection).toEqual(["ready", "archived"]);
-      await statuses.getByRole("button").click();
+      await statuses.getByTestId("project-status-select-all").click();
       await expect.poll(selection).toEqual(["open", "ready", "archived"]);
       await page.reload();
       await link.click();
