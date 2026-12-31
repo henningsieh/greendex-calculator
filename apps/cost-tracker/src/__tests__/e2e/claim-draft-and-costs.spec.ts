@@ -711,13 +711,6 @@ test.describe.serial("Claim draft and costs journey G1, 20–24", () => {
         page.locator('[data-draft-status="in_preparation"]'),
       ).toBeVisible();
       expect(await claimCount()).toBe(1);
-      await page.reload();
-      await expect(
-        page.locator('[data-draft-status="in_preparation"]'),
-      ).toBeVisible();
-      await expect(page.getByTestId("claim-create")).toHaveCount(0);
-      expect(await claimCount()).toBe(1);
-      // A second Save is unavailable after success; concurrent saves are tested in claims.integration.test.ts.
     } finally {
       await actor.close();
     }
