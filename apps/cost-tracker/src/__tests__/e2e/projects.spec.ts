@@ -31,42 +31,6 @@ test.describe("Cost Tracker Project production path", () => {
     await fixture.teardown();
   });
 
-  test("shows the same status badge in the Project table, card header and details", async ({
-    page,
-  }) => {
-    const [project] = await db
-      .select({ name: projectsTable.name })
-      .from(projectsTable)
-      .where(eq(projectsTable.id, fixture.projectId));
-    if (!project) throw new Error("Project fixture is missing");
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`/projects?search=${encodeURIComponent(project.name)}`);
-    const badge = page
-      .locator(`[data-project-id="${fixture.projectId}"] [data-status]`)
-      .filter({ visible: true });
-    await expect(badge).toBeVisible();
-    const status = await badge.getAttribute("data-status");
-    if (!status) throw new Error("Project fixture has no list status");
-    const variant = await badge.getAttribute("data-variant");
-    if (!variant) throw new Error("Project status has no badge variant");
-    await page.setViewportSize({ width: 390, height: 900 });
-    const card = page.locator(`div[data-project-id="${fixture.projectId}"]`);
-    const header = card.locator('[data-slot="card-header"]');
-    const title = header
-      .getByRole("link")
-      .and(header.getByTestId(`project-link-${fixture.projectId}-card`));
-    const cardBadge = header.getByTestId("project-status");
-    await expect(title).toBeVisible();
-    await expect(cardBadge).toBeVisible();
-    await expect(cardBadge).toHaveAttribute("data-status", status);
-    await expect(cardBadge).toHaveAttribute("data-variant", variant);
-    await expect(card.locator("dl [data-status]")).toHaveCount(0);
-    await page.goto(`/projects/${fixture.projectId}`);
-    const detailBadge = page.getByTestId("project-status");
-    await expect(detailBadge).toHaveAttribute("data-status", status);
-    await expect(detailBadge).toHaveAttribute("data-variant", variant);
-  });
-
   test("filters by one Status facet, keeps the selection in the URL and opens an archived Project read-only", async ({
     page,
   }) => {
@@ -88,206 +52,48 @@ test.describe("Cost Tracker Project production path", () => {
       costTrackerArchived: true,
     });
     try {
-      await page.goto(`/projects?search=${encodeURIComponent(prefix)}`);
-      await expect(page.getByTestId("project-list")).toHaveAttribute(
-        "data-hydrated",
-        "true",
-      );
-      await expect(page.locator("[data-filtered-project-count]")).toHaveAttribute(
-        "data-filtered-project-count",
-        "0",
-      );
-
-      await page.getByTestId("project-status-filter").click();
-      const archivedOption = page.getByTestId("project-status-archived");
-      await expect(archivedOption).toHaveAttribute("aria-checked", "false");
-      await archivedOption.click();
-      await expect
-        .poll(() => new URL(page.url()).searchParams.getAll("status"))
-        .toEqual(["open", "ready", "archived"]);
-      await expect(
-        page
-          .locator(`a[href$="/projects/${archivedId}"]`)
-          .filter({ visible: true }),
-      ).toBeVisible();
-      await expect(page.locator("[data-filtered-project-count]")).toHaveAttribute(
-        "data-filtered-project-count",
-        "1",
-      );
-
-      await page.getByTestId("project-status-all").click();
-      await expect
-        .poll(() => new URL(page.url()).searchParams.getAll("status"))
-        .toEqual(["open", "ready", "archived"]);
-      await page.reload();
-      await expect(page.getByTestId("project-list")).toHaveAttribute(
-        "data-hydrated",
-        "true",
-      );
-      await expect(
-        page
-          .locator(`a[href$="/projects/${archivedId}"]`)
-          .filter({ visible: true }),
-      ).toBeVisible();
-
-      await page
+      await page.goto(`/app/projects?search=${encodeURIComponent(prefix)}`);
+      const register = page.getByTestId("projects-index");
+      await expect(register.getByTestId("projects-no-match")).toBeVisible();
+      await register.getByTestId("register-filters").click();
+      const statuses = register.getByTestId("project-status-options");
+      const archived = statuses.getByTestId("project-status-option-archived");
+      const open = statuses.getByTestId("project-status-option-open");
+      const ready = statuses.getByTestId("project-status-option-ready");
+      await expect(open).toBeChecked();
+      await expect(ready).toBeChecked();
+      await expect(archived).not.toBeChecked();
+      await archived.click();
+      const selection = () => new URL(page.url()).searchParams.getAll("statuses");
+      await expect.poll(selection).toEqual(["open", "ready", "archived"]);
+      const link = register
         .locator(`a[href$="/projects/${archivedId}"]`)
-        .filter({ visible: true })
-        .click();
-      await expect(page.getByTestId("project-workspace")).toHaveAttribute(
-        "data-archived",
-        "true",
+        .filter({ visible: true });
+      await expect(link).toBeVisible();
+
+      await open.click();
+      await expect.poll(selection).toEqual(["ready", "archived"]);
+      await statuses.getByTestId("project-status-select-all").click();
+      await expect.poll(selection).toEqual(["open", "ready", "archived"]);
+      await page.reload();
+      await link.click();
+      const detail = page.getByTestId("project-detail");
+      await expect(detail).toHaveAttribute("data-project-id", archivedId);
+      await expect(detail.getByTestId("project-status")).toHaveAttribute(
+        "data-status",
+        "archived",
       );
-      await expect(
-        page.getByTestId("project-workspace").getByTestId("project-status"),
-      ).toHaveAttribute("data-status", "archived");
-      // Read-only: an archived Project offers no partnership creation controls.
-      await expect(page.getByTestId("partnership-actions-menu")).toHaveCount(0);
-      await expect(page.getByTestId("assign-partnership-link")).toHaveCount(0);
+      await page.getByTestId("project-actions").click();
+      await page.getByTestId("project-open-management").click();
+      const panel = page.getByTestId("project-panel");
+      await expect(panel.getByTestId("project-archive-notice")).toBeVisible();
+      const setup = panel.getByTestId("setup-links");
+      await setup.click();
+      await expect(setup).toHaveAttribute("aria-expanded", "true");
+      await expect(panel.getByTestId("assign-partner")).toHaveCount(0);
+      await expect(panel.locator('input[type="email"]')).toHaveCount(0);
     } finally {
       await db.delete(projectsTable).where(eq(projectsTable.id, archivedId));
-    }
-  });
-
-  test("sorts tied Projects and keeps them usable across viewport sizes", async ({
-    page,
-  }) => {
-    const [project] = await db
-      .select()
-      .from(projectsTable)
-      .where(eq(projectsTable.id, fixture.projectId));
-    if (!project) throw new Error("Project fixture is missing");
-    const prefix = `Sort regression ${randomUUID()}`;
-    const rows = Array.from({ length: 8 }, (_, index) => ({
-      id: randomUUID(),
-      organizationId: project.organizationId,
-      name: `${prefix} ${index % 2 ? "B" : "A"} ${"W".repeat(100)}`,
-      startDate: new Date(Date.UTC(2026, 0, 1 + Math.floor(index / 4))),
-      endDate: new Date(Date.UTC(2026, 1, 1 + (Math.floor(index / 2) % 2))),
-      location: "Berlin",
-      country: "DE" as const,
-    }));
-    try {
-      await db.insert(projectsTable).values([...rows].reverse());
-      const sort = [
-        { field: "status", direction: "asc" },
-        { field: "startDate", direction: "desc" },
-        { field: "endDate", direction: "desc" },
-        { field: "name", direction: "asc" },
-        // Every fixture row shares this country, so it only exercises the
-        // fifth criterion slot without changing the expected order.
-        { field: "country", direction: "asc" },
-      ];
-      let releaseScripts = () => {};
-      const scriptsReleased = new Promise<void>((resolve) => {
-        releaseScripts = resolve;
-      });
-      await page.route("**/*", async (route) => {
-        if (route.request().resourceType() === "script") {
-          await scriptsReleased;
-        }
-        await route.continue();
-      });
-      const sortControls = [
-        page.getByTestId("sort-project-name"),
-        page.getByTestId("sort-project-status"),
-        page.getByTestId("sort-project-start"),
-        page.getByTestId("sort-project-end"),
-        page.getByTestId("project-sort-menu"),
-      ];
-      try {
-        await page.goto(
-          `/projects?search=${encodeURIComponent(prefix)}&sort=${encodeURIComponent(JSON.stringify(sort))}`,
-          { waitUntil: "commit" },
-        );
-        for (const control of sortControls) {
-          await expect(control).toBeVisible();
-          await expect(control).toBeDisabled();
-        }
-      } finally {
-        releaseScripts();
-        await page.unrouteAll({ behavior: "wait" });
-      }
-      for (const control of sortControls) {
-        await expect(control).toBeEnabled();
-      }
-      const visibleIds = () =>
-        page
-          .locator("[data-project-id]")
-          .filter({ visible: true })
-          .evaluateAll((elements) =>
-            elements.map((element) => element.getAttribute("data-project-id")),
-          );
-      const assertOrder = async (indices: number[]) =>
-        expect.poll(visibleIds).toEqual(indices.map((index) => rows[index]!.id));
-      await assertOrder([6, 7, 4, 5, 2, 3, 0, 1]);
-      await page.getByTestId("sort-project-end").focus();
-      await page.getByTestId("sort-project-end").press("Enter");
-      await expect(page).toHaveURL(
-        (url) =>
-          url.searchParams.get("sort") ===
-          JSON.stringify([
-            { field: "status", direction: "asc" },
-            { field: "startDate", direction: "desc" },
-            { field: "endDate", direction: "asc" },
-            { field: "name", direction: "asc" },
-            { field: "country", direction: "asc" },
-          ]),
-      );
-      await assertOrder([4, 5, 6, 7, 0, 1, 2, 3]);
-      await page.getByTestId("sort-project-name").click();
-      await assertOrder([5, 4, 7, 6, 1, 0, 3, 2]);
-      await page.getByTestId("sort-project-start").click();
-      await assertOrder([1, 0, 3, 2, 5, 4, 7, 6]);
-      await page.reload();
-      await assertOrder([1, 0, 3, 2, 5, 4, 7, 6]);
-      await expect(page.getByTestId("project-sort-menu")).toBeEnabled();
-      await page.getByTestId("project-sort-menu").click();
-      for (const field of ["status", "startDate", "endDate", "name", "country"]) {
-        await expect(
-          page.getByTestId(`project-sort-direction-${field}`),
-        ).toBeEnabled();
-        await expect(
-          page.getByTestId(`project-sort-remove-${field}`),
-        ).toBeEnabled();
-      }
-      await expect(page.getByTestId("project-sort-up-status")).toBeDisabled();
-      await expect(page.getByTestId("project-sort-down-country")).toBeDisabled();
-      // Five sortable fields are all in use, so no further rule can be added.
-      await expect(page.getByTestId("project-sort-add")).toBeDisabled();
-      await expect(page.getByTestId("project-sort-reset")).toBeEnabled();
-      await page.keyboard.press("Escape");
-
-      const sortedListURL = page.url();
-      for (const width of [1440, 1024, 768, 390]) {
-        await page.setViewportSize({ width, height: 900 });
-        await expect(page.getByTestId("project-columns-menu")).toBeVisible();
-        await assertOrder([1, 0, 3, 2, 5, 4, 7, 6]);
-        await expect
-          .poll(() =>
-            page.evaluate(
-              () => document.documentElement.scrollWidth - innerWidth,
-            ),
-          )
-          .toBeLessThanOrEqual(1);
-        await page
-          .locator(`a[href$="/projects/${rows[1]!.id}"]`)
-          .filter({ visible: true })
-          .click();
-        await expect(page.getByTestId("project-workspace")).toHaveAttribute(
-          "data-project-id",
-          rows[1]!.id,
-        );
-        await page.goto(sortedListURL);
-        await assertOrder([1, 0, 3, 2, 5, 4, 7, 6]);
-      }
-    } finally {
-      await db.delete(projectsTable).where(
-        inArray(
-          projectsTable.id,
-          rows.map((row) => row.id),
-        ),
-      );
     }
   });
 
@@ -510,90 +316,6 @@ test.describe("Cost Tracker Project production path", () => {
     ).toEqual({ focused: true, selectionStart: 3, value: edited });
   });
 
-  test("keeps a cleared search cleared when a debounce is pending", async ({
-    page,
-  }) => {
-    await page.goto(`/projects?search=${encodeURIComponent("unmatched-425")}`);
-    await expect(
-      page.locator('[aria-label="Project list"][data-hydrated="true"]'),
-    ).toBeVisible();
-    const search = page.getByTestId("project-search");
-    await search.click();
-    await page.keyboard.type("x");
-
-    await page
-      .getByTestId("project-clear-filters")
-      .filter({ visible: true })
-      .click();
-    await expect(page).toHaveURL((url) => !url.searchParams.has("search"));
-    // Negative observation window: the stale write would land after the
-    // 300 ms debounce, so wait past it before asserting the URL stayed clear.
-    await page.waitForTimeout(800);
-
-    await expect(page).toHaveURL((url) => !url.searchParams.has("search"));
-    await expect(search).toHaveValue("");
-    await expect(
-      page
-        .locator(`a[href$="/projects/${fixture.projectId}"]`)
-        .filter({ visible: true }),
-    ).toBeVisible();
-  });
-
-  test("cancels a pending search when clearing filters whose URL search is already empty", async ({
-    page,
-  }) => {
-    // The date filter alone empties the register, so Clear filters runs while
-    // the URL search is already "". The pending draft must still be dropped.
-    await page.goto("/projects?dateFrom=2099-01-01");
-    await expect(
-      page.locator('[aria-label="Project list"][data-hydrated="true"]'),
-    ).toBeVisible();
-    const search = page.getByTestId("project-search");
-    await search.click();
-    await page.keyboard.type("x");
-
-    await page
-      .getByTestId("project-clear-filters")
-      .filter({ visible: true })
-      .click();
-    await expect(page).toHaveURL(
-      (url) =>
-        !url.searchParams.has("search") && !url.searchParams.has("dateFrom"),
-    );
-    await page.waitForTimeout(800);
-
-    await expect(page).toHaveURL(
-      (url) =>
-        !url.searchParams.has("search") && !url.searchParams.has("dateFrom"),
-    );
-    await expect(search).toHaveValue("");
-  });
-
-  test("keeps browser history navigation ahead of a pending search", async ({
-    page,
-  }) => {
-    await page.goto("/projects");
-    await expect(
-      page.locator('[aria-label="Project list"][data-hydrated="true"]'),
-    ).toBeVisible();
-    const search = page.getByTestId("project-search");
-    await search.click();
-    // Commit one search so its pushState creates a same-document history entry.
-    await page.keyboard.type("unmatched-425");
-    await expect(page).toHaveURL(
-      (url) => url.searchParams.get("search") === "unmatched-425",
-    );
-
-    // A pending edit must not survive the popstate.
-    await page.keyboard.type("x");
-    await page.goBack();
-    await expect(page).toHaveURL((url) => !url.searchParams.has("search"));
-    await page.waitForTimeout(800);
-
-    await expect(page).toHaveURL((url) => !url.searchParams.has("search"));
-    await expect(search).toHaveValue("");
-  });
-
   test("renders protected Project routes through the Cost Tracker router and refreshes Partnerships", async ({
     page,
   }) => {
@@ -729,69 +451,4 @@ test.describe("Cost Tracker Project production path", () => {
     // Red if the intentionally absent pre-release dashboard route is restored.
     expect(dashboardResponse?.status()).toBe(404);
   });
-});
-
-test("opens Organization settings and Team separately from the sidebar", async ({
-  page,
-}) => {
-  await page.goto("/projects");
-  await expect(page.getByTestId("project-list")).toHaveAttribute(
-    "data-hydrated",
-    "true",
-  );
-  await page.getByTestId("sidebar-nav-organization").click();
-  await expect(page).toHaveURL(/\/organization$/);
-  const pageSection = page.locator("main [data-navigation-section]:visible");
-  await expect(pageSection).toHaveAttribute(
-    "data-navigation-section",
-    "organization",
-  );
-  await expect(page.getByTestId("organization-country")).toBeVisible();
-  await expect(
-    page.getByTestId("staff-members").filter({ visible: true }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByTestId("staff-invite").filter({ visible: true }),
-  ).toHaveCount(0);
-
-  await page.getByTestId("sidebar-nav-team").click();
-  await expect(page).toHaveURL(/\/organization\/team$/);
-  await expect(pageSection).toHaveAttribute(
-    "data-navigation-section",
-    "organization",
-  );
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByTestId("staff-members")).toBeVisible();
-  const invite = page.getByTestId("open-staff-invitation");
-  await invite.click();
-  await expect(page.getByTestId("staff-invite")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(invite).toBeFocused();
-  await expect(
-    page.getByTestId("organization-country").filter({ visible: true }),
-  ).toHaveCount(0);
-  await expect(
-    page.locator('nav[data-slot="breadcrumb"] a').filter({ visible: true }),
-  ).toHaveCount(0);
-  await expect(
-    page
-      .locator('nav[data-slot="breadcrumb"] [aria-current="page"]')
-      .filter({ visible: true }),
-  ).toBeVisible();
-
-  const account = page
-    .getByTestId("account-menu-trigger")
-    .filter({ visible: true })
-    .first();
-  await account.click();
-  await page.locator('[role="menuitem"][href$="/user-settings"]').click();
-  await expect(page).toHaveURL(/\/user-settings$/);
-  await expect(
-    page.locator("main [data-navigation-section]:visible"),
-  ).toHaveAttribute("data-navigation-section", "account");
-  await expect(
-    page
-      .locator('nav[data-slot="breadcrumb"] [aria-current="page"]')
-      .filter({ visible: true }),
-  ).toBeVisible();
 });

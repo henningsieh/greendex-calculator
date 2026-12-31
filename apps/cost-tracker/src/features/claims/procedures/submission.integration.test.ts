@@ -8,9 +8,14 @@ import {
   claimHistoryTable as history,
   claimsTable as claims,
   costAllocationsTable as allocations,
+  hostProjectAssignmentsTable as hostAssignments,
+  partnerCoordinatorAssignmentsTable as assignments,
   partnershipPayoutAccountsTable as selections,
   participantJourneysTable as journeys,
+  projectParticipantsTable as participants,
+  projectPartnerOrganizationsTable as partnerships,
   projectFundingSnapshotsTable as snapshots,
+  projectsTable as projects,
   proofDocumentsTable as documents,
   travelCostEntriesTable as entries,
 } from "@greendex/database/schema";
@@ -176,6 +181,165 @@ let baselineCorrectionEvent: typeof history.$inferSelect | undefined;
 let claimId: string;
 let activeOrg = partner;
 let activeActor = actor;
+type FreshScenario = { project: string; own: string };
+async function cleanupFreshScenario(fresh: FreshScenario) {
+  await db.transaction(async (tx) => {
+    const partnershipClaims = tx
+      .select({ id: claims.id })
+      .from(claims)
+      .where(eq(claims.partnershipId, fresh.own));
+    await tx.delete(history).where(inArray(history.claimId, partnershipClaims));
+    await tx.delete(claims).where(eq(claims.partnershipId, fresh.own));
+    await tx.delete(projects).where(eq(projects.id, fresh.project));
+  });
+}
+function createFreshScenario() {
+  return db.transaction(async (tx) => {
+    const [freshProject] = await tx
+      .insert(projects)
+      .values({
+        name: "Submission integration fixture",
+        startDate: new Date("2024-04-01T00:00:00.000Z"),
+        endDate: new Date("2024-04-03T00:00:00.000Z"),
+        location: "Riga",
+        country: "LV",
+        organizationId: host,
+      })
+      .returning({ id: projects.id });
+    const [ownPartnership] = await tx
+      .insert(partnerships)
+      .values({ projectId: freshProject.id, organizationId: partner })
+      .returning({ id: partnerships.id });
+    const [foreignPartnership] = await tx
+      .insert(partnerships)
+      .values({ projectId: freshProject.id, organizationId: other })
+      .returning({ id: partnerships.id });
+    await tx.insert(hostAssignments).values({
+      projectId: freshProject.id,
+      userId: actor,
+    });
+    await tx.insert(assignments).values({
+      partnershipId: ownPartnership.id,
+      userId: actor,
+    });
+    const freshParticipants = await tx
+      .insert(participants)
+      .values([
+        {
+          projectId: freshProject.id,
+          representedOrganizationId: partner,
+          displayName: "Robin",
+        },
+        {
+          projectId: freshProject.id,
+          representedOrganizationId: partner,
+          displayName: "Sam",
+        },
+        {
+          projectId: freshProject.id,
+          representedOrganizationId: other,
+          displayName: "Outsider",
+        },
+        {
+          projectId: freshProject.id,
+          representedOrganizationId: partner,
+          displayName: "Third",
+        },
+      ])
+      .returning({ id: participants.id, displayName: participants.displayName });
+    const participantId = (displayName: string) => {
+      const participant = freshParticipants.find(
+        (row) => row.displayName === displayName,
+      );
+      if (!participant)
+        throw new Error(`Fresh fixture Participant ${displayName} missing.`);
+      return participant.id;
+    };
+    const [freshClaim] = await tx
+      .insert(claims)
+      .values({ partnershipId: ownPartnership.id })
+      .returning({ id: claims.id });
+    await tx.insert(selections).values({
+      partnershipId: ownPartnership.id,
+      payoutAccountId: account,
+    });
+    const [freshProof] = await tx
+      .insert(documents)
+      .values({
+        claimId: freshClaim.id,
+        fileReference: `test/submission/${freshClaim.id}/proof`,
+        originalFileName: "proof.pdf",
+        mediaType: "application/pdf",
+        byteSize: 1,
+        checksum: "synthetic-test-proof",
+      })
+      .returning({ id: documents.id });
+    return {
+      project: freshProject.id,
+      own: ownPartnership.id,
+      foreign: foreignPartnership.id,
+      robin: participantId("Robin"),
+      sam: participantId("Sam"),
+      outsider: participantId("Outsider"),
+      third: participantId("Third"),
+      proof: freshProof.id,
+      claimId: freshClaim.id,
+    };
+  });
+}
+function activateFreshScenario(
+  ids: Awaited<ReturnType<typeof createFreshScenario>>,
+) {
+  project = ids.project;
+  own = ids.own;
+  foreign = ids.foreign;
+  robin = ids.robin;
+  sam = ids.sam;
+  outsider = ids.outsider;
+  third = ids.third;
+  proof = ids.proof;
+  claimId = ids.claimId;
+}
+
+const freshScenarioTest = it.extend(
+  "runWithFreshScenario",
+  ({ signal }, { onCleanup }) => {
+    let setup: ReturnType<typeof createFreshScenario> | undefined;
+    let running: Promise<void> | undefined;
+
+    onCleanup(async () => {
+      const [created] = await Promise.allSettled([setup, running]);
+      if (created.status === "fulfilled" && created.value) {
+        await cleanupFreshScenario(created.value);
+      }
+    });
+
+    return (body: () => Promise<void>) => {
+      signal.throwIfAborted();
+      touchedScenarios.clear();
+      setup = createFreshScenario();
+      running = setup.then(async (ids) => {
+        signal.throwIfAborted();
+        activateFreshScenario(ids);
+        await body();
+      });
+      return running;
+    };
+  },
+);
+
+function itWithFreshScenario(
+  name: string,
+  body: () => Promise<void>,
+  timeout?: number,
+) {
+  freshScenarioTest(
+    name,
+    ({ runWithFreshScenario }) => runWithFreshScenario(body),
+    timeout,
+  );
+}
+
 const client = createRouterClient(router, {
   context: async () => ({ headers: new Headers() }),
 });
@@ -1170,18 +1334,21 @@ describe("Host Claim review", () => {
     },
   );
 
-  it("concurrent reopen retries retain one reopened event", async () => {
-    await submittedClaim();
-    await review("reject");
-    const [first, retry] = await Promise.all([
-      review("reopen"),
-      review("reopen"),
-    ]);
-    expect(retry).toEqual(first);
-    expect(
-      (await events()).filter((event) => event.eventType === "reopened"),
-    ).toHaveLength(1);
-  });
+  itWithFreshScenario(
+    "concurrent reopen retries retain one reopened event",
+    async () => {
+      await submittedClaim();
+      await review("reject");
+      const [first, retry] = await Promise.all([
+        review("reopen"),
+        review("reopen"),
+      ]);
+      expect(retry).toEqual(first);
+      expect(
+        (await events()).filter((event) => event.eventType === "reopened"),
+      ).toHaveLength(1);
+    },
+  );
 
   it("requires reasons, keeps rejected Claims readable and locked, and writes actor/time/history for every transition", async () => {
     await submittedClaim();
@@ -1537,52 +1704,58 @@ describe("Claim payment recording", () => {
     ).toHaveLength(1);
   });
 
-  it("correction against a concurrent payment attempt cannot unlock or partially pay", async () => {
-    const reimbursement = await approvedClaim();
-    const [payment, correction] = await Promise.allSettled([
-      markPaid(reimbursement),
-      review("requestCorrection", "Change payout"),
-    ]);
-    expect(payment.status).toBe("fulfilled");
-    expect(correction).toMatchObject({
-      status: "rejected",
-      reason: { code: "CONFLICT" },
-    });
-    expect(
-      (await db.select().from(claims).where(eq(claims.id, claimId)))[0].status,
-    ).toBe("paid");
-    expect((await events()).map((event) => event.eventType)).toEqual([
-      "submitted",
-      "approved",
-      "paid",
-    ]);
-    activeOrg = partner;
-    await expect(
-      client.claims.selectPayoutAccount({
-        partnershipId: own,
-        payoutAccountId: alternate,
-      }),
-    ).rejects.toMatchObject({ code: "CONFLICT" });
-  });
-  it("payment attempt against a concurrent correction request fails without a paid event", async () => {
-    await submittedClaim();
-    const [payment, correction] = await Promise.allSettled([
-      markPaid("101.01"),
-      review("requestCorrection", "Correct evidence"),
-    ]);
-    expect(payment).toMatchObject({
-      status: "rejected",
-      reason: { code: "CONFLICT" },
-    });
-    expect(correction.status).toBe("fulfilled");
-    expect(
-      (await db.select().from(claims).where(eq(claims.id, claimId)))[0].status,
-    ).toBe("correction_requested");
-    expect((await events()).map((event) => event.eventType)).toEqual([
-      "submitted",
-      "correction_requested",
-    ]);
-  });
+  itWithFreshScenario(
+    "correction against a concurrent payment attempt cannot unlock or partially pay",
+    async () => {
+      const reimbursement = await approvedClaim();
+      const [payment, correction] = await Promise.allSettled([
+        markPaid(reimbursement),
+        review("requestCorrection", "Change payout"),
+      ]);
+      expect(payment.status).toBe("fulfilled");
+      expect(correction).toMatchObject({
+        status: "rejected",
+        reason: { code: "CONFLICT" },
+      });
+      expect(
+        (await db.select().from(claims).where(eq(claims.id, claimId)))[0].status,
+      ).toBe("paid");
+      expect((await events()).map((event) => event.eventType)).toEqual([
+        "submitted",
+        "approved",
+        "paid",
+      ]);
+      activeOrg = partner;
+      await expect(
+        client.claims.selectPayoutAccount({
+          partnershipId: own,
+          payoutAccountId: alternate,
+        }),
+      ).rejects.toMatchObject({ code: "CONFLICT" });
+    },
+  );
+  itWithFreshScenario(
+    "payment attempt against a concurrent correction request fails without a paid event",
+    async () => {
+      await submittedClaim();
+      const [payment, correction] = await Promise.allSettled([
+        markPaid("101.01"),
+        review("requestCorrection", "Correct evidence"),
+      ]);
+      expect(payment).toMatchObject({
+        status: "rejected",
+        reason: { code: "CONFLICT" },
+      });
+      expect(correction.status).toBe("fulfilled");
+      expect(
+        (await db.select().from(claims).where(eq(claims.id, claimId)))[0].status,
+      ).toBe("correction_requested");
+      expect((await events()).map((event) => event.eventType)).toEqual([
+        "submitted",
+        "correction_requested",
+      ]);
+    },
+  );
 
   it("rejects unpaid drafts, submissions and rejections without writing history", async () => {
     await asHost();
@@ -1668,18 +1841,23 @@ describe("Claim payment recording", () => {
     // Remote-DB flow exceeded 5s under load; let it finish before fixture cleanup.
   }, 15_000);
 
-  it("concurrent paid-flag correction retries retain one correction event", async () => {
-    const reimbursement = await approvedClaim();
-    await markPaid(reimbursement);
-    const [first, retry] = await Promise.all([
-      correctPayment("Transfer never sent"),
-      correctPayment("Transfer never sent"),
-    ]);
-    expect(retry).toEqual(first);
-    expect(
-      (await events()).filter((event) => event.eventType === "payment_corrected"),
-    ).toHaveLength(1);
-  });
+  itWithFreshScenario(
+    "concurrent paid-flag correction retries retain one correction event",
+    async () => {
+      const reimbursement = await approvedClaim();
+      await markPaid(reimbursement);
+      const [first, retry] = await Promise.all([
+        correctPayment("Transfer never sent"),
+        correctPayment("Transfer never sent"),
+      ]);
+      expect(retry).toEqual(first);
+      expect(
+        (await events()).filter(
+          (event) => event.eventType === "payment_corrected",
+        ),
+      ).toHaveLength(1);
+    },
+  );
 
   it("corrects only a paid flag with a required reason, retaining both history events", async () => {
     const reimbursement = await approvedClaim();
@@ -1821,123 +1999,139 @@ describe("Claim competing writes", () => {
     // Remote-DB flow exceeded 5s under load; let it finish before fixture cleanup.
   }, 15_000);
 
-  it("a Partner journey correction racing submission leaves one submitted Claim", async () => {
-    await prepare("100.00");
-    const [submission, corrected] = await Promise.allSettled([
-      submit(),
-      client.journeys.update({
-        partnershipId: own,
-        projectParticipantId: robin,
-        origin: "Berlin Hbf",
-        destination: "Riga",
-        tripType: "round-trip",
-        erasmusDistanceKm: "850.25",
-      }),
-    ]);
-    // The correction keeps the checklist complete, so submission always
-    // succeeds even when the correction wins the lock first.
-    expect(submission).toMatchObject({
-      status: "fulfilled",
-      value: { status: "submitted" },
-    });
-    expect(
-      (await db.select().from(claims).where(eq(claims.id, claimId)))[0].status,
-    ).toBe("submitted");
-    expect(
-      (await events()).filter((event) =>
-        ["submitted", "resubmitted"].includes(event.eventType),
-      ),
-    ).toHaveLength(1);
-    if (corrected.status === "fulfilled") {
-      expect(corrected.value).toMatchObject({ origin: "Berlin Hbf" });
-    } else {
-      // Submission won the Claim lock: the correction is safely refused.
-      expect(corrected).toMatchObject({
-        status: "rejected",
-        reason: { code: "CONFLICT" },
+  itWithFreshScenario(
+    "a Partner journey correction racing submission leaves one submitted Claim",
+    async () => {
+      await prepare("100.00");
+      const [submission, corrected] = await Promise.allSettled([
+        submit(),
+        client.journeys.update({
+          partnershipId: own,
+          projectParticipantId: robin,
+          origin: "Berlin Hbf",
+          destination: "Riga",
+          tripType: "round-trip",
+          erasmusDistanceKm: "850.25",
+        }),
+      ]);
+      // The correction keeps the checklist complete, so submission always
+      // succeeds even when the correction wins the lock first.
+      expect(submission).toMatchObject({
+        status: "fulfilled",
+        value: { status: "submitted" },
       });
-    }
-    // Remote-DB flow exceeded 5s under load; let it finish before fixture cleanup.
-  }, 15_000);
+      expect(
+        (await db.select().from(claims).where(eq(claims.id, claimId)))[0].status,
+      ).toBe("submitted");
+      expect(
+        (await events()).filter((event) =>
+          ["submitted", "resubmitted"].includes(event.eventType),
+        ),
+      ).toHaveLength(1);
+      if (corrected.status === "fulfilled") {
+        expect(corrected.value).toMatchObject({ origin: "Berlin Hbf" });
+      } else {
+        // Submission won the Claim lock: the correction is safely refused.
+        expect(corrected).toMatchObject({
+          status: "rejected",
+          reason: { code: "CONFLICT" },
+        });
+      }
+      // Remote-DB flow exceeded 5s under load; let it finish before fixture cleanup.
+    },
+    15_000,
+  );
 
-  it("conflicting Hosting reviews leave exactly one decision", async () => {
-    await submittedClaim();
-    const [first, second] = await Promise.allSettled([
-      review("approve"),
-      review("reject"),
-    ]);
-    // Exactly one decision wins the Claim lock; the other finds the Claim
-    // outside submitted and is safely refused.
-    const loserRefusal = {
-      status: "rejected",
-      reason: {
-        code: "CONFLICT",
-        data: { reason: "CLAIM_SUBMITTED_REQUIRED" },
-      },
-    };
-    const winner = first.status === "fulfilled" ? first.value.status : "rejected";
-    expect(first.status === "fulfilled" ? second : first).toMatchObject(
-      loserRefusal,
-    );
-    expect(second.status === "fulfilled" ? first : second).toMatchObject(
-      loserRefusal,
-    );
-    expect(winner).toMatch(/^(approved|rejected)$/);
-    expect(
-      (await db.select().from(claims).where(eq(claims.id, claimId)))[0].status,
-    ).toBe(winner);
-    expect(
-      (await events()).filter((event) =>
-        ["approved", "rejected"].includes(event.eventType),
-      ),
-    ).toHaveLength(1);
-    // Remote-DB flow exceeded 5s under load; let it finish before fixture cleanup.
-  }, 15_000);
-
-  it("approval racing payment records at most one full transfer", async () => {
-    await prepare("100.00");
-    await submit();
-    const [saved] = await db
-      .select({ reimbursementAmountEur: claims.reimbursementAmountEur })
-      .from(claims)
-      .where(eq(claims.id, claimId));
-    const reimbursement = saved.reimbursementAmountEur!;
-    await asHost();
-    const [approval, payment] = await Promise.allSettled([
-      review("approve"),
-      markPaid(reimbursement),
-    ]);
-    // Approval only commits from submitted, which payment cannot change, so
-    // approval always succeeds while payment either waits for it or refuses.
-    expect(approval).toMatchObject({
-      status: "fulfilled",
-      value: { status: "approved", reimbursementAmountEur: reimbursement },
-    });
-    const [claim] = await db.select().from(claims).where(eq(claims.id, claimId));
-    const types = (await events()).map((event) => event.eventType);
-    if (payment.status === "fulfilled") {
-      expect(payment.value).toMatchObject({
-        status: "paid",
-        reimbursementAmountEur: reimbursement,
-      });
-      expect(claim.status).toBe("paid");
-      // Approval and payment land in the same instant, so only the set
-      // of events is stable here, not their timestamp order.
-      expect([...types].sort()).toEqual(["approved", "paid", "submitted"]);
-    } else {
-      // Payment lost the race before approval: approval is required first.
-      expect(payment).toMatchObject({
+  itWithFreshScenario(
+    "conflicting Hosting reviews leave exactly one decision",
+    async () => {
+      await submittedClaim();
+      const [first, second] = await Promise.allSettled([
+        review("approve"),
+        review("reject"),
+      ]);
+      // Exactly one decision wins the Claim lock; the other finds the Claim
+      // outside submitted and is safely refused.
+      const loserRefusal = {
         status: "rejected",
         reason: {
           code: "CONFLICT",
-          data: { reason: "CLAIM_APPROVAL_REQUIRED" },
+          data: { reason: "CLAIM_SUBMITTED_REQUIRED" },
         },
+      };
+      const winner =
+        first.status === "fulfilled" ? first.value.status : "rejected";
+      expect(first.status === "fulfilled" ? second : first).toMatchObject(
+        loserRefusal,
+      );
+      expect(second.status === "fulfilled" ? first : second).toMatchObject(
+        loserRefusal,
+      );
+      expect(winner).toMatch(/^(approved|rejected)$/);
+      expect(
+        (await db.select().from(claims).where(eq(claims.id, claimId)))[0].status,
+      ).toBe(winner);
+      expect(
+        (await events()).filter((event) =>
+          ["approved", "rejected"].includes(event.eventType),
+        ),
+      ).toHaveLength(1);
+      // Remote-DB flow exceeded 5s under load; let it finish before fixture cleanup.
+    },
+    15_000,
+  );
+
+  itWithFreshScenario(
+    "approval racing payment records at most one full transfer",
+    async () => {
+      await prepare("100.00");
+      await submit();
+      const [saved] = await db
+        .select({ reimbursementAmountEur: claims.reimbursementAmountEur })
+        .from(claims)
+        .where(eq(claims.id, claimId));
+      const reimbursement = saved.reimbursementAmountEur!;
+      await asHost();
+      const [approval, payment] = await Promise.allSettled([
+        review("approve"),
+        markPaid(reimbursement),
+      ]);
+      // Approval only commits from submitted, which payment cannot change, so
+      // approval always succeeds while payment either waits for it or refuses.
+      expect(approval).toMatchObject({
+        status: "fulfilled",
+        value: { status: "approved", reimbursementAmountEur: reimbursement },
       });
-      expect(claim.status).toBe("approved");
-      expect(types).toEqual(["submitted", "approved"]);
-    }
-    // No partial transfer is ever recorded: the amount always equals approval.
-    expect(claim.reimbursementAmountEur).toBe(reimbursement);
-    // Remote-DB flow exceeded 5s under load; let it finish before fixture cleanup.
-  }, 15_000);
+      const [claim] = await db
+        .select()
+        .from(claims)
+        .where(eq(claims.id, claimId));
+      const types = (await events()).map((event) => event.eventType);
+      if (payment.status === "fulfilled") {
+        expect(payment.value).toMatchObject({
+          status: "paid",
+          reimbursementAmountEur: reimbursement,
+        });
+        expect(claim.status).toBe("paid");
+        // Approval and payment land in the same instant, so only the set
+        // of events is stable here, not their timestamp order.
+        expect([...types].sort()).toEqual(["approved", "paid", "submitted"]);
+      } else {
+        // Payment lost the race before approval: approval is required first.
+        expect(payment).toMatchObject({
+          status: "rejected",
+          reason: {
+            code: "CONFLICT",
+            data: { reason: "CLAIM_APPROVAL_REQUIRED" },
+          },
+        });
+        expect(claim.status).toBe("approved");
+        expect(types).toEqual(["submitted", "approved"]);
+      }
+      // No partial transfer is ever recorded: the amount always equals approval.
+      expect(claim.reimbursementAmountEur).toBe(reimbursement);
+      // Remote-DB flow exceeded 5s under load; let it finish before fixture cleanup.
+    },
+    15_000,
+  );
 });

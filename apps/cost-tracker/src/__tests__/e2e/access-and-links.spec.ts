@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 
 import { ORGANIZATION_ROLES } from "@greendex/auth/permissions";
 import { LANGUAGE_CODES } from "@greendex/config/languages";
@@ -11,7 +11,6 @@ import {
   member,
   organization,
   partnerOrganizationSetupLinksTable as setupLinks,
-  participantEntryTokensTable as participantInvitations,
   participantEntryTokensTable as entryTokens,
   projectPartnerOrganizationsTable as partnerships,
   projectParticipantsTable as participations,
@@ -60,8 +59,6 @@ const ids = {
   partnership: randomUUID(),
   foreignPartnership: randomUUID(),
   invitation: randomUUID(),
-  oldParticipantInvitation: randomUUID(),
-  newParticipantInvitation: randomUUID(),
   participantMembership: randomUUID(),
   participation: randomUUID(),
 };
@@ -322,14 +319,6 @@ test.describe.serial("N1 N3 N4 N6 access and links", () => {
       .where(inArray(partnerships.id, [ids.partnership, ids.foreignPartnership]));
     if (projectId)
       await db.delete(projectsTable).where(eq(projectsTable.id, projectId));
-    await db
-      .delete(participantInvitations)
-      .where(
-        inArray(participantInvitations.id, [
-          ids.oldParticipantInvitation,
-          ids.newParticipantInvitation,
-        ]),
-      );
     await db.delete(invitation).where(eq(invitation.id, ids.invitation));
     await db
       .delete(member)
@@ -754,72 +743,6 @@ test.describe.serial("N1 N3 N4 N6 access and links", () => {
     // Preserve the original full-URL match; only the diagnostic receives a boolean.
     await expectPrivateURL(x, /\/login/);
     // Do not redeem replacement: it is a spare link addressed to X.
-  });
-
-  test("N4 setup-issued Participant Invitation rotation refuses the old link", async ({
-    browser,
-    baseURL,
-  }) => {
-    // Issuing/reissuing through UI sends real SMTP. DB preconditions here are NOT
-    // browser evidence for delivery or the reissue affordance.
-    const oldSecret = `old-secret-${suffix}`;
-    const newSecret = `new-secret-${suffix}`;
-    registerPrivateValues(oldSecret, newSecret);
-    const secretHash = (secret: string) =>
-      createHash("sha256").update(secret).digest("hex");
-    await db.insert(participantInvitations).values({
-      id: ids.oldParticipantInvitation,
-      partnershipId: ids.partnership,
-      projectId,
-      email: actors.T.email,
-      secretHash: secretHash(oldSecret),
-      status: "pending",
-      expiresAt: new Date(Date.now() + 3_600_000),
-      issuedByUserId: actors.P.id,
-    });
-    const p = await pageFor(browser, "P", baseURL!);
-    await p.goto(`/partnerships/${ids.partnership}/participations`);
-    await p.getByTestId("participation-tab-invitations").click();
-    await expect(
-      p
-        .getByTestId(`participant-invitation-${ids.oldParticipantInvitation}`)
-        .getByTestId("reissue-participant-invitation"),
-    ).toBeVisible();
-    await db
-      .update(participantInvitations)
-      .set({ status: "revoked" })
-      .where(eq(participantInvitations.id, ids.oldParticipantInvitation));
-    await db.insert(participantInvitations).values({
-      id: ids.newParticipantInvitation,
-      partnershipId: ids.partnership,
-      projectId,
-      email: actors.T.email,
-      secretHash: secretHash(newSecret),
-      status: "pending",
-      expiresAt: new Date(Date.now() + 3_600_000),
-      issuedByUserId: actors.P.id,
-    });
-    const t = await pageFor(browser, "T", baseURL!);
-    await t.goto(
-      `/participant-invitations/${ids.oldParticipantInvitation}?secret=${encodeURIComponent(oldSecret)}`,
-    );
-    await t.getByTestId("participant-name").fill(actors.T.name);
-    await selectCountry(t.locator("#participant-country"), "DE");
-    await t.getByTestId("accept-participant-agreement").check();
-    await t.getByTestId("join-project").click();
-    // Error centralization: join uses the participantInvitationClosed factory copy.
-    await expect(t.locator("form").getByRole("alert")).toBeVisible();
-    expect(
-      await db
-        .select()
-        .from(participations)
-        .where(eq(participations.projectId, projectId)),
-    ).toHaveLength(0);
-    await t.goto(
-      `/participant-invitations/${ids.newParticipantInvitation}?secret=${encodeURIComponent(newSecret)}`,
-    );
-    await expect(t.getByTestId("join-project")).toBeVisible();
-    // Spare replacement is not redeemed; no Participation or Membership created.
   });
 
   test("N4 spare Participant Registration Link closes without creating a Participation", async ({

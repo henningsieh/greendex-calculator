@@ -58,11 +58,13 @@ export function ListChoice({
   checked,
   onChange,
   disabled,
+  testId,
 }: {
   children: ReactNode;
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
+  testId?: string;
 }) {
   const check = useActivationPop<SVGSVGElement>(checked, 0.85, 1.08);
   return (
@@ -70,6 +72,7 @@ export function ListChoice({
       <Checkbox
         checked={checked}
         disabled={disabled}
+        data-testid={testId}
         onCheckedChange={(value) => onChange(value === true)}
         className={cn(
           motion.choice,

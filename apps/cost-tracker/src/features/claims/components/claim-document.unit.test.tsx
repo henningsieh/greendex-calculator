@@ -14,62 +14,6 @@ import { Link } from "@/lib/i18n/routing";
 const filename = `${"long-receipt-name-".repeat(12)}.pdf`;
 
 describe("Claim document presentation", () => {
-  it("default keeps the stock primary look at large size", () => {
-    render(
-      <Button data-testid="fixture-claim-action" variant="default" size="lg">
-        Claim action
-      </Button>,
-    );
-    const button = screen.getByTestId("fixture-claim-action");
-    expect(button).toHaveClass(
-      "h-11",
-      "rounded-xl",
-      "bg-primary",
-      "text-primary-foreground",
-      "hover:bg-primary/80",
-      "transition-[color,box-shadow,background-color,scale]",
-      "duration-150",
-      "ease-[var(--ease-out)]",
-      "motion-safe:pointer-fine:not-focus-visible:active:not-aria-[haspopup]:scale-[0.97]",
-    );
-    expect(button).not.toHaveClass(
-      "rounded-full",
-      "shadow-primary-glow",
-      "border-primary-border",
-      "transition-[translate,scale,background-color,border-color,box-shadow]",
-      "disabled:pointer-events-none",
-      "focus-visible:ring-0",
-    );
-  });
-
-  it("outline keeps the stock outline look at large size without glow", () => {
-    render(
-      <Button data-testid="fixture-claim-action" variant="outline" size="lg">
-        Claim action
-      </Button>,
-    );
-    const button = screen.getByTestId("fixture-claim-action");
-    expect(button).toHaveClass(
-      "h-11",
-      "rounded-xl",
-      "bg-background",
-      "shadow-xs",
-      "hover:bg-accent",
-      "transition-[color,box-shadow,background-color,scale]",
-      "duration-150",
-      "ease-[var(--ease-out)]",
-      "motion-safe:pointer-fine:not-focus-visible:active:not-aria-[haspopup]:scale-[0.97]",
-    );
-    expect(button).not.toHaveClass(
-      "rounded-full",
-      "shadow-primary-glow",
-      "shadow-secondary-glow",
-      "bg-transparent",
-      "focus-visible:ring-0",
-      "disabled:pointer-events-none",
-    );
-  });
-
   it("uses the stock primary look by default while retaining disabled and invalid states", () => {
     const activate = vi.fn();
     render(

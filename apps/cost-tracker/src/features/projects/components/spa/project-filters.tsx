@@ -100,12 +100,16 @@ export function ProjectFilters({
         onReset={clear}
         testId="register-clear"
       />
-      <section aria-label={t("list.statusFilter")}>
+      <section
+        aria-label={t("list.statusFilter")}
+        data-testid="project-status-options"
+      >
         <h4 className="text-sm font-medium">{t("list.statusFilter")}</h4>
         <div className="flex flex-wrap items-center gap-x-2">
           {PROJECT_STATUSES.map((status) => (
             <ListChoice
               key={status}
+              testId={`project-status-option-${status}`}
               checked={state.status.includes(status)}
               onChange={(checked) =>
                 update({
@@ -120,7 +124,10 @@ export function ProjectFilters({
               {t(`list.status.${status}`)}
             </ListChoice>
           ))}
-          <ListButton onClick={() => update({ status: [...PROJECT_STATUSES] })}>
+          <ListButton
+            data-testid="project-status-select-all"
+            onClick={() => update({ status: [...PROJECT_STATUSES] })}
+          >
             {t("list.statusAll")}
           </ListButton>
         </div>
