@@ -17,6 +17,7 @@ import {
   projectFundingSnapshotsTable as snapshots,
   projectsTable as projects,
   proofDocumentsTable as documents,
+  travelCostEntryDocumentsTable as proofLinks,
   travelCostEntriesTable as entries,
 } from "@greendex/database/schema";
 import { createRouterClient } from "@orpc/server";
@@ -1953,51 +1954,214 @@ describe("Claim payment recording", () => {
 });
 
 describe("Claim competing writes", () => {
-  it("a Partner cost edit racing submission cannot half-submit the Claim", async () => {
-    await prepare("100.00");
-    const [submission, saved] = await Promise.allSettled([
-      submit(),
-      client.costs.save({
-        partnershipId: own,
+  const saveUnprovedCost = () =>
+    client.costs.save({
+      partnershipId: own,
+      transportProfile: "train",
+      amountEur: "5.00",
+      allocationMethod: "equal",
+      allocations: [{ projectParticipantId: robin }],
+    });
+
+  const notEditable = {
+    code: "CONFLICT",
+    data: { reason: "CLAIM_NOT_EDITABLE" },
+  };
+  const missingProof = (entryId: string) => ({
+    code: "BAD_REQUEST",
+    data: {
+      reason: "CLAIM_SUBMISSION_INCOMPLETE",
+      issues: [
+        {
+          id: "proofDocumentRequired",
+          path: ["entries", entryId, "proofDocuments"],
+        },
+      ],
+    },
+  });
+  const submittedClaimState = () => ({
+    id: claimId,
+    status: "submitted",
+    reimbursementAmountEur: "101.00",
+  });
+  const readClaim = () =>
+    db.select().from(claims).where(eq(claims.partnershipId, own));
+
+  async function readCosts() {
+    const costs = await db
+      .select()
+      .from(entries)
+      .where(eq(entries.claimId, claimId))
+      .orderBy(asc(entries.id));
+    const ids = costs.map(({ id }) => id);
+    const [shares, links] = await Promise.all([
+      db
+        .select()
+        .from(allocations)
+        .where(inArray(allocations.travelCostEntryId, ids))
+        .orderBy(
+          asc(allocations.travelCostEntryId),
+          asc(allocations.projectParticipantId),
+        ),
+      db
+        .select()
+        .from(proofLinks)
+        .where(inArray(proofLinks.travelCostEntryId, ids))
+        .orderBy(
+          asc(proofLinks.travelCostEntryId),
+          asc(proofLinks.proofDocumentId),
+        ),
+    ]);
+    return { costs, shares, links };
+  }
+
+  async function prepareCosts() {
+    const { train, plane } = await prepare("100.00");
+    const before = await readCosts();
+    expect(before.costs).toHaveLength(2);
+    expect(before.costs).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: train.id,
+          transportProfile: "train",
+          amountEur: "100.00",
+          allocationMethod: "equal",
+        }),
+        expect.objectContaining({
+          id: plane.id,
+          transportProfile: "plane",
+          amountEur: "1.00",
+          allocationMethod: "amount",
+        }),
+      ]),
+    );
+    expect(before.shares).toHaveLength(3);
+    expect(before.shares).toEqual(
+      expect.arrayContaining([
+        {
+          travelCostEntryId: train.id,
+          projectParticipantId: robin,
+          percentage: null,
+          amountEur: null,
+        },
+        {
+          travelCostEntryId: train.id,
+          projectParticipantId: sam,
+          percentage: null,
+          amountEur: null,
+        },
+        {
+          travelCostEntryId: plane.id,
+          projectParticipantId: sam,
+          percentage: null,
+          amountEur: "1.00",
+        },
+      ]),
+    );
+    expect(before.links).toHaveLength(2);
+    expect(before.links).toEqual(
+      expect.arrayContaining([
+        { travelCostEntryId: train.id, proofDocumentId: proof },
+        { travelCostEntryId: plane.id, proofDocumentId: proof },
+      ]),
+    );
+    return before;
+  }
+
+  async function expectSubmissionWon(
+    before: Awaited<ReturnType<typeof readCosts>>,
+  ) {
+    expect(await readClaim()).toMatchObject([submittedClaimState()]);
+    expect(await events()).toMatchObject([
+      { claimId, eventType: "submitted", actorUserId: actor },
+    ]);
+    expect(await readCosts()).toEqual(before);
+  }
+
+  async function expectSaveWon(
+    before: Awaited<ReturnType<typeof readCosts>>,
+    savedId: string,
+  ) {
+    expect(await readClaim()).toMatchObject([
+      { id: claimId, status: "in_preparation", reimbursementAmountEur: null },
+    ]);
+    expect(await events()).toEqual([]);
+    const { costs, shares, links } = await readCosts();
+    expect(costs.filter(({ id }) => id !== savedId)).toEqual(before.costs);
+    expect(costs.filter(({ id }) => id === savedId)).toMatchObject([
+      {
+        id: savedId,
+        claimId,
         transportProfile: "train",
         amountEur: "5.00",
         allocationMethod: "equal",
-        allocations: [{ projectParticipantId: robin }],
-      }),
+      },
     ]);
-    const [claim] = await db.select().from(claims).where(eq(claims.id, claimId));
-    const submittedEvents = (await events()).filter((event) =>
-      ["submitted", "resubmitted"].includes(event.eventType),
-    );
-    if (submission.status === "fulfilled") {
-      // Submission won the Claim lock: the edit is safely refused, the Claim
-      // holds exactly the prepared costs, and one submission event exists.
-      expect(submission.value).toMatchObject({ status: "submitted" });
-      expect(claim.status).toBe("submitted");
-      expect(saved).toMatchObject({
-        status: "rejected",
-        reason: { code: "CONFLICT" },
-      });
-      expect(submittedEvents).toHaveLength(1);
-      expect(
-        (await client.costs.list({ partnershipId: own })).entries,
-      ).toHaveLength(2);
-    } else {
-      // The edit won: the new entry lacks Proof Documents, so submission is
-      // refused as incomplete and the Claim stays editable with no event.
-      expect(submission).toMatchObject({
-        status: "rejected",
-        reason: { code: "BAD_REQUEST" },
-      });
-      expect(saved.status).toBe("fulfilled");
-      expect(claim.status).toBe("in_preparation");
-      expect(submittedEvents).toHaveLength(0);
-      expect(
-        (await client.costs.list({ partnershipId: own })).entries,
-      ).toHaveLength(3);
-    }
-    // Remote-DB flow exceeded 5s under load; let it finish before fixture cleanup.
-  }, 15_000);
+    expect(
+      shares.filter(({ travelCostEntryId }) => travelCostEntryId !== savedId),
+    ).toEqual(before.shares);
+    expect(
+      shares.filter(({ travelCostEntryId }) => travelCostEntryId === savedId),
+    ).toEqual([
+      {
+        travelCostEntryId: savedId,
+        projectParticipantId: robin,
+        percentage: null,
+        amountEur: null,
+      },
+    ]);
+    expect(links).toEqual(before.links);
+    const listed = await client.costs.list({ partnershipId: own });
+    expect(listed.entries.find(({ id }) => id === savedId)).toMatchObject({
+      allocations: [
+        { projectParticipantId: robin, percentage: null, amountEur: "5.00" },
+      ],
+      proofDocumentIds: [],
+    });
+  }
+
+  itWithFreshScenario(
+    "serial submit before cost save preserves the submitted Claim and refuses the save",
+    async () => {
+      const before = await prepareCosts();
+      expect(await submit()).toEqual(submittedClaimState());
+      await expect(saveUnprovedCost()).rejects.toMatchObject(notEditable);
+      await expectSubmissionWon(before);
+    },
+    15_000,
+  );
+
+  itWithFreshScenario(
+    "serial cost save before submit keeps the Claim editable and requires proof for the new entry",
+    async () => {
+      const before = await prepareCosts();
+      const saved = await saveUnprovedCost();
+      await expect(submit()).rejects.toMatchObject(missingProof(saved.id));
+      await expectSaveWon(before, saved.id);
+    },
+    15_000,
+  );
+
+  itWithFreshScenario(
+    "a Partner cost edit racing submission cannot half-submit the Claim",
+    async () => {
+      const before = await prepareCosts();
+      const [submission, saved] = await Promise.allSettled([
+        submit(),
+        saveUnprovedCost(),
+      ]);
+      if (submission.status === "fulfilled") {
+        expect(submission.value).toEqual(submittedClaimState());
+        expect(saved).toMatchObject({ status: "rejected", reason: notEditable });
+        await expectSubmissionWon(before);
+      } else {
+        if (saved.status !== "fulfilled") throw saved.reason;
+        expect(submission.reason).toMatchObject(missingProof(saved.value.id));
+        await expectSaveWon(before, saved.value.id);
+      }
+    },
+    15_000,
+  );
 
   itWithFreshScenario(
     "a Partner journey correction racing submission leaves one submitted Claim",
